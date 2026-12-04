@@ -7,12 +7,12 @@
  */
 
 // Browser-safe imports
-let ApiSystem, BackupSystem, SyncManager;
+var ApiSystem, SyncManager;
 try {
     ApiSystem = require('./api-system').ApiSystem;
 } catch (_) {}
 try {
-    BackupSystem = require('./backup-system').BackupSystem;
+    globalThis.BackupSystem = require('./backup-system').BackupSystem;
 } catch (_) {}
 try {
     SyncManager = require('./sync-manager').SyncManager;
@@ -47,8 +47,8 @@ class DataIntegration {
             if (ApiSystem) {
                 this.apiSystem = new ApiSystem(this.databaseManager);
             }
-            if (BackupSystem) {
-                this.backupSystem = new BackupSystem();
+            if (globalThis.BackupSystem) {
+                this.backupSystem = new globalThis.BackupSystem();
             }
             if (SyncManager) {
                 this.syncManager = new SyncManager();
@@ -61,7 +61,7 @@ class DataIntegration {
             this.setupEventHandlers();
 
             // Load all data from disk (restore from saves/db/*.json)
-            const loadResults = await this.databaseManager.loadAll();
+var loadResults = await this.databaseManager.loadAll();
             console.log('Data Integration: Database load results:', loadResults);
 
             // Wire auto-save events
@@ -119,7 +119,7 @@ class DataIntegration {
      */
     setupEventHandlers() {
         if (typeof window !== 'undefined' && window.EventBus) {
-            const EventBus = window.EventBus;
+var EventBus = window.EventBus;
 
             // Handle game data changes
             EventBus.on('nation_updated', this.handleNationUpdated.bind(this));
@@ -278,8 +278,8 @@ class DataIntegration {
             throw new Error('Data system not initialized');
         }
         // DatabaseManager has an apiKeys Map but no createApiKey method — create inline
-        const keyId = `api_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const apiKey = {
+var keyId = `api_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+var apiKey = {
             id: keyId,
             playerName,
             permissions,
@@ -330,19 +330,18 @@ class DataIntegration {
      */
     async exportAllData() {
         try {
-            const data = {};
+var data = {};
             for (const [name, database] of this.databaseManager.databases) {
-                const records = await this.databaseManager.query(name, [], {}, ['admin']);
+var records = await this.databaseManager.query(name, [], {}, ['admin']);
                 data[name] = records;
             }
-
-            const json = JSON.stringify(data, null, 2);
+var json = JSON.stringify(data, null, 2);
 
             // Browser-only: trigger download
             if (typeof window !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
-                const blob = new Blob([json], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
+var blob = new Blob([json], { type: 'application/json' });
+var url = URL.createObjectURL(blob);
+var link = document.createElement('a');
                 link.href = url;
                 link.download = `empire_data_export_${Date.now()}.json`;
                 link.click();
@@ -361,8 +360,8 @@ class DataIntegration {
      */
     async importData(file) {
         try {
-            const content = await this.readFile(file);
-            const data = JSON.parse(content);
+var content = await this.readFile(file);
+var data = JSON.parse(content);
 
             if (!data || typeof data !== 'object') {
                 throw new Error('Invalid data format');
@@ -394,7 +393,7 @@ class DataIntegration {
             throw new Error('FileReader is not available in this environment');
         }
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
+var reader = new FileReader();
             reader.onload = () => resolve(reader.result);
             reader.onerror = reject;
             reader.readAsText(file);
@@ -426,7 +425,7 @@ class DataIntegration {
 }
 
 // Create global data integration instance
-const DataIntegration_Instance = new DataIntegration();
+var DataIntegration_Instance = new DataIntegration();
 
 // Export for module systems
 if (typeof module !== 'undefined' && module.exports) {
@@ -437,3 +436,6 @@ if (typeof module !== 'undefined' && module.exports) {
 if (typeof window !== 'undefined') {
     window.DataIntegration = DataIntegration_Instance;
 }
+
+
+

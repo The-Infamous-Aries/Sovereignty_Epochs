@@ -19,7 +19,7 @@ class AccountDatabase extends BaseDatabase {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             username: { type: 'string', required: true, indexed: true },
-            passwordHash: { type: 'string', required: true },
+            passwordHash: { type: 'string' },
             email: { type: 'string', indexed: true },
             authProvider: { type: 'string', default: 'local', indexed: true },
             googleId: { type: 'string', indexed: true },
@@ -60,6 +60,15 @@ class AccountDatabase extends BaseDatabase {
             version: 1
         };
 
+        // Local accounts must have a password; OAuth accounts (Google/Discord)
+        // authenticate via their provider and legitimately have no passwordHash.
+        const isOAuth = account.authProvider === 'google' ||
+            account.authProvider === 'discord' ||
+            Boolean(accountData.googleId || accountData.discordId);
+        if (!isOAuth && !account.passwordHash) {
+            throw new Error('Local accounts require a passwordHash');
+        }
+
         return await this.insert(id, account);
     }
 
@@ -79,7 +88,8 @@ class AccountDatabase extends BaseDatabase {
      * Alias expected by passport-config.js and auth-routes.js.
      */
     async findUserByUsername(username, permissions = ['admin']) {
-        return await this.findByUsername(username, permissions);
+        const records = await this.findByIndex('username', username, permissions);
+        return records.length > 0 ? records[0] : null;
     }
 
     /**
@@ -87,7 +97,8 @@ class AccountDatabase extends BaseDatabase {
      * Alias expected by passport-config.js and auth-routes.js.
      */
     async findUserByEmail(email, permissions = ['admin']) {
-        return await this.findByEmail(email, permissions);
+        const records = await this.findByIndex('email', email, permissions);
+        return records.length > 0 ? records[0] : null;
     }
 
     /**
@@ -95,7 +106,8 @@ class AccountDatabase extends BaseDatabase {
      * Alias expected by passport-config.js.
      */
     async findUserByGoogleId(googleId, permissions = ['admin']) {
-        return await this.findByGoogleId(googleId, permissions);
+        const records = await this.findByIndex('googleId', googleId, permissions);
+        return records.length > 0 ? records[0] : null;
     }
 
     /**
@@ -103,7 +115,8 @@ class AccountDatabase extends BaseDatabase {
      * Alias expected by passport-config.js.
      */
     async findUserByDiscordId(discordId, permissions = ['admin']) {
-        return await this.findByDiscordId(discordId, permissions);
+        const records = await this.findByIndex('discordId', discordId, permissions);
+        return records.length > 0 ? records[0] : null;
     }
 
     /**

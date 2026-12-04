@@ -23,7 +23,7 @@ class NationClass {
         // ── Equipment (loot system) ────────────────────────────────────────
         this.equipment = {
             inventory: [],
-            keys: { key1: 0, key2: 0, key3: 0 },
+            keys: { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
             chests: { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
             equipped: { weapon: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
             // Goal streak tracking
@@ -145,7 +145,8 @@ class NationClass {
             supremeMining:  { active: false, stackBonus: 0 },
             supremeAssembly: { active: false, timerReduction: 0 },
         };
-        this.relics = [];                  // National relics held: [{ relicId, acquiredAtDay, weeksTotal, weeksRemaining }]
+        this.relics = [];
+        this.activityLog = [];  // UI activity feed log                  // National relics held: [{ relicId, acquiredAtDay, weeksTotal, weeksRemaining }]
         
         this.primaryResource = null;  // One basic resource this nation produces
         this.bonusEffects = {};       // Active bonus resource effects
@@ -180,6 +181,9 @@ class NationClass {
             populationEfficiency: 1.0,                   // Population formula multiplier
             militaryMorale: 1.0,                         // Military effectiveness multiplier
             taxEfficiency: 1.0                           // Tax collection efficiency
+            
+            // Per-unit military efficiency (updated daily by NationStatsCalculator)
+            // militaryEfficiency: { soldiers: 1.0, tanks: 1.0, ... }
         };
 
         // ── Military ───────────────────────────────────────────────────────
@@ -339,6 +343,16 @@ class NationClass {
         // GameTime may not exist yet on very first init — default to 0
         this.foundedDay = window.GameTime ? GameTime.getTime().totalDays : 0;
 
+        // Initialize new cost modifier fields from government/religion bonuses
+        this.researchCostModifier = 1;
+        this.landUpkeepModifier = 1;
+        this.landCostModifier = 1;
+        this.infraUpkeepModifier = 1;
+        this.infraCostModifier = 1;
+        this.techCostModifier = 1;
+        this.improvementCostModifier = 1;
+        this.militaryUpkeepModifier = 1;
+
         // Apply government bonuses (delegated to NationSystem)
         if (window.NationSystemInstance) {
             window.NationSystemInstance.setNation(this);
@@ -402,7 +416,7 @@ class NationClass {
             console.warn('Nation already initialized — use _hydrateNation to update an existing nation');
             return false;
         }
-        const nation = new NationClass();
+var nation = new NationClass();
         nation.initialize(nationData);
         
         // Replace global Nation instance
@@ -447,6 +461,12 @@ class NationClass {
     /**
      * Serialize nation data for saving
      */
+
+    logActivity(text) {
+        if (!Array.isArray(this.activityLog)) this.activityLog = [];
+        this.activityLog.unshift({ timestamp: new Date().toISOString(), text: String(text) });
+        if (this.activityLog.length > 50) this.activityLog.length = 50;
+    }
     serialize() {
         return {
             name:            this.name,
@@ -591,8 +611,8 @@ class NationClass {
         if (!this.resources.water) this.resources.water = 0;
         if (!this.resources.foodTypes) this.resources.foodTypes = {};
         if (!this.resources.waterTypes) this.resources.waterTypes = {};
-        const foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen', 'salad', 'steak', 'sushi', 'taco'];
-        const waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
+var foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen', 'salad', 'steak', 'sushi', 'taco'];
+var waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
         foodTypes.forEach(t => { if (!this.resources.foodTypes[t]) this.resources.foodTypes[t] = 0; });
         waterTypes.forEach(t => { if (!this.resources.waterTypes[t]) this.resources.waterTypes[t] = 0; });
         if (!this.activeResourceBonuses) this.activeResourceBonuses = [];
@@ -607,6 +627,44 @@ class NationClass {
         }
         if (window.EdictSystem && typeof window.EdictSystem.applyEdictEffects === 'function') {
             window.EdictSystem.applyEdictEffects(this);
+        }
+
+        // Ensure nationStats exists with all required fields
+        if (!this.nationStats) {
+            this.nationStats = {
+                happiness: GameConfig.INITIAL_HAPPINESS || 50,
+                pollution: 0,
+                disease: 0,
+                crime: 0,
+                literacy: 0,
+                environment: 50,
+                happinessModifier: 1.0,
+                populationEfficiency: 1.0,
+                militaryMorale: 1.0,
+                taxEfficiency: 1.0,
+                militaryEfficiency: {
+                    soldiers: 1.0,
+                    tanks: 1.0,
+                    aircraft: 1.0,
+                    ships: 1.0,
+                    spies: 1.0,
+                    missiles: 1.0,
+                    nukes: 1.0
+                }
+            };
+        }
+
+        // Ensure militaryEfficiency exists for all unit types
+        if (!this.nationStats.militaryEfficiency) {
+            this.nationStats.militaryEfficiency = {
+                soldiers: 1.0,
+                tanks: 1.0,
+                aircraft: 1.0,
+                ships: 1.0,
+                spies: 1.0,
+                missiles: 1.0,
+                nukes: 1.0
+            };
         }
 
         this.isInitialized = true;
@@ -646,11 +704,11 @@ class NationClass {
      * Remove territory from nation
      */
     removeTerritory(territoryId) {
-        const index = this.territories.indexOf(territoryId);
+var index = this.territories.indexOf(territoryId);
         if (index !== -1) {
             this.territories.splice(index, 1);
             // Subtract territory area from total area
-            const area = this.territoryAreas?.[territoryId] || 0;
+var area = this.territoryAreas?.[territoryId] || 0;
             this.totalArea = Math.max(0, this.totalArea - area);
             delete this.territoryAreas?.[territoryId];
 
@@ -667,7 +725,7 @@ class NationClass {
     setRelation(nationId, value) {
         // Apply player diplomacy skill bonus for relationship improvements
         if (window.Player) {
-            const diplomacyVal = Player.getSkillValue('diplomacy'); // 0..0.50 decimal
+var diplomacyVal = Player.getSkillValue('diplomacy'); // 0..0.50 decimal
             if (value > this.getRelation(nationId)) {
                 // Improving relations — diplomacy skill amplifies the improvement
                 value = Math.min(100, value * (1 + diplomacyVal));
@@ -697,7 +755,7 @@ class NationClass {
      */
     getMaxTreatyLength(baseMaxLength) {
         if (window.Player) {
-            const diplomacyVal = Player.getSkillValue('diplomacy'); // 0..1.0 decimal
+var diplomacyVal = Player.getSkillValue('diplomacy'); // 0..1.0 decimal
             return Math.floor(baseMaxLength * (1 + diplomacyVal));
         }
         return baseMaxLength;
@@ -730,7 +788,7 @@ class NationClass {
         this.flag = flagData;
         
         // Trigger UI updates
-        const event = new CustomEvent('nationFlagUpdated', {
+var event = new CustomEvent('nationFlagUpdated', {
             detail: { 
                 flag: flagData,
                 nationId: this.id,
@@ -759,7 +817,7 @@ class NationClass {
      */
     saveFlagToSettings(flagData) {
         try {
-            const settings = JSON.parse(localStorage.getItem('game-settings') || '{}');
+var settings = JSON.parse(localStorage.getItem('game-settings') || '{}');
             settings.flag = flagData;
             localStorage.setItem('game-settings', JSON.stringify(settings));
         } catch (error) {
@@ -772,7 +830,7 @@ class NationClass {
      */
     loadFlagFromSettings() {
         try {
-            const settings = JSON.parse(localStorage.getItem('game-settings') || '{}');
+var settings = JSON.parse(localStorage.getItem('game-settings') || '{}');
             if (settings.flag) {
                 this.flag = settings.flag;
                 return true;
@@ -796,13 +854,13 @@ class NationClass {
         
         // If it's a designed flag, we need to render it
         if (this.flag.type === 'designed' && typeof FlagDisplay !== 'undefined') {
-            const tempContainer = document.createElement('div');
-            const tempDisplay = new FlagDisplay(tempContainer, {
+var tempContainer = document.createElement('div');
+var tempDisplay = new FlagDisplay(tempContainer, {
                 width: 300,
                 height: 200
             });
             tempDisplay.updateFlag(this.flag);
-            const imageData = tempDisplay.getFlagAsImage();
+var imageData = tempDisplay.getFlagAsImage();
             tempDisplay.destroy();
             return imageData;
         }
@@ -832,12 +890,12 @@ class NationClass {
             return true;
         }
         if (window.WorldLotterySystem && typeof window.WorldLotterySystem.getPetIcons === 'function') {
-            const validPets = window.WorldLotterySystem.getPetIcons();
+var validPets = window.WorldLotterySystem.getPetIcons();
             if (!validPets.includes(petIcon)) return false;
         }
         // 7-day cooldown on national pet changes
-        const currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
-        const lastPetChange = this.nationalPetChangedDay;
+var currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
+var lastPetChange = this.nationalPetChangedDay;
         if (lastPetChange !== undefined && currentDay - lastPetChange < 7) {
             return false; // On cooldown
         }
@@ -870,13 +928,13 @@ class NationClass {
             this.nationalFood = null;
             return true;
         }
-        const validFoods = ['burger','cake','cookie','donut','hotdog','pizza','ramen','salad','steak','sushi','taco'];
+var validFoods = ['burger','cake','cookie','donut','hotdog','pizza','ramen','salad','steak','sushi','taco'];
         if (!validFoods.includes(foodIcon)) return false;
         // Cooldown only after unlocking food production (14 days)
-        const hasFoodProduction = this.projects && this.projects.foodProduction > 0;
+var hasFoodProduction = this.projects && this.projects.foodProduction > 0;
         if (hasFoodProduction) {
-            const currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
-            const lastFoodChange = this.nationalFoodChangedDay;
+var currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
+var lastFoodChange = this.nationalFoodChangedDay;
             if (lastFoodChange !== undefined && currentDay - lastFoodChange < 14) {
                 return false; // On cooldown
             }
@@ -907,13 +965,13 @@ class NationClass {
             this.nationalWater = null;
             return true;
         }
-        const validWaters = ['beer','coffee','energy-drink','juice','liquor','milk','milkshake','smoothie','soda','water','wine'];
+var validWaters = ['beer','coffee','energy-drink','juice','liquor','milk','milkshake','smoothie','soda','water','wine'];
         if (!validWaters.includes(waterIcon)) return false;
         // Cooldown only after unlocking water production (14 days)
-        const hasWaterProduction = this.projects && this.projects.waterProduction > 0;
+var hasWaterProduction = this.projects && this.projects.waterProduction > 0;
         if (hasWaterProduction) {
-            const currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
-            const lastWaterChange = this.nationalWaterChangedDay;
+var currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
+var lastWaterChange = this.nationalWaterChangedDay;
             if (lastWaterChange !== undefined && currentDay - lastWaterChange < 14) {
                 return false; // On cooldown
             }
@@ -925,14 +983,14 @@ class NationClass {
 
     calculateMilitaryCost(type, amount = 1) {
         amount = Math.max(1, Math.floor(Number(amount) || 1));
-        const unitCostData =
+var unitCostData =
           typeof MilitaryUnit !== "undefined" && MilitaryUnit.getUnitCostData
             ? MilitaryUnit.getUnitCostData(type)
             : null;
         if (!unitCostData) {
           return { money: 1000 * amount, populationCost: 0, techRequired: 0, resources: {} };
         }
-        const result = {
+var result = {
           money: unitCostData.moneyCost * amount,
           populationCost: unitCostData.populationCost * amount,
           techRequired: unitCostData.techRequired || 0,
@@ -942,18 +1000,106 @@ class NationClass {
               )
             : {},
         };
-        const milCostMod = this.edictEffects?.militaryCostModifier || 0;
+var milCostMod = this.edictEffects?.militaryCostModifier || 0;
         if (result.money) {
           result.money = Math.max(1, Math.floor(result.money * (1 + milCostMod)));
         }
-        const costTypeMap = { soldiers: "soldier", tanks: "tank", aircraft: "aircraft", ships: "ship" };
-        const unitKey = costTypeMap[type];
+var costTypeMap = { soldiers: "soldier", tanks: "tank", aircraft: "aircraft", ships: "ship" };
+var unitKey = costTypeMap[type];
         if (unitKey && this.resources?.tempMilitaryCost?.[unitKey]) {
           result.money = Math.max(1, Math.floor(result.money * (1 - this.resources.tempMilitaryCost[unitKey])));
         }
         return result;
     }
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // TEMPORARY EFFECTS
+    // ═══════════════════════════════════════════════════════════════════════
+
+    /**
+     * Process one turn of temporary effects.
+     * Called from world.js processTurn() at the start of each turn.
+     *
+     * Each entry in this.temporaryEffects has the shape:
+     *   { type: 'happinessBonus' | 'happinessReduction', amount: number, turnsRemaining: number }
+     *
+     * Decrements turnsRemaining on every active entry and removes any that
+     * reach 0.  world-core.js refresh() reads the surviving entries to adjust
+     * happiness; no other mutation is needed here.
+     */
+    processTemporaryEffects() {
+        if (!this.temporaryEffects || this.temporaryEffects.length === 0) return;
+        this.temporaryEffects = this.temporaryEffects.filter(effect => {
+            effect.turnsRemaining--;
+            return effect.turnsRemaining > 0;
+        });
+    }
+
+    /**
+     * Calculate daily military maintenance costs.
+     * Called from world.js processTurn() and world-core.js refresh().
+     * Returns { money } — the total upkeep owed this turn.
+     *
+     * Rates match MilitaryUnit.js:
+     *   soldiers 2.5 / tank 50 / aircraft 100 / ship 250 / spy 500 / missile 2500 / nuke 7500
+     * food/water tempMilitaryUpkeep reductions (from resource-system consumables) are applied.
+     */
+    calculateDailyMaintenanceCosts() {
+        const maintenancePerUnit = {
+            soldiers: 2.5,  tanks: 50,     aircraft: 100,
+            ships:    250,  spies: 500,    missiles: 2500,
+            nukes:    7500,
+        };
+        const upkeepTypeMap = {
+            soldiers: 'soldier', tanks: 'tank', aircraft: 'aircraft',
+            ships: 'ship', spies: 'spies',
+        };
+        let money = 0;
+        for (const [type, rate] of Object.entries(maintenancePerUnit)) {
+            const count = (this.militaryUnits && this.militaryUnits[type]) || 0;
+            if (count === 0) continue;
+            let unitTotal = rate * count;
+            const unitKey = upkeepTypeMap[type];
+            if (unitKey && this.resources?.tempMilitaryUpkeep?.[unitKey]) {
+                unitTotal = Math.max(0, Math.floor(unitTotal * (1 - this.resources.tempMilitaryUpkeep[unitKey])));
+            }
+            money += unitTotal;
+        }
+        const upkeepMod = this.edictEffects?.militaryUpkeepModifier || 0;
+        money = Math.max(0, Math.floor(money * (1 + upkeepMod)));
+        money = Math.floor(money * (this.militaryUpkeepModifier || 1));
+        return { money };
+    }
+
+    /**
+     * Process government/religion demand timers each turn.
+     * Called from world.js processTurn() near the end of each turn.
+     *
+     * Decrements daysRemaining counters and sets the isDemanding flags when
+     * they expire.  Browser-only side effects (EventBus events, GlobalWorld
+     * hints) are skipped server-side — the server only needs the timer state
+     * to persist correctly.
+     */
+    checkDemands() {
+        const govLocked = this.projectEffects?.governmentApprovalLocked || false;
+        const relLocked = this.projectEffects?.religionApprovalLocked || false;
+
+        if (!govLocked && this.demandTimer.governmentDaysRemaining > 0) {
+            this.demandTimer.governmentDaysRemaining--;
+            if (this.demandTimer.governmentDaysRemaining <= 0 && !this.demandTimer.isDemandingGovernment) {
+                this.demandTimer.isDemandingGovernment = true;
+            }
+        }
+
+        if (!relLocked && this.demandTimer.religionDaysRemaining > 0) {
+            this.demandTimer.religionDaysRemaining--;
+            if (this.demandTimer.religionDaysRemaining <= 0 && !this.demandTimer.isDemandingReligion) {
+                this.demandTimer.isDemandingReligion = true;
+            }
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
     // CLEANUP
     // ═══════════════════════════════════════════════════════════════════════
 
@@ -969,7 +1115,7 @@ class NationClass {
 }
 
 // Create global Nation instance (will be replaced when nation is created)
-const Nation = new NationClass();
+var Nation = new NationClass();
 
 // Expose class so other systems (e.g. AI nations) can instantiate new instances
 window.NationClass = NationClass;
@@ -982,3 +1128,6 @@ window.Nation = Nation;
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { NationClass, Nation };
 }
+
+
+

@@ -9,8 +9,7 @@
  * name  = display name shown in the World Congress / faction picker
  * image = path served by Express static middleware
  */
-
-const GAME_COLORS = {
+var GAME_COLORS = {
     aqua: {
         key:   'aqua',
         name:  'Aqua Federation',
@@ -74,7 +73,7 @@ const GAME_COLORS = {
 };
 
 /** Ordered array — consistent iteration order everywhere. */
-const GAME_COLOR_KEYS = Object.keys(GAME_COLORS);  // 10 entries
+var GAME_COLOR_KEYS = Object.keys(GAME_COLORS);  // 10 entries
 
 /**
  * Look up a GAME_COLORS entry by key (case-insensitive, tolerant).
@@ -88,7 +87,7 @@ function getColor(key) {
  * Return the hex value for a key, or a neutral grey fallback.
  */
 function colorHex(key) {
-    const c = getColor(key);
+var c = getColor(key);
     return c ? c.hex : '#94a3b8';
 }
 
@@ -96,7 +95,7 @@ function colorHex(key) {
  * Return the image URL for a key, or null.
  */
 function colorImage(key) {
-    const c = getColor(key);
+var c = getColor(key);
     return c ? c.image : null;
 }
 
@@ -122,3 +121,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { GAME_COLORS, GAME_COLOR_KEYS, getColor, colorHex, colorImage, colorForIndex };
 }
+
+
+

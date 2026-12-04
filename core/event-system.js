@@ -3,8 +3,6 @@
  * Sovereignty Epochs - Nation Ruler Roleplay Game
  */
 
-var GameConfig = globalThis.GameConfig;
-
 class EventSystem {
     constructor() {
         this.listeners = new Map();
@@ -13,8 +11,8 @@ class EventSystem {
         this.maxQueueSize = 1000;
         
         // Debug logging
-        this.debugMode = GameConfig.DEBUG.ENABLED;
-        this.logLevel = GameConfig.DEBUG.LOG_LEVEL;
+        this.debugMode = globalThis.GameConfig?.DEBUG?.ENABLED;
+        this.logLevel = globalThis.GameConfig?.DEBUG?.LOG_LEVEL;
     }
 
     /**
@@ -28,8 +26,7 @@ class EventSystem {
         if (!this.listeners.has(eventType)) {
             this.listeners.set(eventType, []);
         }
-
-        const listener = {
+var listener = {
             callback: context ? callback.bind(context) : callback,
             context: context,
             once: false
@@ -54,8 +51,7 @@ class EventSystem {
         if (!this.listeners.has(eventType)) {
             this.listeners.set(eventType, []);
         }
-
-        const listener = {
+var listener = {
             callback: context ? callback.bind(context) : callback,
             context: context,
             once: true
@@ -79,9 +75,8 @@ class EventSystem {
         if (!this.listeners.has(eventType)) {
             return;
         }
-
-        const listeners = this.listeners.get(eventType);
-        const index = listeners.findIndex(listener => 
+var listeners = this.listeners.get(eventType);
+var index = listeners.findIndex(listener => 
             listener.callback === (context ? callback.bind(context) : callback) &&
             listener.context === context
         );
@@ -119,12 +114,11 @@ class EventSystem {
         if (!this.listeners.has(eventType)) {
             return;
         }
-
-        const listeners = this.listeners.get(eventType).slice(); // Create copy to avoid issues with modifications during iteration
-        const toRemove = [];
+var listeners = this.listeners.get(eventType).slice(); // Create copy to avoid issues with modifications during iteration
+var toRemove = [];
 
         for (let i = 0; i < listeners.length; i++) {
-            const listener = listeners[i];
+var listener = listeners[i];
             try {
                 listener.callback(data, eventType);
                 
@@ -139,9 +133,9 @@ class EventSystem {
 
         // Remove one-time listeners
         if (toRemove.length > 0) {
-            const currentListeners = this.listeners.get(eventType);
+var currentListeners = this.listeners.get(eventType);
             for (let i = toRemove.length - 1; i >= 0; i--) {
-                const listenerIndex = toRemove[i];
+var listenerIndex = toRemove[i];
                 if (listenerIndex < currentListeners.length) {
                     currentListeners.splice(listenerIndex, 1);
                 }
@@ -180,9 +174,9 @@ class EventSystem {
         this.log('debug', `Processing ${this.eventQueue.length} queued events`);
 
         // Process a bounded batch per call to avoid blocking the game loop
-        const batchSize = Math.min(this.eventQueue.length, 50);
+var batchSize = Math.min(this.eventQueue.length, 50);
         for (let i = 0; i < batchSize; i++) {
-            const event = this.eventQueue.shift();
+var event = this.eventQueue.shift();
             this.emit(event.type, event.data);
         }
 
@@ -194,7 +188,7 @@ class EventSystem {
      * Clear the event queue
      */
     clearQueue() {
-        const count = this.eventQueue.length;
+var count = this.eventQueue.length;
         this.eventQueue = [];
         this.log('debug', `Cleared ${count} events from queue`);
     }
@@ -230,7 +224,7 @@ class EventSystem {
      * @returns {Object} Statistics object
      */
     getStats() {
-        let totalListeners = 0;
+var totalListeners = 0;
         for (const listeners of this.listeners.values()) {
             totalListeners += listeners.length;
         }
@@ -259,14 +253,13 @@ class EventSystem {
      */
     log(level, message, data = null) {
         if (!this.debugMode) return;
-
-        const levels = { debug: 0, info: 1, warn: 2, error: 3 };
-        const currentLevel = levels[this.logLevel] || 1;
-        const messageLevel = levels[level] || 1;
+var levels = { debug: 0, info: 1, warn: 2, error: 3 };
+var currentLevel = levels[this.logLevel] || 1;
+var messageLevel = levels[level] || 1;
 
         if (messageLevel >= currentLevel) {
-            const timestamp = new Date().toISOString();
-            const logMessage = `[${timestamp}] [EventSystem] [${level.toUpperCase()}] ${message}`;
+var timestamp = new Date().toISOString();
+var logMessage = `[${timestamp}] [EventSystem] [${level.toUpperCase()}] ${message}`;
             
             if (data !== null) {
                 console[level] || console.log(logMessage, data);
@@ -288,9 +281,11 @@ class EventSystem {
 }
 
 // Create global event system instance
-const EventBus = new EventSystem();
+var EventBus = new EventSystem();
 
 // Export for module systems (if used)
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { EventSystem, EventBus };
 }
+
+

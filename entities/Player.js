@@ -43,7 +43,7 @@
  */
 
 // ─── Skill Definitions ────────────────────────────────────────────────────────
-const SKILL_DEFS = {
+var SKILL_DEFS = {
     attack: {
         name: 'Attack',
         description: 'Raw offensive power added to every combat action.',
@@ -219,17 +219,17 @@ const SKILL_DEFS = {
 // ─── Skill level-cost table (index 0 = level 1 cost, sums to 55 over 10 levels)
 // Levels cost 1,2,3,4,5,6,7,8,9,10 respectively per level-up
 // Cumulative: level 10 = 55 points total per skill; 16 skills × 55 = 880 to max all
-const SKILL_COST_TABLE = [1,2,3,4,5,6,7,8,9,10];
+var SKILL_COST_TABLE = [1,2,3,4,5,6,7,8,9,10];
 
 // XP growth constants
-const XP_GROWTH_FACTOR = 1.025;
+var XP_GROWTH_FACTOR = 1.025;
 
 // ── Leveling constants ──
 // Levels per legendary cycle (was 100, now 70)
-const XP_LEVELS_PER_CYCLE = 70;
+var XP_LEVELS_PER_CYCLE = 70;
 
 // Base XP per level (tuned so total XP to reach level 70 ≈ total XP to old level 100)
-const XP_BASE_PER_LEVEL = 234;
+var XP_BASE_PER_LEVEL = 234;
 
 // ─── PlayerClass ──────────────────────────────────────────────────────────────
 class PlayerClass {
@@ -380,7 +380,7 @@ class PlayerClass {
             console.warn('Player already exists');
             return false;
         }
-        const p = new PlayerClass();
+var p = new PlayerClass();
         p.initialize(playerData);
         window.Player = p;
         return true;
@@ -413,16 +413,14 @@ class PlayerClass {
     /** Award experience, trigger level-ups */
     _awardExperience(amount, source = 'Unknown') {
         if (amount <= 0) return;
-
-        const oldLevel = this.level;
+var oldLevel = this.level;
 
         // Diplomacy skill gives a small XP multiplier (each level = +0.5%)
-        const diplomacyBonus = 1 + (this.getSkillValue('diplomacy') * 0.05);
+var diplomacyBonus = 1 + (this.getSkillValue('diplomacy') * 0.05);
 
         // Relic: Mirror of Selfishness — XP +33%
-        const relicXpMult = this.relicXpMult || 1;
-
-        const finalAmount = Math.floor(amount * diplomacyBonus * relicXpMult);
+var relicXpMult = this.relicXpMult || 1;
+var finalAmount = Math.floor(amount * diplomacyBonus * relicXpMult);
 
         this.experience      += finalAmount;
         this.totalExperience += finalAmount;
@@ -541,10 +539,10 @@ class PlayerClass {
      * Frost(41-50), Crystal(51-60), Amethyst(61-70).
      */
     getLevelIconPath(level = this.level) {
-        const tiers = ["iron", "bronze", "silver", "gold", "frost", "crystal", "amethyst"];
-        const tierIndex = Math.min(6, Math.floor((level - 1) / 10));
-        const tier = tiers[tierIndex];
-        const levelInTier = ((level - 1) % 10) + 1;
+var tiers = ["iron", "bronze", "silver", "gold", "frost", "crystal", "amethyst"];
+var tierIndex = Math.min(6, Math.floor((level - 1) / 10));
+var tier = tiers[tierIndex];
+var levelInTier = ((level - 1) % 10) + 1;
         return `assets/images/Levels/${tier}/badge_${tier}_${String(levelInTier).padStart(2, '0')}.png`;
     }
 
@@ -554,7 +552,7 @@ class PlayerClass {
      * Clamped to available Rank images (1-48).
      */
     getRankIconPath(totalLegendaryLevels = this.totalLegendaryLevels) {
-        const rank = Math.min(48, Math.max(1, totalLegendaryLevels));
+var rank = Math.min(48, Math.max(1, totalLegendaryLevels));
         return `assets/images/Rank/${rank}.png`;
     }
 
@@ -562,7 +560,7 @@ class PlayerClass {
      * Get the tier name for a given level.
      */
     getTierForLevel(level = this.level) {
-        const tiers = ["iron", "bronze", "silver", "gold", "frost", "crystal", "amethyst"];
+var tiers = ["iron", "bronze", "silver", "gold", "frost", "crystal", "amethyst"];
         return tiers[Math.min(6, Math.floor((level - 1) / 10))];
     }
 
@@ -601,8 +599,8 @@ class PlayerClass {
      * Returns true on success.
      */
     allocateSkillPoint(skillKey) {
-        const skill     = this.skills[skillKey];
-        const def       = SKILL_DEFS[skillKey];
+var skill     = this.skills[skillKey];
+var def       = SKILL_DEFS[skillKey];
 
         if (!skill || !def) {
             console.error(`Unknown skill: ${skillKey}`); return false;
@@ -610,8 +608,7 @@ class PlayerClass {
         if (skill.level >= def.maxLevels) {
             console.warn(`${def.name} is already at max level (${def.maxLevels}).`); return false;
         }
-
-        const cost = SKILL_COST_TABLE[skill.level]; // cost to go from current level to next
+var cost = SKILL_COST_TABLE[skill.level]; // cost to go from current level to next
         if (this.unallocatedSkillPoints < cost) {
             console.warn(`Need ${cost} skill pts to upgrade ${def.name}, have ${this.unallocatedSkillPoints}.`);
             return false;
@@ -641,8 +638,8 @@ class PlayerClass {
      * Returns null if already maxed.
      */
     skillUpgradeCost(skillKey) {
-        const skill = this.skills[skillKey];
-        const def   = SKILL_DEFS[skillKey];
+var skill = this.skills[skillKey];
+var def   = SKILL_DEFS[skillKey];
         if (!skill || !def) return null;
         if (skill.level >= def.maxLevels) return null;
         return SKILL_COST_TABLE[skill.level];
@@ -652,10 +649,10 @@ class PlayerClass {
      * Points remaining to max out a skill from current level.
      */
     skillPointsToMax(skillKey) {
-        const skill = this.skills[skillKey];
-        const def   = SKILL_DEFS[skillKey];
+var skill = this.skills[skillKey];
+var def   = SKILL_DEFS[skillKey];
         if (!skill || !def) return 0;
-        let total = 0;
+var total = 0;
         for (let lvl = skill.level; lvl < def.maxLevels; lvl++) {
             total += SKILL_COST_TABLE[lvl];
         }
@@ -672,12 +669,11 @@ class PlayerClass {
      * For % skills this is a decimal (e.g. 0.15 = 15%).
      */
     getSkillValue(skillKey) {
-        const skill = this.skills[skillKey];
-        const def   = SKILL_DEFS[skillKey];
+var skill = this.skills[skillKey];
+var def   = SKILL_DEFS[skillKey];
         if (!skill || !def) return 0;
-
-        const totalLevels = skill.level + skill.legendaryBonusPts;
-        const raw = totalLevels * def.perLevel;
+var totalLevels = skill.level + skill.legendaryBonusPts;
+var raw = totalLevels * def.perLevel;
 
         return def.unit === '%' ? raw / 100 : raw;
     }
@@ -686,12 +682,11 @@ class PlayerClass {
      * Returns the raw display value (e.g. "15%" or "750") for the UI.
      */
     getSkillDisplayValue(skillKey) {
-        const skill = this.skills[skillKey];
-        const def   = SKILL_DEFS[skillKey];
+var skill = this.skills[skillKey];
+var def   = SKILL_DEFS[skillKey];
         if (!skill || !def) return '—';
-
-        const totalLevels = skill.level + skill.legendaryBonusPts;
-        const raw         = totalLevels * def.perLevel;
+var totalLevels = skill.level + skill.legendaryBonusPts;
+var raw         = totalLevels * def.perLevel;
 
         return def.unit === '%' ? `${raw}%` : `${raw}`;
     }
@@ -702,7 +697,7 @@ class PlayerClass {
      */
     getSkillBonus(skillKey) {
         // Map old skill names to new ones
-        const aliasMap = {
+var aliasMap = {
             diplomacy:    'diplomacy',
             economics:    'taxation',
             research:     'intuition',
@@ -712,7 +707,7 @@ class PlayerClass {
             leadership:   'intuition'
             // intelligence → aim alias removed; intelligence is now its own skill
         };
-        const resolved = aliasMap[skillKey.toLowerCase()] || skillKey.toLowerCase();
+var resolved = aliasMap[skillKey.toLowerCase()] || skillKey.toLowerCase();
         return this.getSkillValue(resolved);
     }
 
@@ -732,8 +727,8 @@ class PlayerClass {
         if (!nation) return;
 
         // Attack / Defense boost military strength
-        const attackVal  = this.getSkillValue('attack');
-        const defenseVal = this.getSkillValue('defense');
+var attackVal  = this.getSkillValue('attack');
+var defenseVal = this.getSkillValue('defense');
         nation.militaryStrength = (nation.militaryStrength || 0) + attackVal + defenseVal;
 
         // Diplomacy improves relations (reputation bonus kept as secondary effect)
@@ -749,19 +744,19 @@ class PlayerClass {
         nation.luckBonus = this.getSkillValue('luck');
 
         // Discipline increases military unit max caps
-        const disciplineVal = this.getSkillValue('discipline');
+var disciplineVal = this.getSkillValue('discipline');
         if (disciplineVal > 0) {
             nation.disciplineUnitCapBonus = (nation.disciplineUnitCapBonus || 0) + disciplineVal;
         }
 
         // Production bonus stored for resource system
-        const productionVal = this.getSkillValue('production');
+var productionVal = this.getSkillValue('production');
         if (productionVal > 0) {
             nation.productionBonus = (nation.productionBonus || 0) + productionVal;
         }
 
         // ── Equipment production bonus (per-resource, applied in resource-system) ──
-        const equipBonus = window.EquipmentSystem?.getNationBonuses?.(nation) || {};
+var equipBonus = window.EquipmentSystem?.getNationBonuses?.(nation) || {};
         if (equipBonus.production) {
             nation.equipmentProductionBonus = (nation.equipmentProductionBonus || 0) + equipBonus.production;
         }
@@ -771,14 +766,14 @@ class PlayerClass {
         }
 
         // ── Equipment resource bonus from protective sets ──
-        const equipResourceBonus = window.EquipmentSystem?.getResourceBonus?.(nation) || {};
+var equipResourceBonus = window.EquipmentSystem?.getResourceBonus?.(nation) || {};
         for (const [resourceKey, percentBonus] of Object.entries(equipResourceBonus)) {
             nation.equipmentResourceBonus = nation.equipmentResourceBonus || {};
             nation.equipmentResourceBonus[resourceKey] = (nation.equipmentResourceBonus[resourceKey] || 0) + percentBonus / 100;
         }
 
         // ── Equipment clothing set stat bonus ──
-        const equipStatBonus = window.EquipmentSystem?.getClothingStatBonus?.(nation) || {};
+var equipStatBonus = window.EquipmentSystem?.getClothingStatBonus?.(nation) || {};
         for (const [statKey, percentBonus] of Object.entries(equipStatBonus)) {
             // Apply clothing set stat bonus to nation
             nation.equipmentStatBonus = nation.equipmentStatBonus || {};
@@ -793,7 +788,7 @@ class PlayerClass {
         }
 
         // Stewardship bonus stored for building/project/wonder cost reduction
-        const stewardshipVal = this.getSkillValue('stewardship');
+var stewardshipVal = this.getSkillValue('stewardship');
         if (stewardshipVal > 0) {
             nation.stewardshipCostReduction = (nation.stewardshipCostReduction || 0) + stewardshipVal;
         }
@@ -810,8 +805,8 @@ class PlayerClass {
      * Get maximum energy based on skill
      */
     getMaxEnergy() {
-        const baseEnergy = 100;
-        const energySkill = this.getSkillValue('energy');
+var baseEnergy = 100;
+var energySkill = this.getSkillValue('energy');
         return baseEnergy + energySkill;
     }
 
@@ -830,8 +825,8 @@ class PlayerClass {
      * Regenerate energy (called hourly)
      */
     regenerateEnergy() {
-        const maxEnergy = this.getMaxEnergy();
-        const regenAmount = Math.floor(maxEnergy * 0.10); // 10% per hour
+var maxEnergy = this.getMaxEnergy();
+var regenAmount = Math.floor(maxEnergy * 0.10); // 10% per hour
         this.currentEnergy = Math.min(maxEnergy, this.currentEnergy + regenAmount);
         return regenAmount;
     }
@@ -847,8 +842,8 @@ class PlayerClass {
      * Get maximum intuition based on skill
      */
     getMaxIntuition() {
-        const baseIntuition = 100;
-        const intuitionSkill = this.getSkillValue('intuition');
+var baseIntuition = 100;
+var intuitionSkill = this.getSkillValue('intuition');
         return baseIntuition + intuitionSkill;
     }
 
@@ -867,8 +862,8 @@ class PlayerClass {
      * Regenerate intuition (called hourly, slower than energy)
      */
     regenerateIntuition() {
-        const maxIntuition = this.getMaxIntuition();
-        const regenAmount = Math.floor(maxIntuition * 0.10); // 10% per hour
+var maxIntuition = this.getMaxIntuition();
+var regenAmount = Math.floor(maxIntuition * 0.10); // 10% per hour
         this.currentIntuition = Math.min(maxIntuition, this.currentIntuition + regenAmount);
         return regenAmount;
     }
@@ -885,27 +880,26 @@ class PlayerClass {
      * 5. Evade handled at action level (world.js), not here
      */
     calcCombatResult(baseDamage) {
-        const attack       = this.getSkillValue('attack');
-        const critChance   = this.getSkillValue('criticalChance'); // 0..1
-        const critDamageMax = this.getSkillValue('criticalDamage'); // 0..1 (max bonus)
-        const aimBonus     = this.getSkillValue('aim');             // 0..1
-        const luck         = this.getSkillValue('luck');            // 0..1 flat (0-30)
+var attack       = this.getSkillValue('attack');
+var critChance   = this.getSkillValue('criticalChance'); // 0..1
+var critDamageMax = this.getSkillValue('criticalDamage'); // 0..1 (max bonus)
+var aimBonus     = this.getSkillValue('aim');             // 0..1
+var luck         = this.getSkillValue('luck');            // 0..1 flat (0-30)
 
         // ── Equipment bonuses ──────────────────────────────────────────
-        const equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
-        const equipAttack = equipBonus.attack || 0;
-        const equipCritChance = equipBonus.criticalChance || 0;
-        const equipCritDamage = equipBonus.criticalDamage || 0;
-        const equipAim = equipBonus.aim || 0;
+var equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
+var equipAttack = equipBonus.attack || 0;
+var equipCritChance = equipBonus.criticalChance || 0;
+var equipCritDamage = equipBonus.criticalDamage || 0;
+var equipAim = equipBonus.aim || 0;
 
         // Hit check (aim reduces miss rate) — include equipment aim
-        const hitRoll = Math.random();
-        const hitThreshold = Math.max(0.05, 0.25 - aimBonus - equipAim);
+var hitRoll = Math.random();
+var hitThreshold = Math.max(0.05, 0.25 - aimBonus - equipAim);
         if (hitRoll < hitThreshold) {
             return { damage: 0, isCrit: false, isParried: false, isMiss: true, evaded: false };
         }
-
-        let damage = baseDamage + attack + equipAttack;
+var damage = baseDamage + attack + equipAttack;
 
         // Apply military morale from nation stats
         if (window.Nation?.nationStats?.militaryMorale) {
@@ -914,8 +908,8 @@ class PlayerClass {
 
         // Apply improvement bonuses based on unit type
         if (window.Nation?.improvementEffects) {
-            const effects = window.Nation.improvementEffects;
-            let militaryBonus = 1.0;
+var effects = window.Nation.improvementEffects;
+var militaryBonus = 1.0;
             if (effects.soldierEffectiveness) militaryBonus += effects.soldierEffectiveness * 0.25;
             if (effects.tankEffectiveness) militaryBonus += effects.tankEffectiveness * 0.25;
             if (effects.aircraftEffectiveness) militaryBonus += effects.aircraftEffectiveness * 0.25;
@@ -924,19 +918,19 @@ class PlayerClass {
         }
 
         // Critical hit roll — include equipment crit chance
-        const totalCritChance = critChance + equipCritChance;
-        const critRoll = Math.random();
-        const isCrit   = critRoll < totalCritChance;
+var totalCritChance = critChance + equipCritChance;
+var critRoll = Math.random();
+var isCrit   = critRoll < totalCritChance;
 
         if (isCrit) {
             // Roll-based crit damage: between 1x and (1 + critDamageMax) total multiplier
-            const totalCritDamageMax = critDamageMax + equipCritDamage;
-            const critMultiplier = 1 + (Math.random() * totalCritDamageMax);
+var totalCritDamageMax = critDamageMax + equipCritDamage;
+var critMultiplier = 1 + (Math.random() * totalCritDamageMax);
             damage *= critMultiplier;
         }
 
         // Luck: chance-to-trigger boost — include equipment luck
-        const totalLuck = luck + (equipBonus.luck || 0);
+var totalLuck = luck + (equipBonus.luck || 0);
         if (totalLuck > 0 && Math.random() < totalLuck / 100) {
             damage *= (1 + totalLuck / 100);
         }
@@ -955,24 +949,24 @@ class PlayerClass {
      * Parry removed — folded into Block rework.
      */
     calcDefenseResult(incomingDamage) {
-        const defense = this.getSkillValue('defense');
-        const blockVal = this.getSkillValue('block');
-        const luck = this.getSkillValue('luck');
+var defense = this.getSkillValue('defense');
+var blockVal = this.getSkillValue('block');
+var luck = this.getSkillValue('luck');
 
         // ── Equipment bonuses ──────────────────────────────────────────
-        const equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
-        const equipDefense = equipBonus.defense || 0;
-        const equipBlock = equipBonus.block || 0;
-        const equipLuck = equipBonus.luck || 0;
-        const equipEvade = equipBonus.evade || 0;
+var equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
+var equipDefense = equipBonus.defense || 0;
+var equipBlock = equipBonus.block || 0;
+var equipLuck = equipBonus.luck || 0;
+var equipEvade = equipBonus.evade || 0;
 
         // Block check — include equipment block and luck
-        const blockSkill = this.skills.block;
-        const blockLevel = blockSkill ? blockSkill.level + blockSkill.legendaryBonusPts : 0;
-        const blockChance = Math.min(0.80, 0.20 + (blockLevel * 0.03) + ((luck + equipLuck) * 0.005));
-        const blockRoll = Math.random();
-        const blocked = blockRoll < blockChance;
-        const reduction = defense + equipDefense + (blocked ? blockVal + equipBlock : 0);
+var blockSkill = this.skills.block;
+var blockLevel = blockSkill ? blockSkill.level + blockSkill.legendaryBonusPts : 0;
+var blockChance = Math.min(0.80, 0.20 + (blockLevel * 0.03) + ((luck + equipLuck) * 0.005));
+var blockRoll = Math.random();
+var blocked = blockRoll < blockChance;
+var reduction = defense + equipDefense + (blocked ? blockVal + equipBlock : 0);
 
         return {
             reduced: Math.max(0, incomingDamage - reduction),
@@ -1001,7 +995,7 @@ class PlayerClass {
     // ═══════════════════════════════════════════════════════════════════════════
 
     _checkLevelAchievements() {
-        const milestones = [
+var milestones = [
             { level: 10,  id: 'level_10',  name: 'Rising Star',        desc: 'Reach level 10' },
             { level: 25,  id: 'level_25',  name: 'Experienced Leader', desc: 'Reach level 25' },
             { level: 50,  id: 'level_50',  name: 'Veteran Ruler',      desc: 'Reach level 50' },
@@ -1068,13 +1062,13 @@ class PlayerClass {
     }
 
     removeActiveEffect(effectId) {
-        const removed = this.activeEffects.delete(effectId);
+var removed = this.activeEffects.delete(effectId);
         if (removed) EventBus.emit('effect_removed', { effectId });
         return removed;
     }
 
     updateActiveEffects() {
-        const now = Date.now();
+var now = Date.now();
         for (const [id, effect] of this.activeEffects.entries()) {
             if (effect.duration && now - effect.startTime >= effect.duration) {
                 this.removeActiveEffect(id);
@@ -1096,7 +1090,7 @@ class PlayerClass {
 
     leaveFaction() {
         if (!this.factionKey) return false;
-        const old = this.factionKey;
+var old = this.factionKey;
         this.factionKey = this.factionColor = this.factionJoinDate = this.factionRank = null;
         EventBus.emit('faction_left', { player: this.username, oldFactionKey: old });
         return true;
@@ -1124,7 +1118,7 @@ class PlayerClass {
     // ═══════════════════════════════════════════════════════════════════════════
 
     _serializeSkills() {
-        const out = {};
+var out = {};
         Object.entries(this.skills).forEach(([key, s]) => {
             out[key] = {
                 level:             s.level,
@@ -1221,8 +1215,11 @@ window.XP_LEVELS_PER_CYCLE = XP_LEVELS_PER_CYCLE;
 window.PlayerClass = PlayerClass;
 
 // Create the singleton (replaced when a real player is loaded / created)
-const Player = new PlayerClass();
+var Player = new PlayerClass();
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { PlayerClass, Player, SKILL_DEFS, SKILL_COST_TABLE, XP_GROWTH_FACTOR, XP_BASE_PER_LEVEL, XP_LEVELS_PER_CYCLE };
 }
+
+
+

@@ -118,8 +118,7 @@ class Alliance {
      */
     setupGovernment(templateName) {
         if (!window.AllianceSystem) return;
-        
-        const template = AllianceSystem.governmentTemplates[templateName];
+var template = AllianceSystem.governmentTemplates[templateName];
         if (!template) return;
         
         this.governmentType = templateName;
@@ -140,7 +139,7 @@ class Alliance {
      * Add member to alliance
      */
     addMember(nationId, memberType = 'member') {
-        const memberData = {
+var memberData = {
             nationId: nationId,
             joinDate: Date.now(),
             memberType: memberType, // founder, coFounder, foundingMember, member
@@ -198,7 +197,7 @@ class Alliance {
      * Assign role to member
      */
     assignRole(nationId, roleId) {
-        const roleData = this.government.roles.get(roleId);
+var roleData = this.government.roles.get(roleId);
         if (!roleData) return false;
         
         // Check if role is full
@@ -206,7 +205,7 @@ class Alliance {
         
         // Remove from previous role
         this.government.roles.forEach(role => {
-            const index = role.members.indexOf(nationId);
+var index = role.members.indexOf(nationId);
             if (index !== -1) {
                 role.members.splice(index, 1);
             }
@@ -217,7 +216,7 @@ class Alliance {
         this.government.currentLeaders.set(roleId, nationId);
         
         // Update member data
-        const member = this.members.get(nationId);
+var member = this.members.get(nationId);
         if (member) {
             member.role = roleId;
             member.permissions = this.getRolePermissions(roleId);
@@ -230,7 +229,7 @@ class Alliance {
      * Get permissions for a role
      */
     getRolePermissions(roleId) {
-        const roleData = this.government.roles.get(roleId);
+var roleData = this.government.roles.get(roleId);
         return roleData ? roleData.permissions : ['basic'];
     }
     
@@ -238,7 +237,7 @@ class Alliance {
      * Check if member has permission
      */
     hasPermission(nationId, permission) {
-        const member = this.members.get(nationId);
+var member = this.members.get(nationId);
         if (!member) return false;
         
         return member.permissions.includes('all') || member.permissions.includes(permission);
@@ -297,21 +296,19 @@ class Alliance {
      */
     upgradeSkill(skillKey, levels = 1) {
         if (!window.AllianceSystem) return false;
-        
-        const skillDef = AllianceSystem.allianceSkills[skillKey];
-        const currentSkill = this.skills[skillKey];
+var skillDef = AllianceSystem.allianceSkills[skillKey];
+var currentSkill = this.skills[skillKey];
         
         if (!skillDef || !currentSkill) return false;
-        
-        const newLevel = currentSkill.level + levels;
+var newLevel = currentSkill.level + levels;
         
         // Check level limits
         if (newLevel > skillDef.maxLevel) return false;
         
         // Calculate cost
-        let totalCost = 0;
+var totalCost = 0;
         for (let i = currentSkill.level; i < newLevel; i++) {
-            const cost = Math.floor(skillDef.baseCost * Math.pow(skillDef.costMultiplier, i));
+var cost = Math.floor(skillDef.baseCost * Math.pow(skillDef.costMultiplier, i));
             totalCost += cost;
         }
         
@@ -341,7 +338,7 @@ class Alliance {
      * Apply skill effects to alliance
      */
     applySkillEffects(skillKey) {
-        const skillData = this.skills[skillKey];
+var skillData = this.skills[skillKey];
         if (!skillData || !skillData.effects) return;
         
         switch (skillKey) {
@@ -408,9 +405,9 @@ class Alliance {
      * Get active member count
      */
     getActiveMemberCount() {
-        let activeCount = 0;
+var activeCount = 0;
         this.members.forEach((memberData, nationId) => {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (nation && this.isNationActive(nation)) {
                 activeCount++;
             }
@@ -423,7 +420,7 @@ class Alliance {
      */
     isNationActive(nation) {
         if (!nation.lastActive) return false;
-        const daysSinceActive = (Date.now() - nation.lastActive) / (1000 * 60 * 60 * 24);
+var daysSinceActive = (Date.now() - nation.lastActive) / (1000 * 60 * 60 * 24);
         return daysSinceActive <= 7;
     }
     
@@ -432,7 +429,7 @@ class Alliance {
      */
     processDailyEffects() {
         // Apply unity bonuses to all members
-        const unitySkill = this.skills.unity;
+var unitySkill = this.skills.unity;
         if (unitySkill && unitySkill.level > 0) {
             this.applyUnityBonuses();
         }
@@ -448,11 +445,11 @@ class Alliance {
      * Apply unity bonuses to all members
      */
     applyUnityBonuses() {
-        const unityEffects = this.skills.unity.effects;
+var unityEffects = this.skills.unity.effects;
         if (!unityEffects) return;
         
         this.members.forEach((memberData, nationId) => {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (!nation) return;
             
             // Apply stability bonus
@@ -471,20 +468,19 @@ class Alliance {
      * Process resource sharing between members
      */
     processResourceSharing() {
-        const economySkill = this.skills.economy;
+var economySkill = this.skills.economy;
         if (!economySkill || economySkill.level === 0) return;
-        
-        const shareLimit = economySkill.effects.resourceShareLimit || 0;
+var shareLimit = economySkill.effects.resourceShareLimit || 0;
         if (shareLimit === 0) return;
         
         // Process pending resource shares
         this.sharedResources.allocations.forEach((allocation, memberId) => {
-            const nation = this.getNation(memberId);
+var nation = this.getNation(memberId);
             if (!nation) return;
             
             // Transfer resources up to limit
             Object.entries(allocation).forEach(([resource, amount]) => {
-                const transferAmount = Math.min(amount, shareLimit);
+var transferAmount = Math.min(amount, shareLimit);
                 if (nation.resources[resource] !== undefined) {
                     nation.resources[resource] += transferAmount;
                 }
@@ -507,7 +503,7 @@ class Alliance {
      */
     checkSkillUpgrades() {
         // Auto-suggest skill upgrades based on alliance activities
-        const suggestions = [];
+var suggestions = [];
         
         if (this.skillPoints >= 3) {
             // Suggest roster upgrade if near member limit
@@ -561,9 +557,9 @@ class Alliance {
      */
     updateMemberActivity() {
         this.members.forEach((memberData, nationId) => {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (nation && nation.lastActive) {
-                const daysSinceActive = (Date.now() - nation.lastActive) / (1000 * 60 * 60 * 24);
+var daysSinceActive = (Date.now() - nation.lastActive) / (1000 * 60 * 60 * 24);
                 memberData.lastActiveWithinWeek = daysSinceActive <= 7;
             }
         });
@@ -585,8 +581,8 @@ class Alliance {
      * Check if the alliance color can be changed (cooldown elapsed).
      */
     canChangeColor() {
-        const now = Date.now();
-        const elapsed = this.colorChangedAt ? (now - this.colorChangedAt) / (1000 * 60 * 60 * 24) : Infinity;
+var now = Date.now();
+var elapsed = this.colorChangedAt ? (now - this.colorChangedAt) / (1000 * 60 * 60 * 24) : Infinity;
         return elapsed >= Alliance.COLOR_COOLDOWN_DAYS;
     }
 
@@ -595,7 +591,7 @@ class Alliance {
      */
     colorCooldownRemaining() {
         if (!this.colorChangedAt) return 0;
-        const elapsed = (Date.now() - this.colorChangedAt) / (1000 * 60 * 60 * 24);
+var elapsed = (Date.now() - this.colorChangedAt) / (1000 * 60 * 60 * 24);
         return Math.max(0, Alliance.COLOR_COOLDOWN_DAYS - Math.floor(elapsed));
     }
 
@@ -614,8 +610,8 @@ class Alliance {
      * Check if the alliance government can be changed (cooldown elapsed).
      */
     canChangeGovernment() {
-        const now = Date.now();
-        const elapsed = this.governmentChangedAt ? (now - this.governmentChangedAt) / (1000 * 60 * 60 * 24) : Infinity;
+var now = Date.now();
+var elapsed = this.governmentChangedAt ? (now - this.governmentChangedAt) / (1000 * 60 * 60 * 24) : Infinity;
         return elapsed >= Alliance.GOVERNMENT_COOLDOWN_DAYS;
     }
 
@@ -624,7 +620,7 @@ class Alliance {
      */
     governmentCooldownRemaining() {
         if (!this.governmentChangedAt) return 0;
-        const elapsed = (Date.now() - this.governmentChangedAt) / (1000 * 60 * 60 * 24);
+var elapsed = (Date.now() - this.governmentChangedAt) / (1000 * 60 * 60 * 24);
         return Math.max(0, Alliance.GOVERNMENT_COOLDOWN_DAYS - Math.floor(elapsed));
     }
 
@@ -634,7 +630,7 @@ class Alliance {
     setGovernment(governmentType) {
         if (!this.canChangeGovernment()) return { success: false, reason: `Government change on cooldown. ${this.governmentCooldownRemaining()} day(s) remaining.` };
         if (!window.AllianceSystem || !AllianceSystem.governmentTemplates[governmentType]) return { success: false, reason: 'Unknown government type' };
-        const previous = this.governmentType;
+var previous = this.governmentType;
         this.governmentType = governmentType;
         this.governmentChangedAt = Date.now();
         this.setupGovernment(governmentType);
@@ -651,12 +647,12 @@ class Alliance {
      * Returns { soldiers, tanks, aircraft, ships, spies, missiles, nukes, total }.
      */
     getTotalUnits() {
-        const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'spies', 'missiles', 'nukes'];
-        const totals = { soldiers: 0, tanks: 0, aircraft: 0, ships: 0, spies: 0, missiles: 0, nukes: 0 };
+var unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'spies', 'missiles', 'nukes'];
+var totals = { soldiers: 0, tanks: 0, aircraft: 0, ships: 0, spies: 0, missiles: 0, nukes: 0 };
         this.members.forEach((_, nationId) => {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (!nation) return;
-            const units = nation.militaryUnits || {};
+var units = nation.militaryUnits || {};
             unitTypes.forEach(type => { totals[type] += Number(units[type] || 0); });
         });
         totals.total = Object.values(totals).reduce((sum, v) => sum + v, 0);
@@ -667,9 +663,9 @@ class Alliance {
      * Get alliance-wide war record.
      */
     getWarRecord() {
-        const stats = this.statistics || {};
-        const won = stats.warsWon || 0;
-        const lost = stats.warsLost || 0;
+var stats = this.statistics || {};
+var won = stats.warsWon || 0;
+var lost = stats.warsLost || 0;
         return {
             warsWon: won,
             warsLost: lost,
@@ -683,11 +679,11 @@ class Alliance {
      * Returns an array of { nationId, name, role, population, taxRevenue, money, infra, tech, land, active, joined }.
      */
     getMemberBreakdown() {
-        const breakdown = [];
+var breakdown = [];
         this.members.forEach((memberData, nationId) => {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (!nation) return;
-            const roleData = this.government.roles.get(memberData.role);
+var roleData = this.government.roles.get(memberData.role);
             breakdown.push({
                 nationId,
                 name: nation.name || 'Unknown',
@@ -711,7 +707,7 @@ class Alliance {
      * Get combined population and tax revenue across all members.
      */
     getCombinedStats() {
-        const breakdown = this.getMemberBreakdown();
+var breakdown = this.getMemberBreakdown();
         return {
             memberCount: breakdown.length,
             totalPopulation: breakdown.reduce((s, m) => s + m.population, 0),
@@ -775,7 +771,7 @@ class Alliance {
      * Deserialize alliance from saved data
      */
     static deserialize(data) {
-        const alliance = new Alliance(data.id, data.government.founder, {
+var alliance = new Alliance(data.id, data.government.founder, {
             name: data.name,
             acronym: data.acronym,
             description: data.description,

@@ -110,8 +110,7 @@ class Citizen {
     
     applyNationEffects() {
         if (!window.Nation) return;
-        
-        const nation = window.Nation;
+var nation = window.Nation;
         
         // Apply Nation's happiness baseline to citizen
         if (this.affectedByNationHappiness) {
@@ -122,7 +121,7 @@ class Citizen {
         
         // Apply Nation's literacy rate to education
         if (nation.nationStats?.literacy) {
-            const literacyRate = nation.nationStats.literacy / 100;
+var literacyRate = nation.nationStats.literacy / 100;
             if (Math.random() < literacyRate) {
                 this.education = this.age > 18 ? 'secondary' : 'primary';
                 if (this.age > 22 && Math.random() < literacyRate * 0.3) {
@@ -177,7 +176,7 @@ class Citizen {
     }
     
     generateSexualOrientation() {
-        const rand = Math.random();
+var rand = Math.random();
         if (rand < 0.85) return 'straight';
         if (rand < 0.95) return 'gay';
         return 'bisexual';
@@ -191,14 +190,14 @@ class Citizen {
     }
     
     generateChildName(parent1, parent2) {
-        const sn = this._getSportsNames();
-        const gender = this.gender || (Math.random() > 0.5 ? 'male' : 'female');
-        let firstName;
+var sn = this._getSportsNames();
+var gender = this.gender || (Math.random() > 0.5 ? 'male' : 'female');
+var firstName;
         if (sn) {
-            const firstList = gender === 'male' ? sn.maleFirstNames : sn.femaleFirstNames;
+var firstList = gender === 'male' ? sn.maleFirstNames : sn.femaleFirstNames;
             firstName = (sn.pickRandom ? sn.pickRandom(firstList) : firstList[Math.floor(Math.random() * firstList.length)]);
         } else {
-            const firstNames = [
+var firstNames = [
                 'Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Avery', 'Quinn',
                 'Jamie', 'Sage', 'Rowan', 'Blake', 'Cameron', 'Dakota', 'Emery', 'Finley',
                 'Hayden', 'Hunter', 'Jesse', 'Kai', 'Lane', 'Logan', 'Marley', 'Noah',
@@ -206,7 +205,7 @@ class Citizen {
             ];
             firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
         }
-        let familyName = null;
+var familyName = null;
         if (parent1 && (parent1.familyName || parent1.lastName)) {
             familyName = parent1.familyName || parent1.lastName;
         } else if (parent2 && (parent2.familyName || parent2.lastName)) {
@@ -216,7 +215,7 @@ class Citizen {
             familyName = (sn.pickRandom ? sn.pickRandom(sn.lastNames) : sn.lastNames[Math.floor(Math.random() * sn.lastNames.length)]);
         }
         if (!familyName) {
-            const lastNames = [
+var lastNames = [
                 'Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis',
                 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson',
                 'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin', 'Lee', 'Thompson', 'White',
@@ -232,22 +231,20 @@ class Citizen {
     }
     
     generateName() {
-        const firstNames = [
+var firstNames = [
             'Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Avery', 'Quinn',
             'Jamie', 'Sage', 'Rowan', 'Blake', 'Cameron', 'Dakota', 'Emery', 'Finley',
             'Hayden', 'Hunter', 'Jesse', 'Kai', 'Lane', 'Logan', 'Marley', 'Noah',
             'Parker', 'Peyton', 'Reagan', 'River', 'Skylar', 'Spencer'
         ];
-        
-        const lastNames = [
+var lastNames = [
             'Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis',
             'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson',
             'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin', 'Lee', 'Thompson', 'White',
             'Harris', 'Sanchez', 'Clark', 'Ramirez', 'Lewis', 'Robinson', 'Walker'
         ];
-        
-        const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
-        const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+var firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+var lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
         this.firstName = firstName;
         this.lastName = lastName;
         this.familyName = lastName;
@@ -257,7 +254,7 @@ class Citizen {
     
     generateAge() {
         // Use more realistic age distribution; also allow constructor to override
-        const random = Math.random();
+var random = Math.random();
         if (random < 0.3) return Math.floor(Math.random() * 18); // 0-17 (children)
         if (random < 0.6) return 18 + Math.floor(Math.random() * 30); // 18-47 (adults)
         if (random < 0.9) return 48 + Math.floor(Math.random() * 20); // 48-67 (middle age)
@@ -266,7 +263,7 @@ class Citizen {
     
     generateInitialWealth() {
         // Most citizens start with little wealth
-        const random = Math.random();
+var random = Math.random();
         if (random < 0.7) return Math.random() * 1000; // Poor (0-1000)
         if (random < 0.9) return 1000 + Math.random() * 5000; // Middle class (1000-6000)
         return 6000 + Math.random() * 20000; // Wealthy (6000-26000)
@@ -297,7 +294,7 @@ class Citizen {
     }
     
     generateEthnicity() {
-        const ethnicities = [
+var ethnicities = [
             'Human-A', 'Human-B', 'Human-C', 'Human-D', 'Human-E',
             'Mixed-AB', 'Mixed-AC', 'Mixed-BD', 'Mixed-CE', 'Mixed-DE'
         ];
@@ -305,7 +302,7 @@ class Citizen {
     }
     
     generateReligion() {
-        const religions = [
+var religions = [
             'monotheism', 'polytheism', 'atheism', 'buddhism', 'hinduism',
             'islam', 'christianity', 'judaism', 'shintoism', 'shamanism', 'none'
         ];
@@ -349,14 +346,13 @@ class Citizen {
         }
         
         // Occupation based on education and random chance
-        const occupations = {
+var occupations = {
             none: ['laborer', 'farmer', 'unemployed'],
             primary: ['laborer', 'farmer', 'clerk', 'craftsperson'],
             secondary: ['clerk', 'technician', 'manager', 'teacher', 'trader'],
             higher: ['doctor', 'engineer', 'scientist', 'lawyer', 'administrator', 'professor']
         };
-        
-        const availableOccupations = occupations[this.education] || occupations.none;
+var availableOccupations = occupations[this.education] || occupations.none;
         this.occupation = availableOccupations[Math.floor(Math.random() * availableOccupations.length)];
         
         this.isEmployed = this.occupation !== 'unemployed';
@@ -364,7 +360,7 @@ class Citizen {
     }
     
     calculateLifeExpectancy() {
-        let baseLife = 75;
+var baseLife = 75;
         
         // Health affects life expectancy
         baseLife += (this.health - 50) * 0.3;
@@ -389,10 +385,9 @@ class Citizen {
     }
     
     calculateWorkingYears() {
-        let startAge = 18;
+var startAge = 18;
         if (this.education === 'higher') startAge = 22;
-        
-        let endAge = 65;
+var endAge = 65;
         if (this.socialClass === 'lower') endAge = 70; // Work longer
         
         this.workingYears = { start: startAge, end: endAge };
@@ -422,7 +417,7 @@ class Citizen {
     adjustStatsForAging() {
         // Health generally declines with age after 30
         if (this.age > 30) {
-            const ageDecline = (this.age - 30) * 0.5;
+var ageDecline = (this.age - 30) * 0.5;
             this.health = Math.max(10, this.health - ageDecline);
         }
         
@@ -469,7 +464,7 @@ class Citizen {
     }
     
     checkRandomEvents() {
-        const eventChance = Math.random();
+var eventChance = Math.random();
         
         if (eventChance < 0.05) { // 5% chance of random event
             this.triggerRandomEvent();
@@ -478,7 +473,7 @@ class Citizen {
     
     checkMortality() {
         // Calculate mortality risk
-        let mortalityRisk = 0.001; // Base 0.1% per year
+var mortalityRisk = 0.001; // Base 0.1% per year
         
         // Age increases risk
         if (this.age > 60) {
@@ -505,7 +500,7 @@ class Citizen {
         }
         
         // Base income by occupation
-        const occupationIncomes = {
+var occupationIncomes = {
             laborer: 20000,
             farmer: 25000,
             clerk: 30000,
@@ -521,8 +516,7 @@ class Citizen {
             administrator: 60000,
             professor: 65000
         };
-        
-        let baseIncome = occupationIncomes[this.occupation] || 15000;
+var baseIncome = occupationIncomes[this.occupation] || 15000;
         
         // Modify by skill level
         baseIncome *= (0.5 + (this.jobSkill / 100));
@@ -538,8 +532,7 @@ class Citizen {
     
     changeJob(newOccupation) {
         if (this.age < 18 || this.isRetired) return false;
-        
-        const oldOccupation = this.occupation;
+var oldOccupation = this.occupation;
         this.occupation = newOccupation;
         this.isEmployed = newOccupation !== 'unemployed';
         
@@ -570,7 +563,7 @@ class Citizen {
     
     payTaxes(taxRate) {
         // taxRate is a percentage (e.g., 15 = 15%)
-        const taxAmount = this.income * (taxRate / 100);
+var taxAmount = this.income * (taxRate / 100);
         this.wealth = Math.max(0, this.wealth - taxAmount);
         this.taxesPaid += taxAmount;
         
@@ -582,7 +575,7 @@ class Citizen {
     // ═══════════════════════════════════════════════════════════════════════
     
     addLifeEvent(description, type = 'general') {
-        const event = {
+var event = {
             id: Date.now(),
             timestamp: Date.now(),
             age: this.age,
@@ -601,7 +594,7 @@ class Citizen {
     }
     
     triggerRandomEvent() {
-        const events = [
+var events = [
             { desc: 'Won a small lottery', type: 'fortune', effect: () => { this.wealth += 1000; this.happiness += 10; } },
             { desc: 'Got promoted at work', type: 'career', effect: () => { this.income *= 1.2; this.happiness += 5; } },
             { desc: 'Had a minor accident', type: 'misfortune', effect: () => { this.health -= 10; this.wealth -= 500; } },
@@ -611,8 +604,7 @@ class Citizen {
             { desc: 'Received recognition', type: 'achievement', effect: () => { this.happiness += 10; this.loyalty += 5; } },
             { desc: 'Lost some money gambling', type: 'misfortune', effect: () => { this.wealth -= 200; this.happiness -= 3; } }
         ];
-        
-        const event = events[Math.floor(Math.random() * events.length)];
+var event = events[Math.floor(Math.random() * events.length)];
         this.addLifeEvent(event.desc, event.type);
         
         if (event.effect) {
@@ -669,8 +661,7 @@ class Citizen {
      */
     updateFromNationState() {
         if (!window.Nation || !this.contributesToNationStats) return;
-        
-        const nation = window.Nation;
+var nation = window.Nation;
         
         // Update happiness based on Nation factors
         this.updateHappinessFromNation(nation);
@@ -688,7 +679,7 @@ class Citizen {
     }
     
     updateHappinessFromNation(nation) {
-        const factors = {
+var factors = {
             economicGrowth: nation.gdp > 0 ? 5 : -5,
             unemployment: this.isEmployed ? 0 : -10,
             healthcare: (100 - nation.nationStats.disease) / 100 * 10,
@@ -704,10 +695,9 @@ class Citizen {
     
     updateHealthFromNation(nation) {
         // Nation's healthcare affects citizen health
-        const healthcareQuality = (100 - nation.nationStats.disease) / 100;
-        const pollutionEffect = nation.nationStats.pollution * 0.1;
-        
-        let healthChange = 0;
+var healthcareQuality = (100 - nation.nationStats.disease) / 100;
+var pollutionEffect = nation.nationStats.pollution * 0.1;
+var healthChange = 0;
         healthChange += healthcareQuality * 2; // +2 max for good healthcare
         healthChange -= pollutionEffect; // Pollution reduces health
         
@@ -720,7 +710,7 @@ class Citizen {
     }
     
     updateLoyaltyFromNation(nation) {
-        const factors = {
+var factors = {
             governmentEfficiency: nation.stability,
             atWar: false, // Would need war system integration
             warSupport: 50,
@@ -736,7 +726,7 @@ class Citizen {
         if (this.age < 18 || this.isRetired) return; // Not working age
         
         // Simple employment model based on Nation's economy
-        const employmentRate = Math.min(95, Math.max(60, 
+var employmentRate = Math.min(95, Math.max(60, 
             70 + (nation.stability - 50) * 0.3 + (nation.happiness - 50) * 0.2
         )) / 100;
         
@@ -754,9 +744,8 @@ class Citizen {
      */
     payTaxesToNation(taxRate) {
         if (!window.Nation || this.income <= 0) return 0;
-        
-        const taxAmount = this.income * (taxRate / 100);
-        const actualTaxPaid = Math.min(taxAmount, this.wealth);
+var taxAmount = this.income * (taxRate / 100);
+var actualTaxPaid = Math.min(taxAmount, this.wealth);
         
         // Pay taxes from citizen's own wealth
         this.wealth = Math.max(0, this.wealth - actualTaxPaid);
@@ -787,7 +776,7 @@ class Citizen {
      * Remove this citizen from Nation tracking
      */
     updateHappiness(factors) {
-        let happinessChange = 0;
+var happinessChange = 0;
         
         // Economic factors
         if (factors.economicGrowth > 0) happinessChange += factors.economicGrowth * 2;
@@ -815,7 +804,7 @@ class Citizen {
     }
     
     updateLoyalty(factors) {
-        let loyaltyChange = 0;
+var loyaltyChange = 0;
         
         // Government performance
         if (factors.governmentEfficiency > 70) loyaltyChange += 2;
@@ -841,7 +830,7 @@ class Citizen {
     
     getOpinionOnPolicy(policy) {
         // Generate opinion based on political leanings and personal situation
-        let opinion = 0; // -100 to 100
+var opinion = 0; // -100 to 100
         
         switch (policy.type) {
             case 'tax_increase':
@@ -1019,7 +1008,7 @@ class Citizen {
     }
 
     static deserialize(data) {
-        const citizen = new Citizen(data.nationId, data.cityId, data);
+var citizen = new Citizen(data.nationId, data.cityId, data);
         
         // Restore properties
         citizen.id = data.id || citizen.id;

@@ -153,7 +153,7 @@ class ErrorSystem {
     handleError(error, context = {}) {
         try {
             // Extract error information
-            const errorInfo = this.extractErrorInfo(error, context);
+var errorInfo = this.extractErrorInfo(error, context);
             
             // Log the error
             this.logError(errorInfo);
@@ -194,8 +194,8 @@ class ErrorSystem {
      * Extract and standardize error information
      */
     extractErrorInfo(error, context = {}) {
-        let errorCode = 'UNKNOWN_ERROR';
-        let errorData = this.errorCodes.get('UNKNOWN_ERROR');
+var errorCode = 'UNKNOWN_ERROR';
+var errorData = this.errorCodes.get('UNKNOWN_ERROR');
         
         // Try to identify the error
         if (typeof error === 'string') {
@@ -224,7 +224,7 @@ class ErrorSystem {
         
         // Update error statistics
         if (this.errorCodes.has(errorCode)) {
-            const codeData = this.errorCodes.get(errorCode);
+var codeData = this.errorCodes.get(errorCode);
             codeData.count++;
             codeData.lastOccurrence = Date.now();
         }
@@ -250,7 +250,7 @@ class ErrorSystem {
      * Try to identify error type from error message
      */
     identifyErrorFromMessage(message) {
-        const messageLower = message.toLowerCase();
+var messageLower = message.toLowerCase();
         
         if (messageLower.includes('save') || messageLower.includes('storage')) {
             return 'SAVE_FAILED';
@@ -278,7 +278,7 @@ class ErrorSystem {
      * Log error to console and admin system
      */
     logError(errorInfo) {
-        const logLevel = this.getSeverityLogLevel(errorInfo.severity);
+var logLevel = this.getSeverityLogLevel(errorInfo.severity);
         
         console[logLevel](`[ERROR ${errorInfo.code}] ${errorInfo.description}`, {
             error: errorInfo.originalError,
@@ -298,12 +298,12 @@ class ErrorSystem {
      * Show user-friendly error message
      */
     showUserError(errorInfo) {
-        const userMessage = this.userFriendlyMessages.get(errorInfo.code) || errorInfo.description;
-        const severity = errorInfo.severity;
+var userMessage = this.userFriendlyMessages.get(errorInfo.code) || errorInfo.description;
+var severity = errorInfo.severity;
         
         // Show notification based on severity
         if (window.GameEngine && window.GameEngine.showNotification) {
-            const notificationType = severity === 'critical' ? 'error' : 
+var notificationType = severity === 'critical' ? 'error' : 
                                   severity === 'high' ? 'error' : 'warning';
             
             window.GameEngine.showNotification(userMessage, notificationType);
@@ -337,13 +337,12 @@ class ErrorSystem {
      * Handle retry logic for recoverable errors
      */
     handleRetryLogic(errorInfo) {
-        const retryableErrors = ['SAVE_FAILED', 'LOAD_FAILED', 'CONNECTION_LOST', 'TIMEOUT', 'SERVER_ERROR'];
+var retryableErrors = ['SAVE_FAILED', 'LOAD_FAILED', 'CONNECTION_LOST', 'TIMEOUT', 'SERVER_ERROR'];
         
         if (!retryableErrors.includes(errorInfo.code)) {
             return;
         }
-        
-        const currentRetries = this.retryAttempts.get(errorInfo.code) || 0;
+var currentRetries = this.retryAttempts.get(errorInfo.code) || 0;
         
         if (currentRetries < this.maxRetries) {
             this.retryAttempts.set(errorInfo.code, currentRetries + 1);
@@ -379,7 +378,7 @@ class ErrorSystem {
      * Check if error should be flagged for admin attention
      */
     checkAdminFlag(errorInfo) {
-        const flagConditions = [
+var flagConditions = [
             errorInfo.severity === 'critical',
             errorInfo.retryCount >= this.maxRetries,
             errorInfo.code === 'INVALID_GAME_STATE',
@@ -494,7 +493,7 @@ class ErrorSystem {
      * Generate user-friendly message for error code
      */
     generateUserFriendlyMessage(code, description) {
-        const friendlyMessages = {
+var friendlyMessages = {
             'SAVE_FAILED': 'Unable to save your progress. Please try again.',
             'LOAD_FAILED': 'Failed to load game data. Your save file may be corrupted.',
             'INSUFFICIENT_RESOURCES': 'You don\'t have enough resources for this action.',
@@ -517,7 +516,7 @@ class ErrorSystem {
      */
     setupGlobalErrorHandling() {
         // Capture unhandled JavaScript errors
-        const originalHandler = window.onerror;
+var originalHandler = window.onerror;
         window.onerror = (message, source, lineno, colno, error) => {
             this.handleError(error || new Error(message), {
                 source,
@@ -543,7 +542,7 @@ class ErrorSystem {
      * Helper methods
      */
     getSeverityLogLevel(severity) {
-        const levels = {
+var levels = {
             'critical': 'error',
             'high': 'error',
             'medium': 'warn',
@@ -575,7 +574,7 @@ class ErrorSystem {
      * Get error statistics
      */
     getErrorStatistics() {
-        const stats = {
+var stats = {
             totalErrors: 0,
             errorsBySeverity: { critical: 0, high: 0, medium: 0, low: 0 },
             errorsByCode: {},
@@ -638,7 +637,7 @@ class ErrorSystem {
 }
 
 // Create global error system instance
-const errorSystem = new ErrorSystem();
+var errorSystem = new ErrorSystem();
 window.ErrorSystem = errorSystem;
 
 // Expose methods for global error handling
@@ -654,3 +653,5 @@ window.reportError = function(error, context = {}) {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { ErrorSystem: errorSystem };
 }
+
+

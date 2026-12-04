@@ -9,6 +9,7 @@
  */
 
 const { DatabaseManager_Instance: db } = require('./database-manager');
+const { deserializeMapFields: deserializeAllianceMapFields } = require('./databases/alliance-database');
 const { deserializeMapFields: deserializeForumMapFields } = require('./databases/forum-database');
 
 // ─── Entity Save Wrappers ───────────────────────────────────────────────
@@ -101,10 +102,18 @@ async function saveForumItem(item) {
 }
 
 /**
- * Save an article to the articles database
+ * Save an article to the forum database (articles live in the forum domain)
  */
 async function saveArticle(article) {
-    return await db.saveEntity('articles', article, 'id');
+    // Normalize server format (author → authorId, body already present)
+    const record = { ...article };
+    if (record.author !== undefined && record.authorId === undefined) {
+        record.authorId = record.author;
+        delete record.author;
+    }
+    // Ensure type is set so the forum DB knows this is an article
+    if (!record.type) record.type = 'article';
+    return await db.saveEntity('forum', record, 'id');
 }
 
 /**
@@ -153,9 +162,11 @@ async function saveNationCitizens(nationId, citizens) {
     if (!Array.isArray(citizens)) throw new Error('citizens must be an array');
     const results = [];
     for (const c of citizens) {
-        results.push(await saveCitizen(c)).catch(err =>
+        c.nationId = nationId;
+        const saved = await saveCitizen(c).catch(err =>
             console.error(`Auto-save citizen ${c.id} failed:`, err.message)
         );
+        results.push(saved);
     }
     return results;
 }
@@ -189,7 +200,7 @@ async function loadPlayer(id, permissions = ['admin']) {
 async function loadAlliance(id, permissions = ['admin']) {
     const data = await db.loadEntity('alliances', id, permissions);
     if (data) {
-        return deserializeMapFields(data);
+        return deserializeAllianceMapFields(data);
     }
     return data;
 }
@@ -240,16 +251,6 @@ async function loadAid(id, permissions = ['admin']) {
 
 async function loadAward(id, permissions = ['admin']) {
     return await db.loadEntity('awards', id, permissions);
-}
-
-async function loadCitizen(id, permissions = ['admin']) {
-    return await db.loadEntity('citizens', id, permissions);
-}
-
-async function loadCitizensByNation(nationId, permissions = ['admin']) {
-    const citizenDb = db.get('citizens');
-    if (!citizenDb) return [];
-    return await citizenDb.findByIndex('nationId', nationId, permissions);
 }
 
 // ─── Bulk Operations ────────────────────────────────────────────────────
@@ -439,7 +440,6 @@ function wireAutoSave() {
     // Forum reaction added → update reactions on target
     EventBus.on('forum_reaction_added', (data) => {
         if (data.targetId && data.userId && data.reactionType && data.rating !== undefined) {
-            const { deserializeMapFields } = require('./databases/forum-database');
             const forumDb = db.get('forum');
             if (forumDb) {
                 forumDb.addReaction(data.targetId, data.userId, data.reactionType, data.rating).catch(err =>

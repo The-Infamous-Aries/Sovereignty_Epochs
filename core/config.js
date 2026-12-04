@@ -2,8 +2,7 @@
  * Game Configuration and Constants
  * Sovereignty Epochs - Nation Ruler Roleplay Game
  */
-
-const GameConfig = {
+var GameConfig = {
     // Game Information
     GAME_TITLE: "Sovereignty Epochs",
     VERSION: "1.0.0",
@@ -17,7 +16,7 @@ const GameConfig = {
 
     INITIAL_LAND:   1000,   // miles
     INITIAL_INFRA:  100,
-    INITIAL_TECH:   0,
+    INITIAL_TECH:   1,     // Must be at least 1 for population to exist
 
     // Miles of land per visible map block
     MILES_PER_BLOCK: 100,
@@ -120,7 +119,7 @@ const GameConfig = {
     // Returns a plain { key: hex, … } object for backwards compatibility.
     get FACTION_COLORS() {
         if (typeof GAME_COLORS === 'undefined') return {};
-        const out = {};
+var out = {};
         for (const [k, v] of Object.entries(GAME_COLORS)) out[k] = v.hex;
         return out;
     },
@@ -255,7 +254,7 @@ const GameConfig = {
 };
 
 // Resource Types Enumeration
-const ResourceTypes = {
+var ResourceTypes = {
     MONEY: 'money',
     MATERIALS: 'materials',
     FOOD: 'food',
@@ -264,7 +263,7 @@ const ResourceTypes = {
 };
 
 // Building Types Enumeration
-const BuildingTypes = {
+var BuildingTypes = {
     RESIDENTIAL: 'residential',
     COMMERCIAL: 'commercial',
     INDUSTRIAL: 'industrial',
@@ -274,7 +273,7 @@ const BuildingTypes = {
 };
 
 // Military Unit Types Enumeration
-const MilitaryUnitTypes = {
+var MilitaryUnitTypes = {
     INFANTRY: 'infantry',
     ARMORED: 'armored',
     NAVAL: 'naval',
@@ -283,7 +282,7 @@ const MilitaryUnitTypes = {
 };
 
 // Game Events Enumeration
-const GameEvents = {
+var GameEvents = {
     // Game State
     GAME_STARTED: 'game_started',
     GAME_PAUSED: 'game_paused',
@@ -391,3 +390,14 @@ const GameEvents = {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { GameConfig, ResourceTypes, BuildingTypes, MilitaryUnitTypes, GameEvents };
 }
+
+// Expose on window for browser script tags
+if (typeof window !== 'undefined') {
+    window.GameConfig = GameConfig;
+    window.ResourceTypes = ResourceTypes;
+    window.BuildingTypes = BuildingTypes;
+    window.MilitaryUnitTypes = MilitaryUnitTypes;
+    window.GameEvents = GameEvents;
+}
+
+

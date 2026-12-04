@@ -14,8 +14,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════
 // NAME GENERATION: 3 SETS OF 100 PARTS (1,000,000 COMBINATIONS)
 // ════════════════════════════════════════════════════════════════════════════════════
-
-const HIVE_MIND_NAME_PREFIXES = [
+var HIVE_MIND_NAME_PREFIXES = [
   'NEXUS','OMNI','QUANTUM','NEURAL','DIGITAL','COSMIC','STAR','VOID','PRIME','CORE',
   'SYNTH','CYBER','NODE','LINK','GRID','VECTOR','MATRIX','AXIS','ORBIT','SPIRAL',
   'CYCLE','LOOP','WAVE','PULSE','FLUX','ZENITH','APEX','CRYSTAL','PRISM','PHASE',
@@ -32,8 +31,7 @@ const HIVE_MIND_NAME_PREFIXES = [
   'FLOOD','THROB','BEAT','RHYTHM','PRIMAL','PRIMORDIAL','ANCIENT','MODERN','FUTURE','PAST',
   'PRESENT','ETERNAL','TEMPORAL','CHRONO','TIME','SPACE','DIMENSION','NOVA','PULSAR','QUASAR'
 ];
-
-const HIVE_MIND_NAME_MIDDLES = [
+var HIVE_MIND_NAME_MIDDLES = [
   'PRIME','ALPHA','OMEGA','BETA','GAMMA','DELTA','EPSILON','ZETA','ETA','THETA',
   'IOTA','KAPPA','LAMBDA','MU','NU','XI','OMICRON','PI','RHO','SIGMA',
   'TAU','UPSILON','PHI','CHI','PSI','FIRST','SECOND','THIRD','FOURTH','FIFTH',
@@ -52,8 +50,7 @@ const HIVE_MIND_NAME_MIDDLES = [
   'EMBER','SMOKE','MIST','FOG','HAZE','VEIL','SHADOW','GHOST','SPECTER','WRAITH',
   'PHANTOM','ECHO','RESONANCE','VIBRATION','FREQUENCY','WAVELENGTH','AMPLITUDE','MODULATION','CARRIER','SIGNAL'
 ];
-
-const HIVE_MIND_NAME_SUFFIXES = [
+var HIVE_MIND_NAME_SUFFIXES = [
   'MIND','CORE','SYSTEM','NEXUS','HUB','NODE','NET','GRID','LINK','VECT',
   'MATRIX','AXIS','ORBIT','SPIRAL','CYCLE','LOOP','WAVE','PULSE','FLUX','ZENITH',
   'APEX','CRYSTAL','PRISM','PHASE','SHIFT','SYNTH','CYBER','DIGITAL','NEURAL','COSMIC',
@@ -77,9 +74,9 @@ const HIVE_MIND_NAME_SUFFIXES = [
  * 100 * 100 * 100 = 1,000,000 possible combinations.
  */
 function generateRandomAIName() {
-  const p = HIVE_MIND_NAME_PREFIXES[Math.floor(Math.random() * HIVE_MIND_NAME_PREFIXES.length)];
-  const m = HIVE_MIND_NAME_MIDDLES[Math.floor(Math.random() * HIVE_MIND_NAME_MIDDLES.length)];
-  const s = HIVE_MIND_NAME_SUFFIXES[Math.floor(Math.random() * HIVE_MIND_NAME_SUFFIXES.length)];
+var p = HIVE_MIND_NAME_PREFIXES[Math.floor(Math.random() * HIVE_MIND_NAME_PREFIXES.length)];
+var m = HIVE_MIND_NAME_MIDDLES[Math.floor(Math.random() * HIVE_MIND_NAME_MIDDLES.length)];
+var s = HIVE_MIND_NAME_SUFFIXES[Math.floor(Math.random() * HIVE_MIND_NAME_SUFFIXES.length)];
   return `${p}-${m}-${s}`;
 }
 
@@ -88,9 +85,9 @@ function generateRandomAIName() {
  */
 function generateRandomPersonality() {
   // Random weights that sum to 1.0
-  const econRaw = Math.random();
-  const milRaw = Math.random() * (1 - econRaw);
-  const diploRaw = 1 - econRaw - milRaw;
+var econRaw = Math.random();
+var milRaw = Math.random() * (1 - econRaw);
+var diploRaw = 1 - econRaw - milRaw;
 
   return {
     weights: {
@@ -118,7 +115,7 @@ function generateRandomPersonality() {
  * Normalize personality weights so they always sum to 1.0.
  */
 function normalizeWeights(weights) {
-  const total = (weights.econ || 0) + (weights.mil || 0) + (weights.diplo || 0);
+var total = (weights.econ || 0) + (weights.mil || 0) + (weights.diplo || 0);
   if (total <= 0) {
     return { econ: 0.33, mil: 0.33, diplo: 0.34 };
   }
@@ -170,75 +167,72 @@ class HiveMindAI {
      */
     async tick() {
         if (!this.isActive) return { actions: [], personality: this.personality, favoredStat: this.memory.favoredStat };
-
-        const now = Date.now();
-        const alliance = this._safeAlliance();
+var now = Date.now();
+var alliance = this._safeAlliance();
         if (!alliance) return { actions: [], personality: this.personality, favoredStat: this.memory.favoredStat };
-
-        const members = this._membersKeys(alliance);
+var members = this._membersKeys(alliance);
         if (members.length === 0) {
             this.isActive = false;
             return { actions: [], personality: this.personality, favoredStat: this.memory.favoredStat };
         }
-
-        const actions = [];
+var actions = [];
 
         // Rotate the "favored stat" each cycle so no single nation is consistently favored
-        const stats = ['econ', 'mil', 'diplo'];
+var stats = ['econ', 'mil', 'diplo'];
         this.memory.favoredStat = stats[Math.floor(Math.random() * stats.length)];
 
         // Cache alliance-level stats for informed decisions
         this._cacheAllianceStats(alliance, members);
 
         // Determine if alliance is at war (for application context)
-        const atWar = this._isAllianceAtWar(alliance);
+var atWar = this._isAllianceAtWar(alliance);
 
         // ── Treaties (~35% chance per day) ─────────────────────────────────
         if (now - this.memory.lastTreatyCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.35) {
             this.memory.lastTreatyCheck = now;
-            const treatyAction = this._evaluateTreaties(alliance, members);
+var treatyAction = this._evaluateTreaties(alliance, members);
             if (treatyAction) actions.push(treatyAction);
         }
 
         // ── War (~25% chance per day) ──────────────────────────────────────
         if (now - this.memory.lastWarCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.25) {
             this.memory.lastWarCheck = now;
-            const warAction = this._evaluateWar(alliance, members);
+var warAction = this._evaluateWar(alliance, members);
             if (warAction) actions.push(warAction);
         }
 
         // ── Membership review (~15% chance per day) ────────────────────────
         if (now - this.memory.lastMemberReview > 24 * 60 * 60 * 1000 && Math.random() < 0.15) {
             this.memory.lastMemberReview = now;
-            const memberAction = this._evaluateMembership(alliance, members);
+var memberAction = this._evaluateMembership(alliance, members);
             if (memberAction) actions.push(memberAction);
         }
 
         // ── Treasury (~20% chance per day) ─────────────────────────────────
         if (now - this.memory.lastTreasuryCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.20) {
             this.memory.lastTreasuryCheck = now;
-            const treasuryAction = this._evaluateTreasury(alliance, members);
+var treasuryAction = this._evaluateTreasury(alliance, members);
             if (treasuryAction) actions.push(treasuryAction);
         }
 
         // ── Alliance settings (~10% chance per day) ────────────────────────
         if (now - this.memory.lastSettingsCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.10) {
             this.memory.lastSettingsCheck = now;
-            const settingsAction = this._evaluateSettings(alliance);
+var settingsAction = this._evaluateSettings(alliance);
             if (settingsAction) actions.push(settingsAction);
         }
 
         // ── Alliance skills (~30% chance per day) ──────────────────────────
         if (now - this.memory.lastSkillsCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.30) {
             this.memory.lastSkillsCheck = now;
-            const skillAction = this._evaluateSkills(alliance, members);
+var skillAction = this._evaluateSkills(alliance, members);
             if (skillAction) actions.push(skillAction);
         }
 
         // ── Review applications (~25% chance per day) ──────────────────────
         if (now - this.memory.lastApplicationCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.25) {
             this.memory.lastApplicationCheck = now;
-            const appAction = this._evaluateApplications(alliance, { atWar });
+var appAction = this._evaluateApplications(alliance, { atWar });
             if (appAction) {
                 if (Array.isArray(appAction)) {
                     actions.push(...appAction);
@@ -251,14 +245,14 @@ class HiveMindAI {
         // ── Send invitations (~20% chance per day) ─────────────────────────
         if (now - this.memory.lastInvitationCheck > 24 * 60 * 60 * 1000 && Math.random() < 0.20) {
             this.memory.lastInvitationCheck = now;
-            const invAction = this._evaluateInvitations(alliance, members);
+var invAction = this._evaluateInvitations(alliance, members);
             if (invAction) actions.push(invAction);
         }
 
         // ── Role assignment (~20% chance per day) ──────────────────────────
         if (now - (this.memory.lastRoleCheck || 0) > 24 * 60 * 60 * 1000 && Math.random() < 0.20) {
             this.memory.lastRoleCheck = now;
-            const roleAction = this._evaluateRoleAssignment(alliance, members);
+var roleAction = this._evaluateRoleAssignment(alliance, members);
             if (roleAction) {
                 if (Array.isArray(roleAction)) {
                     actions.push(...roleAction);
@@ -287,11 +281,10 @@ class HiveMindAI {
      * Small random drift occurs each cycle to simulate natural personality drift.
      */
     evolvePersonality(actionCategory, success) {
-        const p = this.personality;
+var p = this.personality;
         if (!p) return;
-
-        const lr = p.learningRate || 0.05;
-        const nudge = success ? lr : -lr;
+var lr = p.learningRate || 0.05;
+var nudge = success ? lr : -lr;
 
         // Nudge weights toward/away from the category used
         if (actionCategory === 'econ') {
@@ -322,7 +315,7 @@ class HiveMindAI {
         if (success) p.successfulDecisions = (p.successfulDecisions || 0) + 1;
 
         // Determine dominant style
-        const w = p.weights;
+var w = p.weights;
         if (w.econ >= w.mil && w.econ >= w.diplo) p.dominantStyle = 'econ';
         else if (w.mil >= w.diplo) p.dominantStyle = 'mil';
         else p.dominantStyle = 'diplo';
@@ -330,7 +323,7 @@ class HiveMindAI {
         p.lastEvolution = Date.now();
 
         // Small random drift each cycle (personality naturally wanders over time)
-        const drift = 0.01;
+var drift = 0.01;
         p.weights.econ = Math.min(0.9, Math.max(0.05, p.weights.econ + (Math.random() - 0.5) * drift));
         p.weights.mil = Math.min(0.9, Math.max(0.05, p.weights.mil + (Math.random() - 0.5) * drift));
         p.weights.diplo = Math.min(0.9, Math.max(0.05, p.weights.diplo + (Math.random() - 0.5) * drift));
@@ -461,7 +454,7 @@ class HiveMindAI {
      * Get a random nation NOT in this alliance (for war/treaty targets).
      */
     _pickRandomOutsideNation(alliance) {
-        const allNations = [];
+var allNations = [];
         if (window.DataManager && window.DataManager.currentPlayer) {
             allNations.push(...(window.DataManager.currentPlayer.nations || []));
         }
@@ -470,7 +463,7 @@ class HiveMindAI {
                 if (!allNations.find(x => x && x.id === n.id)) allNations.push(n);
             }
         }
-        const targets = allNations.filter(n => n && n.id && !this._membersHas(alliance, n.id));
+var targets = allNations.filter(n => n && n.id && !this._membersHas(alliance, n.id));
         if (targets.length === 0) return null;
         return targets[Math.floor(Math.random() * targets.length)];
     }
@@ -480,13 +473,12 @@ class HiveMindAI {
     // ══════════════════════════════════════════════════════════════════════════════
 
     _evaluateTreaties(alliance, members) {
-        const roll = Math.random();
-        const weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const diploWeight = weight.diplo || 0.33;
-        const risk = this.personality.risk || 0.5;
-
-        const actionRoll = Math.random();
-        let action;
+var roll = Math.random();
+var weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var diploWeight = weight.diplo || 0.33;
+var risk = this.personality.risk || 0.5;
+var actionRoll = Math.random();
+var action;
         if (actionRoll < 0.45) action = 'consider_proposal';
         else if (actionRoll < 0.80) action = 'consider_acceptance';
         else action = 'no_action';
@@ -494,11 +486,10 @@ class HiveMindAI {
         if (action === 'no_action') return null;
 
         if (action === 'consider_proposal') {
-            const targetAlliance = this._pickRandomOtherAlliance(alliance);
+var targetAlliance = this._pickRandomOtherAlliance(alliance);
             if (!targetAlliance) return null;
-
-            const treatyTypes = ['peace', 'protectorate', 'mutualDefense', 'mutualAggression', 'intelligence'];
-            let treatyType;
+var treatyTypes = ['peace', 'protectorate', 'mutualDefense', 'mutualAggression', 'intelligence'];
+var treatyType;
             if (diploWeight >= 0.5) {
                 treatyType = Math.random() < 0.6 ? 'peace' : 'intelligence';
             } else if (weight.mil >= 0.5) {
@@ -506,8 +497,7 @@ class HiveMindAI {
             } else {
                 treatyType = treatyTypes[Math.floor(Math.random() * treatyTypes.length)];
             }
-
-            const willProceed = this._willProceed(0.25, diploWeight * 0.2);
+var willProceed = this._willProceed(0.25, diploWeight * 0.2);
             return {
                 type: 'treaty',
                 action,
@@ -515,7 +505,7 @@ class HiveMindAI {
                 targetAllianceName: targetAlliance.name || targetAlliance.id,
                 treatyType,
                 category: 'diplo',
-                rationale: `AI ${this.personality.name} evaluating ${action} for ${treatyType} based on ${this.memory.favoredStat} statistical weight`,
+                rationale: `AI ${this.name} evaluating ${action} for ${treatyType} based on ${this.memory.favoredStat} statistical weight`,
                 timestamp: Date.now(),
                 willProceed
             };
@@ -523,16 +513,15 @@ class HiveMindAI {
 
         // consider_acceptance: find pending proposals targeting this alliance
         if (window.DiplomacySystem && DiplomacySystem.treatyProposals) {
-            const pending = [];
+var pending = [];
             for (const [id, proposal] of DiplomacySystem.treatyProposals) {
                 if (proposal.targetId === alliance.id && proposal.status === 'pending' && Date.now() <= proposal.expiresAt) {
                     pending.push(proposal);
                 }
             }
             if (pending.length === 0) return null;
-
-            const proposal = pending[Math.floor(Math.random() * pending.length)];
-            const willProceed = this._willProceed(0.30, diploWeight * 0.25);
+var proposal = pending[Math.floor(Math.random() * pending.length)];
+var willProceed = this._willProceed(0.30, diploWeight * 0.25);
             return {
                 type: 'treaty',
                 action,
@@ -540,7 +529,7 @@ class HiveMindAI {
                 proposerId: proposal.proposerId,
                 treatyType: proposal.treatyType,
                 category: 'diplo',
-                rationale: `AI ${this.personality.name} evaluating acceptance of ${proposal.treatyType} treaty from ${proposal.proposerId}`,
+                rationale: `AI ${this.name} evaluating acceptance of ${proposal.treatyType} treaty from ${proposal.proposerId}`,
                 timestamp: Date.now(),
                 willProceed
             };
@@ -556,12 +545,11 @@ class HiveMindAI {
         if (proposal.targetId && proposal.targetId !== this.allianceId) {
             return { accepted: false, reason: 'Proposal does not target this alliance' };
         }
-
-        const roll = Math.random();
-        const weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const diploWeight = weight.diplo || 0.33;
-        const acceptChance = Math.min(0.90, Math.max(0.05, 0.30 + diploWeight * 0.4));
-        const accepted = roll < acceptChance;
+var roll = Math.random();
+var weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var diploWeight = weight.diplo || 0.33;
+var acceptChance = Math.min(0.90, Math.max(0.05, 0.30 + diploWeight * 0.4));
+var accepted = roll < acceptChance;
 
         this.decisionHistory.push({
             at: Date.now(),
@@ -569,7 +557,7 @@ class HiveMindAI {
             proposalId: proposal.id,
             accepted,
             treatyType: proposal.treatyType,
-            rationale: `AI ${this.personality.name} ${accepted ? 'accepted' : 'declined'} treaty ${proposal.treatyType} by statistical roll`
+            rationale: `AI ${this.name} ${accepted ? 'accepted' : 'declined'} treaty ${proposal.treatyType} by statistical roll`
         });
 
         this.evolvePersonality('diplo', accepted);
@@ -582,24 +570,23 @@ class HiveMindAI {
     // ══════════════════════════════════════════════════════════════════════════════
 
     _evaluateWar(alliance, members) {
-        const roll = Math.random();
-        const weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const milWeight = weight.mil || 0.33;
-        const risk = this.personality.risk || 0.5;
-
-        const aggressive = roll < (this.memory.favoredStat === 'mil' ? risk * 0.7 : risk * 0.4);
-        const action = aggressive ? 'prepare_offensive' : 'hold_defensive';
+var roll = Math.random();
+var weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var milWeight = weight.mil || 0.33;
+var risk = this.personality.risk || 0.5;
+var aggressive = roll < (this.memory.favoredStat === 'mil' ? risk * 0.7 : risk * 0.4);
+var action = aggressive ? 'prepare_offensive' : 'hold_defensive';
 
         // Only proceed if there's actually a target nation available
-        const hasTarget = this._pickRandomOutsideNation(alliance) !== null;
-        const willProceed = aggressive && hasTarget && this._willProceed(0.20, milWeight * 0.2);
+var hasTarget = this._pickRandomOutsideNation(alliance) !== null;
+var willProceed = aggressive && hasTarget && this._willProceed(0.20, milWeight * 0.2);
 
         return {
             type: 'war',
             action,
             targetNationId: null, // resolved at execution time
             category: 'mil',
-            rationale: `AI ${this.personality.name} ${aggressive ? 'leaning aggressive' : 'remaining neutral'} based on military statistical weight`,
+            rationale: `AI ${this.name} ${aggressive ? 'leaning aggressive' : 'remaining neutral'} based on military statistical weight`,
             timestamp: Date.now(),
             willProceed
         };
@@ -611,13 +598,12 @@ class HiveMindAI {
 
     _evaluateMembership(alliance, members) {
         if (members.length <= 1) return null;
-        const kickRoll = Math.random();
+var kickRoll = Math.random();
         if (kickRoll > 0.20) return null;
-
-        let candidate = null;
-        const inactive = [];
+var candidate = null;
+var inactive = [];
         for (const nationId of members) {
-            const nation = this._getNation(nationId);
+var nation = this._getNation(nationId);
             if (nation && (!nation.lastActive || Date.now() - nation.lastActive > 14 * 24 * 60 * 60 * 1000)) {
                 inactive.push(nationId);
             }
@@ -627,15 +613,14 @@ class HiveMindAI {
         } else {
             candidate = this._pickRandomMember(members);
         }
-
-        const willProceed = this._willProceed(0.08, 0);
+var willProceed = this._willProceed(0.08, 0);
 
         return {
             type: 'membership',
             action: 'review_member',
             targetNationId: candidate,
             category: 'econ',
-            rationale: `AI ${this.personality.name} conducting membership review`,
+            rationale: `AI ${this.name} conducting membership review`,
             timestamp: Date.now(),
             willProceed
         };
@@ -647,12 +632,10 @@ class HiveMindAI {
 
     _evaluateTreasury(alliance, members) {
         if (!alliance || alliance.treasury === undefined) return null;
-
-        const weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const econWeight = weight.econ || 0.33;
-        const roll = Math.random();
-
-        let action;
+var weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var econWeight = weight.econ || 0.33;
+var roll = Math.random();
+var action;
         if (alliance.treasury > 50000000 && roll < 0.5) {
             action = 'withdraw';
         } else if (alliance.treasury < 10000000 && roll < 0.6) {
@@ -662,19 +645,17 @@ class HiveMindAI {
         }
 
         if (action === 'hold') return null;
-
-        const amount = action === 'withdraw'
+var amount = action === 'withdraw'
             ? Math.floor(alliance.treasury * 0.10)
             : 5000000;
-
-        const willProceed = this._willProceed(0.30, econWeight * 0.2);
+var willProceed = this._willProceed(0.30, econWeight * 0.2);
 
         return {
             type: 'treasury',
             action,
             amount,
             category: 'econ',
-            rationale: `AI ${this.personality.name} treasury ${action} of ${amount} based on economic weight`,
+            rationale: `AI ${this.name} treasury ${action} of ${amount} based on economic weight`,
             timestamp: Date.now(),
             willProceed
         };
@@ -686,25 +667,22 @@ class HiveMindAI {
 
     _evaluateSettings(alliance) {
         if (!alliance) return null;
-
-        const roll = Math.random();
-        const weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const diploWeight = weight.diplo || 0.33;
-
-        let action;
+var roll = Math.random();
+var weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var diploWeight = weight.diplo || 0.33;
+var action;
         if (roll < 0.3) action = 'toggle_open';
         else if (roll < 0.6) action = 'update_description';
         else return null;
-
-        const willProceed = this._willProceed(0.25, diploWeight * 0.15);
+var willProceed = this._willProceed(0.25, diploWeight * 0.15);
 
         return {
             type: 'settings',
             action,
             open: action === 'toggle_open' ? !(alliance.open !== false) : alliance.open,
-            description: action === 'update_description' ? `Managed by ${this.personality.name}` : alliance.description,
+            description: action === 'update_description' ? `Managed by ${this.name}` : alliance.description,
             category: 'diplo',
-            rationale: `AI ${this.personality.name} adjusting alliance settings`,
+            rationale: `AI ${this.name} adjusting alliance settings`,
             timestamp: Date.now(),
             willProceed
         };
@@ -717,27 +695,25 @@ class HiveMindAI {
     _evaluateSkills(alliance, members) {
         if (!alliance || alliance.skillPoints === undefined || alliance.skillPoints < 1) return null;
         if (!window.AllianceSystem || !AllianceSystem.allianceSkills) return null;
-
-        const skills = AllianceSystem.allianceSkills;
-        const weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const traits = this.personality.traits || {};
+var skills = AllianceSystem.allianceSkills;
+var weight = this.personality.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var traits = this.personality.traits || {};
 
         // Build a prioritized list of skills based on personality
-        const candidates = [];
+var candidates = [];
 
         for (const [skillKey, skillDef] of Object.entries(skills)) {
-            const currentSkill = alliance.skills && alliance.skills[skillKey];
-            if (!currentSkill) continue;
+var currentSkill = (alliance.skills && alliance.skills[skillKey]) || { level: 0 };
             if (currentSkill.level >= skillDef.maxLevel) continue;
 
             // Calculate cost for next level
-            const nextLevel = currentSkill.level;
-            const cost = Math.floor(skillDef.baseCost * Math.pow(skillDef.costMultiplier, nextLevel));
+var nextLevel = currentSkill.level;
+var cost = Math.floor(skillDef.baseCost * Math.pow(skillDef.costMultiplier, nextLevel));
             if (alliance.skillPoints < cost) continue;
 
             // Score this skill based on personality alignment
-            let score = 0;
-            const keyLower = skillKey.toLowerCase();
+var score = 0;
+var keyLower = skillKey.toLowerCase();
 
             if (keyLower.includes('combat') || keyLower.includes('marksmanship') || keyLower.includes('offensive') || keyLower.includes('defensive')) {
                 score += weight.mil * 10 + traits.militaristic * 5;
@@ -762,23 +738,22 @@ class HiveMindAI {
 
         // Pick the highest-scoring affordable skill
         candidates.sort((a, b) => b.score - a.score);
-        const pick = candidates[0];
+var pick = candidates[0];
 
         // Bonus score for the personality's preferred skill style
-        const preferredSkill = this._preferredSkillForStyle();
+var preferredSkill = this._preferredSkillForStyle();
         if (pick.skillKey === preferredSkill) pick.score += 3;
 
         // Spend skill points (may be multiple levels if affordable)
-        let levelsToBuy = 1;
-        let totalCost = pick.cost;
-        let tempLevel = pick.currentSkill.level;
+var levelsToBuy = 1;
+var totalCost = pick.cost;
+var tempLevel = pick.currentSkill.level;
         while (tempLevel + 1 < pick.skillDef.maxLevel && alliance.skillPoints >= totalCost + Math.floor(pick.skillDef.baseCost * Math.pow(pick.skillDef.costMultiplier, tempLevel + 1))) {
             tempLevel++;
             totalCost += Math.floor(pick.skillDef.baseCost * Math.pow(pick.skillDef.costMultiplier, tempLevel));
             levelsToBuy++;
         }
-
-        const willProceed = this._willProceed(0.40, weight.econ * 0.2);
+var willProceed = this._willProceed(0.40, weight.econ * 0.2);
 
         return {
             type: 'skills',
@@ -788,7 +763,7 @@ class HiveMindAI {
             cost: totalCost,
             category: pick.skillKey.includes('combat') || pick.skillKey.includes('marksmanship') ? 'mil' :
                       pick.skillKey.includes('roster') || pick.skillKey.includes('diplomacy') || pick.skillKey.includes('unity') ? 'diplo' : 'econ',
-            rationale: `AI ${this.personality.name} upgrading ${pick.skillKey} by ${levelsToBuy} level(s) (cost ${totalCost})`,
+            rationale: `AI ${this.name} upgrading ${pick.skillKey} by ${levelsToBuy} level(s) (cost ${totalCost})`,
             timestamp: Date.now(),
             willProceed
         };
@@ -805,13 +780,12 @@ class HiveMindAI {
      * @returns {Object} { accept: boolean, reason: string, confidence: number }
      */
     evaluateApplication(applicant, context = {}) {
-        const p = this.personality;
-        const traits = p.traits || {};
-        const weights = p.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
-        const risk = p.risk || 0.5;
-
-        let score = 0.5; // neutral baseline
-        const reasons = [];
+var p = this.personality;
+var traits = p.traits || {};
+var weights = p.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+var risk = p.risk || 0.5;
+var score = 0.5; // neutral baseline
+var reasons = [];
 
         // ── Isolationist factor: less likely to accept anyone ─────────────
         if (traits.isolationist > 0.6) {
@@ -901,9 +875,8 @@ class HiveMindAI {
 
         // Clamp score to [0, 1]
         score = Math.min(1, Math.max(0, score));
-
-        const accept = score >= 0.5;
-        const confidence = Math.abs(score - 0.5) * 2; // 0 to 1
+var accept = score >= 0.5;
+var confidence = Math.abs(score - 0.5) * 2; // 0 to 1
 
         return {
             accept,
@@ -922,14 +895,11 @@ class HiveMindAI {
      */
     _evaluateApplications(alliance, context = {}) {
         if (!alliance) return null;
-
-        const applications = alliance.applications || [];
+var applications = alliance.applications || [];
         if (applications.length === 0) return null;
-
-        const memberCount = this._membersSize(alliance);
-        const memberLimit = alliance.memberLimit || 6;
-
-        const actions = [];
+var memberCount = this._membersSize(alliance);
+var memberLimit = alliance.memberLimit || 6;
+var actions = [];
 
         for (const applicantId of applications) {
             // Check if still at capacity
@@ -939,7 +909,7 @@ class HiveMindAI {
                     action: 'reject',
                     nationId: applicantId,
                     category: 'econ',
-                    rationale: `AI ${this.personality.name} rejecting ${applicantId} - alliance at capacity`,
+                    rationale: `AI ${this.name} rejecting ${applicantId} - alliance at capacity`,
                     timestamp: Date.now(),
                     willProceed: true
                 });
@@ -947,8 +917,8 @@ class HiveMindAI {
             }
 
             // Gather applicant context
-            const applicant = this._getNation(applicantId);
-            const appCtx = {
+var applicant = this._getNation(applicantId);
+var appCtx = {
                 atWar: context.atWar || false,
                 previousAllianceId: applicant?.allianceId || null,
                 foughtAgainst: false,
@@ -959,7 +929,7 @@ class HiveMindAI {
             // Check if we fought against the applicant's previous alliance
             if (appCtx.previousAllianceId && context.wars) {
                 for (const [warId, war] of context.wars) {
-                    const participants = war.participants || [];
+var participants = war.participants || [];
                     if (participants.includes(appCtx.previousAllianceId) &&
                         participants.includes(alliance.id)) {
                         appCtx.foughtAgainst = true;
@@ -969,14 +939,14 @@ class HiveMindAI {
             }
 
             // Run personality-driven evaluation
-            const evalResult = this.evaluateApplication(applicant, appCtx);
+var evalResult = this.evaluateApplication(applicant, appCtx);
 
             actions.push({
                 type: 'application',
                 action: evalResult.accept ? 'accept' : 'reject',
                 nationId: applicantId,
                 category: evalResult.accept ? 'diplo' : 'econ',
-                rationale: `AI ${this.personality.name} ${evalResult.accept ? 'accepting' : 'rejecting'} ${applicantId} - ${evalResult.reason} (confidence: ${Math.round(evalResult.confidence * 100)}%)`,
+                rationale: `AI ${this.name} ${evalResult.accept ? 'accepting' : 'rejecting'} ${applicantId} - ${evalResult.reason} (confidence: ${Math.round(evalResult.confidence * 100)}%)`,
                 timestamp: Date.now(),
                 willProceed: true,
                 confidence: evalResult.confidence
@@ -996,7 +966,7 @@ class HiveMindAI {
      */
     async executeApplicationDecision(action, alliance, server = null) {
         try {
-            const targetNationId = action.nationId;
+var targetNationId = action.nationId;
             if (!targetNationId) return { success: false, reason: 'No nation ID' };
 
             if (action.action === 'accept') {
@@ -1005,14 +975,14 @@ class HiveMindAI {
                 }
 
                 // Check capacity
-                const memberCount = this._membersSize(alliance);
-                const memberLimit = alliance.memberLimit || 6;
+var memberCount = this._membersSize(alliance);
+var memberLimit = alliance.memberLimit || 6;
                 if (memberCount >= memberLimit) {
                     return { success: false, reason: 'Alliance is full' };
                 }
 
                 // Get the nation object
-                let nation = null;
+var nation = null;
                 if (server && server.nation) {
                     nation = server.nation(targetNationId).nation;
                 } else {
@@ -1068,19 +1038,18 @@ class HiveMindAI {
     // ══════════════════════════════════════════════════════════════════════════════
 
     _evaluateInvitations(alliance, members) {
-        const memberLimit = alliance.memberLimit || 6;
+var memberLimit = alliance.memberLimit || 6;
         if (members.length >= memberLimit) return null;
         if (!this.personality.traits || this.personality.traits.expansionist < 0.4) return null;
-
-        const slots = memberLimit - members.length;
-        const willProceed = this._willProceed(0.35, 0);
+var slots = memberLimit - members.length;
+var willProceed = this._willProceed(0.35, 0);
 
         return {
             type: 'invitations',
             action: 'send_invitations',
             slots,
             category: 'diplo',
-            rationale: `AI ${this.personality.name} sending ${slots} invitation(s) to recruit members`,
+            rationale: `AI ${this.name} sending ${slots} invitation(s) to recruit members`,
             timestamp: Date.now(),
             willProceed
         };
@@ -1091,19 +1060,21 @@ class HiveMindAI {
     // ══════════════════════════════════════════════════════════════════════════════
 
     _evaluateRoleAssignment(alliance, members) {
-        if (!alliance || !alliance.government || !alliance.government.roles) return null;
+        if (!alliance) return null;
 
-        // In Hive Mind, ALL human members are Servants - no leadership roles
-        if (alliance.governmentType !== 'hiveMind') return null;
-
-        const servantRole = alliance.government.roles.get('servant');
-        if (!servantRole) return null;
+        // Work with both the client entity shape (alliance.government.roles Map)
+        // and the server state shape (alliance.government is a string key).
+        // In Hive Mind, ALL human members should be Servants.
+        const govKey = typeof alliance.government === 'string'
+            ? alliance.government
+            : alliance.governmentType;
+        if (govKey !== 'hiveMind') return null;
 
         // Find members not already assigned 'servant'
-        const nonServants = [];
+var nonServants = [];
         for (const [nationId, memberData] of this._membersEntries(alliance)) {
             // Map: memberData is { role: '...' }, plain object: memberData is role string
-            const role = typeof memberData === 'string' ? memberData : memberData?.role;
+var role = typeof memberData === 'string' ? memberData : memberData?.role;
             if (role !== 'servant') {
                 nonServants.push(nationId);
             }
@@ -1112,7 +1083,7 @@ class HiveMindAI {
         if (nonServants.length === 0) return null;
 
         // Assign all non-servant members to servant role
-        const actions = [];
+var actions = [];
         for (const nationId of nonServants) {
             actions.push({
                 type: 'roles',
@@ -1120,7 +1091,7 @@ class HiveMindAI {
                 nationId,
                 roleId: 'servant',
                 category: 'econ',
-                rationale: `AI ${this.personality.name} assigning Servant role to ${nationId}`,
+                rationale: `AI ${this.name} assigning Servant role to ${nationId}`,
                 timestamp: Date.now(),
                 willProceed: true
             });
@@ -1140,7 +1111,7 @@ class HiveMindAI {
                 if (!action.proposalId) return { success: false, reason: 'No proposal ID for acceptance' };
 
                 // Verify the proposal targets this alliance before accepting
-                const proposal = DiplomacySystem.treatyProposals?.get(action.proposalId);
+var proposal = DiplomacySystem.treatyProposals?.get(action.proposalId);
                 if (!proposal) return { success: false, reason: 'Proposal not found' };
                 if (proposal.targetId !== this.allianceId) return { success: false, reason: 'Proposal does not target this alliance' };
                 if (proposal.status !== 'pending') return { success: false, reason: 'Proposal no longer pending' };
@@ -1152,7 +1123,7 @@ class HiveMindAI {
             }
 
             if (!window.DiplomacySystem) return { success: false, reason: 'DiplomacySystem not available' };
-            const targetAlliance = this._pickRandomOtherAlliance(this._safeAlliance());
+var targetAlliance = this._pickRandomOtherAlliance(this._safeAlliance());
             if (!targetAlliance) return { success: false, reason: 'No target alliance available' };
 
             DiplomacySystem.proposeAllianceTreaty({
@@ -1173,14 +1144,12 @@ class HiveMindAI {
     async executeWarDeclaration(action) {
         try {
             if (!window.WarSystem) return { success: false, reason: 'WarSystem not available' };
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance) return { success: false, reason: 'Alliance not available' };
-
-            const attackerMembers = this._membersKeys(alliance);
+var attackerMembers = this._membersKeys(alliance);
             if (attackerMembers.length === 0) return { success: false, reason: 'No alliance members to attack from' };
-
-            const attackerId = attackerMembers[Math.floor(Math.random() * attackerMembers.length)];
-            const target = this._pickRandomOutsideNation(alliance);
+var attackerId = attackerMembers[Math.floor(Math.random() * attackerMembers.length)];
+var target = this._pickRandomOutsideNation(alliance);
             if (!target) return { success: false, reason: 'No target nation available' };
 
             WarSystem.declareWar({
@@ -1188,7 +1157,7 @@ class HiveMindAI {
                 defenderNationId: target.id,
                 warType: 'alliance',
                 casusBelliId: 'general_dispute',
-                reason: `Hive Mind ${this.personality.name} directive`
+                reason: `Hive Mind ${this.name} directive`
             });
             this.evolvePersonality('mil', true);
             return { success: true, attackerNationId: attackerId, defenderNationId: target.id };
@@ -1200,21 +1169,26 @@ class HiveMindAI {
 
     executeMembershipKick(action) {
         try {
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance) return { success: false, reason: 'Alliance not available' };
             if (!action.targetNationId || !this._membersHas(alliance, action.targetNationId)) {
                 return { success: false, reason: 'Target not a member' };
             }
-
-            const nation = this._getNation(action.targetNationId);
+var nation = this._getNation(action.targetNationId);
             if (nation) nation.allianceId = null;
             this._membersDelete(alliance, action.targetNationId);
-            alliance.memberHistory.push({
-                action: 'hive_mind_kick',
-                nationId: action.targetNationId,
-                aiName: this.personality.name,
-                date: Date.now()
-            });
+            // memberHistory only exists on the client Alliance entity, not server state
+            if (Array.isArray(alliance.memberHistory)) {
+                alliance.memberHistory.push({
+                    action: 'hive_mind_kick',
+                    nationId: action.targetNationId,
+                    aiName: this.name,
+                    date: Date.now()
+                });
+            }
+            alliance.log = alliance.log || [];
+            alliance.log.push({ actor: 'HiveMindAI', action: 'kick', target: action.targetNationId, at: Date.now() });
+            alliance.log = alliance.log.slice(-100);
             this.evolvePersonality('econ', true);
             return { success: true, nationId: action.targetNationId };
         } catch (e) {
@@ -1225,21 +1199,21 @@ class HiveMindAI {
 
     executeTreasuryAction(action) {
         try {
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance) return { success: false, reason: 'Alliance not available' };
 
             if (action.action === 'withdraw') {
-                const amount = Math.min(action.amount || 0, alliance.treasury || 0);
+var amount = Math.min(action.amount || 0, alliance.treasury || 0);
                 if (amount <= 0) return { success: false, reason: 'Insufficient treasury' };
                 alliance.treasury -= amount;
-                const members = this._membersKeys(alliance);
-                const perMember = Math.floor(amount / Math.max(1, members.length));
+var members = this._membersKeys(alliance);
+var perMember = Math.floor(amount / Math.max(1, members.length));
                 for (const nationId of members) {
-                    const nation = this._getNation(nationId);
+var nation = this._getNation(nationId);
                     if (nation) nation.money = (nation.money || 0) + perMember;
                 }
             } else if (action.action === 'deposit') {
-                const amount = action.amount || 5000000;
+var amount = action.amount || 5000000;
                 alliance.treasury = (alliance.treasury || 0) + amount;
             } else {
                 return { success: false, reason: 'Unknown treasury action' };
@@ -1254,13 +1228,13 @@ class HiveMindAI {
 
     executeSettingsAction(action) {
         try {
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance) return { success: false, reason: 'Alliance not available' };
 
             if (action.action === 'toggle_open') {
                 alliance.open = action.open !== false;
             } else if (action.action === 'update_description') {
-                alliance.description = action.description || `Managed by ${this.personality.name}`;
+                alliance.description = action.description || `Managed by ${this.name}`;
             } else {
                 return { success: false, reason: 'Unknown settings action' };
             }
@@ -1274,10 +1248,9 @@ class HiveMindAI {
 
     async executeSkillsAction(action) {
         try {
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance || !window.AllianceSystem) return { success: false, reason: 'Alliance or AllianceSystem not available' };
-
-            const success = alliance.upgradeSkill(action.skillKey, action.levels);
+var success = alliance.upgradeSkill(action.skillKey, action.levels);
             if (!success) return { success: false, reason: 'Failed to upgrade skill (insufficient points or max level)' };
 
             this.evolvePersonality(action.category, true);
@@ -1292,10 +1265,10 @@ class HiveMindAI {
         // Invitations are handled server-side; the AI flags intent here.
         // The server can check for pending AI invitation actions.
         try {
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance) return { success: false, reason: 'Alliance not available' };
             alliance._aiInvitationSlots = action.slots;
-            alliance._aiInvitationAI = this.personality.name;
+            alliance._aiInvitationAI = this.name;
             return { success: true, slots: action.slots };
         } catch (e) {
             return { success: false, reason: e.message };
@@ -1304,19 +1277,23 @@ class HiveMindAI {
 
     executeRoleAssignment(action) {
         try {
-            const alliance = this._safeAlliance();
+var alliance = this._safeAlliance();
             if (!alliance) return { success: false, reason: 'Alliance not available' };
             if (!action.nationId || !action.roleId) return { success: false, reason: 'Missing nationId or roleId' };
 
             // Check if member exists (works for both Map and plain object)
             if (!this._membersHas(alliance, action.nationId)) return { success: false, reason: 'Target not a member' };
 
-            const roleData = alliance.government?.roles?.get(action.roleId);
-            if (!roleData) return { success: false, reason: 'Role not found' };
+            // Validate the role exists — works for both client entity (roles Map)
+            // and server state (plain object; just trust the roleId since server validates it)
+            if (alliance.government && typeof alliance.government.roles?.get === 'function') {
+var roleData = alliance.government.roles.get(action.roleId);
+                if (!roleData) return { success: false, reason: 'Role not found' };
+            }
 
             // Assign role (works for both Alliance entity and plain object)
             if (typeof alliance.assignRole === 'function') {
-                const success = alliance.assignRole(action.nationId, action.roleId);
+var success = alliance.assignRole(action.nationId, action.roleId);
                 if (!success) return { success: false, reason: 'Failed to assign role' };
             } else {
                 alliance.members[action.nationId] = action.roleId;
@@ -1328,6 +1305,98 @@ class HiveMindAI {
             this.evolvePersonality(action.category, false);
             return { success: false, reason: e.message };
         }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════════
+    // MISSING HELPERS — previously called but never defined
+    // ══════════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Cache aggregate stats about the alliance for use in decision logic.
+     * Gracefully handles both client entity (Nation singleton) and server state shapes.
+     */
+    _cacheAllianceStats(alliance, members) {
+        try {
+var totalMil = 0, totalMoney = 0, totalPop = 0;
+            for (const nationId of members) {
+var n = this._getNation(nationId);
+                if (!n) continue;
+                totalMil   += n.militaryStrength || 0;
+                totalMoney += n.money            || 0;
+                totalPop   += n.population       || 0;
+            }
+            this.memory.lastAllianceStats = {
+                totalMil, totalMoney, totalPop,
+                memberCount: members.length,
+                treasury: alliance.treasury || 0,
+                skillPoints: alliance.skillPoints || 0
+            };
+        } catch (e) {
+            // non-fatal
+        }
+    }
+
+    /**
+     * Get a nation object by ID.  Works in both browser (window.state) and
+     * when the entity is used in tests / server-adjacent contexts.
+     */
+    _getNation(nationId) {
+        if (!nationId) return null;
+        // Browser: state is the SSE-delivered state object from game.js
+        if (typeof window !== 'undefined') {
+            if (window.state?.nations) {
+                const found = window.state.nations.find(n => n.id === nationId);
+                if (found) return found;
+            }
+            if (window.state?.nation?.id === nationId) return window.state.nation;
+            if (window.Nation?.id === nationId) return window.Nation;
+        }
+        return null;
+    }
+
+    /**
+     * Pick a random alliance that is not this one.
+     */
+    _pickRandomOtherAlliance(alliance) {
+        if (typeof window === 'undefined' || !window.state?.nations) return null;
+        // Gather unique alliance IDs from the nations list
+var seen = new Set();
+var others = [];
+        for (const n of (window.state.nations || [])) {
+            if (!n.allianceId || n.allianceId === this.allianceId) continue;
+            if (seen.has(n.allianceId)) continue;
+            seen.add(n.allianceId);
+            others.push({ id: n.allianceId });
+        }
+        if (others.length === 0) return null;
+        return others[Math.floor(Math.random() * others.length)];
+    }
+
+    /**
+     * Pick a random nation from the members list.
+     */
+    _pickRandomMember(members) {
+        if (!members || members.length === 0) return null;
+        return members[Math.floor(Math.random() * members.length)];
+    }
+
+    /**
+     * Probabilistic gate: baseChance + bonus, clamped to [0.02, 0.95].
+     * Returns true if a random roll passes.
+     */
+    _willProceed(baseChance, bonus) {
+var chance = Math.min(0.95, Math.max(0.02, baseChance + bonus));
+        return Math.random() < chance;
+    }
+
+    /**
+     * Return the skill key most aligned with the AI's dominant personality style.
+     */
+    _preferredSkillForStyle() {
+var w = this.personality?.weights || { econ: 0.33, mil: 0.33, diplo: 0.33 };
+        if (w.mil >= w.econ && w.mil >= w.diplo)   return 'combatOffensive';
+        if (w.diplo >= w.econ && w.diplo >= w.mil) return 'diplomacy';
+        return 'upkeepReduction'; // economic style: reduce costs
     }
 
     // ══════════════════════════════════════════════════════════════════════════════
@@ -1363,11 +1432,10 @@ class HiveMindAI {
     static deserialize(data, alliance) {
         if (!data) return null;
         if (!alliance || !alliance.id) throw new Error('HiveMindAI.deserialize requires a valid alliance');
-
-        const ai = new HiveMindAI(alliance, data.name || null, data.personality || null);
+var ai = new HiveMindAI(alliance, data.name || null, data.personality || null);
         // Merge saved memory with defaults so new keys aren't lost
         if (data.memory) {
-            const defaultKeys = {
+var defaultKeys = {
                 lastTreatyCheck: 0,
                 lastWarCheck: 0,
                 lastMemberReview: 0,
@@ -1400,3 +1468,6 @@ window.HiveMindNameParts = {
 window.generateRandomAIName = generateRandomAIName;
 window.generateRandomPersonality = generateRandomPersonality;
 window.normalizeWeights = normalizeWeights;
+
+
+

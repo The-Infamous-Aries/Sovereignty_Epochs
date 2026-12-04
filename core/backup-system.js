@@ -68,10 +68,9 @@ class BackupSystem {
      */
     async createFullBackup(source = 'auto') {
         try {
-            const backupId = this.generateBackupId();
-            const timestamp = Date.now();
-            
-            const backup = {
+var backupId = this.generateBackupId();
+var timestamp = Date.now();
+var backup = {
                 id: backupId,
                 timestamp: timestamp,
                 source: source,
@@ -82,7 +81,7 @@ class BackupSystem {
             };
             
             // Calculate size and checksum
-            const serialized = JSON.stringify(backup.data);
+var serialized = JSON.stringify(backup.data);
             backup.size = serialized.length;
             backup.checksum = this.calculateChecksum(serialized);
             
@@ -106,10 +105,9 @@ class BackupSystem {
      */
     async createIncrementalBackup(changedData, source = 'auto') {
         try {
-            const backupId = this.generateBackupId();
-            const timestamp = Date.now();
-            
-            const backup = {
+var backupId = this.generateBackupId();
+var timestamp = Date.now();
+var backup = {
                 id: backupId,
                 timestamp: timestamp,
                 source: source,
@@ -120,7 +118,7 @@ class BackupSystem {
             };
             
             // Calculate size and checksum
-            const serialized = JSON.stringify(backup.data);
+var serialized = JSON.stringify(backup.data);
             backup.size = serialized.length;
             backup.checksum = this.calculateChecksum(serialized);
             
@@ -141,7 +139,7 @@ class BackupSystem {
      */
     async createQuickSave() {
         try {
-            const quickSaveData = {
+var quickSaveData = {
                 timestamp: Date.now(),
                 players: await this.getQuickSaveData('players'),
                 nations: await this.getQuickSaveData('nations'),
@@ -152,7 +150,7 @@ class BackupSystem {
             
             // Keep rotating quick saves
             for (let i = 4; i > 0; i--) {
-                const current = this._getItem(`empire_quicksave_${i}`);
+var current = this._getItem(`empire_quicksave_${i}`);
                 if (current) {
                     this._setItem(`empire_quicksave_${i + 1}`, current);
                 }
@@ -170,7 +168,7 @@ class BackupSystem {
      */
     async restoreFromBackup(backupId) {
         try {
-            const backup = await this.loadBackup(backupId);
+var backup = await this.loadBackup(backupId);
             if (!backup) {
                 throw new Error(`Backup ${backupId} not found`);
             }
@@ -200,7 +198,7 @@ class BackupSystem {
      * Collect all game data for backup
      */
     async collectAllData() {
-        const data = {};
+var data = {};
         
         // Get data from localStorage
         for (const key of this._getKeys()) {
@@ -216,8 +214,8 @@ class BackupSystem {
      * Get quick save data for specific database
      */
     async getQuickSaveData(dbName) {
-        const key = `empire_db_${dbName}`;
-        const data = this._getItem(key);
+var key = `empire_db_${dbName}`;
+var data = this._getItem(key);
         return data ? JSON.parse(data) : null;
     }
 
@@ -226,7 +224,7 @@ class BackupSystem {
      */
     async storeBackup(backup) {
         // Primary storage - localStorage
-        const backupKey = `empire_backup_${backup.id}`;
+var backupKey = `empire_backup_${backup.id}`;
         this._setItem(backupKey, JSON.stringify(backup));
         
         // Secondary storage - IndexedDB for larger backups
@@ -252,15 +250,15 @@ class BackupSystem {
      * Load backup from storage
      */
     async loadBackup(backupId) {
-        const registry = this.backups.get(backupId);
+var registry = this.backups.get(backupId);
         if (!registry) {
             return null;
         }
         
         // Try localStorage first
         if (registry.locations.includes('localStorage')) {
-            const backupKey = `empire_backup_${backupId}`;
-            const data = this._getItem(backupKey);
+var backupKey = `empire_backup_${backupId}`;
+var data = this._getItem(backupKey);
             if (data) {
                 return JSON.parse(data);
             }
@@ -279,8 +277,8 @@ class BackupSystem {
      */
     verifyBackup(backup) {
         try {
-            const serialized = JSON.stringify(backup.data);
-            const checksum = this.calculateChecksum(serialized);
+var serialized = JSON.stringify(backup.data);
+var checksum = this.calculateChecksum(serialized);
             return checksum === backup.checksum;
         } catch (error) {
             console.error('Backup verification error:', error);
@@ -342,11 +340,11 @@ class BackupSystem {
      * Clean up old backups
      */
     cleanupOldBackups() {
-        const backupList = Array.from(this.backups.values())
+var backupList = Array.from(this.backups.values())
             .sort((a, b) => b.timestamp - a.timestamp);
         
         // Keep only the most recent backups
-        const toDelete = backupList.slice(this.maxBackups);
+var toDelete = backupList.slice(this.maxBackups);
         
         for (const backup of toDelete) {
             this.deleteBackup(backup.id);
@@ -358,7 +356,7 @@ class BackupSystem {
      */
     async deleteBackup(backupId) {
         try {
-            const registry = this.backups.get(backupId);
+var registry = this.backups.get(backupId);
             if (!registry) return;
             
             // Remove from localStorage
@@ -392,9 +390,9 @@ class BackupSystem {
      * Calculate simple checksum for data integrity
      */
     calculateChecksum(data) {
-        let hash = 0;
+var hash = 0;
         for (let i = 0; i < data.length; i++) {
-            const char = data.charCodeAt(i);
+var char = data.charCodeAt(i);
             hash = ((hash << 5) - hash) + char;
             hash = hash & hash; // Convert to 32-bit integer
         }
@@ -405,8 +403,8 @@ class BackupSystem {
      * Generate unique backup ID
      */
     generateBackupId() {
-        const timestamp = Date.now().toString(36);
-        const random = Math.random().toString(36).substring(2, 8);
+var timestamp = Date.now().toString(36);
+var random = Math.random().toString(36).substring(2, 8);
         return `backup_${timestamp}_${random}`;
     }
 
@@ -414,9 +412,9 @@ class BackupSystem {
      * Format bytes for display
      */
     formatBytes(bytes) {
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+var sizes = ['Bytes', 'KB', 'MB', 'GB'];
         if (bytes === 0) return '0 Bytes';
-        const i = Math.floor(Math.log(bytes) / Math.log(1024));
+var i = Math.floor(Math.log(bytes) / Math.log(1024));
         return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
     }
 
@@ -425,9 +423,9 @@ class BackupSystem {
      */
     loadBackupRegistry() {
         try {
-            const registry = this._getItem('empire_backup_registry');
+var registry = this._getItem('empire_backup_registry');
             if (registry) {
-                const parsed = JSON.parse(registry);
+var parsed = JSON.parse(registry);
                 this.backups = new Map(Object.entries(parsed));
             }
         } catch (error) {
@@ -441,7 +439,7 @@ class BackupSystem {
      */
     saveBackupRegistry() {
         try {
-            const registryObject = Object.fromEntries(this.backups);
+var registryObject = Object.fromEntries(this.backups);
             this._setItem('empire_backup_registry', JSON.stringify(registryObject));
         } catch (error) {
             console.error('Failed to save backup registry:', error);
@@ -454,23 +452,22 @@ class BackupSystem {
     async storeInIndexedDB(backup) {
         if (!this._hasIndexedDB()) return;
         return new Promise((resolve, reject) => {
-            const request = indexedDB.open('EmpireBackups', 1);
+var request = indexedDB.open('EmpireBackups', 1);
             
             request.onerror = () => reject(request.error);
             
             request.onupgradeneeded = (event) => {
-                const db = event.target.result;
+var db = event.target.result;
                 if (!db.objectStoreNames.contains('backups')) {
                     db.createObjectStore('backups', { keyPath: 'id' });
                 }
             };
             
             request.onsuccess = (event) => {
-                const db = event.target.result;
-                const transaction = db.transaction(['backups'], 'readwrite');
-                const store = transaction.objectStore('backups');
-                
-                const addRequest = store.put(backup);
+var db = event.target.result;
+var transaction = db.transaction(['backups'], 'readwrite');
+var store = transaction.objectStore('backups');
+var addRequest = store.put(backup);
                 addRequest.onsuccess = () => resolve();
                 addRequest.onerror = () => reject(addRequest.error);
             };
@@ -483,16 +480,15 @@ class BackupSystem {
     async loadFromIndexedDB(backupId) {
         if (!this._hasIndexedDB()) return null;
         return new Promise((resolve, reject) => {
-            const request = indexedDB.open('EmpireBackups', 1);
+var request = indexedDB.open('EmpireBackups', 1);
             
             request.onerror = () => reject(request.error);
             
             request.onsuccess = (event) => {
-                const db = event.target.result;
-                const transaction = db.transaction(['backups'], 'readonly');
-                const store = transaction.objectStore('backups');
-                
-                const getRequest = store.get(backupId);
+var db = event.target.result;
+var transaction = db.transaction(['backups'], 'readonly');
+var store = transaction.objectStore('backups');
+var getRequest = store.get(backupId);
                 getRequest.onsuccess = () => resolve(getRequest.result);
                 getRequest.onerror = () => reject(getRequest.error);
             };
@@ -505,16 +501,15 @@ class BackupSystem {
     async deleteFromIndexedDB(backupId) {
         if (!this._hasIndexedDB()) return;
         return new Promise((resolve, reject) => {
-            const request = indexedDB.open('EmpireBackups', 1);
+var request = indexedDB.open('EmpireBackups', 1);
             
             request.onerror = () => reject(request.error);
             
             request.onsuccess = (event) => {
-                const db = event.target.result;
-                const transaction = db.transaction(['backups'], 'readwrite');
-                const store = transaction.objectStore('backups');
-                
-                const deleteRequest = store.delete(backupId);
+var db = event.target.result;
+var transaction = db.transaction(['backups'], 'readwrite');
+var store = transaction.objectStore('backups');
+var deleteRequest = store.delete(backupId);
                 deleteRequest.onsuccess = () => resolve();
                 deleteRequest.onerror = () => reject(deleteRequest.error);
             };
@@ -526,15 +521,13 @@ class BackupSystem {
      */
     async exportBackup(backupId) {
         try {
-            const backup = await this.loadBackup(backupId);
+var backup = await this.loadBackup(backupId);
             if (!backup) {
                 throw new Error('Backup not found');
             }
-            
-            const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const link = document.createElement('a');
+var blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+var url = URL.createObjectURL(blob);
+var link = document.createElement('a');
             link.href = url;
             link.download = `empire_backup_${backupId}.json`;
             link.click();
@@ -552,8 +545,8 @@ class BackupSystem {
      */
     async importBackup(file) {
         try {
-            const content = await this.readFile(file);
-            const backup = JSON.parse(content);
+var content = await this.readFile(file);
+var backup = JSON.parse(content);
             
             // Verify backup format
             if (!backup.id || !backup.data || !backup.checksum) {
@@ -581,7 +574,7 @@ class BackupSystem {
      */
     readFile(file) {
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
+var reader = new FileReader();
             reader.onload = () => resolve(reader.result);
             reader.onerror = reject;
             reader.readAsText(file);

@@ -56,7 +56,7 @@ class Technology {
     
     initializeTechnologyData() {
         // Get technology data from Nation's research system
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         
         if (techData) {
             this.name = techData.name || this.name;
@@ -79,7 +79,7 @@ class Technology {
     getTechnologyData() {
         // First try to use DataIntegrationSystem's research database
         if (typeof window !== 'undefined' && window.DataIntegrationSystem?.researchDatabase) {
-            const researchDb = window.DataIntegrationSystem.researchDatabase;
+var researchDb = window.DataIntegrationSystem.researchDatabase;
             if (researchDb[this.id]) {
                 return researchDb[this.id];
             }
@@ -92,7 +92,7 @@ class Technology {
         
         // Try individual research data files
         if (typeof window !== 'undefined') {
-            const allResearch = {
+var allResearch = {
                 ...window.EconomyResearch,
                 ...window.HealthcareResearch, 
                 ...window.ProductionResearch,
@@ -106,7 +106,7 @@ class Technology {
         
         // Try Nation's research system
         if (window.GameEngine?.systems?.research) {
-            const researchSystem = window.GameEngine.systems.research;
+var researchSystem = window.GameEngine.systems.research;
             if (researchSystem.technologies && researchSystem.technologies[this.id]) {
                 return researchSystem.technologies[this.id];
             }
@@ -118,7 +118,7 @@ class Technology {
     
     getFallbackTechnologyData() {
         // Basic technology data matching Nation's system
-        const technologies = {
+var technologies = {
             // Tier 1 - Basic Technologies (0-500 tech)
             'agriculture': {
                 name: 'Agriculture',
@@ -485,7 +485,7 @@ class Technology {
     }
     
     getCategory() {
-        const categories = {
+var categories = {
             'economic': 'Economic',
             'military': 'Military', 
             'knowledge': 'Knowledge',
@@ -511,52 +511,52 @@ class Technology {
     }
     
     getResearchCost() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? techData.cost : 100;
     }
     
     getResearchTime() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? techData.time : 10; // days
     }
     
     getPrerequisites() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.prerequisites || []) : [];
     }
     
     getEffects() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.effects || {}) : {};
     }
     
     getUnlocks() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.unlocks || []) : [];
     }
     
     getBonuses() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.bonuses || {}) : {};
     }
     
     getRarity() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.rarity || 'common') : 'common';
     }
     
     getDifficulty() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.difficulty || 'medium') : 'medium';
     }
     
     getApplications() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.applications || []) : [];
     }
     
     getObsoleteTechnologies() {
-        const techData = this.getTechnologyData();
+var techData = this.getTechnologyData();
         return techData ? (techData.obsoletes || []) : [];
     }
     
@@ -571,8 +571,7 @@ class Technology {
         if (this.isResearched || this.isBeingResearched) {
             return { success: false, message: 'Technology already researched or being researched' };
         }
-        
-        const nation = nationId ? this.getNation(nationId) : window.Nation;
+var nation = nationId ? this.getNation(nationId) : window.Nation;
         if (!nation) {
             return { success: false, message: 'Nation not found' };
         }
@@ -602,7 +601,7 @@ class Technology {
      * Complete research on this technology
      */
     completeResearch(nationId = null) {
-        const nation = nationId ? this.getNation(nationId) : window.Nation;
+var nation = nationId ? this.getNation(nationId) : window.Nation;
         if (!nation) return { success: false, message: 'Nation not found' };
         
         // Update technology status
@@ -631,7 +630,7 @@ class Technology {
         }
         
         // Add to researched by list
-        const researcherId = nation.id || 'player';
+var researcherId = nation.id || 'player';
         if (!this.researchedBy.includes(researcherId)) {
             this.researchedBy.push(researcherId);
         }
@@ -721,7 +720,7 @@ class Technology {
      * Get research progress for a nation
      */
     getResearchProgress(nationId = null) {
-        const nation = nationId ? this.getNation(nationId) : window.Nation;
+var nation = nationId ? this.getNation(nationId) : window.Nation;
         if (!nation) return 0;
         
         if (nation.currentResearch === this.id) {
@@ -775,7 +774,7 @@ class Technology {
     }
     
     startResearch(nation) {
-        const canStart = this.canResearch(nation);
+var canStart = this.canResearch(nation);
         if (!canStart.canResearch) {
             return { success: false, message: canStart.reason };
         }
@@ -800,7 +799,7 @@ class Technology {
         if (!this.isBeingResearched) return 0;
         
         // Apply research multipliers
-        let actualPoints = points * this.baseResearchRate;
+var actualPoints = points * this.baseResearchRate;
         
         // Nation-specific multipliers
         if (nation.researchBonuses) {
@@ -810,7 +809,7 @@ class Technology {
         }
         
         // Difficulty modifier
-        const difficultyMultipliers = {
+var difficultyMultipliers = {
             'easy': 1.2,
             'medium': 1.0,
             'hard': 0.8,
@@ -906,8 +905,7 @@ class Technology {
     
     removeCollaborator(nationId) {
         if (!this.collaborators) return;
-        
-        const index = this.collaborators.indexOf(nationId);
+var index = this.collaborators.indexOf(nationId);
         if (index !== -1) {
             this.collaborators.splice(index, 1);
             this.updateCollaborativeBonus();
@@ -977,8 +975,8 @@ class Technology {
         }
         
         if (this.isBeingResearched) {
-            const percentage = this.cost > 0 ? (this.researchProgress / this.cost * 100) : 0;
-            const remaining = this.cost - this.researchProgress;
+var percentage = this.cost > 0 ? (this.researchProgress / this.cost * 100) : 0;
+var remaining = this.cost - this.researchProgress;
             
             return {
                 status: 'in_progress',
@@ -1047,7 +1045,7 @@ class Technology {
     }
     
     static deserialize(data) {
-        const tech = new Technology(data.id, data.name, data.description);
+var tech = new Technology(data.id, data.name, data.description);
         
         // Restore properties
         tech.discovered = data.discovered;

@@ -269,23 +269,15 @@ class GameEngineClass {
         }
 
         if (window.CitizenTiesSystem) {
-            this.systems.citizenTies = new CitizenTiesSystem();
+            this.systems.citizenTies = window.CitizenTiesSystem;
             this.systems.citizenTies.populationSystem = this.systems.population;
             await this.systems.citizenTies.initialize();
-            window.CitizenTiesSystem = this.systems.citizenTies;
         }
         
-        if (window.InfrastructureSystem) {
-            this.systems.infrastructure = new InfrastructureSystem();
-            await this.systems.infrastructure.initialize();
-            window.InfrastructureSystem = this.systems.infrastructure;
-        }
-        
-        if (window.MilitarySystem) {
-            this.systems.military = new MilitarySystem();
-            await this.systems.military.initialize();
-            window.MilitarySystem = this.systems.military;
-        }
+        // infrastructure and military are server-authoritative systems managed
+        // by MilitaryManager (server/world-military.js). There is no client-side
+        // class for either; this.systems.infrastructure and this.systems.military
+        // remain null and are never called in the client update loop.
         
         if (window.ResearchSystem) {
             this.systems.research = new ResearchSystem();
@@ -396,67 +388,58 @@ class GameEngineClass {
 
 
         // Player progression button
-        const playerBtn = document.getElementById('player-btn');
+var playerBtn = document.getElementById('player-btn');
         if (playerBtn) {
             playerBtn.addEventListener('click', () => this.showPlayerMenu());
         }
 
         // "View Skills" button inside the nation popup overview tab
-        const viewSkillsBtn = document.getElementById('view-skills-btn');
+var viewSkillsBtn = document.getElementById('view-skills-btn');
         if (viewSkillsBtn) {
             viewSkillsBtn.addEventListener('click', () => this.showPlayerMenu());
         }
 
         // Action buttons
-        const buildBtn = document.getElementById('build-btn');
+var buildBtn = document.getElementById('build-btn');
         if (buildBtn) {
             buildBtn.addEventListener('click', () => this.showBuildMenu());
         }
-
-        const militaryBtn = document.getElementById('military-btn');
+var militaryBtn = document.getElementById('military-btn');
         if (militaryBtn) {
             militaryBtn.addEventListener('click', () => this.showMilitaryMenu());
         }
-
-        const diplomacyBtn = document.getElementById('diplomacy-btn');
+var diplomacyBtn = document.getElementById('diplomacy-btn');
         if (diplomacyBtn) {
             diplomacyBtn.addEventListener('click', () => this.showDiplomacyMenu());
         }
-
-        const researchBtn = document.getElementById('research-btn');
+var researchBtn = document.getElementById('research-btn');
         if (researchBtn) {
             researchBtn.addEventListener('click', () => this.showResearchMenu());
         }
-
-        const aidBtn = document.getElementById('aid-btn');
+var aidBtn = document.getElementById('aid-btn');
         if (aidBtn) {
             aidBtn.addEventListener('click', () => this.showAidMenu());
         }
 
         // Map controls — use whichever renderer is active
-        const getRenderer = () => window.MapIntegration?.enhancedRenderer ?? window.MapRenderer;
-
-        const zoomInBtn = document.getElementById('zoom-in');
+var getRenderer = () => window.MapIntegration?.enhancedRenderer ?? window.MapRenderer;
+var zoomInBtn = document.getElementById('zoom-in');
         if (zoomInBtn) {
             zoomInBtn.addEventListener('click', () => getRenderer()?.zoomIn());
         }
-
-        const zoomOutBtn = document.getElementById('zoom-out');
+var zoomOutBtn = document.getElementById('zoom-out');
         if (zoomOutBtn) {
             zoomOutBtn.addEventListener('click', () => getRenderer()?.zoomOut());
         }
-
-        const centerMapBtn = document.getElementById('center-map');
+var centerMapBtn = document.getElementById('center-map');
         if (centerMapBtn) {
             centerMapBtn.addEventListener('click', () => getRenderer()?.centerView());
         }
-        
-        const toggleGridBtn = document.getElementById('toggle-grid');
+var toggleGridBtn = document.getElementById('toggle-grid');
         if (toggleGridBtn) {
             toggleGridBtn.addEventListener('click', () => getRenderer()?.toggleGrid());
         }
-        
-        const toggleResourcesBtn = document.getElementById('toggle-resources');
+var toggleResourcesBtn = document.getElementById('toggle-resources');
         if (toggleResourcesBtn) {
             toggleResourcesBtn.addEventListener('click', () => getRenderer()?.toggleResources());
         }
@@ -507,8 +490,7 @@ class GameEngineClass {
      */
     gameLoop() {
         if (!this.isRunning) return;
-
-        const currentTime = performance.now();
+var currentTime = performance.now();
         this.deltaTime = currentTime - this.lastUpdate;
         this.lastUpdate = currentTime;
 
@@ -559,7 +541,7 @@ class GameEngineClass {
         this.updateUI();
 
         // Render map — use EnhancedMapRenderer if available, fall back to GridMapRenderer
-        const activeRenderer = (window.MapIntegration && window.MapIntegration.enhancedRenderer)
+var activeRenderer = (window.MapIntegration && window.MapIntegration.enhancedRenderer)
             ? window.MapIntegration.enhancedRenderer
             : window.MapRenderer;
         if (activeRenderer && typeof activeRenderer.render === 'function') {
@@ -581,7 +563,7 @@ class GameEngineClass {
     updateUI() {
         // Keep nation name in the top nav current
         if (window.Nation && window.Nation.name) {
-            const nationNameEl = document.getElementById('nation-name');
+var nationNameEl = document.getElementById('nation-name');
             if (nationNameEl && nationNameEl.textContent !== window.Nation.name) {
                 nationNameEl.textContent = window.Nation.name;
             }
@@ -598,59 +580,55 @@ class GameEngineClass {
      */
     updateResourceDisplay() {
         if (!window.Nation) return;
-
-        const nation = window.Nation;
+var nation = window.Nation;
         
         // Display money (use direct money field for compatibility)
-        const moneyDisplay = document.getElementById('money-display');
+var moneyDisplay = document.getElementById('money-display');
         if (moneyDisplay) {
             moneyDisplay.textContent = this.formatNumber(nation.money);
         }
 
         // Display basic resources
-        const ironDisplay = document.getElementById('iron-display');
+var ironDisplay = document.getElementById('iron-display');
         if (ironDisplay) {
             ironDisplay.textContent = this.formatNumber(nation.resources.iron || 0);
         }
-
-        const foodDisplay = document.getElementById('food-display');
+var foodDisplay = document.getElementById('food-display');
         if (foodDisplay) {
             foodDisplay.textContent = this.formatNumber(nation.resources.food || 0);
         }
-
-        const waterDisplay = document.getElementById('water-display');
+var waterDisplay = document.getElementById('water-display');
         if (waterDisplay) {
             waterDisplay.textContent = this.formatNumber(nation.resources.water || 0);
         }
-
-        const lumberDisplay = document.getElementById('lumber-display');
+var lumberDisplay = document.getElementById('lumber-display');
         if (lumberDisplay) {
             lumberDisplay.textContent = this.formatNumber(nation.resources.lumber || 0);
         }
 
         // Display primary resource (what this nation produces)
-        const primaryResourceDisplay = document.getElementById('primary-resource-display');
+var primaryResourceDisplay = document.getElementById('primary-resource-display');
         if (primaryResourceDisplay && nation.primaryResource) {
             primaryResourceDisplay.textContent = `Primary: ${nation.primaryResource} (${nation.resources[nation.primaryResource] || 0})`;
         }
         
         // Display critical resource status
-        const criticalStatusDisplay = document.getElementById('critical-status-display');
+var criticalStatusDisplay = document.getElementById('critical-status-display');
         if (criticalStatusDisplay) {
-            const waterStatus = (nation.resources.water || 0) > 0 ? '✔' : '✗';
-            const foodStatus = (nation.resources.food || 0) > 0 ? '✔' : '✗';
+var waterStatus = (nation.resources.water || 0) > 0 ? '✔' : '✗';
+var foodStatus = (nation.resources.food || 0) > 0 ? '✔' : '✗';
             criticalStatusDisplay.innerHTML = `Water: ${waterStatus} Food: ${foodStatus}`;
         }
         
         // Display active bonus effects
-        const bonusDisplay = document.getElementById('bonus-effects-display');
+var bonusDisplay = document.getElementById('bonus-effects-display');
         if (bonusDisplay && nation.bonusEffects) {
-            const activeBonuses = Object.keys(nation.bonusEffects).filter(bonus => nation.bonusEffects[bonus]);
+var activeBonuses = Object.keys(nation.bonusEffects).filter(bonus => nation.bonusEffects[bonus]);
             bonusDisplay.textContent = activeBonuses.length > 0 ? `Active: ${activeBonuses.join(', ')}` : 'No active bonuses';
         }
         
         // Display nation statistics
-        const statsDisplay = document.getElementById('nation-stats-display');
+var statsDisplay = document.getElementById('nation-stats-display');
         if (statsDisplay && nation.nationStats) {
             statsDisplay.innerHTML = `
                 Happiness: ${Math.round(nation.nationStats.happiness)}% | 
@@ -668,38 +646,33 @@ class GameEngineClass {
      */
     updateNationStats() {
         if (!window.Nation) return;
-
-        const nation = window.Nation;
+var nation = window.Nation;
 
         // ── Popup header ─────────────────────────────────────────────────────
-        const popupName = document.getElementById('popup-nation-name');
+var popupName = document.getElementById('popup-nation-name');
         if (popupName) popupName.textContent = nation.name || 'Nation Overview';
-
-        const popupLeader = document.getElementById('popup-nation-leader');
+var popupLeader = document.getElementById('popup-nation-leader');
         if (popupLeader && nation.leader) {
             popupLeader.textContent = `Ruler: ${nation.leader}`;
         }
 
         // ── Nation popup stat cards ──────────────────────────────────────────
-        const popupPop = document.getElementById('popup-population');
+var popupPop = document.getElementById('popup-population');
         if (popupPop) popupPop.textContent = this.formatNumber(nation.population || 0);
-
-        const popupGdp = document.getElementById('popup-gdp');
+var popupGdp = document.getElementById('popup-gdp');
         if (popupGdp) popupGdp.textContent = '$' + this.formatNumber(nation.gdp || 0);
-
-        const popupMil = document.getElementById('popup-military');
+var popupMil = document.getElementById('popup-military');
         if (popupMil) popupMil.textContent = this.formatNumber(nation.militaryStrength || 0);
-
-        const popupHap = document.getElementById('popup-happiness');
+var popupHap = document.getElementById('popup-happiness');
         if (popupHap) popupHap.textContent = Math.round(nation.happiness || 50) + '%';
 
         // Government
-        const popupGov = document.getElementById('popup-government');
+var popupGov = document.getElementById('popup-government');
         if (popupGov) {
             if (window.GovernmentSystem && nation.government) {
-                const gov = window.GovernmentSystem.getGovernment(nation.government);
+var gov = window.GovernmentSystem.getGovernment(nation.government);
                 popupGov.textContent = gov ? gov.name : (nation.government || '—');
-                const govIcon = document.getElementById('popup-government-icon');
+var govIcon = document.getElementById('popup-government-icon');
                 if (govIcon && gov) {
                     govIcon.innerHTML = gov.image
                         ? `<img src="${gov.image}" alt="${gov.name}" style="width:24px;height:24px;object-fit:contain;">`
@@ -711,12 +684,12 @@ class GameEngineClass {
         }
 
         // Religion
-        const popupRel = document.getElementById('popup-religion');
+var popupRel = document.getElementById('popup-religion');
         if (popupRel) {
             if (window.ReligionSystem && nation.religion) {
-                const rel = window.ReligionSystem.getReligion(nation.religion);
+var rel = window.ReligionSystem.getReligion(nation.religion);
                 popupRel.textContent = rel ? rel.name : (nation.religion || '—');
-                const relIcon = document.getElementById('popup-religion-icon');
+var relIcon = document.getElementById('popup-religion-icon');
                 if (relIcon && rel) {
                     relIcon.innerHTML = rel.image
                         ? `<img src="${rel.image}" alt="${rel.name}" style="width:24px;height:24px;object-fit:contain;">`
@@ -728,16 +701,13 @@ class GameEngineClass {
         }
 
         // ── Legacy stat IDs (kept for compatibility with older panel components) ─
-        const populationStat = document.getElementById('population-stat');
+var populationStat = document.getElementById('population-stat');
         if (populationStat) populationStat.textContent = this.formatNumber(nation.population || 0);
-
-        const gdpStat = document.getElementById('gdp-stat');
+var gdpStat = document.getElementById('gdp-stat');
         if (gdpStat) gdpStat.textContent = '$' + this.formatNumber(nation.gdp || 0);
-
-        const militaryStat = document.getElementById('military-stat');
+var militaryStat = document.getElementById('military-stat');
         if (militaryStat) militaryStat.textContent = this.formatNumber(nation.militaryStrength || 0);
-
-        const happinessStat = document.getElementById('happiness-stat');
+var happinessStat = document.getElementById('happiness-stat');
         if (happinessStat) happinessStat.textContent = Math.round(nation.happiness || 50) + '%';
     }
 
@@ -746,35 +716,28 @@ class GameEngineClass {
      */
     updatePlayerStats() {
         if (!window.Player) return;
-
-        const player = window.Player;
+var player = window.Player;
 
         // ── Popup player-progress section ────────────────────────────────────
-        const popupLevel = document.getElementById('popup-level');
+var popupLevel = document.getElementById('popup-level');
         if (popupLevel) popupLevel.textContent = `Level ${player.level}`;
-
-        const popupXp = document.getElementById('popup-experience');
+var popupXp = document.getElementById('popup-experience');
         if (popupXp) popupXp.textContent = `${this.formatNumber(player.experience)}/${this.formatNumber(player.experienceToNext)} XP`;
-
-        const popupXpBar = document.getElementById('popup-experience-bar');
+var popupXpBar = document.getElementById('popup-experience-bar');
         if (popupXpBar && player.experienceToNext > 0) {
             popupXpBar.style.width = Math.min(100, (player.experience / player.experienceToNext) * 100) + '%';
         }
-
-        const popupSp = document.getElementById('popup-skill-points');
+var popupSp = document.getElementById('popup-skill-points');
         if (popupSp) popupSp.textContent = `${player.unallocatedSkillPoints} SP`;
 
         // ── Legacy element IDs ───────────────────────────────────────────────
-        const levelStat = document.getElementById('player-level-stat');
+var levelStat = document.getElementById('player-level-stat');
         if (levelStat) levelStat.textContent = player.level;
-
-        const experienceStat = document.getElementById('player-experience-stat');
+var experienceStat = document.getElementById('player-experience-stat');
         if (experienceStat) experienceStat.textContent = `${this.formatNumber(player.experience)}/${this.formatNumber(player.experienceToNext)}`;
-
-        const skillPointsStat = document.getElementById('skill-points-stat');
+var skillPointsStat = document.getElementById('skill-points-stat');
         if (skillPointsStat) skillPointsStat.textContent = player.unallocatedSkillPoints;
-
-        const experienceBar = document.getElementById('experience-progress-bar');
+var experienceBar = document.getElementById('experience-progress-bar');
         if (experienceBar && player.experienceToNext > 0) {
             experienceBar.style.width = Math.min(100, (player.experience / player.experienceToNext) * 100) + '%';
         }
@@ -787,21 +750,21 @@ class GameEngineClass {
         if (!this.ui.statusBar) return;
 
         // Update game time display
-        const gameTimeDisplay = document.getElementById('game-time');
+var gameTimeDisplay = document.getElementById('game-time');
         if (gameTimeDisplay && this.systems.time) {
             gameTimeDisplay.textContent = this.systems.time.getFormattedTime();
         }
 
         // Update MMO status (no speed controls)
-        const gameSpeedDisplay = document.getElementById('game-speed');
+var gameSpeedDisplay = document.getElementById('game-speed');
         if (gameSpeedDisplay) {
             gameSpeedDisplay.textContent = 'ðŸŒ MMO Live';
         }
 
         // Show server time info
-        const serverTimeDisplay = document.getElementById('server-time');
+var serverTimeDisplay = document.getElementById('server-time');
         if (serverTimeDisplay) {
-            const now = new Date();
+var now = new Date();
             serverTimeDisplay.textContent = now.toLocaleTimeString();
         }
     }
@@ -822,7 +785,7 @@ class GameEngineClass {
      */
     renderDebugInfo() {
         // Create debug overlay if it doesn't exist
-        let debugOverlay = document.getElementById('debug-overlay');
+var debugOverlay = document.getElementById('debug-overlay');
         if (!debugOverlay) {
             debugOverlay = document.createElement('div');
             debugOverlay.id = 'debug-overlay';
@@ -883,7 +846,7 @@ class GameEngineClass {
      * Quick save the game
      */
     async quickSave() {
-        const success = await DataManager_Instance.saveGame('quicksave');
+var success = await DataManager_Instance.saveGame('quicksave');
         if (success) {
             this.showNotification('Game saved successfully!', 'success');
         } else {
@@ -895,7 +858,7 @@ class GameEngineClass {
      * Quick load the game
      */
     async quickLoad() {
-        const gameState = await DataManager_Instance.loadGame('quicksave');
+var gameState = await DataManager_Instance.loadGame('quicksave');
         if (gameState) {
             await DataManager_Instance.applyGameState(gameState);
             this.showNotification('Game loaded successfully!', 'success');
@@ -909,8 +872,16 @@ class GameEngineClass {
      * @param {KeyboardEvent} event - Keyboard event
      */
     handleKeyPress(event) {
+        // Don't intercept keys while the user is typing in an input, textarea,
+        // or any contenteditable element.
+        var tag = event.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+            event.target.isContentEditable) {
+            return;
+        }
+
         // Prevent default behavior for game shortcuts
-        const gameKeys = ['KeyS', 'KeyL', 'Escape', 'KeyP'];
+        var gameKeys = ['KeyS', 'KeyL', 'Escape', 'KeyP'];
         if (gameKeys.includes(event.code)) {
             event.preventDefault();
         }
@@ -1050,12 +1021,12 @@ class GameEngineClass {
         console.log(`[${type.toUpperCase()}] ${message}`);
         
         // Create notification element
-        const notification = document.createElement('div');
+var notification = document.createElement('div');
         notification.className = `notification notification-${type}`;
         notification.textContent = message;
         
         // Add to notification area
-        const notificationArea = document.getElementById('notification-area');
+var notificationArea = document.getElementById('notification-area');
         if (notificationArea) {
             notificationArea.appendChild(notification);
             
@@ -1146,7 +1117,7 @@ class GameEngineClass {
         // Wire up socket listeners once the socket is available.
         // The socket is created synchronously in index.html before scripts run,
         // so it's always available here — but guard anyway.
-        const wireSocket = () => {
+var wireSocket = () => {
             if (!window.socket) return;
 
             // Server sent the player's full nation after auth
@@ -1180,7 +1151,7 @@ class GameEngineClass {
             wireSocket();
         } else {
             // Socket may not yet exist — wait for it
-            const socketInterval = setInterval(() => {
+var socketInterval = setInterval(() => {
                 if (window.socket) {
                     wireSocket();
                     clearInterval(socketInterval);
@@ -1196,12 +1167,12 @@ class GameEngineClass {
     async _loadPlayerNation(nationId, playerId) {
         if (!nationId) return;
         try {
-            const token = localStorage.getItem('empire_token');
-            const res   = await fetch(`/api/nations/${nationId}`, {
+var token = localStorage.getItem('empire_token');
+var res   = await fetch(`/api/nations/${nationId}`, {
                 headers: token ? { 'Authorization': `Bearer ${token}` } : {}
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const nationData = await res.json();
+var nationData = await res.json();
             // Attach playerId so _hydrateNation can set window.Nation.playerId
             if (playerId) nationData.playerId = playerId;
             this._hydrateNation(nationData);
@@ -1225,13 +1196,12 @@ class GameEngineClass {
         if (!nationData.playerId && window.Player && window.Player.playerId) {
             nationData.playerId = window.Player.playerId;
         }
-
-        const NationCtor = window.NationClass || (typeof NationClass !== 'undefined' ? NationClass : null);
+var NationCtor = window.NationClass || (typeof NationClass !== 'undefined' ? NationClass : null);
 
         if (window.Nation && window.Nation.isInitialized) {
             // Nation already exists — patch fields in-place to avoid
             // destroying existing game-state references
-            const fieldsToSync = [
+var fieldsToSync = [
                 'name','leader','government','religion','motto','factionKey','factionColor',
                 'land','infra','tech','population','money','taxRate','happiness','stability',
                 'reputation','gdp','taxableIncome','taxRevenue','resources','militaryUnits',
@@ -1270,7 +1240,7 @@ class GameEngineClass {
 
         // Re-seed the PopulationSystem now that nation data is available
         if (window.PopulationSystem && window.PopulationSystem.isInitialized) {
-            const pop = window.Nation.population || 0;
+var pop = window.Nation.population || 0;
             if (pop > 0 && window.PopulationSystem.getTotalPopulation() === 0) {
                 window.PopulationSystem.initializeAgeDistribution(pop);
                 window.PopulationSystem.initializeTerritorialDistribution();
@@ -1281,7 +1251,7 @@ class GameEngineClass {
 
         // Claim starting map tiles if none exist yet
         if (window.GridMap && window.Nation) {
-            const existing = GridMap.getNationTerritories(window.Nation.playerId || 'player');
+var existing = GridMap.getNationTerritories(window.Nation.playerId || 'player');
             if (existing.length === 0) {
                 try {
                     GridMap.claimTerritory(0, 0, window.Nation.playerId || 'player', window.Nation.factionColor);
@@ -1301,17 +1271,15 @@ class GameEngineClass {
         if (!window.Nation) return;
 
         // ── Top nav nation name ──────────────────────────────────────────────
-        const nationNameEl = document.getElementById('nation-name');
+var nationNameEl = document.getElementById('nation-name');
         if (nationNameEl) nationNameEl.textContent = window.Nation.name || 'Your Nation';
 
         // ── Nation overview popup stats ──────────────────────────────────────
-        const overviewName = document.getElementById('overview-nation-name');
+var overviewName = document.getElementById('overview-nation-name');
         if (overviewName) overviewName.textContent = window.Nation.name || '—';
-
-        const overviewLeader = document.getElementById('overview-leader-name');
+var overviewLeader = document.getElementById('overview-leader-name');
         if (overviewLeader) overviewLeader.textContent = window.Nation.leader || '—';
-
-        const overviewGov = document.getElementById('overview-government');
+var overviewGov = document.getElementById('overview-government');
         if (overviewGov) overviewGov.textContent = window.Nation.government || '—';
 
         // ── Force a full UI update pass ──────────────────────────────────────
@@ -1371,7 +1339,7 @@ class GameEngineClass {
         }
 
         // Clean up UI
-        const debugOverlay = document.getElementById('debug-overlay');
+var debugOverlay = document.getElementById('debug-overlay');
         if (debugOverlay) {
             debugOverlay.remove();
         }
@@ -1382,10 +1350,13 @@ class GameEngineClass {
 }
 
 // Create global game engine instance
-const GameEngine = new GameEngineClass();
+var GameEngine = new GameEngineClass();
 
 // Export for module systems (if used)
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { GameEngineClass, GameEngine };
 }
     
+
+
+

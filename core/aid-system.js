@@ -46,11 +46,11 @@ class AidSystem {
         }
 
         // Check cooldown
-        const now = Date.now();
-        const lastAid = this.lastAidByNation.get(fromNationId) || 0;
-        const cooldown = GameConfig.AID.COOLDOWN_MS;
+var now = Date.now();
+var lastAid = this.lastAidByNation.get(fromNationId) || 0;
+var cooldown = GameConfig.AID.COOLDOWN_MS;
         if (now - lastAid < cooldown) {
-            const remaining = Math.ceil((cooldown - (now - lastAid)) / 1000 / 60);
+var remaining = Math.ceil((cooldown - (now - lastAid)) / 1000 / 60);
             return { success: false, error: `Aid on cooldown. Try again in ${remaining} minute(s).` };
         }
 
@@ -63,7 +63,7 @@ class AidSystem {
         }
 
         // Check sender has enough money
-        const fromNation = window.Nation && window.Nation.id === fromNationId
+var fromNation = window.Nation && window.Nation.id === fromNationId
             ? window.Nation
             : null;
         if (fromNation && fromNation.money < amount) {
@@ -71,8 +71,8 @@ class AidSystem {
         }
 
         // Create aid record
-        const aidId = `aid_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const aidRecord = {
+var aidId = `aid_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+var aidRecord = {
             id: aidId,
             fromNationId,
             toNationId,
@@ -115,9 +115,8 @@ class AidSystem {
      */
     getAidHistory(nationId, options = {}) {
         const { limit = 50, offset = 0, type = 'all' } = options;
-        const aidIds = this.nationAidIndex.get(nationId) || [];
-
-        const aids = aidIds
+var aidIds = this.nationAidIndex.get(nationId) || [];
+var aids = aidIds
             .map(id => this.aidHistory.get(id))
             .filter(Boolean)
             .filter(aid => {
@@ -137,10 +136,10 @@ class AidSystem {
      * @returns {Object} { canSend, reason, cooldownRemainingMs }
      */
     canSendAid(nationId) {
-        const now = Date.now();
-        const lastAid = this.lastAidByNation.get(nationId) || 0;
-        const cooldown = GameConfig.AID.COOLDOWN_MS;
-        const remaining = cooldown - (now - lastAid);
+var now = Date.now();
+var lastAid = this.lastAidByNation.get(nationId) || 0;
+var cooldown = GameConfig.AID.COOLDOWN_MS;
+var remaining = cooldown - (now - lastAid);
 
         if (remaining > 0) {
             return {
@@ -158,9 +157,9 @@ class AidSystem {
      * @returns {Object} Aid statistics
      */
     getAidStats() {
-        const allAids = Array.from(this.aidHistory.values());
-        const totalSent = allAids.reduce((sum, a) => sum + a.amount, 0);
-        const byType = {};
+var allAids = Array.from(this.aidHistory.values());
+var totalSent = allAids.reduce((sum, a) => sum + a.amount, 0);
+var byType = {};
         for (const aid of allAids) {
             byType[aid.type] = (byType[aid.type] || 0) + aid.amount;
         }
@@ -187,7 +186,7 @@ class AidSystem {
      * @returns {number}
      */
     getTotalAidSent(nationId) {
-        const aidIds = this.nationAidIndex.get(nationId) || [];
+var aidIds = this.nationAidIndex.get(nationId) || [];
         return aidIds
             .map(id => this.aidHistory.get(id))
             .filter(Boolean)
@@ -201,7 +200,7 @@ class AidSystem {
      * @returns {number}
      */
     getTotalAidReceived(nationId) {
-        const aidIds = this.nationAidIndex.get(nationId) || [];
+var aidIds = this.nationAidIndex.get(nationId) || [];
         return aidIds
             .map(id => this.aidHistory.get(id))
             .filter(Boolean)
@@ -211,7 +210,7 @@ class AidSystem {
 }
 
 // Create global aid system instance
-const AidSystem_Instance = new AidSystem();
+var AidSystem_Instance = new AidSystem();
 
 // Export for module systems
 if (typeof module !== 'undefined' && module.exports) {
@@ -223,3 +222,6 @@ if (typeof window !== 'undefined') {
     window.AidSystem = AidSystem_Instance;
     window.aidSystem = AidSystem_Instance;
 }
+
+
+

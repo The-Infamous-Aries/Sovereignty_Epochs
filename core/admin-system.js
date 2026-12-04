@@ -120,7 +120,7 @@ class AdminSystem {
      * Remove an admin user
      */
     removeAdmin(playerId) {
-        const adminToRemove = Array.from(this.admins).find(a => a.playerId === playerId);
+var adminToRemove = Array.from(this.admins).find(a => a.playerId === playerId);
         if (!adminToRemove) return false;
         
         this.admins.delete(adminToRemove);
@@ -138,7 +138,7 @@ class AdminSystem {
      * Check if a player is an admin
      */
     isAdmin(playerId = null) {
-        const checkId = playerId || (window.Player?.playerId);
+var checkId = playerId || (window.Player?.playerId);
         if (!checkId) return false;
         
         return Array.from(this.admins).some(admin => admin.playerId === checkId);
@@ -148,10 +148,9 @@ class AdminSystem {
      * Get admin permission level
      */
     getAdminPermission(playerId = null) {
-        const checkId = playerId || (window.Player?.playerId);
+var checkId = playerId || (window.Player?.playerId);
         if (!checkId) return null;
-        
-        const admin = Array.from(this.admins).find(a => a.playerId === checkId);
+var admin = Array.from(this.admins).find(a => a.playerId === checkId);
         return admin?.permission || null;
     }
 
@@ -159,10 +158,9 @@ class AdminSystem {
      * Check if user has specific permission
      */
     hasPermission(requiredPermission, playerId = null) {
-        const permission = this.getAdminPermission(playerId);
+var permission = this.getAdminPermission(playerId);
         if (!permission) return false;
-        
-        const levels = {
+var levels = {
             [this.PERMISSIONS.MODERATOR]: 1,
             [this.PERMISSIONS.ADMIN]: 2,
             [this.PERMISSIONS.SUPER_ADMIN]: 3
@@ -175,7 +173,7 @@ class AdminSystem {
      * Log an action for admin monitoring
      */
     logAction(actionType, details = {}) {
-        const logEntry = {
+var logEntry = {
             id: this.generateId(),
             timestamp: Date.now(),
             actionType,
@@ -203,7 +201,7 @@ class AdminSystem {
      * Log an error for admin monitoring
      */
     logError(error, context = {}) {
-        const errorEntry = {
+var errorEntry = {
             id: this.generateId(),
             timestamp: Date.now(),
             error: {
@@ -235,7 +233,7 @@ class AdminSystem {
         EventBus.emit('admin_error_logged', errorEntry);
         
         // Use the original (pre-override) console.error to avoid re-entering logError
-        const logFn = this._originalConsoleError || console.error;
+var logFn = this._originalConsoleError || console.error;
         logFn.call(console, `[ADMIN ERROR] ${error.message || error}:`, context);
         
         // Auto-flag critical errors
@@ -248,7 +246,7 @@ class AdminSystem {
      * Submit a bug report
      */
     submitBugReport(report) {
-        const bugReport = {
+var bugReport = {
             id: this.generateId(),
             timestamp: Date.now(),
             playerId: window.Player?.playerId,
@@ -297,10 +295,9 @@ class AdminSystem {
      * Update bug report status
      */
     updateBugReport(reportId, updates) {
-        const report = this.bugReports.find(r => r.id === reportId);
+var report = this.bugReports.find(r => r.id === reportId);
         if (!report) return false;
-        
-        const oldStatus = report.status;
+var oldStatus = report.status;
         Object.assign(report, updates);
         
         this.logAction('BUG_REPORT_UPDATED', {
@@ -318,12 +315,11 @@ class AdminSystem {
      * Warn a user
      */
     warnUser(playerId, reason, severity = 'low') {
-        const currentWarnings = this.warnings.get(playerId) || 0;
-        const newWarningCount = currentWarnings + 1;
+var currentWarnings = this.warnings.get(playerId) || 0;
+var newWarningCount = currentWarnings + 1;
         
         this.warnings.set(playerId, newWarningCount);
-        
-        const warning = {
+var warning = {
             id: this.generateId(),
             timestamp: Date.now(),
             playerId,
@@ -349,7 +345,7 @@ class AdminSystem {
      * Ban a user
      */
     banUser(playerId, reason, durationHours = null) {
-        const ban = {
+var ban = {
             playerId,
             reason,
             timestamp: Date.now(),
@@ -376,7 +372,7 @@ class AdminSystem {
      * Check if user is banned
      */
     isUserBanned(playerId) {
-        const ban = Array.from(this.bannedUsers).find(b => b.playerId === playerId);
+var ban = Array.from(this.bannedUsers).find(b => b.playerId === playerId);
         if (!ban) return false;
         
         // Check if temporary ban has expired
@@ -393,7 +389,7 @@ class AdminSystem {
      * Moderate a forum/news post
      */
     moderatePost(postId, action, reason) {
-        const moderation = {
+var moderation = {
             id: this.generateId(),
             timestamp: Date.now(),
             postId,
@@ -451,7 +447,7 @@ class AdminSystem {
      */
     bindEventListeners() {
         // Monitor all game events
-        const eventsToMonitor = [
+var eventsToMonitor = [
             'player_initialized', 'player_level_up', 'nation_created',
             'building_constructed', 'research_completed',
             'battle_started', 'battle_ended', 'alliance_formed', 'alliance_left',
@@ -491,19 +487,17 @@ class AdminSystem {
      * Falls back to a hardcoded list for local / offline play.
      */
     checkAndGrantAdminByEmail() {
-        const email = window.Player?.email || '';
+var email = window.Player?.email || '';
         if (!email) return;
 
         // Sources: server-injected constant → hardcoded fallback
-        const raw = (typeof window.__ADMIN_EMAILS__ !== 'undefined')
+var raw = (typeof window.__ADMIN_EMAILS__ !== 'undefined')
             ? window.__ADMIN_EMAILS__
             : 'cody.ray.inc@gmail.com';
-
-        const adminEmails = raw.split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+var adminEmails = raw.split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 
         if (!adminEmails.includes(email.toLowerCase())) return;
-
-        const playerId = window.Player?.playerId;
+var playerId = window.Player?.playerId;
         if (!playerId) return;
 
         // Already an admin? Skip.
@@ -554,7 +548,7 @@ class AdminSystem {
             // Override console.error to capture logged errors
             // Store original on the instance so logError can call it directly (avoids recursion)
             this._originalConsoleError = console.error;
-            let _inLogError = false;
+var _inLogError = false;
             console.error = (...args) => {
                 this._originalConsoleError.apply(console, args);
                 
@@ -562,7 +556,7 @@ class AdminSystem {
                 if (_inLogError || !args.length) return;
                 _inLogError = true;
                 try {
-                    const message = args.map(arg => 
+var message = args.map(arg => 
                         typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
                     ).join(' ');
                     
@@ -609,7 +603,7 @@ class AdminSystem {
      * Categorize error severity
      */
     categorizeError(error) {
-        const message = error.message || error.toString().toLowerCase();
+var message = error.message || error.toString().toLowerCase();
         
         if (message.includes('cannot read property') || 
             message.includes('undefined') ||
@@ -665,7 +659,7 @@ class AdminSystem {
      */
     saveAdminData() {
         try {
-            const adminData = {
+var adminData = {
                 admins: Array.from(this.admins),
                 bannedUsers: Array.from(this.bannedUsers),
                 warnings: Object.fromEntries(this.warnings),
@@ -687,10 +681,9 @@ class AdminSystem {
      */
     loadAdminData() {
         try {
-            const savedData = this._getItem('dominion_wars_admin_data');
+var savedData = this._getItem('dominion_wars_admin_data');
             if (!savedData) return;
-            
-            const adminData = JSON.parse(savedData);
+var adminData = JSON.parse(savedData);
             
             this.admins = new Set(adminData.admins || []);
             this.bannedUsers = new Set(adminData.bannedUsers || []);
@@ -789,10 +782,12 @@ class AdminSystem {
 }
 
 // Create global admin system instance
-const adminSystem = new AdminSystem();
+var adminSystem = new AdminSystem();
 window.AdminSystem = adminSystem;
 
 // Export for module systems
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { AdminSystem: adminSystem };
 }
+
+

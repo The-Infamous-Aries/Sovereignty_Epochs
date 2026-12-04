@@ -18,6 +18,7 @@ class WorldBankDatabase extends BaseDatabase {
             seeded: { type: 'boolean', default: false },
             loanRate: { type: 'number', default: 0.02 },
             loans: { type: 'array', default: [] },
+            lottery: { type: 'object', default: null }, // world lottery state (pool, tickets, drawings)
             version: { type: 'number', default: 1 }
         };
 
@@ -37,6 +38,7 @@ class WorldBankDatabase extends BaseDatabase {
             seeded: bankData.seeded !== undefined ? bankData.seeded : false,
             loanRate: bankData.loanRate !== undefined ? bankData.loanRate : 0.02,
             loans: bankData.loans || [],
+            lottery: bankData.lottery || null,
             version: 1
         };
 
@@ -146,6 +148,7 @@ class WorldBankDatabase extends BaseDatabase {
             seeded: worldBankRecord.seeded !== undefined ? worldBankRecord.seeded : false,
             loanRate: worldBankRecord.loanRate !== undefined ? worldBankRecord.loanRate : 0.02,
             loans: worldBankRecord.loans || [],
+            lottery: worldBankRecord.lottery !== undefined ? worldBankRecord.lottery : null,
             version: 1
         };
         if (existing) {

@@ -51,7 +51,7 @@ class AwardSystem {
     _defineAwards() {
         // Load award definitions from external data files (assets/data/awards/*.js)
         // Each file sets window.AwardData_<Category> as an array of award configs
-        const dataSources = [
+var dataSources = [
             window.AwardData_militaryWar,
             window.AwardData_populationCitizen,
             window.AwardData_researchTech,
@@ -106,7 +106,7 @@ class AwardSystem {
 
         // Count awards per category
         for (const award of this.awards.values()) {
-            const cat = this.categories.get(award.category);
+var cat = this.categories.get(award.category);
             if (cat) cat.count++;
         }
     }
@@ -117,7 +117,7 @@ class AwardSystem {
      */
     _buildTrackKeyTiers() {
         for (const [id, award] of this.awards) {
-            const key = award.trackKey;
+var key = award.trackKey;
             if (!this._trackKeyTiers.has(key)) {
                 this._trackKeyTiers.set(key, []);
             }
@@ -134,16 +134,13 @@ class AwardSystem {
      * Ensures only the highest tier per trackKey is held by an entity.
      */
     _removeLowerTiers(entityId, awardId, type) {
-        const award = this.awards.get(awardId);
+var award = this.awards.get(awardId);
         if (!award) return;
-
-        const tiers = this._trackKeyTiers.get(award.trackKey);
+var tiers = this._trackKeyTiers.get(award.trackKey);
         if (!tiers) return;
-
-        const awardedIndex = tiers.findIndex(t => t.id === awardId);
+var awardedIndex = tiers.findIndex(t => t.id === awardId);
         if (awardedIndex === -1) return;
-
-        const entityAwards = type === 'nation'
+var entityAwards = type === 'nation'
             ? this._getNationAwards(entityId)
             : this._getPlayerAwards(entityId);
 
@@ -154,7 +151,7 @@ class AwardSystem {
     }
 
     _getCategoryIcon(category) {
-        const map = {
+var map = {
             'military-war': '⚔️',
             'population-citizen': '👥',
             'research-tech': '🔬',
@@ -172,14 +169,12 @@ class AwardSystem {
 
     checkNationAwards(nation) {
         if (!this.isInitialized || !nation) return [];
-
-        const newlyAwarded = [];
-        const nationAwards = this._getNationAwards(nation.id);
+var newlyAwarded = [];
+var nationAwards = this._getNationAwards(nation.id);
 
         for (const [id, award] of this.awards) {
             if (nationAwards.has(id)) continue; // Already earned
-
-            const value = this._getAwardValue(nation, award.trackKey);
+var value = this._getAwardValue(nation, award.trackKey);
             if (value >= award.threshold) {
                 this._awardNation(nation.id, id);
                 newlyAwarded.push(award);
@@ -191,14 +186,12 @@ class AwardSystem {
 
     checkPlayerAwards(player) {
         if (!this.isInitialized || !player) return [];
-
-        const newlyAwarded = [];
-        const playerAwards = this._getPlayerAwards(player.playerId || player.id);
+var newlyAwarded = [];
+var playerAwards = this._getPlayerAwards(player.playerId || player.id);
 
         for (const [id, award] of this.awards) {
             if (playerAwards.has(id)) continue;
-
-            const value = this._getPlayerAwardValue(player, award.trackKey);
+var value = this._getPlayerAwardValue(player, award.trackKey);
             if (value >= award.threshold) {
                 this._awardPlayer(player.playerId || player.id, id);
                 newlyAwarded.push(award);
@@ -210,8 +203,8 @@ class AwardSystem {
 
     _getAwardValue(nation, trackKey) {
         // Navigate nested object paths like 'statistics.warsWon' or 'military_units_soldiers'
-        const parts = trackKey.split('.');
-        let value = nation;
+var parts = trackKey.split('.');
+var value = nation;
         for (const part of parts) {
             value = value?.[part];
             if (value === undefined || value === null) {
@@ -223,8 +216,8 @@ class AwardSystem {
     }
 
     _getPlayerAwardValue(player, trackKey) {
-        const parts = trackKey.split('.');
-        let value = player;
+var parts = trackKey.split('.');
+var value = player;
         for (const part of parts) {
             value = value?.[part];
             if (value === undefined || value === null) {
@@ -250,13 +243,12 @@ class AwardSystem {
     }
 
     _awardNation(nationId, awardId) {
-        const nationAwards = this._getNationAwards(nationId);
+var nationAwards = this._getNationAwards(nationId);
         nationAwards.add(awardId);
 
         // Remove lower tiers from the same trackKey so only the highest tier is held
         this._removeLowerTiers(nationId, awardId, 'nation');
-
-        const award = this.awards.get(awardId);
+var award = this.awards.get(awardId);
         this.emit('award_unlocked', {
             type: 'nation',
             id: nationId,
@@ -266,13 +258,12 @@ class AwardSystem {
     }
 
     _awardPlayer(playerId, awardId) {
-        const playerAwards = this._getPlayerAwards(playerId);
+var playerAwards = this._getPlayerAwards(playerId);
         playerAwards.add(awardId);
 
         // Remove lower tiers from the same trackKey so only the highest tier is held
         this._removeLowerTiers(playerId, awardId, 'player');
-
-        const award = this.awards.get(awardId);
+var award = this.awards.get(awardId);
         this.emit('award_unlocked', {
             type: 'player',
             id: playerId,
@@ -328,7 +319,7 @@ class AwardSystem {
     // ════════════════════════════════════════════════════════════════════════════════
 
     emit(eventName, data) {
-        const bus = typeof window !== 'undefined' ? window.EventBus : (typeof EventBus !== 'undefined' ? EventBus : null);
+var bus = typeof window !== 'undefined' ? window.EventBus : (typeof EventBus !== 'undefined' ? EventBus : null);
         if (bus) {
             bus.emit(eventName, data);
         } else {
@@ -368,7 +359,7 @@ class AwardSystem {
 }
 
 // Create global instance
-const AwardSystemInstance = new AwardSystem();
+var AwardSystemInstance = new AwardSystem();
 
 if (typeof window !== 'undefined') {
     window.AwardSystem = AwardSystemInstance;
@@ -377,3 +368,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { AwardSystem, AwardSystemInstance };
 }
+
+
+

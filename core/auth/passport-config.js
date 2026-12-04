@@ -10,10 +10,27 @@ const jwt = require('jsonwebtoken');
  * Supports local, Google OAuth, and Discord OAuth strategies
  */
 class PassportConfig {
-    constructor(databaseManager) {
+    constructor(databaseManager, world) {
         this.db = databaseManager;
+        this.world = world || null;
         this.setupStrategies();
         this.setupSerialization();
+    }
+
+    /**
+     * Look up the canonical username for an account ID.
+     * If the account has completed nation setup, their chosen ruler name
+     * is stored in world.state.accounts. Fall back to the DB username.
+     */
+    _resolveUsername(dbUser) {
+        if (!this.world) return dbUser.username;
+        const worldAccount = this.world.state?.accounts?.[dbUser.id];
+        // Only use the world username if it was set during nation creation
+        // (i.e. it doesn't look like our auto-generated placeholder)
+        if (worldAccount?.username && worldAccount.username !== dbUser.username) {
+            return worldAccount.username;
+        }
+        return dbUser.username;
     }
 
     setupStrategies() {
@@ -57,21 +74,21 @@ class PassportConfig {
                 try {
                     // Check if user exists with Google ID
                     let user = await this.db.findUserByGoogleId(profile.id);
-                    
+
                     if (user) {
-                        // Update existing user
+                        // Returning Google user — update last login and avatar
                         await this.db.updateUser(user.id, {
                             lastLogin: Date.now(),
                             profilePicture: profile.photos[0]?.value || user.profilePicture
                         });
-                        return done(null, user);
+                        // Use the ruler name they set during nation creation if available
+                        return done(null, { ...user, username: this._resolveUsername(user) });
                     }
 
-                    // Check if email already exists
+                    // Check if email already exists (link Google to existing account)
                     user = await this.db.findUserByEmail(profile.emails[0].value);
-                    
+
                     if (user) {
-                        // Link Google account to existing user
                         await this.db.updateUser(user.id, {
                             googleId: profile.id,
                             profilePicture: profile.photos[0]?.value || user.profilePicture,
@@ -81,7 +98,8 @@ class PassportConfig {
                         return done(null, user);
                     }
 
-                    // Create new user
+                    // New Google user — create account with a temporary username.
+                    // The user will choose their real ruler name in nation setup.
                     const newUser = {
                         username: this.generateUsername(profile.displayName),
                         email: profile.emails[0].value,
@@ -95,7 +113,7 @@ class PassportConfig {
 
                     const userId = await this.db.createUser(newUser);
                     newUser.id = userId;
-                    
+
                     return done(null, newUser);
                 } catch (error) {
                     return done(error);
@@ -119,12 +137,14 @@ class PassportConfig {
                     let user = await this.db.findUserByDiscordId(profile.id);
                     
                     if (user) {
-                        // Update existing user
+                        // Returning Discord user — update last login and avatar
                         await this.db.updateUser(user.id, {
                             lastLogin: Date.now(),
-                            profilePicture: `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png` || user.profilePicture
+                            profilePicture: profile.avatar
+                                ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
+                                : user.profilePicture
                         });
-                        return done(null, user);
+                        return done(null, { ...user, username: this._resolveUsername(user) });
                     }
 
                     // Check if email already exists
@@ -135,7 +155,9 @@ class PassportConfig {
                             // Link Discord account to existing user
                             await this.db.updateUser(user.id, {
                                 discordId: profile.id,
-                                profilePicture: `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png` || user.profilePicture,
+                                profilePicture: profile.avatar
+                                    ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
+                                    : user.profilePicture,
                                 emailVerified: profile.verified || user.emailVerified,
                                 lastLogin: Date.now()
                             });
@@ -149,7 +171,9 @@ class PassportConfig {
                         email: profile.email || '',
                         discordId: profile.id,
                         authProvider: 'discord',
-                        profilePicture: `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`,
+                        profilePicture: profile.avatar
+                            ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
+                            : null,
                         emailVerified: profile.verified || false,
                         joinDate: Date.now(),
                         lastLogin: Date.now()
@@ -185,21 +209,17 @@ class PassportConfig {
     }
 
     /**
-     * Generate unique username from display name
+     * Generate a temporary placeholder username for a new OAuth user.
+     * This is only used internally until the user completes nation setup
+     * and picks their real ruler name. It is never shown to the user.
      */
     generateUsername(displayName) {
-        // Clean display name and add random suffix if needed
-        let username = displayName
+        let base = String(displayName || '')
             .toLowerCase()
             .replace(/[^a-z0-9]/g, '')
-            .substring(0, 15);
-        
-        if (username.length < 3) {
-            username = 'player' + Math.random().toString(36).substring(7);
-        }
-
-        // Add random suffix if username might not be unique
-        return username + Math.floor(Math.random() * 1000);
+            .substring(0, 12);
+        if (base.length < 2) base = 'player';
+        return base + '_' + Math.random().toString(36).substring(2, 7);
     }
 
     /**

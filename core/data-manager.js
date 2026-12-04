@@ -32,8 +32,7 @@ class DataManager {
             if (!gameState) {
                 gameState = this.getCurrentGameState();
             }
-
-            const saveData = {
+var saveData = {
                 version: GameConfig.VERSION,
                 timestamp: Date.now(),
                 gameState: gameState,
@@ -48,13 +47,13 @@ class DataManager {
             };
 
             // Compress data if enabled
-            let processedData = JSON.stringify(saveData);
+var processedData = JSON.stringify(saveData);
             if (this.compressionEnabled) {
                 processedData = this.compressData(processedData);
             }
 
             // Save to localStorage
-            const saveKey = `dominion_wars_save_${slotName}`;
+var saveKey = `dominion_wars_save_${slotName}`;
             localStorage.setItem(saveKey, processedData);
 
             // Update save slots registry
@@ -89,8 +88,8 @@ class DataManager {
      */
     async loadGame(slotName = 'quicksave') {
         try {
-            const saveKey = `dominion_wars_save_${slotName}`;
-            let saveData = localStorage.getItem(saveKey);
+var saveKey = `dominion_wars_save_${slotName}`;
+var saveData = localStorage.getItem(saveKey);
 
             if (!saveData) {
                 console.warn(`No save data found for slot '${slotName}'`);
@@ -98,12 +97,11 @@ class DataManager {
             }
 
             // Decompress data if needed
-            const slotInfo = this.saveSlots.get(slotName);
+var slotInfo = this.saveSlots.get(slotName);
             if (slotInfo && slotInfo.compressed) {
                 saveData = this.decompressData(saveData);
             }
-
-            const parsedData = JSON.parse(saveData);
+var parsedData = JSON.parse(saveData);
 
             // Validate save data version
             if (!this.validateSaveData(parsedData)) {
@@ -133,7 +131,7 @@ class DataManager {
      */
     deleteSave(slotName) {
         try {
-            const saveKey = `dominion_wars_save_${slotName}`;
+var saveKey = `dominion_wars_save_${slotName}`;
             localStorage.removeItem(saveKey);
             this.saveSlots.delete(slotName);
             this.saveSaveSlots();
@@ -168,53 +166,56 @@ class DataManager {
      * @returns {Object} Current game state
      */
     getCurrentGameState() {
-        const gameState = {
+var gameState = {
             timestamp: Date.now(),
             version: GameConfig.VERSION
         };
 
         // Collect data from all game systems
-        if (window.GameEngine) {
+        // Guard every call with typeof check — these window globals are classes
+        // (not instances) in the server-authoritative build, so only call
+        // getState/serialize when the method actually exists on the value.
+        if (window.GameEngine && typeof GameEngine.getState === 'function') {
             gameState.engine = GameEngine.getState();
         }
 
-        if (window.Nation) {
+        if (window.Nation && typeof Nation.serialize === 'function') {
             gameState.nation = Nation.serialize();
         }
 
-        if (window.EconomySystem) {
+        if (window.EconomySystem && typeof EconomySystem.getState === 'function') {
             gameState.economy = EconomySystem.getState();
         }
 
-        if (window.MilitarySystem) {
+        if (window.MilitarySystem && typeof MilitarySystem.getState === 'function') {
             gameState.military = MilitarySystem.getState();
         }
 
-        if (window.PopulationSystem) {
+        if (window.PopulationSystem && typeof PopulationSystem.getState === 'function') {
             gameState.population = PopulationSystem.getState();
         }
 
-        if (window.InfrastructureSystem) {
+        if (window.InfrastructureSystem && typeof InfrastructureSystem.getState === 'function') {
             gameState.infrastructure = InfrastructureSystem.getState();
         }
 
-        if (window.ResearchSystem) {
+        if (window.ResearchSystem && typeof ResearchSystem.getState === 'function') {
             gameState.research = ResearchSystem.getState();
         }
 
-        if (window.DiplomacySystem) {
+        if (window.DiplomacySystem && typeof DiplomacySystem.getState === 'function') {
             gameState.diplomacy = DiplomacySystem.getState();
         }
 
-        if (window.AllianceSystem) {
+        if (window.AllianceSystem && typeof AllianceSystem.serialize === 'function') {
             gameState.alliance = AllianceSystem.serialize();
         }
 
-        if (window.TerritorySystem) {
+        if (window.TerritorySystem && typeof TerritorySystem.getState === 'function') {
             gameState.territory = TerritorySystem.getState();
         }
 
-        if (window.TimeSystem) {
+        if (window.TimeSystem && typeof TimeSystem.getState === 'function') {
             gameState.time = TimeSystem.getState();
         }
 
@@ -329,8 +330,8 @@ class DataManager {
         }
 
         // Check version compatibility (simplified)
-        const saveVersion = saveData.version.split('.');
-        const currentVersion = GameConfig.VERSION.split('.');
+var saveVersion = saveData.version.split('.');
+var currentVersion = GameConfig.VERSION.split('.');
         
         // Major version must match
         if (saveVersion[0] !== currentVersion[0]) {
@@ -345,9 +346,9 @@ class DataManager {
      */
     loadSaveSlots() {
         try {
-            const slotsData = localStorage.getItem('dominion_wars_save_slots');
+var slotsData = localStorage.getItem('dominion_wars_save_slots');
             if (slotsData) {
-                const slots = JSON.parse(slotsData);
+var slots = JSON.parse(slotsData);
                 this.saveSlots = new Map(Object.entries(slots));
             }
         } catch (error) {
@@ -361,7 +362,7 @@ class DataManager {
      */
     saveSaveSlots() {
         try {
-            const slotsObject = Object.fromEntries(this.saveSlots);
+var slotsObject = Object.fromEntries(this.saveSlots);
             localStorage.setItem('dominion_wars_save_slots', JSON.stringify(slotsObject));
         } catch (error) {
             console.error('Error saving save slots registry:', error);
@@ -375,18 +376,16 @@ class DataManager {
      */
     exportSave(slotName) {
         try {
-            const saveKey = `dominion_wars_save_${slotName}`;
-            const saveData = localStorage.getItem(saveKey);
+var saveKey = `dominion_wars_save_${slotName}`;
+var saveData = localStorage.getItem(saveKey);
             
             if (!saveData) {
                 console.error('Save slot not found');
                 return false;
             }
-
-            const blob = new Blob([saveData], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const link = document.createElement('a');
+var blob = new Blob([saveData], { type: 'application/json' });
+var url = URL.createObjectURL(blob);
+var link = document.createElement('a');
             link.href = url;
             link.download = `dominion_wars_${slotName}_${Date.now()}.save`;
             link.click();
@@ -407,11 +406,11 @@ class DataManager {
      */
     async importSave(file, slotName) {
         try {
-            const saveData = await this.readFile(file);
-            const saveKey = `dominion_wars_save_${slotName}`;
+var saveData = await this.readFile(file);
+var saveKey = `dominion_wars_save_${slotName}`;
             
             // Validate imported data
-            const parsedData = JSON.parse(saveData);
+var parsedData = JSON.parse(saveData);
             if (!this.validateSaveData(parsedData)) {
                 console.error('Invalid save file');
                 return false;
@@ -442,7 +441,7 @@ class DataManager {
      */
     readFile(file) {
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
+var reader = new FileReader();
             reader.onload = () => resolve(reader.result);
             reader.onerror = reject;
             reader.readAsText(file);
@@ -475,8 +474,8 @@ class DataManager {
      * @returns {Object} Storage statistics
      */
     getStorageStats() {
-        let totalSize = 0;
-        let saveCount = 0;
+var totalSize = 0;
+var saveCount = 0;
 
         for (const [key, value] of Object.entries(localStorage)) {
             if (key.startsWith('dominion_wars_save_')) {
@@ -522,10 +521,10 @@ class DataManager {
      * @param {number} maxToKeep - Maximum number of saves to keep
      */
     cleanupOldSaves(maxToKeep = 5) {
-        const saves = this.getSaveSlots().filter(save => !save.name.includes('autosave'));
+var saves = this.getSaveSlots().filter(save => !save.name.includes('autosave'));
         
         if (saves.length > maxToKeep) {
-            const toDelete = saves.slice(maxToKeep);
+var toDelete = saves.slice(maxToKeep);
             
             for (const save of toDelete) {
                 this.deleteSave(save.name);
@@ -588,10 +587,10 @@ class DataManager {
      */
     setupEventForwarding() {
         // Override save method to use new system
-        const originalSave = this.saveGame.bind(this);
+var originalSave = this.saveGame.bind(this);
         this.saveGame = async (slotName, gameState, isAutoSave) => {
             // Call original save method
-            const result = await originalSave(slotName, gameState, isAutoSave);
+var result = await originalSave(slotName, gameState, isAutoSave);
             
             // Also sync with new data system
             if (result && this.dataIntegration && gameState) {
@@ -613,7 +612,7 @@ class DataManager {
         if (!this.dataIntegration) return;
         
         try {
-            const syncData = {};
+var syncData = {};
             
             // Extract player data
             if (gameState.player) {
@@ -653,7 +652,7 @@ class DataManager {
     async enhancedSave(slotName = 'quicksave', gameState = null, isAutoSave = false) {
         try {
             // Use original save method
-            const result = await this.saveGame(slotName, gameState, isAutoSave);
+var result = await this.saveGame(slotName, gameState, isAutoSave);
             
             // Create enhanced backup if data integration is available
             if (result && this.dataIntegration) {
@@ -682,7 +681,7 @@ class DataManager {
     async enhancedLoad(slotName = 'quicksave') {
         try {
             // Try to load from original system first
-            const gameState = await this.loadGame(slotName);
+var gameState = await this.loadGame(slotName);
             
             if (gameState && this.dataIntegration) {
                 // Sync loaded data with new system
@@ -696,9 +695,9 @@ class DataManager {
             // Try to recover from data system backups
             if (this.dataIntegration) {
                 try {
-                    const backups = this.dataIntegration.backupSystem.getBackupList();
+var backups = this.dataIntegration.backupSystem.getBackupList();
                     if (backups.length > 0) {
-                        const latestBackup = backups[0];
+var latestBackup = backups[0];
                         await this.dataIntegration.backupSystem.restoreFromBackup(latestBackup.id);
                         console.log('Recovered from backup:', latestBackup.id);
                         
@@ -718,10 +717,10 @@ class DataManager {
      * Get enhanced storage statistics
      */
     getEnhancedStorageStats() {
-        const originalStats = this.getStorageStats();
+var originalStats = this.getStorageStats();
         
         if (this.dataIntegration) {
-            const systemStatus = this.dataIntegration.getSystemStatus();
+var systemStatus = this.dataIntegration.getSystemStatus();
             return {
                 ...originalStats,
                 enhanced: {
@@ -773,7 +772,7 @@ class DataManager {
 }
 
 // Create global data manager instance
-const DataManager_Instance = new DataManager();
+var DataManager_Instance = new DataManager();
 
 // Initialize data integration when available
 if (typeof window !== 'undefined') {
@@ -789,3 +788,5 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { DataManager, DataManager_Instance };
 }
+
+

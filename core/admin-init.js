@@ -17,7 +17,7 @@ function initializeAdminSystem() {
     
     // Add current player as super admin if no admins exist
     if (window.Player && window.Player.playerId) {
-        const existingAdmins = Array.from(window.AdminSystem.admins);
+var existingAdmins = Array.from(window.AdminSystem.admins);
         
         if (existingAdmins.length === 0) {
             console.log('No admins found, adding current player as super admin');
@@ -46,7 +46,7 @@ function addTestData() {
     // Only run in explicit debug/dev mode — never inject fake errors into the
     // live ErrorSystem during a normal session, as they trigger real handlers
     // (emergency saves, retries, admin flags, etc.).
-    const isDebugMode = (
+var isDebugMode = (
         window.location.search.includes('debug=true') ||
         window.location.hostname === 'localhost' && window.ADMIN_DEBUG_MODE === true
     );
@@ -60,7 +60,7 @@ function addTestData() {
     // In debug mode: log test entries through AdminSystem only — do NOT pass
     // through ErrorSystem.handleError, which would trigger real save retries,
     // emergency saves, and high-severity handlers for fake data.
-    const testErrors = [
+var testErrors = [
         {
             code: 'SAVE_FAILED',
             message: 'Failed to save game data to localStorage',
@@ -90,7 +90,7 @@ function addTestData() {
     });
     
     // Add some test action logs
-    const testActions = [
+var testActions = [
         'PLAYER_LOGIN',
         'BUILDING_CONSTRUCTED', 
         'AID_SENT',
@@ -138,7 +138,7 @@ function setupAdminEventListeners() {
     window.openAdminPanel = function() {
         if (window.AdminSystem && window.AdminSystem.isAdmin()) {
             if (window.AdminPanel) {
-                let adminPanel = null;
+var adminPanel = null;
                 if (window.Panel && typeof window.Panel.getPanel === 'function') {
                     adminPanel = window.Panel.getPanel('admin-panel');
                 }
@@ -192,7 +192,7 @@ function setupAdminEventListeners() {
 }
 
 // Auto-initialize when DOM is ready
-let _adminInitialized = false;
+var _adminInitialized = false;
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
@@ -225,3 +225,5 @@ EventBus.on('game_started', () => {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { initializeAdminSystem, addTestData, setupAdminEventListeners };
 }
+
+

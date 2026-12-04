@@ -65,7 +65,7 @@ class MilitaryUnit {
     // ═════════════════════════════════════════════════════════════════════════
     
     initializeUnitData() {
-        const unitData = this.getNationUnitTypeData();
+var unitData = this.getNationUnitTypeData();
         if (unitData) {
             this.baseStrength = unitData.strength * this.quantity;
             this.baseMaintenance = unitData.maintenance;
@@ -85,7 +85,7 @@ class MilitaryUnit {
     }
     
     getNationUnitTypeData() {
-        const gameEngine = (typeof window !== 'undefined' ? window.GameEngine : undefined) || (typeof globalThis !== 'undefined' ? globalThis.GameEngine : undefined);
+var gameEngine = (typeof window !== 'undefined' ? window.GameEngine : undefined) || (typeof globalThis !== 'undefined' ? globalThis.GameEngine : undefined);
         if (gameEngine?.systems?.military || gameEngine?.systems?.war) {
             return this.getWarSystemUnitData();
         }
@@ -94,7 +94,7 @@ class MilitaryUnit {
 
     getWarSystemUnitData() {
         // Unit data matching Nation's war system calculations
-        const unitTypes = {
+var unitTypes = {
             soldiers: {
                 strength: 0.01,
                 maintenance: 2.5,
@@ -175,7 +175,7 @@ class MilitaryUnit {
      * @returns {object|null} { moneyCost, populationCost, techRequired, resources } or null
      */
     static getUnitCostData(type) {
-        const data = (new MilitaryUnit(type, 1, null, { skipNationUpdate: true })).getNationUnitTypeData();
+var data = (new MilitaryUnit(type, 1, null, { skipNationUpdate: true })).getNationUnitTypeData();
         if (!data) return null;
         return {
             moneyCost: data.moneyCost || 0,
@@ -190,21 +190,21 @@ class MilitaryUnit {
     // ═════════════════════════════════════════════════════════════════════════
     
     calculateUnitStrength() {
-        const unitData = this.getNationUnitTypeData();
+var unitData = this.getNationUnitTypeData();
         if (!unitData) return 0;
         
         return unitData.strength * this.quantity;
     }
     
     calculateEffectiveStrength() {
-        const nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
-        let strength = this.baseStrength;
+var nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
+var strength = this.baseStrength;
         
         // Apply condition modifier
         strength *= (this.condition / 100);
         
         // Apply experience bonus (max +50% like Player skills)
-        const experienceBonus = Math.min(0.5, this.experience / 1000);
+var experienceBonus = Math.min(0.5, this.experience / 1000);
         strength *= (1 + experienceBonus);
         
         // Apply unit morale (affected by Nation.nationStats.militaryMorale)
@@ -216,18 +216,18 @@ class MilitaryUnit {
 
         // Apply Nation's improvement bonuses
         if (this.affectedByPlayerSkills && nation?.improvementEffects && this.contributesToNationStrength) {
-            const unitData = this.getNationUnitTypeData();
+var unitData = this.getNationUnitTypeData();
             if (unitData?.effectivenessBonus) {
-                const bonus = nation.improvementEffects[unitData.effectivenessBonus] || 0;
+var bonus = nation.improvementEffects[unitData.effectivenessBonus] || 0;
                 strength *= (1 + bonus);
             }
         }
 
         // Apply Player skill bonuses
-        const player = (typeof window !== 'undefined' ? window.Player : undefined) || globalThis.Player;
+var player = (typeof window !== 'undefined' ? window.Player : undefined) || globalThis.Player;
         if (this.affectedByPlayerSkills && player) {
-            const attackBonus = player.getSkillValue('attack') || 0;
-            const defenseBonus = player.getSkillValue('defense') || 0;
+var attackBonus = player.getSkillValue('attack') || 0;
+var defenseBonus = player.getSkillValue('defense') || 0;
             strength += (attackBonus + defenseBonus) * this.quantity;
         }
 
@@ -241,15 +241,14 @@ class MilitaryUnit {
     }
     
     calculateMaintenanceCost() {
-        const unitData = this.getNationUnitTypeData();
+var unitData = this.getNationUnitTypeData();
         if (!unitData) return 0;
-
-        let cost = unitData.maintenance * this.quantity;
+var cost = unitData.maintenance * this.quantity;
 
         // Efficiency bonuses from Player skills
-        const player = (typeof window !== 'undefined' ? window.Player : undefined) || globalThis.Player;
+var player = (typeof window !== 'undefined' ? window.Player : undefined) || globalThis.Player;
         if (player) {
-            const efficiencyReduction = player.getSkillValue('logistics') || 0;
+var efficiencyReduction = player.getSkillValue('logistics') || 0;
             cost *= Math.max(0.1, 1 - efficiencyReduction); // clamp to prevent negative cost
         }
 
@@ -264,7 +263,7 @@ class MilitaryUnit {
      * Update Nation's military strength and unit counts
      */
     updateNationMilitaryStrength() {
-        const nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
+var nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
         if (!nation || !this.contributesToNationStrength) return;
         
         // Update unit counts in Nation.militaryUnits
@@ -274,7 +273,7 @@ class MilitaryUnit {
         nation.militaryUnits[this.type] += this.quantity;
         
         // Update Nation's total military strength
-        const contribution = this.calculateEffectiveStrength();
+var contribution = this.calculateEffectiveStrength();
         this.strengthContribution = contribution;
         nation.militaryStrength = (nation.militaryStrength || 0) + contribution;
         
@@ -288,7 +287,7 @@ class MilitaryUnit {
      * Remove this unit's contribution from Nation
      */
     removeFromNationMilitaryStrength() {
-        const nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
+var nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
         if (!nation || !this.contributesToNationStrength) return;
 
         // Remove from unit counts (current quantity)
@@ -330,7 +329,7 @@ class MilitaryUnit {
     }
     
     recall() {
-        const oldLocation = this.location;
+var oldLocation = this.location;
         this.location = null;
         this.deployment = 'garrison';
         this.assignment = null;
@@ -342,10 +341,9 @@ class MilitaryUnit {
     }
     
     repair(amount = 25) {
-        const oldCondition = this.condition;
+var oldCondition = this.condition;
         this.condition = Math.min(100, this.condition + amount);
-        
-        const repaired = this.condition - oldCondition;
+var repaired = this.condition - oldCondition;
         if (repaired > 0) {
             this.addEvent(`Repaired (+${repaired} condition)`, 'maintenance');
         }
@@ -361,14 +359,13 @@ class MilitaryUnit {
     }
     
     train(type = 'general') {
-        const trainingEffects = {
+var trainingEffects = {
             general: { experience: 10, morale: 5, condition: -5 },
             combat: { experience: 20, morale: -5, condition: -10 },
             technical: { experience: 15, morale: 0, condition: 0 },
             leadership: { experience: 5, morale: 10, condition: 0 }
         };
-        
-        const effects = trainingEffects[type] || trainingEffects.general;
+var effects = trainingEffects[type] || trainingEffects.general;
         
         this.experience += effects.experience;
         this.morale = Math.max(0, Math.min(100, this.morale + effects.morale));
@@ -383,12 +380,11 @@ class MilitaryUnit {
     
     engageCombat(enemy, terrain = 'normal') {
         this.battlesParticipated++;
-        
-        const myStrength = this.calculateEffectiveStrength();
-        const enemyStrength = enemy.calculateEffectiveStrength();
+var myStrength = this.calculateEffectiveStrength();
+var enemyStrength = enemy.calculateEffectiveStrength();
         
         // Calculate combat outcome
-        const outcome = this.calculateCombatOutcome(myStrength, enemyStrength, terrain);
+var outcome = this.calculateCombatOutcome(myStrength, enemyStrength, terrain);
         
         // Apply combat results
         this.applyCombatResults(outcome);
@@ -400,19 +396,18 @@ class MilitaryUnit {
     
     calculateCombatOutcome(myStrength, enemyStrength, terrain) {
         // Base combat calculation with randomness
-        const myRoll = myStrength * (0.8 + Math.random() * 0.4);
-        const enemyRoll = enemyStrength * (0.8 + Math.random() * 0.4);
+var myRoll = myStrength * (0.8 + Math.random() * 0.4);
+var enemyRoll = enemyStrength * (0.8 + Math.random() * 0.4);
         
         // Terrain modifiers
-        const terrainMods = {
+var terrainMods = {
             urban: { defenders: 1.2, attackers: 0.9 },
             forest: { infantry: 1.1, vehicles: 0.8 },
             desert: { vehicles: 1.1, infantry: 0.9 },
             naval: { ships: 1.3, land: 0.3 },
             air: { aircraft: 1.2, ground: 0.7 }
         };
-        
-        let result, damage, casualties;
+var result, damage, casualties;
         
         if (myRoll > enemyRoll * 1.2) {
             result = 'decisive_victory';
@@ -464,8 +459,8 @@ class MilitaryUnit {
     }
     
     takeCasualties(casualties) {
-        const lost = Math.min(casualties, this.quantity);
-        const originalQuantity = this.quantity;
+var lost = Math.min(casualties, this.quantity);
+var originalQuantity = this.quantity;
         this.quantity -= lost;
         
         if (lost > 0) {
@@ -480,11 +475,11 @@ class MilitaryUnit {
 
         // Reduce Nation military strength proportionally to casualties lost
         if (lost > 0) {
-            const nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
+var nation = (typeof window !== 'undefined' ? window.Nation : undefined) || globalThis.Nation;
             if (nation && this.nationId) {
                 if (nation.militaryUnits && nation.militaryUnits[this.type]) {
-                    const perUnitStrength = this.effectiveStrength / Math.max(1, originalQuantity);
-                    const strengthLost = Math.floor(perUnitStrength * lost);
+var perUnitStrength = this.effectiveStrength / Math.max(1, originalQuantity);
+var strengthLost = Math.floor(perUnitStrength * lost);
                     nation.militaryStrength = Math.max(0, (nation.militaryStrength || 0) - strengthLost);
                     nation.militaryUnits[this.type] = Math.max(0, (nation.militaryUnits[this.type] || 0) - lost);
                     nation.militaryBudget = Math.max(0, (nation.militaryBudget || 0) - (this.maintenance / Math.max(1, originalQuantity)) * lost);
@@ -555,7 +550,7 @@ class MilitaryUnit {
         this.removeFromNationMilitaryStrength();
         
         // Create new unit with split quantity (skip nation update - we'll add it manually)
-        const newUnit = new MilitaryUnit(this.type, splitQuantity, this.nationId, { skipNationUpdate: true });
+var newUnit = new MilitaryUnit(this.type, splitQuantity, this.nationId, { skipNationUpdate: true });
         newUnit.experience = this.experience;
         newUnit.morale = this.morale;
         newUnit.condition = this.condition;
@@ -594,10 +589,10 @@ class MilitaryUnit {
         otherUnit.removeFromNationMilitaryStrength();
 
         // Calculate total quantity BEFORE zeroing out other unit
-        const totalQuantity = this.quantity + otherUnit.quantity;
+var totalQuantity = this.quantity + otherUnit.quantity;
 
         // Mark other unit as inactive and empty
-        const otherUnitQty = otherUnit.quantity;
+var otherUnitQty = otherUnit.quantity;
         otherUnit.isActive = false;
         otherUnit.quantity = 0;
 
@@ -648,7 +643,7 @@ class MilitaryUnit {
     // ═════════════════════════════════════════════════════════════════════════
     
     addEvent(description, type = 'info') {
-        const event = {
+var event = {
             id: Date.now(),
             timestamp: Date.now(),
             description,
@@ -712,12 +707,11 @@ class MilitaryUnit {
     }
     
     getCombatRating() {
-        const strength = this.calculateEffectiveStrength();
-        const experience = this.experience;
-        const morale = this.morale;
-        
-        let rating = 'Recruit';
-        const combined = (strength / 100) + (experience / 50) + (morale / 50);
+var strength = this.calculateEffectiveStrength();
+var experience = this.experience;
+var morale = this.morale;
+var rating = 'Recruit';
+var combined = (strength / 100) + (experience / 50) + (morale / 50);
         
         if (combined >= 15) rating = 'Elite';
         else if (combined >= 10) rating = 'Veteran';
@@ -728,7 +722,7 @@ class MilitaryUnit {
     }
     
     getStatusSummary() {
-        const status = [];
+var status = [];
         
         if (!this.isActive) status.push('Inactive');
         if (this.condition < 50) status.push('Poor Condition');
@@ -805,7 +799,7 @@ class MilitaryUnit {
     }
     
     static deserialize(data) {
-        const unit = new MilitaryUnit(data.type, data.quantity, data.nationId, { skipNationUpdate: true });
+var unit = new MilitaryUnit(data.type, data.quantity, data.nationId, { skipNationUpdate: true });
         
         // Restore properties
         unit.id = data.id;
@@ -854,3 +848,4 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = MilitaryUnit;
 }
+

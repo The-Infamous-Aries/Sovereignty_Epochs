@@ -53,7 +53,7 @@ class Building {
     
     initializeBuildingStats() {
         // Get building data from Nation's systems
-        const buildingData = this.getNationBuildingData();
+var buildingData = this.getNationBuildingData();
         
         if (buildingData) {
             this.maxLevel = buildingData.maxLevel || 1;
@@ -72,7 +72,7 @@ class Building {
     getNationBuildingData() {
         // Use Nation's BuildingsSystem data if available
         if (window.GameEngine?.systems?.buildings) {
-            const buildingsSystem = window.GameEngine.systems.buildings;
+var buildingsSystem = window.GameEngine.systems.buildings;
             
             // Check improvements first
             if (buildingsSystem.improvements && buildingsSystem.improvements[this.name]) {
@@ -108,7 +108,7 @@ class Building {
     
     getFallbackBuildingData() {
         // Building data matching Nation's improvement/project system
-        const buildingData = {
+var buildingData = {
             // === IMPROVEMENTS ===
             'port': {
                 type: 'improvement',
@@ -273,49 +273,49 @@ class Building {
     }
     
     determineNationEffects() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         if (data && data.nationEffects) {
             this.nationEffectKeys = [...data.nationEffects];
         }
     }
     
     getMaxLevel() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? data.maxLevel : 1;
     }
     
     getMaintenanceCost() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.maintenance || 0) : 0;
     }
     
     getPowerConsumption() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.power || 0) : 0;
     }
     
     getWorkerCapacity() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.workers || 0) : 0;
     }
     
     getBuildingEffects() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.effects || {}) : {};
     }
     
     getBuildingBonuses() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.bonuses || {}) : {};
     }
     
     getBuildingProduction() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.production || {}) : {};
     }
     
     getBuildingConsumption() {
-        const data = this.getNationBuildingData();
+var data = this.getNationBuildingData();
         return data ? (data.consumption || {}) : {};
     }
     
@@ -328,21 +328,19 @@ class Building {
      */
     applyEffectsToNation() {
         if (!window.Nation || !this.contributesToNationEffects) return;
-        
-        const effectValue = this.getEffectiveValue();
+var effectValue = this.getEffectiveValue();
         
         // Apply to Nation's improvement/project effects
         this.nationEffectKeys.forEach(effectKey => {
-            const keys = effectKey.split('.');
-            let target = window.Nation;
+var keys = effectKey.split('.');
+var target = window.Nation;
             
             // Navigate to the correct Nation property
             for (let i = 0; i < keys.length - 1; i++) {
                 if (!target[keys[i]]) target[keys[i]] = {};
                 target = target[keys[i]];
             }
-            
-            const finalKey = keys[keys.length - 1];
+var finalKey = keys[keys.length - 1];
             
             // Add this building's contribution
             if (typeof target[finalKey] === 'number') {
@@ -360,20 +358,18 @@ class Building {
      */
     removeEffectsFromNation() {
         if (!window.Nation || !this.contributesToNationEffects) return;
-        
-        const effectValue = this.getEffectiveValue();
+var effectValue = this.getEffectiveValue();
         
         this.nationEffectKeys.forEach(effectKey => {
-            const keys = effectKey.split('.');
-            let target = window.Nation;
+var keys = effectKey.split('.');
+var target = window.Nation;
             
             // Navigate to the correct Nation property
             for (let i = 0; i < keys.length - 1; i++) {
                 if (!target[keys[i]]) return; // Effect doesn't exist
                 target = target[keys[i]];
             }
-            
-            const finalKey = keys[keys.length - 1];
+var finalKey = keys[keys.length - 1];
             
             // Remove this building's contribution
             if (typeof target[finalKey] === 'number') {
@@ -389,7 +385,7 @@ class Building {
      */
     getEffectiveValue() {
         // Base effect modified by condition, efficiency, and quantity
-        const baseEffect = this.effects[Object.keys(this.effects)[0]] || 0;
+var baseEffect = this.effects[Object.keys(this.effects)[0]] || 0;
         return baseEffect * (this.condition / 100) * this.efficiency * this.quantity;
     }
     
@@ -422,8 +418,7 @@ class Building {
         if (this.level >= this.maxLevel) {
             return { success: false, message: 'Building is already at maximum level' };
         }
-        
-        const upgradeCost = this.getUpgradeCost();
+var upgradeCost = this.getUpgradeCost();
         // Note: Cost checking would be done by the calling system
         
         this.level++;
@@ -441,13 +436,13 @@ class Building {
     }
     
     getUpgradeCost() {
-        const baseCost = this.maintenanceCost * 10;
-        const levelMultiplier = Math.pow(1.5, this.level);
+var baseCost = this.maintenanceCost * 10;
+var levelMultiplier = Math.pow(1.5, this.level);
         return Math.floor(baseCost * levelMultiplier);
     }
     
     repair(amount = 25) {
-        const oldCondition = this.condition;
+var oldCondition = this.condition;
         this.condition = Math.min(100, this.condition + amount);
         
         if (this.condition !== oldCondition) {
@@ -459,11 +454,11 @@ class Building {
     }
     
     performMaintenance() {
-        const timeSinceLastMaintenance = Date.now() - this.lastMaintenance;
-        const daysSince = timeSinceLastMaintenance / (1000 * 60 * 60 * 24);
+var timeSinceLastMaintenance = Date.now() - this.lastMaintenance;
+var daysSince = timeSinceLastMaintenance / (1000 * 60 * 60 * 24);
         
         // Condition degrades over time without maintenance
-        const degradation = Math.min(10, daysSince * 0.5);
+var degradation = Math.min(10, daysSince * 0.5);
         this.condition = Math.max(0, this.condition - degradation);
         
         this.updateEfficiency();
@@ -478,8 +473,8 @@ class Building {
     
     updateEfficiency() {
         // Efficiency based on condition and level
-        const conditionFactor = this.condition / 100;
-        const levelFactor = 1.0 + (this.level - 1) * 0.1;
+var conditionFactor = this.condition / 100;
+var levelFactor = 1.0 + (this.level - 1) * 0.1;
         
         this.efficiency = conditionFactor * levelFactor;
         this.updateEffects();
@@ -487,7 +482,7 @@ class Building {
     
     updateEffects() {
         // Recalculate effects based on current efficiency and level
-        const baseData = this.getBuildingData();
+var baseData = this.getBuildingData();
         if (!baseData) return;
         
         // Scale effects by efficiency and level
@@ -509,8 +504,8 @@ class Building {
     // ═══════════════════════════════════════════════════════════════════════
     
     assignWorkers(count) {
-        const available = this.workerCapacity - this.currentWorkers;
-        const assigned = Math.min(count, available);
+var available = this.workerCapacity - this.currentWorkers;
+var assigned = Math.min(count, available);
         
         this.currentWorkers += assigned;
         
@@ -522,7 +517,7 @@ class Building {
     }
     
     removeWorkers(count) {
-        const removed = Math.min(count, this.currentWorkers);
+var removed = Math.min(count, this.currentWorkers);
         this.currentWorkers -= removed;
         
         if (removed > 0) {
@@ -542,8 +537,8 @@ class Building {
     // ═══════════════════════════════════════════════════════════════════════
     
     getActualProduction() {
-        const workerEfficiency = this.getWorkerEfficiency();
-        const actualProduction = {};
+var workerEfficiency = this.getWorkerEfficiency();
+var actualProduction = {};
         
         for (const [resource, amount] of Object.entries(this.production)) {
             actualProduction[resource] = Math.floor(amount * workerEfficiency);
@@ -553,8 +548,8 @@ class Building {
     }
     
     getActualConsumption() {
-        const workerEfficiency = this.getWorkerEfficiency();
-        const actualConsumption = {};
+var workerEfficiency = this.getWorkerEfficiency();
+var actualConsumption = {};
         
         for (const [resource, amount] of Object.entries(this.consumption)) {
             actualConsumption[resource] = Math.floor(amount * workerEfficiency);
@@ -564,8 +559,8 @@ class Building {
     }
     
     getActualEffects() {
-        const workerEfficiency = this.getWorkerEfficiency();
-        const actualEffects = {};
+var workerEfficiency = this.getWorkerEfficiency();
+var actualEffects = {};
         
         for (const [effect, value] of Object.entries(this.effects)) {
             actualEffects[effect] = value * workerEfficiency;
@@ -600,7 +595,7 @@ class Building {
     // ═══════════════════════════════════════════════════════════════════════
     
     addEvent(description, type = 'info') {
-        const event = {
+var event = {
             id: Date.now(),
             timestamp: Date.now(),
             description,
@@ -656,7 +651,7 @@ class Building {
     }
     
     getStatusSummary() {
-        const status = [];
+var status = [];
         
         if (!this.isActive) status.push('Inactive');
         if (this.condition < 50) status.push('Poor Condition');
@@ -721,7 +716,7 @@ class Building {
     }
     
     static deserialize(data) {
-        const building = new Building(data.type, data.name, data.cityId, data.nationId);
+var building = new Building(data.type, data.name, data.cityId, data.nationId);
         
         // Restore properties
         building.id = data.id;

@@ -108,7 +108,7 @@ class Team {
 
     /** Total roster size (starters + subs) */
     get rosterSize() {
-        let subsCount = 0;
+var subsCount = 0;
         for (const ids of this.subs.values()) subsCount += ids.length;
         return this.roster.size + subsCount;
     }
@@ -140,16 +140,16 @@ class Team {
 
     /** Win rate (0-100) for this team */
     get winRate() {
-        const total = this.stats.wins + this.stats.losses;
+var total = this.stats.wins + this.stats.losses;
         return total === 0 ? 0 : Math.round((this.stats.wins / total) * 100);
     }
 
     /** Coach rating (0-100) based on wins/losses and tournament success */
     get coachRating() {
-        const total = this.stats.wins + this.stats.losses;
+var total = this.stats.wins + this.stats.losses;
         if (total === 0) return 0;
-        const winComponent = (this.stats.wins / total) * 60;
-        const tournamentComponent = Math.min(
+var winComponent = (this.stats.wins / total) * 60;
+var tournamentComponent = Math.min(
             (this.stats.tournamentsWon + this.stats.worldTournamentsWon) * 10,
             40
         );
@@ -233,3 +233,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.Team = Team;
 }
+

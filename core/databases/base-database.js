@@ -164,7 +164,10 @@ class BaseDatabase {
             if (config.required && (value === undefined || value === null)) {
                 throw new Error(`Required field ${field} missing in ${this.name}`);
             }
-            if (value !== undefined && config.type && typeof value !== config.type) {
+            // null is treated as "absent" for optional fields; only required
+            // fields reject null (handled above). This lets records store null
+            // for optional values without failing type checks.
+            if (value !== undefined && value !== null && config.type && typeof value !== config.type) {
                 throw new Error(`Field ${field} must be of type ${config.type}`);
             }
             if (value !== undefined && config.validate && !config.validate(value)) {

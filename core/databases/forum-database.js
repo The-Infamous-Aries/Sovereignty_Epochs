@@ -86,22 +86,20 @@ class ForumDatabase extends BaseDatabase {
             isHidden: { type: 'boolean', default: false, indexed: true },
             replies: { type: 'array', default: [] },
             motionType: { type: 'string', indexed: true },
-            status: { type: 'string', indexed: true },
+            status: { type: 'string', indexed: true }, // shared: motion status, report status
             opensAt: { type: 'number' },
             endsAt: { type: 'number' },
             votes: { type: 'object', default: {} },
             targetId: { type: 'string', indexed: true }, // for tips, reports
-            targetType: { type: 'string', indexed: true }, // 'post' or 'comment'
+            targetType: { type: 'string', indexed: true }, // 'post', 'comment', or notification type
             amount: { type: 'number' }, // for tips
             message: { type: 'string' }, // for tips, reports
             reason: { type: 'string', indexed: true }, // for reports
-            status: { type: 'string', indexed: true }, // for reports
             reviewedBy: { type: 'string' }, // for reports
             reviewedAt: { type: 'number' }, // for reports
             moderatorAction: { type: 'string' }, // for reports
             actorId: { type: 'string', indexed: true }, // for notifications
             target: { type: 'string' }, // for notifications
-            targetType: { type: 'string' }, // for notifications (alias)
             isRead: { type: 'boolean', default: false }, // for notifications
             scope: { type: 'string' }, // for motions
             minSupport: { type: 'number' }, // for motions

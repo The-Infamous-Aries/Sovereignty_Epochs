@@ -170,7 +170,7 @@ class GlobalWorldClass {
         // ── Sports Global Stats (per sport) ──
         // Only includes nations that have teams; counts ALL their teams
         this.sportsGlobalStats = {};
-        const sportTypes = ['basketball', 'hockey', 'soccer', 'football'];
+var sportTypes = ['basketball', 'hockey', 'soccer', 'football'];
         for (const sport of sportTypes) {
             this.sportsGlobalStats[sport] = {
                 totalTeams: 0,
@@ -182,6 +182,19 @@ class GlobalWorldClass {
             };
         }
         this.globalPlayerSkillStandard = 50; // overall across all sports (0-100)
+
+        // ── Disease Stats ──
+        // Tracks how many nations have active Minor vs Major diseases
+        this.diseaseStats = {
+            totalNations: 0,
+            nationsWithMinorDisease: 0,
+            nationsWithMajorDisease: 0,
+            pctWithMinorDisease: 0,
+            pctWithMajorDisease: 0,
+            totalMinorOutbreaks: 0,
+            totalMajorOutbreaks: 0,
+            lastCalculatedDay: 0
+        };
 
         // ── Special offer tracking ──
         // teamId -> last day a special offer was made to that team (cooldown)
@@ -300,7 +313,7 @@ class GlobalWorldClass {
         this.majorityReligion = null;
         this.suggestedGovernment = null;
         this.suggestedReligion = null;
-        const sportTypes = ['basketball', 'hockey', 'soccer', 'football'];
+var sportTypes = ['basketball', 'hockey', 'soccer', 'football'];
         for (const sport of sportTypes) {
             this.sportsGlobalStats[sport] = {
                 totalTeams: 0,
@@ -425,7 +438,7 @@ class GlobalWorldClass {
 }
 
 // Create global singleton instance
-const GlobalWorld = new GlobalWorldClass();
+var GlobalWorld = new GlobalWorldClass();
 
 if (typeof window !== 'undefined') {
     window.GlobalWorld = GlobalWorld;
@@ -435,3 +448,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { GlobalWorldClass, GlobalWorld };
 }
+
+
+
