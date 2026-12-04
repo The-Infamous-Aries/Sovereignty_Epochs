@@ -145,8 +145,7 @@ class DiplomacySystem {
     
     bindEvents() {
         if (typeof EventBus === 'undefined' || typeof GameEvents === 'undefined') return;
-
-        const handlers = {
+var handlers = {
             dayPassed: this.processDailyDiplomacy.bind(this),
             treatyProposed: this.handleTreatyProposed.bind(this),
             treatyAccepted: this.handleTreatyAccepted.bind(this),
@@ -203,11 +202,10 @@ class DiplomacySystem {
     
     // Calculate maximum treaty slots based on nation's buildings
     calculateTreatySlots(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return { embassies: 0 };
-
-        const embassyCount = nation.improvements?.embassy || 0;
-        const hasOfficeOfRelationships = nation.projects?.officeOfRelationships || 0;
+var embassyCount = nation.improvements?.embassy || 0;
+var hasOfficeOfRelationships = nation.projects?.officeOfRelationships || 0;
 
         return {
             embassies: embassyCount,
@@ -222,7 +220,7 @@ class DiplomacySystem {
      * Recalculates embassy count and updates stored treatySlots.
      */
     refreshTreatySlots(nationId) {
-        const diplomacy = this.nationDiplomacy.get(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
         if (!diplomacy) return null;
         diplomacy.treatySlots = this.calculateTreatySlots(nationId);
         return diplomacy.treatySlots;
@@ -233,21 +231,20 @@ class DiplomacySystem {
         const { proposerId, targetId, treatyType, terms, duration } = data;
         
         // Validate treaty proposal
-        const validation = this.validateTreatyProposal(data);
+var validation = this.validateTreatyProposal(data);
         if (!validation.valid) {
             throw new Error(`Treaty proposal invalid: ${validation.reason}`);
         }
 
         // Sanction check - proposer cannot propose diplomacy if sanctioned against target
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const diplomacyCheck = window.motionSystem.canPerformAction(proposerId, targetId, 'diplomacy');
+var diplomacyCheck = window.motionSystem.canPerformAction(proposerId, targetId, 'diplomacy');
             if (!diplomacyCheck.allowed) {
                 throw new Error(`Cannot propose treaty: ${diplomacyCheck.reason}`);
             }
         }
-
-        const proposalId = this.generateId();
-        const proposal = {
+var proposalId = this.generateId();
+var proposal = {
             id: proposalId,
             proposerId,
             targetId,
@@ -272,7 +269,7 @@ class DiplomacySystem {
     
     // Accept a treaty proposal
     acceptTreaty(proposalId) {
-        const proposal = this.treatyProposals.get(proposalId);
+var proposal = this.treatyProposals.get(proposalId);
         if (!proposal) {
             throw new Error('Treaty proposal not found');
         }
@@ -287,7 +284,7 @@ class DiplomacySystem {
         
         // Re-validate the proposal — conditions may have changed since it was proposed
         // (category conflicts, slot limits, relationship requirements, etc.)
-        const reValidation = this.validateTreatyProposal({
+var reValidation = this.validateTreatyProposal({
             proposerId: proposal.proposerId,
             targetId: proposal.targetId,
             treatyType: proposal.treatyType,
@@ -298,8 +295,8 @@ class DiplomacySystem {
         }
         
         // Create active treaty
-        const treatyId = this.generateId();
-        const treaty = {
+var treatyId = this.generateId();
+var treaty = {
             id: treatyId,
             type: proposal.treatyType,
             parties: [proposal.proposerId, proposal.targetId],
@@ -313,8 +310,8 @@ class DiplomacySystem {
         this.activeTreaties.set(treatyId, treaty);
         
         // Track treaties signed for award system
-        const proposerNation = this.getNation(proposal.proposerId);
-        const targetNation = this.getNation(proposal.targetId);
+var proposerNation = this.getNation(proposal.proposerId);
+var targetNation = this.getNation(proposal.targetId);
         if (proposerNation) proposerNation.statistics.treatiesSigned = (proposerNation.statistics.treatiesSigned || 0) + 1;
         if (targetNation) targetNation.statistics.treatiesSigned = (targetNation.statistics.treatiesSigned || 0) + 1;
 
@@ -340,7 +337,7 @@ class DiplomacySystem {
     
     // Decline a treaty proposal
     declineTreaty(proposalId) {
-        const proposal = this.treatyProposals.get(proposalId);
+var proposal = this.treatyProposals.get(proposalId);
         if (!proposal) {
             throw new Error('Treaty proposal not found');
         }
@@ -363,8 +360,7 @@ class DiplomacySystem {
      */
     proposeAllianceTreaty(data) {
         const { proposerAllianceId, targetAllianceId, treatyType, terms, duration } = data;
-
-        const treatyDef = this.treatyTypes[treatyType];
+var treatyDef = this.treatyTypes[treatyType];
         if (!treatyDef) {
             throw new Error(`Invalid treaty type: ${treatyType}`);
         }
@@ -375,8 +371,8 @@ class DiplomacySystem {
 
         // Validate both alliances exist
         if (window.AllianceSystem) {
-            const proposerAlliance = window.AllianceSystem.getAlliance(proposerAllianceId);
-            const targetAlliance = window.AllianceSystem.getAlliance(targetAllianceId);
+var proposerAlliance = window.AllianceSystem.getAlliance(proposerAllianceId);
+var targetAlliance = window.AllianceSystem.getAlliance(targetAllianceId);
             if (!proposerAlliance) {
                 throw new Error('Proposer alliance not found');
             }
@@ -386,8 +382,8 @@ class DiplomacySystem {
         }
 
         // Check for existing alliance treaty of same type
-        const key = this._allianceTreatyKey(proposerAllianceId, targetAllianceId);
-        const existing = this.allianceTreaties.get(key);
+var key = this._allianceTreatyKey(proposerAllianceId, targetAllianceId);
+var existing = this.allianceTreaties.get(key);
         if (existing && existing.status === 'active' && existing.type === treatyType) {
             throw new Error(`Already have an active ${treatyType} treaty between these alliances`);
         }
@@ -397,11 +393,11 @@ class DiplomacySystem {
             // For alliance-level intelligence pacts, check if either alliance has a nation with the office
             // We check the proposer alliance's nations
             if (window.AllianceSystem) {
-                const proposerAlliance = window.AllianceSystem.getAlliance(proposerAllianceId);
+var proposerAlliance = window.AllianceSystem.getAlliance(proposerAllianceId);
                 if (proposerAlliance) {
-                    let hasOffice = false;
+var hasOffice = false;
                     for (const [nationId] of proposerAlliance.members) {
-                        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
                         if (nation && nation.projects?.financialAssistanceOffice) {
                             hasOffice = true;
                             break;
@@ -413,8 +409,8 @@ class DiplomacySystem {
                 }
             }
         }
-        const newCategory = treatyDef.category;
-        const categoryConflicts = {
+var newCategory = treatyDef.category;
+var categoryConflicts = {
             protection: ['protection', 'unity'],
             unity: ['protection', 'unity'],
             defense: ['defense', 'aggression', 'peace'],
@@ -422,16 +418,15 @@ class DiplomacySystem {
             peace: ['defense', 'aggression', 'peace'],
             intelligence: []
         };
-        const conflictingCategories = categoryConflicts[newCategory] || [];
+var conflictingCategories = categoryConflicts[newCategory] || [];
         if (existing && existing.status === 'active') {
-            const existingDef = this.treatyTypes[existing.type];
+var existingDef = this.treatyTypes[existing.type];
             if (existingDef && conflictingCategories.includes(existingDef.category)) {
                 throw new Error(`Cannot have ${treatyType} (${newCategory}) with ${existing.type} (${existingDef.category}) - conflicting categories`);
             }
         }
-
-        const proposalId = this.generateId();
-        const proposal = {
+var proposalId = this.generateId();
+var proposal = {
             id: proposalId,
             proposerAllianceId,
             targetAllianceId,
@@ -457,7 +452,7 @@ class DiplomacySystem {
      * Accept an alliance treaty proposal.
      */
     acceptAllianceTreaty(proposalId) {
-        const proposal = this.allianceTreaties.get(proposalId);
+var proposal = this.allianceTreaties.get(proposalId);
         if (!proposal) {
             throw new Error('Alliance treaty proposal not found');
         }
@@ -469,10 +464,9 @@ class DiplomacySystem {
         if (Date.now() > proposal.expiresAt) {
             throw new Error('Alliance treaty proposal has expired');
         }
-
-        const treatyDef = this.treatyTypes[proposal.treatyType];
-        const treatyId = this.generateId();
-        const treaty = {
+var treatyDef = this.treatyTypes[proposal.treatyType];
+var treatyId = this.generateId();
+var treaty = {
             id: treatyId,
             type: proposal.treatyType,
             parties: [proposal.proposerAllianceId, proposal.targetAllianceId],
@@ -482,8 +476,7 @@ class DiplomacySystem {
             violations: 0,
             status: 'active'
         };
-
-        const key = this._allianceTreatyKey(proposal.proposerAllianceId, proposal.targetAllianceId);
+var key = this._allianceTreatyKey(proposal.proposerAllianceId, proposal.targetAllianceId);
         this.allianceTreaties.set(key, treaty);
 
         proposal.status = 'accepted';
@@ -505,7 +498,7 @@ class DiplomacySystem {
      * Decline an alliance treaty proposal.
      */
     declineAllianceTreaty(proposalId) {
-        const proposal = this.allianceTreaties.get(proposalId);
+var proposal = this.allianceTreaties.get(proposalId);
         if (!proposal) {
             throw new Error('Alliance treaty proposal not found');
         }
@@ -522,8 +515,8 @@ class DiplomacySystem {
      * Get active alliance treaty between two alliances.
      */
     getAllianceTreaty(allianceId1, allianceId2) {
-        const key = this._allianceTreatyKey(allianceId1, allianceId2);
-        const treaty = this.allianceTreaties.get(key);
+var key = this._allianceTreatyKey(allianceId1, allianceId2);
+var treaty = this.allianceTreaties.get(key);
         if (treaty && treaty.status === 'active') return treaty;
         return null;
     }
@@ -532,31 +525,31 @@ class DiplomacySystem {
      * Check if two alliances have an active peace treaty.
      */
     hasAlliancePeaceTreaty(allianceId1, allianceId2) {
-        const treaty = this.getAllianceTreaty(allianceId1, allianceId2);
+var treaty = this.getAllianceTreaty(allianceId1, allianceId2);
         return treaty && treaty.type === 'peace';
     }
 
     // Check for alliance easter egg condition
     checkAllianceEasterEgg(nationId1, nationId2) {
-        const diplomacy1 = this.nationDiplomacy.get(nationId1);
-        const diplomacy2 = this.nationDiplomacy.get(nationId2);
+var diplomacy1 = this.nationDiplomacy.get(nationId1);
+var diplomacy2 = this.nationDiplomacy.get(nationId2);
         
         if (!diplomacy1 || !diplomacy2) return false;
         
         // Check if one nation is the other's best friend and has 5 friends
-        const checkNation = (mainNationId, mainNationDiplomacy, otherNationId) => {
+var checkNation = (mainNationId, mainNationDiplomacy, otherNationId) => {
             if (mainNationDiplomacy.relationships.bestFriend !== otherNationId) return false;
             if (mainNationDiplomacy.relationships.friends.length < 5) return false;
             
             // Check if all 5 friends have mutual pacts with main nation
-            const friendsWithMutualPacts = mainNationDiplomacy.relationships.friends.filter(friendId => {
+var friendsWithMutualPacts = mainNationDiplomacy.relationships.friends.filter(friendId => {
                 return this.hasMutualPact(mainNationId, friendId);
             });
             
             if (friendsWithMutualPacts.length < 5) return false;
             
             // Check if best friend has mutual pact or protectorate with all 5 friends
-            const bestFriendHasPacts = mainNationDiplomacy.relationships.friends.every(friendId => {
+var bestFriendHasPacts = mainNationDiplomacy.relationships.friends.every(friendId => {
                 return this.hasMutualPact(otherNationId, friendId) || this.hasProtectorate(otherNationId, friendId);
             });
             
@@ -578,15 +571,15 @@ class DiplomacySystem {
     // Validate treaty proposal
     validateTreatyProposal(data) {
         const { proposerId, targetId, treatyType, terms } = data;
-        const treatyDef = this.treatyTypes[treatyType];
+var treatyDef = this.treatyTypes[treatyType];
         
         if (!treatyDef) {
             return { valid: false, reason: 'Invalid treaty type' };
         }
         
         // Check proposer and target exist
-        const proposerNation = this.getNation(proposerId);
-        const targetNation = this.getNation(targetId);
+var proposerNation = this.getNation(proposerId);
+var targetNation = this.getNation(targetId);
         
         if (!proposerNation) {
             return { valid: false, reason: 'Proposer nation not found' };
@@ -601,7 +594,7 @@ class DiplomacySystem {
         }
         
         // Check if already have an active treaty of this type with this nation
-        const proposerDiplomacy = this.nationDiplomacy.get(proposerId);
+var proposerDiplomacy = this.nationDiplomacy.get(proposerId);
         if (proposerDiplomacy) {
             for (const [, treaty] of proposerDiplomacy.treaties) {
                 if (treaty.type === treatyType && treaty.parties.includes(targetId)) {
@@ -612,7 +605,7 @@ class DiplomacySystem {
 
         // Treaty category restrictions: certain categories conflict with each other
         // for the same nation pair
-        const categoryConflicts = {
+var categoryConflicts = {
             protection: ['protection', 'unity'],
             unity: ['protection', 'unity'],
             defense: ['defense', 'aggression', 'peace'],
@@ -620,22 +613,21 @@ class DiplomacySystem {
             peace: ['defense', 'aggression', 'peace'],
             intelligence: [] // intelligence can coexist with most
         };
-
-        const newCategory = treatyDef.category;
-        const conflictingCategories = categoryConflicts[newCategory] || [];
+var newCategory = treatyDef.category;
+var conflictingCategories = categoryConflicts[newCategory] || [];
 
         // Check both proposer and target for category conflicts
-        const checkNationConflicts = (checkNationId) => {
-            const checkDiplomacy = this.nationDiplomacy.get(checkNationId);
+var checkNationConflicts = (checkNationId) => {
+var checkDiplomacy = this.nationDiplomacy.get(checkNationId);
             if (!checkDiplomacy) return null;
             for (const [, treaty] of checkDiplomacy.treaties) {
                 if (!treaty.parties.includes(
                     checkNationId === proposerId ? targetId : proposerId
                 )) continue;
-                const existingType = treaty.type;
-                const existingDef = this.treatyTypes[existingType];
+var existingType = treaty.type;
+var existingDef = this.treatyTypes[existingType];
                 if (!existingDef) continue;
-                const existingCategory = existingDef.category;
+var existingCategory = existingDef.category;
                 if (conflictingCategories.includes(existingCategory)) {
                     return {
                         valid: false,
@@ -645,11 +637,9 @@ class DiplomacySystem {
             }
             return null;
         };
-
-        const proposerConflict = checkNationConflicts(proposerId);
+var proposerConflict = checkNationConflicts(proposerId);
         if (proposerConflict) return proposerConflict;
-
-        const targetConflict = checkNationConflicts(targetId);
+var targetConflict = checkNationConflicts(targetId);
         if (targetConflict) return targetConflict;
         
         // Check if proposer has embassy requirement
@@ -660,8 +650,8 @@ class DiplomacySystem {
         }
         
         // Check treaty limits
-        const proposerTreatyCount = this.getNationTreatyCount(proposerId, treatyType);
-        const maxTreaties = treatyDef.maxNation; // Assuming nations for now
+var proposerTreatyCount = this.getNationTreatyCount(proposerId, treatyType);
+var maxTreaties = treatyDef.maxNation; // Assuming nations for now
         
         if (proposerTreatyCount >= maxTreaties) {
             return { valid: false, reason: `Maximum ${maxTreaties} ${treatyType} treaties allowed` };
@@ -669,9 +659,9 @@ class DiplomacySystem {
         
         // Check friend/foe relationship requirements
         if (treatyDef.maxNation === 6) {
-            const relationship = this.getRelationship(proposerId, targetId);
+var relationship = this.getRelationship(proposerId, targetId);
             if (!relationship || (relationship !== 'friend' && relationship !== 'bestFriend')) {
-                const reducedMax = 3;
+var reducedMax = 3;
                 if (proposerTreatyCount >= reducedMax) {
                     return { valid: false, reason: `Maximum ${reducedMax} treaties without friend relationship` };
                 }
@@ -700,7 +690,7 @@ class DiplomacySystem {
     
     // Process expired proposals
     processExpiredProposals() {
-        const now = Date.now();
+var now = Date.now();
 
         // Clean up expired treaty proposals
         for (const [id, proposal] of this.treatyProposals) {
@@ -722,7 +712,7 @@ class DiplomacySystem {
         // Clean up expired aid proposals (refund aid amount, not tax)
         for (const [id, aidProposal] of this.aidProposals) {
             if (aidProposal.status === 'pending' && now > aidProposal.expiresAt) {
-                const proposerNation = this.getNation(aidProposal.proposerId);
+var proposerNation = this.getNation(aidProposal.proposerId);
                 if (proposerNation) {
                     if (proposerNation.currencyBalances) {
                         proposerNation.currencyBalances.aurel += aidProposal.amount;
@@ -740,18 +730,18 @@ class DiplomacySystem {
     
     // Process expired treaties (mainly peace pacts)
     processExpiredTreaties() {
-        const now = Date.now();
-        const oneDay = 24 * 60 * 60 * 1000;
-        const sevenDays = 7 * oneDay;
+var now = Date.now();
+var oneDay = 24 * 60 * 60 * 1000;
+var sevenDays = 7 * oneDay;
 
         // Process nation-level active treaties
         for (const [id, treaty] of this.activeTreaties) {
             if (!treaty.expiresAt) continue;
 
             // Expiration warnings: 7 days and 1 day before expiry
-            const timeLeft = treaty.expiresAt - now;
+var timeLeft = treaty.expiresAt - now;
             if (timeLeft > 0 && timeLeft <= sevenDays) {
-                const warningKey = `${id}:${Math.ceil(timeLeft / oneDay)}`;
+var warningKey = `${id}:${Math.ceil(timeLeft / oneDay)}`;
                 if (!this._expirationWarnings.has(warningKey)) {
                     this._expirationWarnings.add(warningKey);
                     EventBus.emit('treaty_expiring_soon', {
@@ -781,12 +771,11 @@ class DiplomacySystem {
         for (const [key, treaty] of this.allianceTreaties) {
             // Skip pending proposals (no expiresAt or status !== 'active')
             if (!treaty.expiresAt || treaty.status !== 'active') continue;
-
-            const timeLeft = treaty.expiresAt - now;
+var timeLeft = treaty.expiresAt - now;
 
             // Expiration warnings: 7 days and 1 day before expiry
             if (timeLeft > 0 && timeLeft <= sevenDays) {
-                const warningKey = `${key}:${Math.ceil(timeLeft / oneDay)}`;
+var warningKey = `${key}:${Math.ceil(timeLeft / oneDay)}`;
                 if (!this._expirationWarnings.has(warningKey)) {
                     this._expirationWarnings.add(warningKey);
                     EventBus.emit('alliance_treaty_expiring_soon', {
@@ -818,7 +807,7 @@ class DiplomacySystem {
         for (const [nationId, diplomacy] of this.nationDiplomacy) {
             diplomacy.penalties = diplomacy.penalties.filter(penalty => {
                 // Apply happiness reduction each day while penalty is active
-                const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
                 if (nation && penalty.amount > 0) {
                     nation.happiness = Math.max(0, (nation.happiness || 50) - penalty.amount);
                 }
@@ -840,13 +829,13 @@ class DiplomacySystem {
      */
     processRelationshipDecay() {
         for (const [nationId, diplomacy] of this.nationDiplomacy) {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (!nation) continue;
 
             // Decay bestFriend if diplomacy score is low
             if (diplomacy.relationships.bestFriend) {
-                const bestFriendId = diplomacy.relationships.bestFriend;
-                const score = this.getDiplomacyScore(nationId, bestFriendId);
+var bestFriendId = diplomacy.relationships.bestFriend;
+var score = this.getDiplomacyScore(nationId, bestFriendId);
                 if (score < 20) {
                     // Best friend relationship fades
                     diplomacy.relationships.bestFriend = null;
@@ -860,12 +849,12 @@ class DiplomacySystem {
 
             // Decay friends: remove friends with low scores
             diplomacy.relationships.friends = diplomacy.relationships.friends.filter(friendId => {
-                const score = this.getDiplomacyScore(nationId, friendId);
+var score = this.getDiplomacyScore(nationId, friendId);
                 if (score < 5) {
                     // Friendship faded
-                    const friendDiplomacy = this.nationDiplomacy.get(friendId);
+var friendDiplomacy = this.nationDiplomacy.get(friendId);
                     if (friendDiplomacy) {
-                        const idx = friendDiplomacy.relationships.friends.indexOf(nationId);
+var idx = friendDiplomacy.relationships.friends.indexOf(nationId);
                         if (idx >= 0) friendDiplomacy.relationships.friends.splice(idx, 1);
                     }
                     EventBus.emit('relationship_changed', {
@@ -880,12 +869,12 @@ class DiplomacySystem {
 
             // Decay foes: remove foes with scores moving toward neutral
             diplomacy.relationships.foes = diplomacy.relationships.foes.filter(foeId => {
-                const score = this.getDiplomacyScore(nationId, foeId);
+var score = this.getDiplomacyScore(nationId, foeId);
                 if (score > -5) {
                     // Rivalry faded
-                    const foeDiplomacy = this.nationDiplomacy.get(foeId);
+var foeDiplomacy = this.nationDiplomacy.get(foeId);
                     if (foeDiplomacy) {
-                        const idx = foeDiplomacy.relationships.foes.indexOf(nationId);
+var idx = foeDiplomacy.relationships.foes.indexOf(nationId);
                         if (idx >= 0) foeDiplomacy.relationships.foes.splice(idx, 1);
                     }
                     EventBus.emit('relationship_changed', {
@@ -900,12 +889,12 @@ class DiplomacySystem {
 
             // Decay nemesis: remove nemesis if score improves beyond nemesis threshold
             if (diplomacy.relationships.nemesis) {
-                const nemesisId = diplomacy.relationships.nemesis;
-                const score = this.getDiplomacyScore(nationId, nemesisId);
+var nemesisId = diplomacy.relationships.nemesis;
+var score = this.getDiplomacyScore(nationId, nemesisId);
                 if (score > -75) {
                     // Nemesis relationship faded
                     diplomacy.relationships.nemesis = null;
-                    const nemesisDiplomacy = this.nationDiplomacy.get(nemesisId);
+var nemesisDiplomacy = this.nationDiplomacy.get(nemesisId);
                     if (nemesisDiplomacy && nemesisDiplomacy.relationships.nemesis === nationId) {
                         nemesisDiplomacy.relationships.nemesis = null;
                     }
@@ -926,26 +915,24 @@ class DiplomacySystem {
      * - All gather intel spy ops are shared with partners
      */
     processIntelligencePacts() {
-        const maxDailyTechGain = 500; // Cap daily tech gain from intelligence pacts
+var maxDailyTechGain = 500; // Cap daily tech gain from intelligence pacts
 
         for (const [treatyId, treaty] of this.activeTreaties) {
             if (treaty.type !== 'intelligence') continue;
-
-            const treatyDef = this.treatyTypes[treaty.type];
-            const techShareRatio = treatyDef ? treatyDef.techShareRatio || 0.10 : 0.10;
+var treatyDef = this.treatyTypes[treaty.type];
+var techShareRatio = treatyDef ? treatyDef.techShareRatio || 0.10 : 0.10;
 
             const [nationId1, nationId2] = treaty.parties;
-            const nation1 = this.getNation(nationId1);
-            const nation2 = this.getNation(nationId2);
+var nation1 = this.getNation(nationId1);
+var nation2 = this.getNation(nationId2);
 
             if (!nation1 || !nation2) continue;
 
             // Share tech based on treaty definition ratio, capped per nation per day
-            const tech1 = nation1.tech || 0;
-            const tech2 = nation2.tech || 0;
-
-            let shareFrom1 = Math.floor(tech1 * techShareRatio);
-            let shareFrom2 = Math.floor(tech2 * techShareRatio);
+var tech1 = nation1.tech || 0;
+var tech2 = nation2.tech || 0;
+var shareFrom1 = Math.floor(tech1 * techShareRatio);
+var shareFrom2 = Math.floor(tech2 * techShareRatio);
 
             // Cap daily tech gain per nation
             shareFrom1 = Math.min(shareFrom1, maxDailyTechGain);
@@ -997,7 +984,7 @@ class DiplomacySystem {
 
         // Sanction check
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const spyCheck = window.motionSystem.canPerformAction(attackerId, targetId, 'spy');
+var spyCheck = window.motionSystem.canPerformAction(attackerId, targetId, 'spy');
             if (!spyCheck.allowed) {
                 return {
                     allowed: false,
@@ -1014,11 +1001,11 @@ class DiplomacySystem {
      * Used to share gather intel results with partners.
      */
     getIntelligencePartners(nationId) {
-        const partners = [];
+var partners = [];
         for (const [, treaty] of this.activeTreaties) {
             if (treaty.type !== 'intelligence') continue;
             if (treaty.parties.includes(nationId)) {
-                const partnerId = treaty.parties.find(p => p !== nationId);
+var partnerId = treaty.parties.find(p => p !== nationId);
                 if (partnerId) partners.push(partnerId);
             }
         }
@@ -1027,7 +1014,7 @@ class DiplomacySystem {
 
     // Process aid slot cleanups
     processAidSlots() {
-        const now = Date.now();
+var now = Date.now();
         
         for (const [nationId, diplomacy] of this.nationDiplomacy) {
             diplomacy.aidSlots = diplomacy.aidSlots.filter(slot => {
@@ -1048,30 +1035,29 @@ class DiplomacySystem {
      * Max: 30%
      */
     _calculateAidTax(proposerId, targetId) {
-        let taxPercent = 5; // base tax
-
-        const proposerNation = this.getNation(proposerId);
-        const targetNation = this.getNation(targetId);
+var taxPercent = 5; // base tax
+var proposerNation = this.getNation(proposerId);
+var targetNation = this.getNation(targetId);
 
         if (!proposerNation || !targetNation) return 30; // max tax if can't determine
 
         // Condition 1: not in same alliance
-        const sameAlliance =
+var sameAlliance =
             proposerNation.allianceId &&
             targetNation.allianceId &&
             proposerNation.allianceId === targetNation.allianceId;
         if (!sameAlliance) taxPercent += 5;
 
         // Condition 2: not friend/bestfriend (unless foe/nemesis, which is handled below)
-        const relationship = this.getRelationship(proposerId, targetId);
-        const isFoeOrNemesis = relationship === 'foe' || relationship === 'nemesis';
+var relationship = this.getRelationship(proposerId, targetId);
+var isFoeOrNemesis = relationship === 'foe' || relationship === 'nemesis';
         if (relationship !== 'friend' && relationship !== 'bestFriend' && !isFoeOrNemesis) taxPercent += 5;
 
         // Condition 3: is foe/nemesis
         if (isFoeOrNemesis) taxPercent += 10;
 
         // Condition 4: no ties at all (no treaties, friend/foe, or alliance)
-        const hasAnyTie =
+var hasAnyTie =
             sameAlliance ||
             relationship === 'friend' ||
             relationship === 'bestFriend' ||
@@ -1106,13 +1092,12 @@ class DiplomacySystem {
      */
     validateAidProposal(data) {
         const { proposerId, targetId, aidType, amount } = data;
-        const proposerNation = this.getNation(proposerId);
+var proposerNation = this.getNation(proposerId);
 
         if (!proposerNation) {
             return { valid: false, reason: 'Proposer nation not found' };
         }
-
-        const targetNation = this.getNation(targetId);
+var targetNation = this.getNation(targetId);
         if (!targetNation) {
             return { valid: false, reason: 'Target nation not found' };
         }
@@ -1127,13 +1112,13 @@ class DiplomacySystem {
         }
 
         // Check aid slots (3 maximum)
-        const proposerDiplomacy = this.nationDiplomacy.get(proposerId);
+var proposerDiplomacy = this.nationDiplomacy.get(proposerId);
         if (proposerDiplomacy && proposerDiplomacy.aidSlots.length >= 3) {
             return { valid: false, reason: 'Maximum 3 aid proposals allowed' };
         }
 
         if (aidType === 'money') {
-            const balance = proposerNation.currencyBalances
+var balance = proposerNation.currencyBalances
                 ? (proposerNation.currencyBalances.aurel || 0)
                 : (proposerNation.money || 0);
             if (balance < amount) {
@@ -1150,27 +1135,25 @@ class DiplomacySystem {
      */
     proposeAid(data) {
         const { proposerId, targetId, aidType, amount } = data;
-
-        const validation = this.validateAidProposal(data);
+var validation = this.validateAidProposal(data);
         if (!validation.valid) {
             throw new Error(`Aid proposal invalid: ${validation.reason}`);
         }
 
         // Sanction check - proposer cannot send aid if sanctioned against target
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const aidCheck = window.motionSystem.canPerformAction(proposerId, targetId, 'aid');
+var aidCheck = window.motionSystem.canPerformAction(proposerId, targetId, 'aid');
             if (!aidCheck.allowed) {
                 throw new Error(`Cannot send aid: ${aidCheck.reason}`);
             }
         }
-
-        const proposerNation = this.getNation(proposerId);
-        const taxPercent = this._calculateAidTax(proposerId, targetId);
-        const taxAmount = Math.floor(amount * (taxPercent / 100));
-        const totalDeduction = amount + taxAmount;
+var proposerNation = this.getNation(proposerId);
+var taxPercent = this._calculateAidTax(proposerId, targetId);
+var taxAmount = Math.floor(amount * (taxPercent / 100));
+var totalDeduction = amount + taxAmount;
 
         // Deduct amount + tax from proposer immediately
-        const balance = proposerNation.currencyBalances
+var balance = proposerNation.currencyBalances
             ? (proposerNation.currencyBalances.aurel || 0)
             : (proposerNation.money || 0);
         if (balance < totalDeduction) {
@@ -1182,9 +1165,8 @@ class DiplomacySystem {
         } else {
             proposerNation.money -= totalDeduction;
         }
-
-        const aidId = this.generateId();
-        const aidProposal = {
+var aidId = this.generateId();
+var aidProposal = {
             id: aidId,
             proposerId,
             targetId,
@@ -1201,7 +1183,7 @@ class DiplomacySystem {
         this.aidProposals.set(aidId, aidProposal);
 
         // Track aid slot for proposer
-        const proposerDiplomacy = this.initializeNationDiplomacy(proposerId);
+var proposerDiplomacy = this.initializeNationDiplomacy(proposerId);
         proposerDiplomacy.aidSlots.push({
             aidId,
             targetId,
@@ -1217,7 +1199,7 @@ class DiplomacySystem {
      * Accept aid proposal. Transfers amount (minus tax already deducted) to target.
      */
     acceptAid(aidId) {
-        const aidProposal = this.aidProposals.get(aidId);
+var aidProposal = this.aidProposals.get(aidId);
         if (!aidProposal) {
             throw new Error('Aid proposal not found');
         }
@@ -1229,8 +1211,7 @@ class DiplomacySystem {
         if (Date.now() > aidProposal.expiresAt) {
             throw new Error('Aid proposal has expired');
         }
-
-        const targetNation = this.getNation(aidProposal.targetId);
+var targetNation = this.getNation(aidProposal.targetId);
         if (!targetNation) {
             throw new Error('Target nation not found');
         }
@@ -1256,13 +1237,13 @@ class DiplomacySystem {
      * Actually, money WAS taken at proposal time. On decline, refund the amount (not the tax).
      */
     declineAid(aidId) {
-        const aidProposal = this.aidProposals.get(aidId);
+var aidProposal = this.aidProposals.get(aidId);
         if (!aidProposal) {
             throw new Error('Aid proposal not found');
         }
 
         // Refund the aid amount (not the tax - tax is kept by World Bank)
-        const proposerNation = this.getNation(aidProposal.proposerId);
+var proposerNation = this.getNation(aidProposal.proposerId);
         if (proposerNation) {
             if (proposerNation.currencyBalances) {
                 proposerNation.currencyBalances.aurel += aidProposal.amount;
@@ -1287,7 +1268,7 @@ class DiplomacySystem {
      * Remove an aid slot for a nation.
      */
     _removeAidSlot(nationId, aidId) {
-        const diplomacy = this.nationDiplomacy.get(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
         if (!diplomacy) return;
         diplomacy.aidSlots = diplomacy.aidSlots.filter(slot => slot.aidId !== aidId);
     }
@@ -1305,14 +1286,14 @@ class DiplomacySystem {
 
         // Try DataManager currentPlayer nations (multi-nation support)
         if (window.DataManager && window.DataManager.currentPlayer) {
-            const nations = window.DataManager.currentPlayer.nations || [];
-            const found = nations.find(n => n.id === nationId);
+var nations = window.DataManager.currentPlayer.nations || [];
+var found = nations.find(n => n.id === nationId);
             if (found) return found;
         }
 
         // Try DataManager directly
         if (window.DataManager && window.DataManager.nations) {
-            const found = window.DataManager.nations.find(n => n.id === nationId);
+var found = window.DataManager.nations.find(n => n.id === nationId);
             if (found) return found;
         }
 
@@ -1325,12 +1306,12 @@ class DiplomacySystem {
     }
     
     getNationName(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         return nation ? nation.name : `Nation ${nationId}`;
     }
     
     getRelationship(nationId1, nationId2) {
-        const diplomacy = this.nationDiplomacy.get(nationId1);
+var diplomacy = this.nationDiplomacy.get(nationId1);
         if (!diplomacy) return null;
 
         if (diplomacy.relationships.bestFriend === nationId2) return 'bestFriend';
@@ -1353,7 +1334,7 @@ class DiplomacySystem {
      * Default is 0 (neutral).
      */
     getDiplomacyScore(nationId1, nationId2) {
-        const key = this._diplomacyScoreKey(nationId1, nationId2);
+var key = this._diplomacyScoreKey(nationId1, nationId2);
         return this.diplomacyScores.get(key) || 0;
     }
 
@@ -1362,9 +1343,9 @@ class DiplomacySystem {
      * Score is clamped to [-100, 100].
      */
     modifyDiplomacyScore(nationId1, nationId2, amount, reason = '') {
-        const key = this._diplomacyScoreKey(nationId1, nationId2);
-        const current = this.diplomacyScores.get(key) || 0;
-        const newScore = Math.max(-100, Math.min(100, current + amount));
+var key = this._diplomacyScoreKey(nationId1, nationId2);
+var current = this.diplomacyScores.get(key) || 0;
+var newScore = Math.max(-100, Math.min(100, current + amount));
         this.diplomacyScores.set(key, newScore);
 
         EventBus.emit('diplomacy_score_changed', {
@@ -1394,12 +1375,12 @@ class DiplomacySystem {
      * Ensures labels are consistent with the current score in both directions.
      */
     _syncRelationshipFromScore(nationId1, nationId2, score) {
-        const diplomacy = this.nationDiplomacy.get(nationId1);
-        const diplomacy2 = this.nationDiplomacy.get(nationId2);
+var diplomacy = this.nationDiplomacy.get(nationId1);
+var diplomacy2 = this.nationDiplomacy.get(nationId2);
         if (!diplomacy || !diplomacy2) return;
 
         // Determine the target relationship label for this score
-        let targetLabel = null;
+var targetLabel = null;
         if (score >= 75) targetLabel = 'bestFriend';
         else if (score >= 25) targetLabel = 'friend';
         else if (score <= -75) targetLabel = 'nemesis';
@@ -1449,12 +1430,12 @@ class DiplomacySystem {
 
     // Relationship modification methods
     addFriend(nationId1, nationId2) {
-        const diplomacy = this.initializeNationDiplomacy(nationId1);
+var diplomacy = this.initializeNationDiplomacy(nationId1);
         if (!diplomacy.relationships.friends.includes(nationId2)) {
             diplomacy.relationships.friends.push(nationId2);
         }
         // Reciprocal friendship
-        const diplomacy2 = this.initializeNationDiplomacy(nationId2);
+var diplomacy2 = this.initializeNationDiplomacy(nationId2);
         if (!diplomacy2.relationships.friends.includes(nationId1)) {
             diplomacy2.relationships.friends.push(nationId1);
         }
@@ -1472,14 +1453,14 @@ class DiplomacySystem {
     }
 
     removeFriend(nationId1, nationId2) {
-        const diplomacy = this.nationDiplomacy.get(nationId1);
+var diplomacy = this.nationDiplomacy.get(nationId1);
         if (diplomacy) {
-            const idx = diplomacy.relationships.friends.indexOf(nationId2);
+var idx = diplomacy.relationships.friends.indexOf(nationId2);
             if (idx >= 0) diplomacy.relationships.friends.splice(idx, 1);
         }
-        const diplomacy2 = this.nationDiplomacy.get(nationId2);
+var diplomacy2 = this.nationDiplomacy.get(nationId2);
         if (diplomacy2) {
-            const idx2 = diplomacy2.relationships.friends.indexOf(nationId1);
+var idx2 = diplomacy2.relationships.friends.indexOf(nationId1);
             if (idx2 >= 0) diplomacy2.relationships.friends.splice(idx2, 1);
         }
 
@@ -1496,7 +1477,7 @@ class DiplomacySystem {
     }
 
     setBestFriend(nationId1, nationId2) {
-        const diplomacy = this.initializeNationDiplomacy(nationId1);
+var diplomacy = this.initializeNationDiplomacy(nationId1);
         diplomacy.relationships.bestFriend = nationId2;
 
         // Ensure best friend is also in friends list
@@ -1505,7 +1486,7 @@ class DiplomacySystem {
         }
 
         // Reciprocal: set on nationId2 as well
-        const diplomacy2 = this.initializeNationDiplomacy(nationId2);
+var diplomacy2 = this.initializeNationDiplomacy(nationId2);
         diplomacy2.relationships.bestFriend = nationId1;
         if (!diplomacy2.relationships.friends.includes(nationId1)) {
             diplomacy2.relationships.friends.push(nationId1);
@@ -1530,12 +1511,12 @@ class DiplomacySystem {
     }
 
     addFoe(nationId1, nationId2) {
-        const diplomacy = this.initializeNationDiplomacy(nationId1);
+var diplomacy = this.initializeNationDiplomacy(nationId1);
         if (!diplomacy.relationships.foes.includes(nationId2)) {
             diplomacy.relationships.foes.push(nationId2);
         }
         // Reciprocal foe
-        const diplomacy2 = this.initializeNationDiplomacy(nationId2);
+var diplomacy2 = this.initializeNationDiplomacy(nationId2);
         if (!diplomacy2.relationships.foes.includes(nationId1)) {
             diplomacy2.relationships.foes.push(nationId1);
         }
@@ -1553,14 +1534,14 @@ class DiplomacySystem {
     }
 
     removeFoe(nationId1, nationId2) {
-        const diplomacy = this.nationDiplomacy.get(nationId1);
+var diplomacy = this.nationDiplomacy.get(nationId1);
         if (diplomacy) {
-            const idx = diplomacy.relationships.foes.indexOf(nationId2);
+var idx = diplomacy.relationships.foes.indexOf(nationId2);
             if (idx >= 0) diplomacy.relationships.foes.splice(idx, 1);
         }
-        const diplomacy2 = this.nationDiplomacy.get(nationId2);
+var diplomacy2 = this.nationDiplomacy.get(nationId2);
         if (diplomacy2) {
-            const idx2 = diplomacy2.relationships.foes.indexOf(nationId1);
+var idx2 = diplomacy2.relationships.foes.indexOf(nationId1);
             if (idx2 >= 0) diplomacy2.relationships.foes.splice(idx2, 1);
         }
 
@@ -1577,7 +1558,7 @@ class DiplomacySystem {
     }
 
     setNemesis(nationId1, nationId2) {
-        const diplomacy = this.initializeNationDiplomacy(nationId1);
+var diplomacy = this.initializeNationDiplomacy(nationId1);
         diplomacy.relationships.nemesis = nationId2;
 
         // Also add as foe
@@ -1586,7 +1567,7 @@ class DiplomacySystem {
         }
 
         // Reciprocal: set on nationId2 as well
-        const diplomacy2 = this.initializeNationDiplomacy(nationId2);
+var diplomacy2 = this.initializeNationDiplomacy(nationId2);
         diplomacy2.relationships.nemesis = nationId1;
         if (!diplomacy2.relationships.foes.includes(nationId1)) {
             diplomacy2.relationships.foes.push(nationId1);
@@ -1610,7 +1591,7 @@ class DiplomacySystem {
     }
     
     hasMutualPact(nationId1, nationId2) {
-        const diplomacy = this.nationDiplomacy.get(nationId1);
+var diplomacy = this.nationDiplomacy.get(nationId1);
         if (!diplomacy) return false;
         
         for (const [treatyId, treaty] of diplomacy.treaties) {
@@ -1624,7 +1605,7 @@ class DiplomacySystem {
     }
     
     hasProtectorate(nationId1, nationId2) {
-        const diplomacy = this.nationDiplomacy.get(nationId1);
+var diplomacy = this.nationDiplomacy.get(nationId1);
         if (!diplomacy) return false;
         
         for (const [treatyId, treaty] of diplomacy.treaties) {
@@ -1645,10 +1626,9 @@ class DiplomacySystem {
     }
     
     getNationTreatyCount(nationId, treatyType) {
-        const diplomacy = this.nationDiplomacy.get(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
         if (!diplomacy) return 0;
-        
-        let count = 0;
+var count = 0;
         for (const [treatyId, treaty] of diplomacy.treaties) {
             if (treaty.type === treatyType) {
                 count++;
@@ -1658,7 +1638,7 @@ class DiplomacySystem {
     }
     
     addTreatyToNation(nationId, treatyId, treaty) {
-        let diplomacy = this.nationDiplomacy.get(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
         if (!diplomacy) {
             diplomacy = this.initializeNationDiplomacy(nationId);
         }
@@ -1666,12 +1646,12 @@ class DiplomacySystem {
     }
     
     removeTreaty(treatyId) {
-        const treaty = this.activeTreaties.get(treatyId);
+var treaty = this.activeTreaties.get(treatyId);
         if (!treaty) return;
         
         // Remove from all parties
         for (const nationId of treaty.parties) {
-            const diplomacy = this.nationDiplomacy.get(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
             if (diplomacy) {
                 diplomacy.treaties.delete(treatyId);
             }
@@ -1686,16 +1666,16 @@ class DiplomacySystem {
      * Remove an active alliance treaty by alliance pair key.
      */
     removeAllianceTreaty(allianceId1, allianceId2) {
-        const key = this._allianceTreatyKey(allianceId1, allianceId2);
-        const treaty = this.allianceTreaties.get(key);
+var key = this._allianceTreatyKey(allianceId1, allianceId2);
+var treaty = this.allianceTreaties.get(key);
         if (!treaty || treaty.status !== 'active') return;
 
         this.allianceTreaties.delete(key);
 
         // Update alliance objects
         if (window.AllianceSystem) {
-            const alliance1 = window.AllianceSystem.getAlliance(allianceId1);
-            const alliance2 = window.AllianceSystem.getAlliance(allianceId2);
+var alliance1 = window.AllianceSystem.getAlliance(allianceId1);
+var alliance2 = window.AllianceSystem.getAlliance(allianceId2);
             if (alliance1) {
                 alliance1.treaties = alliance1.treaties.filter(t => t.id !== key);
                 alliance1.relations.delete(allianceId2);
@@ -1715,19 +1695,16 @@ class DiplomacySystem {
      */
     _updateAllianceTreatyRecords(nationId1, nationId2, treaty) {
         if (!window.AllianceSystem) return;
-
-        const nation1 = this.getNation(nationId1);
-        const nation2 = this.getNation(nationId2);
+var nation1 = this.getNation(nationId1);
+var nation2 = this.getNation(nationId2);
         if (!nation1 || !nation2) return;
-
-        const allianceId1 = nation1.allianceId;
-        const allianceId2 = nation2.allianceId;
+var allianceId1 = nation1.allianceId;
+var allianceId2 = nation2.allianceId;
 
         // If both nations are in the same alliance, no cross-alliance record needed
         if (!allianceId1 || !allianceId2 || allianceId1 === allianceId2) return;
-
-        const alliance1 = window.AllianceSystem.getAlliance(allianceId1);
-        const alliance2 = window.AllianceSystem.getAlliance(allianceId2);
+var alliance1 = window.AllianceSystem.getAlliance(allianceId1);
+var alliance2 = window.AllianceSystem.getAlliance(allianceId2);
 
         if (alliance1) {
             // Record relationship with the other alliance
@@ -1772,9 +1749,8 @@ class DiplomacySystem {
      */
     _updateAllianceAllianceTreatyRecords(allianceId1, allianceId2, treaty) {
         if (!window.AllianceSystem) return;
-
-        const alliance1 = window.AllianceSystem.getAlliance(allianceId1);
-        const alliance2 = window.AllianceSystem.getAlliance(allianceId2);
+var alliance1 = window.AllianceSystem.getAlliance(allianceId1);
+var alliance2 = window.AllianceSystem.getAlliance(allianceId2);
 
         if (alliance1) {
             alliance1.relations.set(allianceId2, {
@@ -1812,15 +1788,14 @@ class DiplomacySystem {
     // War event handlers
     handleWarDeclared(data) {
         if (!data || !data.war) return;
-
-        const war = data.war;
-        const attackerId = war.originalAttacker;
-        const defenderId = war.originalDefender;
+var war = data.war;
+var attackerId = war.originalAttacker;
+var defenderId = war.originalDefender;
 
         if (!attackerId || !defenderId) return;
 
         // Peace pact prevention: if both parties have a peace pact, this is a violation
-        const peaceTreaty = this.findPeacePactTreaty(attackerId, defenderId);
+var peaceTreaty = this.findPeacePactTreaty(attackerId, defenderId);
         if (peaceTreaty) {
             this.applyTreatyViolation(peaceTreaty.id, attackerId, defenderId, 'peace_pact_violation');
         }
@@ -1867,16 +1842,14 @@ class DiplomacySystem {
      * notifications so allies can choose to join the war.
      */
     _checkMutualDefenseAutoJoin(war, defenderId) {
-        const defenderDiplomacy = this.nationDiplomacy.get(defenderId);
+var defenderDiplomacy = this.nationDiplomacy.get(defenderId);
         if (!defenderDiplomacy) return;
 
         for (const [, treaty] of defenderDiplomacy.treaties) {
             if (treaty.type !== 'mutualDefense') continue;
-
-            const partnerId = treaty.parties.find(p => p !== defenderId);
+var partnerId = treaty.parties.find(p => p !== defenderId);
             if (!partnerId) continue;
-
-            const partnerNation = this.getNation(partnerId);
+var partnerNation = this.getNation(partnerId);
             if (!partnerNation) continue;
 
             // Emit notification so the partner can decide to join
@@ -1897,8 +1870,8 @@ class DiplomacySystem {
      * Checks peace pacts and alliance peace treaties.
      */
     canDeclareWar(attackerId, defenderId) {
-        const attackerNation = this.getNation(attackerId);
-        const defenderNation = this.getNation(defenderId);
+var attackerNation = this.getNation(attackerId);
+var defenderNation = this.getNation(defenderId);
 
         if (!attackerNation || !defenderNation) {
             return { allowed: false, reason: 'One or both nations not found' };
@@ -1921,8 +1894,8 @@ class DiplomacySystem {
 
         // Check alliance-to-alliance peace treaties
         if (attackerNation.allianceId && defenderNation.allianceId) {
-            const allianceKey = this._allianceTreatyKey(attackerNation.allianceId, defenderNation.allianceId);
-            const allianceTreaty = this.allianceTreaties.get(allianceKey);
+var allianceKey = this._allianceTreatyKey(attackerNation.allianceId, defenderNation.allianceId);
+var allianceTreaty = this.allianceTreaties.get(allianceKey);
             if (allianceTreaty && allianceTreaty.type === 'peace') {
                 return { allowed: false, reason: 'Cannot declare war: Peace treaty exists between alliances' };
             }
@@ -1933,10 +1906,9 @@ class DiplomacySystem {
 
     handleWarEnded(data) {
         if (!data || !data.war) return;
-
-        const war = data.war;
-        const winnerId = war.winner === 'attacker' ? war.originalAttacker : war.winner === 'defender' ? war.originalDefender : null;
-        const loserId = war.winner === 'attacker' ? war.originalDefender : war.winner === 'defender' ? war.originalAttacker : null;
+var war = data.war;
+var winnerId = war.winner === 'attacker' ? war.originalAttacker : war.winner === 'defender' ? war.originalDefender : null;
+var loserId = war.winner === 'attacker' ? war.originalDefender : war.winner === 'defender' ? war.originalAttacker : null;
 
         if (!winnerId || !loserId) return;
 
@@ -1975,16 +1947,15 @@ class DiplomacySystem {
 
         // When a war is declared between two nations, check if any active treaties
         // require mutual participation or prohibit war between the parties.
-        const nations = [nationId1, nationId2];
+var nations = [nationId1, nationId2];
 
         for (const [treatyId, treaty] of this.activeTreaties) {
-            const parties = treaty.parties;
+var parties = treaty.parties;
 
             // Only check treaties that involve one of the warring nations
-            const involvesWarNation = parties.some(p => nations.includes(p));
+var involvesWarNation = parties.some(p => nations.includes(p));
             if (!involvesWarNation) continue;
-
-            const treatyType = treaty.type;
+var treatyType = treaty.type;
 
             // Peace pacts are handled separately in handleWarDeclared to avoid double-application
             if (treatyType === 'peace') continue;
@@ -2001,23 +1972,22 @@ class DiplomacySystem {
     }
 
     applyTreatyViolation(treatyId, nationId1, nationId2, violationType, penalizedNationIds = null) {
-        const treaty = this.activeTreaties.get(treatyId);
+var treaty = this.activeTreaties.get(treatyId);
         if (!treaty) return;
 
         treaty.violations = (treaty.violations || 0) + 1;
-
-        const treatyDef = this.treatyTypes[treaty.type];
-        const penalty = treatyDef?.failurePenalty;
+var treatyDef = this.treatyTypes[treaty.type];
+var penalty = treatyDef?.failurePenalty;
 
         if (!penalty) return;
 
         // Determine which nations to penalize
-        const nationsToPenalize = penalizedNationIds || [nationId1, nationId2];
+var nationsToPenalize = penalizedNationIds || [nationId1, nationId2];
 
         // Record penalties; daily happiness reduction handled by processHappinessPenalties()
         nationsToPenalize.forEach(nationId => {
-            const nation = this.getNation(nationId);
-            const diplomacy = this.nationDiplomacy.get(nationId);
+var nation = this.getNation(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
 
             if (diplomacy) {
                 diplomacy.penalties = diplomacy.penalties || [];
@@ -2046,19 +2016,18 @@ class DiplomacySystem {
 
         // Check nation-level treaties
         for (const [treatyId, treaty] of this.activeTreaties) {
-            const parties = treaty.parties;
-            const involvesWinner = parties.includes(winnerId);
-            const involvesLoser = parties.includes(loserId);
+var parties = treaty.parties;
+var involvesWinner = parties.includes(winnerId);
+var involvesLoser = parties.includes(loserId);
 
             if (!involvesWinner && !involvesLoser) continue;
-
-            const treatyType = treaty.type;
+var treatyType = treaty.type;
 
             // Protectorate: protector must defend protectorate. If protectorate lost, protector failed.
             if (treatyType === 'protectorate') {
                 if (involvesLoser && !involvesWinner) {
                     // The loser was the protectorate; the protector failed to defend
-                    const penalizedId = parties.find(p => p !== loserId) || loserId;
+var penalizedId = parties.find(p => p !== loserId) || loserId;
                     this.applyTreatyViolation(treatyId, penalizedId, loserId, 'protectorate_failure', [penalizedId]);
                 }
             }
@@ -2066,7 +2035,7 @@ class DiplomacySystem {
             // Mutual defense: if an ally was attacked and didn't join the defensive war, violation
             if (treatyType === 'mutualDefense') {
                 if (involvesLoser && !involvesWinner) {
-                    const penalizedId = parties.find(p => p !== loserId) || loserId;
+var penalizedId = parties.find(p => p !== loserId) || loserId;
                     this.applyTreatyViolation(treatyId, penalizedId, loserId, 'mutual_defense_failure', [penalizedId]);
                 }
             }
@@ -2074,7 +2043,7 @@ class DiplomacySystem {
             // Mutual aggression: if an ally declared offensive war and didn't join
             if (treatyType === 'mutualAggression') {
                 if (involvesWinner && !involvesLoser) {
-                    const penalizedId = parties.find(p => p !== winnerId) || winnerId;
+var penalizedId = parties.find(p => p !== winnerId) || winnerId;
                     this.applyTreatyViolation(treatyId, penalizedId, winnerId, 'mutual_aggression_failure', [penalizedId]);
                 }
             }
@@ -2085,29 +2054,27 @@ class DiplomacySystem {
 
         for (const [key, treaty] of this.allianceTreaties) {
             if (treaty.status !== 'active') continue;
-
-            const parties = treaty.parties; // [allianceId1, allianceId2]
-            const treatyType = treaty.type;
+var parties = treaty.parties; // [allianceId1, allianceId2]
+var treatyType = treaty.type;
 
             // Get all nation IDs for each alliance party
-            const allianceNations = {};
+var allianceNations = {};
             for (const allianceId of parties) {
-                const alliance = window.AllianceSystem.getAlliance(allianceId);
+var alliance = window.AllianceSystem.getAlliance(allianceId);
                 if (alliance) {
                     allianceNations[allianceId] = Array.from(alliance.members.keys());
                 }
             }
-
-            const winnerAlliance = parties.find(aId => allianceNations[aId]?.includes(winnerId));
-            const loserAlliance = parties.find(aId => allianceNations[aId]?.includes(loserId));
+var winnerAlliance = parties.find(aId => allianceNations[aId]?.includes(winnerId));
+var loserAlliance = parties.find(aId => allianceNations[aId]?.includes(loserId));
 
             if (!winnerAlliance && !loserAlliance) continue;
 
             // Protectorate: protector alliance must defend protectorate alliance
             if (treatyType === 'protectorate') {
                 if (loserAlliance && !winnerAlliance) {
-                    const penalizedAllianceId = parties.find(p => p !== loserAlliance) || loserAlliance;
-                    const penalizedNationIds = allianceNations[penalizedAllianceId] || [];
+var penalizedAllianceId = parties.find(p => p !== loserAlliance) || loserAlliance;
+var penalizedNationIds = allianceNations[penalizedAllianceId] || [];
                     this.applyTreatyViolation(key, penalizedAllianceId, loserAlliance, 'protectorate_failure', penalizedNationIds);
                 }
             }
@@ -2115,8 +2082,8 @@ class DiplomacySystem {
             // Mutual defense: if an ally alliance was attacked and didn't join
             if (treatyType === 'mutualDefense') {
                 if (loserAlliance && !winnerAlliance) {
-                    const penalizedAllianceId = parties.find(p => p !== loserAlliance) || loserAlliance;
-                    const penalizedNationIds = allianceNations[penalizedAllianceId] || [];
+var penalizedAllianceId = parties.find(p => p !== loserAlliance) || loserAlliance;
+var penalizedNationIds = allianceNations[penalizedAllianceId] || [];
                     this.applyTreatyViolation(key, penalizedAllianceId, loserAlliance, 'mutual_defense_failure', penalizedNationIds);
                 }
             }
@@ -2124,8 +2091,8 @@ class DiplomacySystem {
             // Mutual aggression: if an ally alliance declared offensive war and didn't join
             if (treatyType === 'mutualAggression') {
                 if (winnerAlliance && !loserAlliance) {
-                    const penalizedAllianceId = parties.find(p => p !== winnerAlliance) || winnerAlliance;
-                    const penalizedNationIds = allianceNations[penalizedAllianceId] || [];
+var penalizedAllianceId = parties.find(p => p !== winnerAlliance) || winnerAlliance;
+var penalizedNationIds = allianceNations[penalizedAllianceId] || [];
                     this.applyTreatyViolation(key, penalizedAllianceId, winnerAlliance, 'mutual_aggression_failure', penalizedNationIds);
                 }
             }
@@ -2134,7 +2101,7 @@ class DiplomacySystem {
     
     // Get nation's diplomacy status for UI
     getNationDiplomacyStatus(nationId) {
-        const diplomacy = this.nationDiplomacy.get(nationId);
+var diplomacy = this.nationDiplomacy.get(nationId);
         if (!diplomacy) return null;
         
         return {
@@ -2149,7 +2116,7 @@ class DiplomacySystem {
     }
     
     getPendingProposalsForNation(nationId) {
-        const proposals = [];
+var proposals = [];
 
         // Treaty proposals
         for (const proposal of this.treatyProposals.values()) {
@@ -2159,7 +2126,7 @@ class DiplomacySystem {
         }
 
         // Alliance treaty proposals - include if nation is in either alliance
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (nation && nation.allianceId) {
             for (const proposal of this.allianceTreaties.values()) {
                 if (proposal.status !== 'pending') continue;

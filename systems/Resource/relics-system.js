@@ -1,10 +1,10 @@
 /**
  * Relic System - National Relics for Sovereignty Epochs
- * 
+ *
  * 31 unique relics, each with an icon in assets/images/Relics/.
- * Every game week (state.day % 7 === 0), exactly 1 random relic spawns on
- * 1 random eligible nation (< 2 relics held). Duration is random 1–13 weeks.
- * Relics grant boosts to the holding nation.
+ * Two relics spawn per real-life 7-day window at randomly-staggered times
+ * (at least 12 real hours apart). Duration is a random 7�28 real-life days,
+ * tracked as an expiresAt timestamp. Relics grant boosts to the holding nation.
  * 
  * Relics are:
  *   - Viewable per nation
@@ -14,8 +14,13 @@
  *   - Max 2 per nation
  */
 
-const _global = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
+var _global = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
 
+const RELIC_DURATION_MIN_MS = 7  * 24 * 60 * 60 * 1000;   // 7 real days
+const RELIC_DURATION_MAX_MS = 28 * 24 * 60 * 60 * 1000;   // 28 real days
+const RELIC_CYCLE_WINDOW_MS = 7  * 24 * 60 * 60 * 1000;   // 7-day spawn window
+const RELIC_MIN_GAP_MS      = 12 * 60 * 60 * 1000;         // 12-hour min gap between spawns
+// Legacy aliases kept so any external code that imports them doesn't crash
 const RELIC_DURATION_MIN = 1;
 const RELIC_DURATION_MAX = 13;
 const MAX_RELICS_PER_NATION = 2;
@@ -78,6 +83,8 @@ const LOOT_BAG_DROPS = [
   { type: 'key1', chance: 0.055 },
   { type: 'key2', chance: 0.025 },
   { type: 'key3', chance: 0.015 },
+  { type: 'key4', chance: 0.005 },
+  { type: 'key5', chance: 0.001 },
   { type: 'chest1', chance: 0.055 },
   { type: 'chest2', chance: 0.025 },
   { type: 'chest3', chance: 0.015 },
@@ -87,8 +94,14 @@ const LOOT_BAG_DROPS = [
 class RelicSystem {
     constructor() {
         this.isInitialized = false;
-        this.activeRelics = []; // [{ relicId, holderNationId, acquiredAtDay, weeksTotal, weeksRemaining }]
-        this.lastSpawnDay = 0;
+        this.activeRelics = []; // [{ relicId, holderNationId, acquiredAtDay, expiresAt, weeksTotal, weeksRemaining }]
+        this.lastSpawnAt = 0;          // ms timestamp of last spawn
+        this.lastSpawnedRelicId = null; // persists even after the relic expires
+        this.nextSpawn1At = 0;
+        this.nextSpawn2At = 0;
+        this.cycleStartedAt = 0;
+        this.spawn1Fired = false;
+        this.spawn2Fired = false;
     }
 
     initialize() {
@@ -100,11 +113,24 @@ class RelicSystem {
 
     restore(savedState) {
         if (savedState) {
-            this.activeRelics = savedState.activeRelics || [];
-            this.lastSpawnDay = savedState.lastSpawnDay || 0;
+            this.activeRelics         = savedState.activeRelics || [];
+            // Support old saves that only had lastSpawnDay (integer)
+            this.lastSpawnAt          = savedState.lastSpawnAt || 0;
+            this.lastSpawnedRelicId   = savedState.lastSpawnedRelicId || null;
+            this.nextSpawn1At         = savedState.nextSpawn1At  || 0;
+            this.nextSpawn2At         = savedState.nextSpawn2At  || 0;
+            this.cycleStartedAt       = savedState.cycleStartedAt || 0;
+            this.spawn1Fired          = savedState.spawn1Fired  ?? false;
+            this.spawn2Fired          = savedState.spawn2Fired  ?? false;
         } else {
-            this.activeRelics = [];
-            this.lastSpawnDay = 0;
+            this.activeRelics       = [];
+            this.lastSpawnAt        = 0;
+            this.lastSpawnedRelicId = null;
+            this.nextSpawn1At       = 0;
+            this.nextSpawn2At       = 0;
+            this.cycleStartedAt     = 0;
+            this.spawn1Fired        = false;
+            this.spawn2Fired        = false;
         }
     }
 
@@ -120,7 +146,17 @@ class RelicSystem {
         return [...RELICS.entries()].map(([id, def]) => def);
     }
 
-    getRelicIconPath(relicId) {
+    addToActiveRelics(entry) {
+        this.activeRelics.push(entry);
+    }
+
+    removeFromActiveRelics(holderNationId, relicIds) {
+        this.activeRelics = this.activeRelics.filter(
+            r => !(r.holderNationId === holderNationId && relicIds.includes(r.relicId))
+        );
+    }
+
+        getRelicIconPath(relicId) {
         const relic = RELICS.get(relicId);
         return relic ? relic.icon : null;
     }
@@ -150,78 +186,115 @@ class RelicSystem {
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // SPAWN / DECAY (weekly)
-    // ══════════════════════════════════════════════════════════════════════════
+    // SPAWN / DECAY (real-time, 2 per 7-day window)
+
+    /**
+     * Schedule the next two spawn events within a fresh 7-day window.
+     * t1 falls anywhere in [0, WINDOW - MIN_GAP], t2 at least MIN_GAP later.
+     * @private
+     */
+    _scheduleCycle(now) {
+        const W = RELIC_CYCLE_WINDOW_MS;
+        const G = RELIC_MIN_GAP_MS;
+        const t1 = Math.random() * (W - G);
+        const t2 = t1 + G + Math.random() * (W - t1 - G);
+        this.cycleStartedAt = now;
+        this.nextSpawn1At   = now + Math.floor(t1);
+        this.nextSpawn2At   = now + Math.floor(t2);
+        this.spawn1Fired    = false;
+        this.spawn2Fired    = false;
+    }
 
     /**
      * Spawn one random relic on one random eligible nation.
-     * Call from world.js advance() when state.day % 7 === 0.
+     * @private
      */
-    spawnWeeklyRelic(world) {
-        if (!world) return null;
-
+    _spawnOneRelic(world, now) {
         const eligibleNations = [];
         for (const r of world.rules.values()) {
-            const nation = r.nation;
-            if (nation && this.nationCanHoldRelic(nation)) {
-                eligibleNations.push(r);
-            }
+            if (r.nation && this.nationCanHoldRelic(r.nation)) eligibleNations.push(r);
         }
+        if (eligibleNations.length === 0) return null;
 
-        if (eligibleNations.length === 0) {
-            return null; // No eligible nation, skip this week
-        }
-
-        // Pick random relic ID from all 31
         const relicIds = [...RELICS.keys()];
-        const relicId = relicIds[Math.floor(Math.random() * relicIds.length)];
+        const relicId  = relicIds[Math.floor(Math.random() * relicIds.length)];
+        const r        = eligibleNations[Math.floor(Math.random() * eligibleNations.length)];
+        const nation   = r.nation;
 
-        // Pick random eligible nation
-        const r = eligibleNations[Math.floor(Math.random() * eligibleNations.length)];
-        const nation = r.nation;
-
-        const weeksTotal = Math.floor(Math.random() * (RELIC_DURATION_MAX - RELIC_DURATION_MIN + 1)) + RELIC_DURATION_MIN;
-        const weeksRemaining = weeksTotal;
+        const duration       = RELIC_DURATION_MIN_MS + Math.floor(Math.random() * (RELIC_DURATION_MAX_MS - RELIC_DURATION_MIN_MS));
+        const expiresAt      = now + duration;
+        const weeksRemaining = Math.ceil(duration / (7 * 24 * 60 * 60 * 1000));
 
         const relicEntry = {
             relicId,
             acquiredAtDay: world.state.day,
-            weeksTotal,
+            expiresAt,
+            weeksTotal: weeksRemaining,
             weeksRemaining,
         };
 
         nation.relics = nation.relics || [];
         nation.relics.push(relicEntry);
-
         this.activeRelics.push({ ...relicEntry, holderNationId: nation.id });
-        this.lastSpawnDay = world.state.day;
+        this.lastSpawnAt        = now;
+        this.lastSpawnedRelicId = relicId;
 
         _global.EventBus?.emit('relic_spawned', {
             relicId,
             holderNationId: nation.id,
-            weeksRemaining,
+            expiresAt,
             relicName: this.getRelic(relicId)?.name,
         });
-
-        console.log(`Relic spawned: ${relicId} on ${nation.name} for ${weeksRemaining} weeks`);
+        console.log('Relic spawned: ' + relicId + ' on ' + nation.name + ', expires ' + new Date(expiresAt).toISOString());
         return relicEntry;
     }
 
     /**
-     * Decay all active relics by 1 week. Remove expired ones.
-     * Call from world.js advance() when state.day % 7 === 0 (after spawn).
+     * Check whether either of the two scheduled spawns should fire now.
+     * Also rolls over to a new cycle once the 7-day window closes.
+     * Call every game turn from world.js advance().
      */
-    decayWeeklyRelics(world) {
+    checkSpawns(world, now) {
         if (!world) return;
 
-        const expired = [];
+        // Bootstrap on first ever call
+        if (this.cycleStartedAt === 0) {
+            this._scheduleCycle(now);
+            return;
+        }
+
+        if (!this.spawn1Fired && now >= this.nextSpawn1At) {
+            this._spawnOneRelic(world, now);
+            this.spawn1Fired = true;
+        }
+        if (!this.spawn2Fired && now >= this.nextSpawn2At) {
+            this._spawnOneRelic(world, now);
+            this.spawn2Fired = true;
+        }
+
+        // Advance to next cycle once the window closes
+        if (now >= this.cycleStartedAt + RELIC_CYCLE_WINDOW_MS) {
+            this._scheduleCycle(now);
+        }
+    }
+
+    /**
+     * Expire any relics whose expiresAt has passed. Update weeksRemaining display hint.
+     * Call every game turn from world.js advance().
+     */
+    decayRelics(world, now) {
+        if (!world) return [];
+
+        const DAY7 = 7 * 24 * 60 * 60 * 1000;
+        const expired    = [];
         const stillActive = [];
 
         for (const relic of this.activeRelics) {
-            relic.weeksRemaining -= 1;
-            if (relic.weeksRemaining <= 0) {
+            const msLeft = relic.expiresAt - now;
+            relic.weeksRemaining = Math.max(0, Math.ceil(msLeft / DAY7));
+
+            if (now >= relic.expiresAt) {
                 expired.push(relic);
-                // Remove from holder nation
                 const holder = world.nation(relic.holderNationId);
                 if (holder && holder.nation) {
                     holder.nation.relics = (holder.nation.relics || []).filter(
@@ -233,21 +306,29 @@ class RelicSystem {
                     holderNationId: relic.holderNationId,
                 });
             } else {
+                // Keep nation-side entry in sync with the display hint
+                const holder = world.nation(relic.holderNationId);
+                if (holder && holder.nation) {
+                    const nationEntry = (holder.nation.relics || []).find(
+                        r => r.relicId === relic.relicId && r.acquiredAtDay === relic.acquiredAtDay
+                    );
+                    if (nationEntry) nationEntry.weeksRemaining = relic.weeksRemaining;
+                }
                 stillActive.push(relic);
             }
         }
 
         this.activeRelics = stillActive;
-
-        if (expired.length > 0) {
-            console.log(`${expired.length} relic(s) de-spawned`);
-        }
-
+        if (expired.length > 0) console.log(expired.length + ' relic(s) expired');
         return expired;
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
-    // BOOST APPLICATION (per turn)
+    // Deprecated stubs � kept so any external callers don't crash
+    /** @deprecated use checkSpawns() */
+    spawnWeeklyRelic(world) { return null; }
+    /** @deprecated use decayRelics() */
+    decayWeeklyRelics(world) { return []; }
+        // BOOST APPLICATION (per turn)
     // ══════════════════════════════════════════════════════════════════════════
 
     /**
@@ -333,10 +414,8 @@ class RelicSystem {
      * Per-turn random effects for relics.
      * Call at END of world.js processTurn().
      */
-    processTurn(nation) {
+    processTurn(nation, player = null) {
         if (!nation || !nation.relics) return;
-        const world = _global.world; // may be set externally
-        const player = _global.Player;
 
         const relics = nation.relics;
         if (relics.length === 0) return;
@@ -393,7 +472,7 @@ class RelicSystem {
         // Grant equipment keys/chests to nation
         nation.equipment = nation.equipment || {
             inventory: [],
-            keys: { key1: 0, key2: 0, key3: 0 },
+            keys: { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
             chests: { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
             equipped: { weapon: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
         };

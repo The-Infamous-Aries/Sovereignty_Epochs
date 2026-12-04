@@ -7,10 +7,16 @@
  * Operates on a Nation entity instance (state stays in entities/Nation.js).
  */
 
+// Import NationStatsCalculator
+// The calculator is loaded via script tag in index.html
+
 class NationSystem {
+    static SELL_REFUND_RATES = { land: 0.50, infra: 0.33, tech: 0.75 };
+
     constructor(nation = null) {
         this.nation = nation;
         this.isInitialized = false;
+        this.statsCalculator = null;
     }
 
     /**
@@ -33,6 +39,13 @@ class NationSystem {
     initialize(nation) {
         this.nation = nation;
         this.isInitialized = true;
+        
+        // Initialize NationStatsCalculator if available
+        if (window.NationStatsCalculator && !this.statsCalculator) {
+            this.statsCalculator = new window.NationStatsCalculator();
+            this.statsCalculator.initialize();
+        }
+        
         // Initialize XP Goals System
         if (window.XPGoalsSystem && !window.XPGoalsSystem.isInitialized) {
             window.XPGoalsSystem.bindEvents();
@@ -48,16 +61,21 @@ class NationSystem {
      * Daily turn handler — orchestrates all nation-level daily processing.
      */
     handleDayPassed(data) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         // 1. Process temporary effects (population/happiness reductions from military)
         this.processTemporaryEffects();
 
-        // 2. Pay military maintenance costs
+        // 2. Pay military maintenance costs (deducts from money, applies penalties)
         this.payMilitaryMaintenance();
 
-        // 3. Recalculate population
+        // 3. Apply unit condition decay (simulates wear and tear)
+        if (this.statsCalculator && typeof this.statsCalculator.applyUnitConditionDecay === 'function') {
+            this.statsCalculator.applyUnitConditionDecay(nation);
+        }
+
+        // 4. Recalculate population
         this.calculatePopulation();
 
         // Apply edict effects before stats so modifiers are current
@@ -120,7 +138,7 @@ class NationSystem {
         } else {
             nation.statistics.allianceDays = 0;
         }
-        const hasActiveWar = nation.wars && nation.wars.some(w => w.status === 'active' || w.status === 'declared');
+var hasActiveWar = nation.wars && nation.wars.some(w => w.status === 'active' || w.status === 'declared');
         if (hasActiveWar) {
             nation.statistics.warDays = (nation.statistics.warDays || 0) + 1;
         } else {
@@ -131,33 +149,33 @@ class NationSystem {
         } else {
             nation.statistics.peacefulDays = 0;
         }
-        const pollution = nation.pollution || 0;
+var pollution = nation.pollution || 0;
         if (pollution <= 0) {
             nation.statistics.zeroPollutionDays = (nation.statistics.zeroPollutionDays || 0) + 1;
         } else {
             nation.statistics.zeroPollutionDays = 0;
         }
-        const crimeRate = nation.crimeRate || 0;
+var crimeRate = nation.crimeRate || 0;
         if (crimeRate <= 0) {
             nation.statistics.zeroCrimeDays = (nation.statistics.zeroCrimeDays || 0) + 1;
         } else {
             nation.statistics.zeroCrimeDays = 0;
         }
-        const diseaseRate = nation.diseaseRate || 0;
+var diseaseRate = nation.diseaseRate || 0;
         if (diseaseRate <= 0) {
             nation.statistics.zeroDiseaseDays = (nation.statistics.zeroDiseaseDays || 0) + 1;
         } else {
             nation.statistics.zeroDiseaseDays = 0;
         }
-        const happiness = nation.happiness || 0;
+var happiness = nation.happiness || 0;
         if (happiness >= 100) {
             nation.statistics.perfectHappinessDays = (nation.statistics.perfectHappinessDays || 0) + 1;
         } else {
             nation.statistics.perfectHappinessDays = 0;
         }
-        const friendCount = nation.diplomaticRelations?.friends?.length || 0;
+var friendCount = nation.diplomaticRelations?.friends?.length || 0;
         nation.statistics.friendsCount = friendCount;
-        const hasBestFriend = nation.diplomaticRelations?.bestFriend ? 1 : 0;
+var hasBestFriend = nation.diplomaticRelations?.bestFriend ? 1 : 0;
         nation.statistics.hasBestFriend = hasBestFriend;
         if (friendCount >= 5) {
             nation.statistics.fiveFriendsDays = (nation.statistics.fiveFriendsDays || 0) + 1;
@@ -174,7 +192,7 @@ class NationSystem {
         } else {
             nation.statistics.fiveFriendsBestFriendDays = 0;
         }
-        const soldierCount = nation.militaryUnits?.soldiers || 0;
+var soldierCount = nation.militaryUnits?.soldiers || 0;
         if (soldierCount === 300) {
             nation.statistics.exactly300SoldiersDays = (nation.statistics.exactly300SoldiersDays || 0) + 1;
         } else {
@@ -186,6 +204,11 @@ class NationSystem {
             window.AwardSystem.checkNationAwards(nation);
         }
 
+        // Track daily statistics based on nation stats
+        if (this.statsCalculator && typeof this.statsCalculator.trackDailyStats === 'function') {
+            this.statsCalculator.trackDailyStats(nation);
+        }
+
         EventBus.emit(GameEvents.NATION_UPDATED, { nation: nation.serialize() });
     }
 
@@ -193,7 +216,7 @@ class NationSystem {
      * Monthly turn handler.
      */
     handleMonthPassed(data) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         nation.processMonthlyEconomics();
@@ -212,7 +235,7 @@ class NationSystem {
      * Yearly turn handler.
      */
     handleYearPassed(data) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         nation.processAnnualStatistics();
@@ -229,23 +252,21 @@ class NationSystem {
      * Population is 0 while Tech = 0.
      */
     calculatePopulation() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const technology = nation.tech + (nation.sharedTechnology || 0);
+var technology = nation.tech + (nation.sharedTechnology || 0);
         if (technology <= 0) {
             nation.population = 0;
             return;
         }
-
-        const ageDays   = nation._nationAgeDays();
-        const ageFactor = Math.max(1, ageDays / GameConfig.FORMULAS.AGE_FACTOR_DIVISOR);
+var ageDays   = nation._nationAgeDays();
+var ageFactor = Math.max(1, ageDays / GameConfig.FORMULAS.AGE_FACTOR_DIVISOR);
 
         // Base population calculation
-        let population = Math.floor(nation.land * nation.infra * technology * ageFactor);
+var population = Math.floor(nation.land * nation.infra * technology * ageFactor);
 
         // Apply bonus resource multipliers
-        let growthMultiplier = 1.0;
+var growthMultiplier = 1.0;
 
         // Automobiles bonus: +10% population growth
         if (nation.bonusEffects?.automobiles) {
@@ -268,11 +289,11 @@ class NationSystem {
         }
 
         // Calculate base population
-        let finalPopulation = Math.floor(population * growthMultiplier);
+var finalPopulation = Math.floor(population * growthMultiplier);
 
         // Apply temporary population reductions from military recruitment
         if (nation.temporaryEffects) {
-            const populationReductions = nation.temporaryEffects
+var populationReductions = nation.temporaryEffects
                 .filter(effect => effect.type === 'populationReduction')
                 .reduce((total, effect) => total + effect.amount, 0);
 
@@ -283,31 +304,40 @@ class NationSystem {
     }
 
     /**
-     * Calculate all complex nation statistics.
+     * Calculate all complex nation statistics using NationStatsCalculator.
      */
     calculateNationStats() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
-        if (!nation.nationStats) nation.initializeNationStats();
-
-        nation.calculateLiteracy();
-        nation.calculatePollution();
-        nation.calculateDisease();
-        nation.calculateCrime();
-        nation.calculateHappiness();
-        nation.calculateEnvironment();
-        nation.calculateDerivedEffects();
+        // Use NationStatsCalculator if available, otherwise use legacy methods
+        if (this.statsCalculator && typeof this.statsCalculator.calculateAllStats === 'function') {
+            this.statsCalculator.calculateAllStats(nation);
+        } else {
+            // Legacy fallback
+            if (!nation.nationStats) {
+                this.initializeNationStats();
+            }
+            if (nation.calculateLiteracy) nation.calculateLiteracy();
+            if (nation.calculatePollution) nation.calculatePollution();
+            if (nation.calculateDisease) nation.calculateDisease();
+            if (nation.calculateCrime) nation.calculateCrime();
+            if (nation.calculateHappiness) nation.calculateHappiness();
+            if (nation.calculateEnvironment) nation.calculateEnvironment();
+            if (nation.calculateDerivedEffects) nation.calculateDerivedEffects();
+        }
 
         // Sync literacy score for award system
-        nation.statistics.literacyScore = nation.nationStats?.literacy || 0;
+        if (nation.statistics && nation.nationStats) {
+            nation.statistics.literacyScore = nation.nationStats?.literacy || 0;
+        }
     }
 
     /**
      * Initialize nation stats if missing.
      */
     initializeNationStats() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         nation.nationStats = {
@@ -328,13 +358,13 @@ class NationSystem {
      * Calculate literacy rate.
      */
     calculateLiteracy() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         // Base literacy from tech level (0–95%, max at 5000 tech)
         // Starts at 0.05% for 50 levels, accelerates at each 1000 levels
-        const techLit = Math.min(5000, nation.tech + (nation.sharedTechnology || 0));
-        let baseLiteracy;
+var techLit = Math.min(5000, nation.tech + (nation.sharedTechnology || 0));
+var baseLiteracy;
         if (techLit <= 50) {
             baseLiteracy = (techLit / 50) * 0.05;
         } else if (techLit <= 1000) {
@@ -350,19 +380,19 @@ class NationSystem {
         }
 
         // School bonus
-        let schoolBonus = 0;
+var schoolBonus = 0;
         if (nation.improvementEffects?.literacyBonus) {
             schoolBonus = nation.improvementEffects.literacyBonus * 100;
         }
 
         // University bonus
-        let universityBonus = 0;
+var universityBonus = 0;
         if (nation.projectEffects?.universityLiteracyBonus) {
             universityBonus = nation.projectEffects.universityLiteracyBonus * 100;
         }
 
         // Universal Education wonder bonus
-        let wonderEducationBonus = 0;
+var wonderEducationBonus = 0;
         if (nation.wonderEffects?.universalEducationLiteracyBonus) {
             wonderEducationBonus = nation.wonderEffects.universalEducationLiteracyBonus * 100;
         }
@@ -374,16 +404,16 @@ class NationSystem {
      * Calculate pollution.
      */
     calculatePollution() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         // Base pollution from infrastructure and manufacturing
-        let totalPollution = 0;
+var totalPollution = 0;
 
         // Add pollution from mineral production improvements (steelMill, bronzeSmelter, etc.)
         // These 7 improvements ARE the "mines" — each produces raw resources
-        const mineralProductionImprovements = ['steelMill', 'bronzeSmelter', 'leadRefinery', 'aluminumSmelter', 'copperRefinery', 'uraniumEnrichmentPlant', 'gasolineRefinery'];
-        let mineralProductionPollution = 0;
+var mineralProductionImprovements = ['steelMill', 'bronzeSmelter', 'leadRefinery', 'aluminumSmelter', 'copperRefinery', 'uraniumEnrichmentPlant', 'gasolineRefinery'];
+var mineralProductionPollution = 0;
         for (const mpi of mineralProductionImprovements) {
             mineralProductionPollution += (nation.improvements?.[mpi] || 0) * 75; // 75 pollution per mine (planned)
         }
@@ -395,14 +425,14 @@ class NationSystem {
         
         // Wonder effect: Supreme Mining Complex adds +50 pollution per mine
         if (nation.wonderEffects?.supremeMineEfficiency) {
-            const mineCount = mineralProductionPollution / 75; // reverse-calculate mine count from pollution
+var mineCount = mineralProductionPollution / 75; // reverse-calculate mine count from pollution
             mineralProductionPollution += mineCount * 50; // +50 per mine
         }
         totalPollution += mineralProductionPollution;
 
         // Add pollution from transition improvements (steelFoundry, bronzeCasting, etc.)
-        const transitionImprovements = ['steelFoundry', 'bronzeCasting', 'leadCasting', 'aluminumExtrusion', 'copperDrawing', 'uraniumFuelFabrication', 'gasolineBlending'];
-        let transitionPollution = 0;
+var transitionImprovements = ['steelFoundry', 'bronzeCasting', 'leadCasting', 'aluminumExtrusion', 'copperDrawing', 'uraniumFuelFabrication', 'gasolineBlending'];
+var transitionPollution = 0;
         for (const transImp of transitionImprovements) {
             transitionPollution += (nation.improvements?.[transImp] || 0) * 125; // 125 pollution per transition plant (planned)
         }
@@ -414,18 +444,18 @@ class NationSystem {
         
         // Wonder effect: Supreme Manufacturing Complex adds +75 pollution per transition plant
         if (nation.wonderEffects?.supremeAssemblyEfficiency) {
-            const transitionCount = transitionPollution / 125; // reverse-calculate plant count from pollution
+var transitionCount = transitionPollution / 125; // reverse-calculate plant count from pollution
             transitionPollution += transitionCount * 75; // +75 per transition plant
         }
         totalPollution += transitionPollution;
 
         // Add pollution from factories
-        const factoryCount = nation.improvements?.factory || 0;
+var factoryCount = nation.improvements?.factory || 0;
         totalPollution += factoryCount * 50; // 50 pollution per factory (planned)
 
         // Add pollution from research labs
-        const researchLabCount = nation.improvements?.researchLab || 0;
-        let researchLabPollution = researchLabCount * 25; // 25 pollution per lab
+var researchLabCount = nation.improvements?.researchLab || 0;
+var researchLabPollution = researchLabCount * 25; // 25 pollution per lab
 
         // Wonder effect: Environmental Research Complex cuts laboratory pollution by half
         if (nation.wonderEffects?.greenTechnologyInstitute) {
@@ -434,50 +464,41 @@ class NationSystem {
         totalPollution += researchLabPollution;
 
         // Add pollution from projects
-        const missileSiloCount = nation.projects?.missileSilo || 0;
+var missileSiloCount = nation.projects?.missileSilo || 0;
         totalPollution += missileSiloCount * 50; // 50 pollution per missile silo
-
-        const ironCurtainCount = nation.projects?.ironCurtain || 0;
+var ironCurtainCount = nation.projects?.ironCurtain || 0;
         totalPollution += ironCurtainCount * 50; // 50 pollution per iron curtain
-
-        const nuclearShieldCount = nation.projects?.nuclearShield || 0;
+var nuclearShieldCount = nation.projects?.nuclearShield || 0;
         totalPollution += nuclearShieldCount * 50; // 50 pollution per nuclear shield
-
-        const spyOperationsCount = nation.projects?.spyOperations || 0;
+var spyOperationsCount = nation.projects?.spyOperations || 0;
         totalPollution += spyOperationsCount * 50; // 50 pollution per spy operations center
-
-        const enhancedBarracksCount = nation.projects?.enhancedBarracks || 0;
+var enhancedBarracksCount = nation.projects?.enhancedBarracks || 0;
         totalPollution += enhancedBarracksCount * 75; // 75 pollution per elite military training
-
-        const enhancedFactoriesCount = nation.projects?.enhancedFactories || 0;
+var enhancedFactoriesCount = nation.projects?.enhancedFactories || 0;
         totalPollution += enhancedFactoriesCount * 150; // 150 pollution per advanced tank manufacturing
-
-        const enhancedAirforcesCount = nation.projects?.enhancedAirforces || 0;
+var enhancedAirforcesCount = nation.projects?.enhancedAirforces || 0;
         totalPollution += enhancedAirforcesCount * 225; // 225 pollution per advanced aircraft systems
-
-        const enhancedNavyCount = nation.projects?.enhancedNavy || 0;
+var enhancedNavyCount = nation.projects?.enhancedNavy || 0;
         totalPollution += enhancedNavyCount * 300; // 300 pollution per advanced naval operations
-
-        const sportsBettingCount = nation.projects?.sportsBetting || 0;
+var sportsBettingCount = nation.projects?.sportsBetting || 0;
         totalPollution += sportsBettingCount * 200; // 200 pollution per sports betting complex
 
         // Add pollution from wonders
-        const nuclearWarheadCount = nation.wonders?.nuclearWarheadFacility || 0;
+var nuclearWarheadCount = nation.wonders?.nuclearWarheadFacility || 0;
         totalPollution += nuclearWarheadCount * 50; // 50 pollution per nuclear facility
-
-        const enhancedNuclearCount = nation.wonders?.enhancedNuclearWarheads || 0;
+var enhancedNuclearCount = nation.wonders?.enhancedNuclearWarheads || 0;
         totalPollution += enhancedNuclearCount * 100; // 100 pollution per enhanced nuclear arsenal
 
         // Wonder pollution production from wonderEffects (set by applyWonderEffects)
-        const wonderPollutionProduction = nation.wonderEffects?.pollutionProduction || 0;
+var wonderPollutionProduction = nation.wonderEffects?.pollutionProduction || 0;
         totalPollution += wonderPollutionProduction;
 
         // Wonder effect: Supreme Military Command Complex doubles pollution from military unit efficiency improvements when max stacked
         if (nation.wonderEffects?.supremeMilitaryBonus) {
-            const militaryImprovements = ['barracks', 'factory', 'airforceBase', 'harbor'];
-            let militaryProductionPollution = 0;
+var militaryImprovements = ['barracks', 'factory', 'airforceBase', 'harbor'];
+var militaryProductionPollution = 0;
             for (const mi of militaryImprovements) {
-                const count = nation.improvements?.[mi] || 0;
+var count = nation.improvements?.[mi] || 0;
                 if (count >= 5) { // max stack
                     // Double the pollution from this improvement
                     if (mi === 'barracks') militaryProductionPollution += count * 25;
@@ -490,19 +511,17 @@ class NationSystem {
         }
 
         // Add pollution reduction from projects
-        const militarySalvageCount = nation.projects?.militarySalvage || 0;
+var militarySalvageCount = nation.projects?.militarySalvage || 0;
         totalPollution -= militarySalvageCount * 50; // 50 pollution reduction per military salvage
-
-        const foodProductionCount = nation.projects?.foodProduction || 0;
+var foodProductionCount = nation.projects?.foodProduction || 0;
         totalPollution -= foodProductionCount * 100; // 100 pollution reduction per food production facility
-
-        const waterProductionCount = nation.projects?.waterProduction || 0;
+var waterProductionCount = nation.projects?.waterProduction || 0;
         totalPollution -= waterProductionCount * 100; // 100 pollution reduction per water production facility
 
         // === ABSOLUTE POINT REDUCTIONS ===
 
         // Recycling Center: -300 per center
-        const recyclingCount = nation.improvements?.recyclingCenter || 0;
+var recyclingCount = nation.improvements?.recyclingCenter || 0;
         totalPollution -= recyclingCount * 300;
 
         // Enhanced Recycling project: doubles recycling center reduction (-300 -> -600 each)
@@ -516,7 +535,7 @@ class NationSystem {
         }
 
         // Park: -75 per park
-        const parkCount = nation.improvements?.park || 0;
+var parkCount = nation.improvements?.park || 0;
         totalPollution -= parkCount * 75;
 
         // Park Expansion project: doubles park reduction (-75 -> -150 each)
@@ -530,7 +549,7 @@ class NationSystem {
         }
 
         // Tree Plantation: -150 per plantation
-        const treeCount = nation.improvements?.treePlantation || 0;
+var treeCount = nation.improvements?.treePlantation || 0;
         totalPollution -= treeCount * 150;
 
         // Arboretum Initiative project: doubles tree plantation reduction (-150 -> -300 each)
@@ -544,7 +563,7 @@ class NationSystem {
         }
 
         // Community Garden: -60 each
-        const gardenCount = nation.improvements?.communityGarden || 0;
+var gardenCount = nation.improvements?.communityGarden || 0;
         totalPollution -= gardenCount * 60;
 
         // Green Space Initiative project: doubles Community Garden reduction (-60 -> -120 each)
@@ -553,15 +572,15 @@ class NationSystem {
         }
 
         // Urban Arboretum: -110 each
-        const arboretumCount = nation.improvements?.urbanArboretum || 0;
+var arboretumCount = nation.improvements?.urbanArboretum || 0;
         totalPollution -= arboretumCount * 110;
 
         // Wetlands Preserve: -140 each
-        const wetlandsCount = nation.improvements?.wetlandsPreserve || 0;
+var wetlandsCount = nation.improvements?.wetlandsPreserve || 0;
         totalPollution -= wetlandsCount * 140;
 
         // Waste Treatment Plant: -180 each
-        const wasteCount = nation.improvements?.wasteTreatmentPlant || 0;
+var wasteCount = nation.improvements?.wasteTreatmentPlant || 0;
         totalPollution -= wasteCount * 180;
 
         // Zero Waste Initiative project: doubles Waste Treatment Plant reduction (-180 -> -360 each)
@@ -570,11 +589,11 @@ class NationSystem {
         }
 
         // Emissions Scrubber Tower: -160 each
-        const scrubberCount = nation.improvements?.emissionsScrubberTower || 0;
+var scrubberCount = nation.improvements?.emissionsScrubberTower || 0;
         totalPollution -= scrubberCount * 160;
 
         // Bioremediation Center: -130 each
-        const bioCount = nation.improvements?.bioremediationCenter || 0;
+var bioCount = nation.improvements?.bioremediationCenter || 0;
         totalPollution -= bioCount * 130;
 
         // Carbon Capture Program project: -100 per transition plant
@@ -584,8 +603,8 @@ class NationSystem {
 
         // Public Transit Expansion project: -50 per Harbor / Airforce Base
         if (nation.projectEffects?.publicTransitExpansion) {
-            const harborCount = nation.improvements?.harbor || 0;
-            const airforceCount = nation.improvements?.airforceBase || 0;
+var harborCount = nation.improvements?.harbor || 0;
+var airforceCount = nation.improvements?.airforceBase || 0;
             totalPollution -= (harborCount + airforceCount) * 50;
         }
 
@@ -622,13 +641,13 @@ class NationSystem {
         // Zero Emission Zone wonder: -300 flat + removes Harbor/Airforce Base pollution
         if (nation.wonderEffects?.zeroEmissionZone) {
             totalPollution -= 300;
-            const harborCount = nation.improvements?.harbor || 0;
-            const airforceCount = nation.improvements?.airforceBase || 0;
+var harborCount = nation.improvements?.harbor || 0;
+var airforceCount = nation.improvements?.airforceBase || 0;
             totalPollution -= (harborCount * 50 + airforceCount * 75); // removes their pollution
         }
 
         // Apply percentage-based percentage modifiers from edicts and wonders
-        let pollutionMultiplier = 1.0;
+var pollutionMultiplier = 1.0;
 
         // Clean Air Regulations project: -15% pollution
         if (nation.projectEffects?.cleanAirRegulations) {
@@ -657,35 +676,34 @@ class NationSystem {
      * Calculate disease rate.
      */
     calculateDisease() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        let baseDisease = 0;
-        let edictDiseaseMod = nation.edictEffects?.diseaseModifier || 0;
+var baseDisease = 0;
+var edictDiseaseMod = nation.edictEffects?.diseaseModifier || 0;
 
         // Pollution increases disease
-        let pollutionEffect = nation.nationStats.pollution * 0.1;
+var pollutionEffect = nation.nationStats.pollution * 0.1;
 
         // Hospital reduction
-        let hospitalReduction = 0;
+var hospitalReduction = 0;
         if (nation.improvementEffects?.diseaseReduction) {
             hospitalReduction = nation.improvementEffects.diseaseReduction * 100;
         }
 
         // Ambulance Hub reduction
-        let ambulanceReduction = 0;
+var ambulanceReduction = 0;
         if (nation.projectEffects?.ambulanceDiseaseReduction) {
             ambulanceReduction = nation.projectEffects.ambulanceDiseaseReduction * 100;
         }
 
         // Universal Healthcare wonder reduction
-        let wonderHealthcareReduction = 0;
+var wonderHealthcareReduction = 0;
         if (nation.wonderEffects?.universalHealthcareDiseaseReduction) {
             wonderHealthcareReduction = nation.wonderEffects.universalHealthcareDiseaseReduction * 100;
         }
 
         // Environment quality affects disease
-        let environmentEffect = (50 - nation.nationStats.environment) * 0.2;
+var environmentEffect = (50 - nation.nationStats.environment) * 0.2;
 
         nation.nationStats.disease = Math.max(-100, Math.min(100,
             baseDisease + pollutionEffect - hospitalReduction - ambulanceReduction - wonderHealthcareReduction + environmentEffect + edictDiseaseMod
@@ -701,41 +719,40 @@ class NationSystem {
      * Calculate crime rate.
      */
     calculateCrime() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        let baseCrime = 0;
-        let edictCrimeMod = nation.edictEffects?.crimeModifier || 0;
+var baseCrime = 0;
+var edictCrimeMod = nation.edictEffects?.crimeModifier || 0;
 
         // Police station reduction
-        let policeReduction = 0;
+var policeReduction = 0;
         if (nation.improvementEffects?.crimeReduction) {
             policeReduction = nation.improvementEffects.crimeReduction * 100;
         }
 
         // SWAT police reduction
-        let swatReduction = 0;
+var swatReduction = 0;
         if (nation.projectEffects?.swatCrimeReduction) {
             swatReduction = nation.projectEffects.swatCrimeReduction * 100;
         }
 
         // Casino increase
-        let casinoIncrease = 0;
+var casinoIncrease = 0;
         if (nation.improvementEffects?.crimeIncrease) {
             casinoIncrease = nation.improvementEffects.crimeIncrease * 100;
         }
 
         // Sports betting increase
-        let sportsBettingIncrease = 0;
+var sportsBettingIncrease = 0;
         if (nation.projectEffects?.sportsBettingCrimeIncrease) {
             sportsBettingIncrease = nation.projectEffects.sportsBettingCrimeIncrease * 100;
         }
 
         // Literacy reduces crime
-        let literacyEffect = -(nation.nationStats.literacy * 0.2);
+var literacyEffect = -(nation.nationStats.literacy * 0.2);
 
         // Happiness reduces crime
-        let happinessEffect = -(nation.nationStats.happiness - 50) * 0.1;
+var happinessEffect = -(nation.nationStats.happiness - 50) * 0.1;
 
         nation.nationStats.crime = Math.max(-100, Math.min(100,
             baseCrime - policeReduction - swatReduction + casinoIncrease + sportsBettingIncrease + literacyEffect + happinessEffect + edictCrimeMod
@@ -751,10 +768,9 @@ class NationSystem {
      * Calculate happiness (0–100).
      */
     calculateHappiness() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        let happiness = GameConfig.INITIAL_HAPPINESS;
+var happiness = GameConfig.INITIAL_HAPPINESS;
         happiness += nation.edictEffects?.happinessModifier || 0;
 
         // Negative factors from other stats
@@ -801,10 +817,9 @@ class NationSystem {
      * Calculate environment score (0–100).
      */
     calculateEnvironment() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        let environment = 50 - nation.nationStats.pollution * 0.1;
+var environment = 50 - nation.nationStats.pollution * 0.1;
         environment += nation.edictEffects?.environmentModifier || 0;
 
         // Wonder effects
@@ -824,12 +839,11 @@ class NationSystem {
      * Calculate derived multipliers that depend on the primary stats.
      */
     calculateDerivedEffects() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const h = nation.nationStats.happiness;
-        const e = nation.nationStats.environment;
-        const c = nation.nationStats.crime;
+var h = nation.nationStats.happiness;
+var e = nation.nationStats.environment;
+var c = nation.nationStats.crime;
 
         // Population efficiency
         nation.nationStats.populationEfficiency = Math.max(0.5, Math.min(1.5, 1.0 + (h - 50) * 0.01));
@@ -857,11 +871,11 @@ class NationSystem {
      * taxRevenue    = taxableIncome × (taxRate / 100) × tax efficiency
      */
     calculateEconomy(collectTaxes = false) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         // Effective tax rate: base from GameConfig + player skill
-        let effectiveTaxRate = GameConfig.BASE_TAX_RATE;
+var effectiveTaxRate = GameConfig.BASE_TAX_RATE;
         if (window.Player) {
             effectiveTaxRate += Player.getSkillValue('taxation') * 100;
         }
@@ -880,19 +894,28 @@ class NationSystem {
         }
 
         // Taxable income with literacy modifier
-        let literacyModifier = 1.0 + (nation.nationStats.literacy / 100) * 0.5;
+var literacyModifier = 1.0 + (nation.nationStats.literacy / 100) * 0.5;
 
         nation.taxableIncome = Math.floor((nation.infra / GameConfig.FORMULAS.TAXABLE_INFRA_DIVISOR)
                              * nation.population
                              * (nation.tech + (nation.sharedTechnology || 0))
                              * literacyModifier);
 
+        // Use citizen job income as taxable income when available (more accurate than formula)
+        if (window.CitizenJobSystem && window.PopulationSystem) {
+            var _citizens = Array.from(window.PopulationSystem.citizens.values());
+            var _citizenTaxableIncome = window.CitizenJobSystem.getTotalTaxableIncome(_citizens);
+            if (_citizenTaxableIncome > 0) {
+                nation.taxableIncome = _citizenTaxableIncome;
+            }
+        }
+
         // Revenue this turn with tax efficiency
-        let totalTaxRevenue = 0;
+var totalTaxRevenue = 0;
 
         // Collect taxes from each taxable citizen
         if (window.PopulationSystem && collectTaxes) {
-            const taxableGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var taxableGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
             for (const citizen of window.PopulationSystem.citizens.values()) {
                 if (taxableGroups.includes(citizen.ageGroup) && citizen.isAlive && citizen.income > 0) {
                     totalTaxRevenue += citizen.payTaxesToNation(nation.taxRate);
@@ -929,7 +952,7 @@ class NationSystem {
      * Collect stacked taxes with interest via World Bank.
      */
     collectTaxes() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !window.WorldBankSystem) return;
 
         if ((nation.stackedTaxes || 0) <= 0 && (nation.stackedTaxesTurns || 0) === 0) {
@@ -937,13 +960,13 @@ class NationSystem {
             nation.stackedTaxesTurns = 0;
             return;
         }
-        const rate = window.WorldBankSystem.calculateTaxInterestRate ? window.WorldBankSystem.calculateTaxInterestRate(nation) : 0;
+var rate = window.WorldBankSystem.calculateTaxInterestRate ? window.WorldBankSystem.calculateTaxInterestRate(nation) : 0;
         nation.lastTaxInterestRate = rate;
         if ((nation.stackedTaxesTurns || 0) < 12) {
             nation.stackedTaxesTurns = (nation.stackedTaxesTurns || 0) + 1;
             return;
         }
-        const interest = window.WorldBankSystem.calculateTaxInterest ? window.WorldBankSystem.calculateTaxInterest(nation.stackedTaxes || 0, nation.stackedTaxesTurns || 0, rate) : 0;
+var interest = window.WorldBankSystem.calculateTaxInterest ? window.WorldBankSystem.calculateTaxInterest(nation.stackedTaxes || 0, nation.stackedTaxesTurns || 0, rate) : 0;
         if (interest > 0) {
             nation.stackedTaxes = (nation.stackedTaxes || 0) + interest;
             if (window.WorldLottery && typeof window.WorldLottery.contributeFromBank === 'function') {
@@ -957,7 +980,7 @@ class NationSystem {
      * Pay stacked bills with interest via World Bank.
      */
     payBills() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !window.WorldBankSystem) return;
 
         if ((nation.stackedBills || 0) <= 0 && (nation.stackedBillsTurns || 0) === 0) {
@@ -965,13 +988,13 @@ class NationSystem {
             nation.stackedBillsTurns = 0;
             return;
         }
-        const rate = window.WorldBankSystem.calculateBillInterestRate ? window.WorldBankSystem.calculateBillInterestRate(nation) : 0;
+var rate = window.WorldBankSystem.calculateBillInterestRate ? window.WorldBankSystem.calculateBillInterestRate(nation) : 0;
         nation.lastBillInterestRate = rate;
         if ((nation.stackedBillsTurns || 0) < 24) {
             nation.stackedBillsTurns = (nation.stackedBillsTurns || 0) + 1;
             return;
         }
-        const interest = window.WorldBankSystem.calculateBillInterest ? window.WorldBankSystem.calculateBillInterest(nation.stackedBills || 0, nation.stackedBillsTurns || 0, rate) : 0;
+var interest = window.WorldBankSystem.calculateBillInterest ? window.WorldBankSystem.calculateBillInterest(nation.stackedBills || 0, nation.stackedBillsTurns || 0, rate) : 0;
         if (interest > 0) {
             nation.stackedBills = (nation.stackedBills || 0) + interest;
             if (window.WorldLottery && typeof window.WorldLottery.contributeFromBank === 'function') {
@@ -985,15 +1008,14 @@ class NationSystem {
      * Calculate total bills due this turn.
      */
     calculateTotalBillsThisTurn() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
-
-        let total = 0;
+var total = 0;
         if ((nation.stackedBills || 0) > 0) {
             total += nation.stackedBills;
         }
         if (nation.buildingUpkeep) {
-            const upkeepMod = nation.edictEffects?.improvementUpkeepModifier || 0;
+var upkeepMod = nation.edictEffects?.improvementUpkeepModifier || 0;
             total += Math.floor(((nation.buildingUpkeep.improvements || 0) + (nation.buildingUpkeep.projects || 0) + (nation.buildingUpkeep.wonders || 0)) * (1 + upkeepMod));
         }
         if (nation.militaryBudget) {
@@ -1006,7 +1028,7 @@ class NationSystem {
      * Get stacked finances info.
      */
     getStackedFinancesInfo() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return {};
 
         return {
@@ -1023,13 +1045,12 @@ class NationSystem {
      * Calculate resource generation rates — updates display object.
      */
     calculateResourceGeneration() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         nation.resourceGeneration.money = nation.taxRevenue || 0;
         nation.resourceGeneration.food = nation.territories.length * 100;
-
-        const govBonus = nation.governmentType?.economyBonus || 1.0;
+var govBonus = nation.governmentType?.economyBonus || 1.0;
         Object.keys(nation.resourceGeneration).forEach(resource => {
             nation.resourceGeneration[resource] = Math.floor(
                 nation.resourceGeneration[resource] * govBonus
@@ -1048,7 +1069,7 @@ class NationSystem {
      * Update nation happiness.
      */
     updateHappiness() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         nation.calculateHappiness();
@@ -1075,7 +1096,7 @@ class NationSystem {
      * @returns {number} total cost (base + tax) for the next mile
      */
     landCost() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
         return this._computeLandCost(nation).totalCost;
     }
@@ -1086,13 +1107,16 @@ class NationSystem {
      */
     _computeLandCost(nation) {
         if (!nation) return { baseCost: 0, taxAmount: 0, totalCost: 0, breakdown: {} };
-        const tierMult = this.tierMultiplier(nation.land);
-        const baseCost = Math.ceil(500 * tierMult);
-        const avgMult = this.worldAverageMultiplier(nation.land, 'land');
-        const scaledBase = Math.ceil(baseCost * avgMult);
-        const taxRate = this.getCurrencyTaxRate(nation);
-        const taxAmount = Math.floor(scaledBase * taxRate);
-        let totalCost = scaledBase + taxAmount;
+var tierMult = this.tierMultiplier(nation.land);
+var baseCost = Math.ceil(500 * tierMult);
+var avgMult = this.worldAverageMultiplier(nation.land, 'land');
+var scaledBase = Math.ceil(baseCost * avgMult);
+var taxRate = this.getCurrencyTaxRate(nation);
+var taxAmount = Math.floor(scaledBase * taxRate);
+var totalCost = scaledBase + taxAmount;
+
+        // Apply government/religion modifiers
+        totalCost *= (nation.landCostModifier || 1);
 
         // Relic: New Lands Map — Land Cost −25%
         if (nation.relicBoosts?.landCostMult) {
@@ -1108,6 +1132,31 @@ class NationSystem {
     }
 
     /**
+     * Returns the integer cost of purchasing exactly one unit of `kind` at `level`.
+     * Temporarily patches nation[kind] = level - 1 so the existing cost functions
+     * return the cost of buying into `level`, then restores the original value.
+     * @param {'land'|'infra'|'tech'} kind
+     * @param {number} level - the level whose buy-in cost to compute
+     * @returns {number}
+     */
+    _costAtLevel(kind, level) {
+        if (!this.nation) return 0;
+        if (kind !== 'land' && kind !== 'infra' && kind !== 'tech') return 0;
+        const original = this.nation[kind];
+        this.nation[kind] = level - 1;
+        let cost;
+        if (kind === 'land') {
+            cost = this._computeLandCost(this.nation).totalCost;
+        } else if (kind === 'infra') {
+            cost = this._computeInfraCost(this.nation).totalCost;
+        } else {
+            cost = this.techCost();
+        }
+        this.nation[kind] = original;
+        return Math.ceil(cost);
+    }
+
+    /**
      * Cost multiplier by level tiers:
      *   every 100 levels  -> slight   (1.05x per 100)
      *   every 500 levels  -> decent   (1.25x per 500)
@@ -1116,7 +1165,7 @@ class NationSystem {
      * @returns {number}
      */
     tierMultiplier(level) {
-        let mult = 1.0;
+var mult = 1.0;
         mult *= Math.pow(1.05, Math.floor(level / 100));
         mult *= Math.pow(1.25, Math.floor(level / 500));
         mult *= Math.pow(3.0, Math.floor(level / 1000));
@@ -1132,9 +1181,9 @@ class NationSystem {
      * @returns {number}
      */
     worldAverageMultiplier(nationLevel, type) {
-        const worldAvg = this.getWorldAverage(type);
+var worldAvg = this.getWorldAverage(type);
         if (!worldAvg || worldAvg <= 0) return 1.0;
-        const ratio = nationLevel / worldAvg;
+var ratio = nationLevel / worldAvg;
         if (ratio >= 1) {
             return Math.pow(2.5, ratio - 1); // above average: massive scaling
         }
@@ -1147,7 +1196,7 @@ class NationSystem {
      * @returns {number}
      */
     getWorldAverage(type) {
-        const wb = window.WorldBankSystem;
+var wb = window.WorldBankSystem;
         if (!wb) return 0;
         if (type === 'land' && typeof wb.getWorldAverageLand === 'function') return wb.getWorldAverageLand();
         if (type === 'infra' && typeof wb.getWorldAverageInfra === 'function') return wb.getWorldAverageInfra();
@@ -1160,7 +1209,7 @@ class NationSystem {
      * @returns {number} decimal rate
      */
     getCurrencyTaxRate(nation) {
-        const wb = window.WorldBankSystem;
+var wb = window.WorldBankSystem;
         if (wb && typeof wb.getCurrencyTaxRateForNation === 'function') {
             return wb.getCurrencyTaxRateForNation(nation);
         }
@@ -1176,8 +1225,8 @@ class NationSystem {
      */
     deductPurchaseCost(nation, cost) {
         if (!nation) return false;
-        const currency = nation.currency || 'aurel';
-        const have = nation.currencyBalances && nation.currencyBalances[currency] !== undefined
+var currency = nation.currency || 'aurel';
+var have = nation.currencyBalances && nation.currencyBalances[currency] !== undefined
             ? nation.currencyBalances[currency]
             : (nation.money || 0);
         if (have < cost) return false;
@@ -1195,10 +1244,9 @@ class NationSystem {
      * Buy one block of land (100 miles).
      */
     buyLand() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return false;
-
-        const freeLimit = GameConfig.FREE_STARTING_BLOCKS * GameConfig.MILES_PER_BLOCK;
+var freeLimit = GameConfig.FREE_STARTING_BLOCKS * GameConfig.MILES_PER_BLOCK;
         if (nation.land < freeLimit) {
             nation.land += 1;
             nation.mapBlocks = Math.floor(nation.land / GameConfig.MILES_PER_BLOCK);
@@ -1209,9 +1257,8 @@ class NationSystem {
             this.calculateEconomy();
             return true;
         }
-
-        const breakdown = this._computeLandCost(nation);
-        const cost = breakdown.totalCost;
+var breakdown = this._computeLandCost(nation);
+var cost = breakdown.totalCost;
         if (!this.deductPurchaseCost(nation, cost)) {
             console.warn(`Cannot buy land — need $${cost}`);
             return false;
@@ -1232,8 +1279,8 @@ class NationSystem {
         }
 
         if (window.WorldBankSystem && typeof window.WorldBankSystem.recordTerritoryPurchase === 'function') {
-            const taxInfo = window.WorldBankSystem.calculateTerritoryPurchaseCost(nation);
-            const taxAmount = taxInfo ? taxInfo.taxAmount : 0;
+var taxInfo = window.WorldBankSystem.calculateTerritoryPurchaseCost(nation);
+var taxAmount = taxInfo ? taxInfo.taxAmount : 0;
             window.WorldBankSystem.recordTerritoryPurchase(nation, window.TimeSystem ? window.TimeSystem.currentDay : (nation.totalTurns || 0), taxAmount);
         }
 
@@ -1254,7 +1301,7 @@ class NationSystem {
      * @returns {number} total cost (base + tax) for the next infra level
      */
     infraCost() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
         return this._computeInfraCost(nation).totalCost;
     }
@@ -1265,13 +1312,16 @@ class NationSystem {
      */
     _computeInfraCost(nation) {
         if (!nation) return { baseCost: 0, taxAmount: 0, totalCost: 0, breakdown: {} };
-        const tierMult = this.tierMultiplier(nation.infra);
-        const baseCost = Math.ceil(500 * tierMult);
-        const avgMult = this.worldAverageMultiplier(nation.infra, 'infra');
-        const scaledBase = Math.ceil(baseCost * avgMult);
-        const taxRate = this.getCurrencyTaxRate(nation);
-        const taxAmount = Math.floor(scaledBase * taxRate);
-        let totalCost = scaledBase + taxAmount;
+var tierMult = this.tierMultiplier(nation.infra);
+var baseCost = Math.ceil(500 * tierMult);
+var avgMult = this.worldAverageMultiplier(nation.infra, 'infra');
+var scaledBase = Math.ceil(baseCost * avgMult);
+var taxRate = this.getCurrencyTaxRate(nation);
+var taxAmount = Math.floor(scaledBase * taxRate);
+var totalCost = scaledBase + taxAmount;
+
+        // Apply government/religion modifiers
+        totalCost *= (nation.infraCostModifier || 1);
 
         // Relic: Territory Map — Infra Cost −25%
         if (nation.relicBoosts?.infraCostMult) {
@@ -1290,12 +1340,12 @@ class NationSystem {
      * Buy one unit of infrastructure.
      */
     buyInfra(amount = 1) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return false;
 
         for (let i = 0; i < amount; i++) {
-            const breakdown = this._computeInfraCost(nation);
-            const cost = breakdown.totalCost;
+var breakdown = this._computeInfraCost(nation);
+var cost = breakdown.totalCost;
             if (!this.deductPurchaseCost(nation, cost)) {
                 console.warn(`Cannot buy infra at level ${nation.infra + 1} — need $${cost}`);
                 return false;
@@ -1312,6 +1362,10 @@ class NationSystem {
         this.calculatePopulation();
         this.calculateEconomy();
 
+        if (window.XPGoalsSystem) {
+            window.XPGoalsSystem.awardBuyInfra(amount, { infra: nation.infra });
+        }
+
         EventBus.emit('infra_purchased', { infra: nation.infra });
         return true;
     }
@@ -1320,12 +1374,11 @@ class NationSystem {
      * Cost to buy the NEXT tech level.
      */
     techCost() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
-
-        const nextLevel = nation.tech + 1;
-        const tierMult = Math.pow(Math.floor(nation.tech / 1000) + 1, 2);
-        let baseCost = Math.ceil(nextLevel
+var nextLevel = nation.tech + 1;
+var tierMult = Math.pow(Math.floor(nation.tech / 1000) + 1, 2);
+var baseCost = Math.ceil(nextLevel
             * (nation.land  / GameConfig.FORMULAS.TECH_COST_LAND_DIVISOR)
             * (nation.infra / GameConfig.FORMULAS.TECH_COST_INFRA_DIVISOR)
             * (Math.max(1, nation.population) / GameConfig.FORMULAS.TECH_COST_POP_DIVISOR)
@@ -1339,6 +1392,9 @@ class NationSystem {
             baseCost = Math.floor(baseCost * (1.0 - nation.wonderEffects.universalEducationTechCostReduction));
         }
 
+        // Apply government/religion modifiers
+        baseCost *= (nation.techCostModifier || 1);
+
         // Relic: Advanced Compass — Tech Cost −5%
         if (nation.relicBoosts?.techCostMult) {
             baseCost = Math.floor(baseCost * nation.relicBoosts.techCostMult);
@@ -1351,10 +1407,9 @@ class NationSystem {
      * Buy one tech level.
      */
     buyTech() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return false;
-
-        const cost = this.techCost();
+var cost = this.techCost();
         if (nation.money < cost) {
             console.warn(`Cannot buy tech — need $${cost}, have $${nation.money}`);
             return false;
@@ -1376,6 +1431,90 @@ class NationSystem {
         return true;
     }
 
+    sellLand(amount, territoriesOwned = 0) {
+        const nation = this.nation;
+        if (!nation) return { ok: false, reason: 'No nation' };
+        amount = Math.trunc(amount);
+        if (!Number.isFinite(amount) || amount < 1) return { ok: false, reason: 'Invalid amount' };
+        const floor = Math.max(nation.startingLand || 0, territoriesOwned * 100);
+        const maxSellable = Math.max(0, nation.land - floor);
+        if (amount > maxSellable) {
+            return { ok: false, reason: `Cannot sell below floor (${floor} miles). Max sellable: ${maxSellable}`, maxSellable };
+        }
+        // sum per-level costs (the levels from nation.land-amount+1 through nation.land)
+        let costSum = 0;
+        for (let lvl = nation.land - amount + 1; lvl <= nation.land; lvl++) {
+            costSum += this._costAtLevel('land', lvl);
+        }
+        const refund = Math.floor(NationSystem.SELL_REFUND_RATES.land * costSum);
+        nation.land -= amount;
+        nation.mapBlocks = Math.floor(nation.land / (typeof GameConfig !== 'undefined' ? GameConfig.MILES_PER_BLOCK : 100));
+        nation.money = (nation.money || 0) + refund;
+        if (nation.currencyBalances) {
+            const currency = nation.currency || 'aurel';
+            if (nation.currencyBalances[currency] !== undefined) {
+                nation.currencyBalances[currency] += refund;
+            }
+        }
+        this.calculatePopulation();
+        this.calculateEconomy();
+        return { ok: true, refund };
+    }
+
+    sellInfra(amount) {
+        const nation = this.nation;
+        if (!nation) return { ok: false, reason: 'No nation' };
+        amount = Math.trunc(amount);
+        if (!Number.isFinite(amount) || amount < 1) return { ok: false, reason: 'Invalid amount' };
+        const maxSellable = nation.infra || 0;
+        if (amount > maxSellable) {
+            return { ok: false, reason: `Cannot sell more than current infrastructure (${maxSellable})`, maxSellable };
+        }
+        let costSum = 0;
+        for (let lvl = nation.infra - amount + 1; lvl <= nation.infra; lvl++) {
+            costSum += this._costAtLevel('infra', lvl);
+        }
+        const refund = Math.floor(NationSystem.SELL_REFUND_RATES.infra * costSum);
+        nation.infra -= amount;
+        nation.money = (nation.money || 0) + refund;
+        if (nation.currencyBalances) {
+            const currency = nation.currency || 'aurel';
+            if (nation.currencyBalances[currency] !== undefined) {
+                nation.currencyBalances[currency] += refund;
+            }
+        }
+        this.calculatePopulation();
+        this.calculateEconomy();
+        return { ok: true, refund };
+    }
+
+    sellTech(amount) {
+        const nation = this.nation;
+        if (!nation) return { ok: false, reason: 'No nation' };
+        amount = Math.trunc(amount);
+        if (!Number.isFinite(amount) || amount < 1) return { ok: false, reason: 'Invalid amount' };
+        const maxSellable = nation.tech || 0;
+        if (amount > maxSellable) {
+            return { ok: false, reason: `Cannot sell more than current technology (${maxSellable})`, maxSellable };
+        }
+        let costSum = 0;
+        for (let lvl = nation.tech - amount + 1; lvl <= nation.tech; lvl++) {
+            costSum += this._costAtLevel('tech', lvl);
+        }
+        const refund = Math.floor(NationSystem.SELL_REFUND_RATES.tech * costSum);
+        nation.tech -= amount;
+        nation.money = (nation.money || 0) + refund;
+        if (nation.currencyBalances) {
+            const currency = nation.currency || 'aurel';
+            if (nation.currencyBalances[currency] !== undefined) {
+                nation.currencyBalances[currency] += refund;
+            }
+        }
+        this.calculatePopulation();
+        this.calculateEconomy();
+        return { ok: true, refund };
+    }
+
     // ═════════════════════════════════════════════════════════════════════════
     // NATION AGE
     // ═════════════════════════════════════════════════════════════════════════
@@ -1384,7 +1523,7 @@ class NationSystem {
      * Nation age in game days.
      */
     _nationAgeDays() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
 
         if (window.GameTime) {
@@ -1397,13 +1536,12 @@ class NationSystem {
      * Formatted age string.
      */
     getNationAge() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return '0d';
-
-        const days = nation._nationAgeDays();
-        const years  = Math.floor(days / 360);
-        const months = Math.floor((days % 360) / 30);
-        const rem    = days % 30;
+var days = nation._nationAgeDays();
+var years  = Math.floor(days / 360);
+var months = Math.floor((days % 360) / 30);
+var rem    = days % 30;
         if (years > 0)  return `${years}y ${months}m ${rem}d`;
         if (months > 0) return `${months}m ${rem}d`;
         return `${rem}d`;
@@ -1417,14 +1555,14 @@ class NationSystem {
      * Apply government type bonuses and penalties.
      */
     applyGovernmentBonuses() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         // Relic: Official Seal — Doubles Government effects (boosts and penalties)
-        const govMult = nation.relicBoosts?.govEffectMult || 1;
+var govMult = nation.relicBoosts?.govEffectMult || 1;
 
         if (window.GovernmentSystem) {
-            const gov = window.GovernmentSystem.getGovernment(nation.government);
+var gov = window.GovernmentSystem.getGovernment(nation.government);
             if (gov) {
                 nation.governmentType = gov;
 
@@ -1470,7 +1608,7 @@ class NationSystem {
         }
 
         // Fallback to GameConfig
-        const govType = GameConfig.GOVERNMENT_TYPES[nation.government.toUpperCase()] ||
+var govType = GameConfig.GOVERNMENT_TYPES[nation.government.toUpperCase()] ||
                        GameConfig.GOVERNMENT_TYPES.DEMOCRACY;
 
         nation.governmentType = govType;
@@ -1483,13 +1621,12 @@ class NationSystem {
      * Apply religion bonuses.
      */
     applyReligionBonuses() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !window.ReligionSystem) return;
 
         // Relic: Official Tapestry — Doubles Religion effects (boosts and penalties)
-        const relMult = nation.relicBoosts?.religionEffectMult || 1;
-
-        const religion = window.ReligionSystem.getReligion(nation.religion);
+var relMult = nation.relicBoosts?.religionEffectMult || 1;
+var religion = window.ReligionSystem.getReligion(nation.religion);
         if (!religion) return;
 
         if (religion.bonuses.happiness) {
@@ -1521,11 +1658,10 @@ class NationSystem {
      * Start demand timers for government/religion changes.
      */
     startDemandTimers() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const minDays = 7;
-        const maxDays = 30;
+var minDays = 7;
+var maxDays = 30;
 
         nation.demandTimer = {
             governmentDaysRemaining: Math.floor(Math.random() * (maxDays - minDays + 1)) + minDays,
@@ -1543,10 +1679,9 @@ class NationSystem {
      * Get random hint for current government.
      */
     getGovernmentHint() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !window.GovernmentSystem) return null;
-
-        const hints = window.GovernmentSystem.getGovernmentHints(nation.government, 5);
+var hints = window.GovernmentSystem.getGovernmentHints(nation.government, 5);
         return hints[Math.floor(Math.random() * hints.length)];
     }
 
@@ -1554,10 +1689,9 @@ class NationSystem {
      * Get random hint for current religion.
      */
     getReligionHint() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !window.ReligionSystem) return null;
-
-        const hints = window.ReligionSystem.getReligionHints(nation.religion, 5);
+var hints = window.ReligionSystem.getReligionHints(nation.religion, 5);
         return hints[Math.floor(Math.random() * hints.length)];
     }
 
@@ -1565,10 +1699,9 @@ class NationSystem {
      * Change government.
      */
     changeGovernment(newGovernmentId) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const oldGovernment = nation.government;
+var oldGovernment = nation.government;
         nation.government = newGovernmentId;
         nation.statistics.governmentChanges = (nation.statistics.governmentChanges || 0) + 1;
 
@@ -1591,10 +1724,9 @@ class NationSystem {
      * Change religion.
      */
     changeReligion(newReligionId) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const oldReligion = nation.religion;
+var oldReligion = nation.religion;
         nation.religion = newReligionId;
         nation.statistics.religionChanges = (nation.statistics.religionChanges || 0) + 1;
 
@@ -1617,11 +1749,10 @@ class NationSystem {
      * Check and process government/religion demands.
      */
     checkDemands() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const govApprovalLocked = nation.projectEffects?.governmentApprovalLocked || false;
-        const relApprovalLocked = nation.projectEffects?.religionApprovalLocked || false;
+var govApprovalLocked = nation.projectEffects?.governmentApprovalLocked || false;
+var relApprovalLocked = nation.projectEffects?.religionApprovalLocked || false;
 
         // Government demand check — suppressed when Government Statue approval is locked
         if (!govApprovalLocked && nation.demandTimer.governmentDaysRemaining > 0) {
@@ -1679,15 +1810,15 @@ class NationSystem {
      * Process research and technology advancement with player skill bonuses.
      */
     processResearch() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !nation.currentResearch) return;
 
         // Generate research points
-        let researchGeneration = Math.floor(nation.population * 0.001 + nation.tech * 0.1);
+var researchGeneration = Math.floor(nation.population * 0.001 + nation.tech * 0.1);
 
         // Apply player intelligence skill bonus to research
         if (window.Player) {
-            const intelligenceBonus = Player.getSkillValue('intelligence');
+var intelligenceBonus = Player.getSkillValue('intelligence');
             researchGeneration = Math.floor(researchGeneration * (1 + intelligenceBonus * 0.01));
         }
 
@@ -1698,7 +1829,7 @@ class NationSystem {
             nation.researchProgress += researchGeneration;
 
             // Check if research is complete
-            const requiredPoints = nation.currentResearch.cost || 1000;
+var requiredPoints = nation.currentResearch.cost || 1000;
             if (nation.researchProgress >= requiredPoints) {
                 this.completeResearch();
 
@@ -1716,10 +1847,9 @@ class NationSystem {
      * Complete current research.
      */
     completeResearch() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !nation.currentResearch) return;
-
-        const research = nation.currentResearch;
+var research = nation.currentResearch;
 
         // Add technology
         nation.technologies.add(research.id);
@@ -1746,7 +1876,7 @@ class NationSystem {
      * Apply research benefits.
      */
     applyResearchBenefits(benefits) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         if (benefits.populationGrowth) {
@@ -1764,10 +1894,9 @@ class NationSystem {
      * Start new research project.
      */
     startResearch(researchId) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return false;
-
-        const research = {
+var research = {
             id: researchId,
             name: `Research ${researchId}`,
             cost: 1000 + Math.random() * 2000,
@@ -1794,11 +1923,10 @@ class NationSystem {
      * Calculate weighted military population.
      */
     calculateWeightedMilitaryPopulation() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
-
-        const weights = { soldiers: 1, tanks: 2, aircraft: 3, ships: 5, spies: 0, missiles: 0, nukes: 0 };
-        let total = 0;
+var weights = { soldiers: 1, tanks: 2, aircraft: 3, ships: 5, spies: 0, missiles: 0, nukes: 0 };
+var total = 0;
         for (const [type, count] of Object.entries(nation.militaryUnits || {})) {
             total += (count || 0) * (weights[type] || 1);
         }
@@ -1809,10 +1937,9 @@ class NationSystem {
      * Get military usage ratio.
      */
     getMilitaryUsageRatio() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return 0;
-
-        const totalPopulation = nation.population || 0;
+var totalPopulation = nation.population || 0;
         if (totalPopulation === 0) return 0;
         return nation.calculateWeightedMilitaryPopulation() / totalPopulation;
     }
@@ -1821,12 +1948,11 @@ class NationSystem {
      * Apply happiness penalties based on military usage ratio.
      */
     applyMilitaryHappinessPenalty() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const ratio = nation.getMilitaryUsageRatio();
-        let penalty = 0;
-        let reason = '';
+var ratio = nation.getMilitaryUsageRatio();
+var penalty = 0;
+var reason = '';
 
         if (ratio < 0.05) {
             penalty = (0.05 - ratio) * 20;
@@ -1856,16 +1982,15 @@ class NationSystem {
      * Higher money costs, higher upkeep.
      */
     calculateMilitaryCost(type, amount) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return { money: 100 * amount, populationCost: 0, techRequired: 0 };
 
         // Pull cost data from MilitaryUnit.js (single source of truth)
-        const unitCostData = MilitaryUnit.getUnitCostData(type);
+var unitCostData = MilitaryUnit.getUnitCostData(type);
         if (!unitCostData) {
             return { money: 1000 * amount, populationCost: 0, techRequired: 0, resources: {} };
         }
-
-        const result = {
+var result = {
             money: unitCostData.moneyCost * amount,
             populationCost: unitCostData.populationCost * amount,
             techRequired: unitCostData.techRequired,
@@ -1874,13 +1999,12 @@ class NationSystem {
             ) : {},
             description: '',
         };
-
-        const milCostMod = nation.edictEffects?.militaryCostModifier || 0;
+var milCostMod = nation.edictEffects?.militaryCostModifier || 0;
         if (result.money) result.money = Math.max(1, Math.floor(result.money * (1 + milCostMod)));
 
         // Apply tempMilitaryCost reductions from food/water consumption (purchase cost)
-        const costTypeMap = { soldiers: 'soldier', tanks: 'tank', aircraft: 'aircraft', ships: 'ship' };
-        const unitKey = costTypeMap[type];
+var costTypeMap = { soldiers: 'soldier', tanks: 'tank', aircraft: 'aircraft', ships: 'ship' };
+var unitKey = costTypeMap[type];
         if (unitKey && nation.resources.tempMilitaryCost?.[unitKey]) {
             result.money = Math.max(1, Math.floor(result.money * (1 - nation.resources.tempMilitaryCost[unitKey])));
         }
@@ -1891,7 +2015,7 @@ class NationSystem {
      * Check if nation has required prerequisite building/project.
      */
     hasPrerequisite(prerequisite) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !prerequisite) return true;
 
         if (nation.projects && nation.projects[prerequisite] > 0) {
@@ -1909,7 +2033,7 @@ class NationSystem {
      * Apply temporary population reduction for military recruitment.
      */
     applyTemporaryPopulationReduction(amount) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         if (!nation.temporaryEffects) {
@@ -1928,7 +2052,7 @@ class NationSystem {
      * Apply temporary happiness reduction for nuclear weapons.
      */
     applyTemporaryHappinessReduction(amount) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         if (!nation.temporaryEffects) {
@@ -1947,7 +2071,7 @@ class NationSystem {
      * Process temporary effects each turn.
      */
     processTemporaryEffects() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation || !nation.temporaryEffects) return;
 
         nation.temporaryEffects = nation.temporaryEffects.filter(effect => {
@@ -1968,15 +2092,14 @@ class NationSystem {
      * nukes: 2000 + 1000
      */
     calculateDailyMaintenanceCosts() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return { money: 0 };
-
-        const maintenanceCosts = {
+var maintenanceCosts = {
             money: 0,
         };
 
         // Maintenance cost per unit per day (from MilitaryUnit.js)
-        const maintenancePerUnit = {
+var maintenancePerUnit = {
             soldiers: 2.5,
             tanks: 50,
             aircraft: 100,
@@ -1987,7 +2110,7 @@ class NationSystem {
         };
 
         // Upkeep cost per unit per day (from MilitaryUnit.js) - merged into maintenancePerUnit
-        const upkeepPerUnit = {
+var upkeepPerUnit = {
             soldiers: 0,
             tanks: 0,
             aircraft: 0,
@@ -1996,18 +2119,17 @@ class NationSystem {
             missiles: 0,
             nukes: 0,
         };
-
-        const unitTypes = Object.keys(maintenancePerUnit);
+var unitTypes = Object.keys(maintenancePerUnit);
         for (const type of unitTypes) {
-            const count = nation.militaryUnits[type] || 0;
+var count = nation.militaryUnits[type] || 0;
             if (count > 0) {
-                const m = maintenancePerUnit[type] * count;
-                const u = upkeepPerUnit[type] * count;
-                let unitTotal = m + u;
+var m = maintenancePerUnit[type] * count;
+var u = upkeepPerUnit[type] * count;
+var unitTotal = m + u;
 
                 // Apply tempMilitaryUpkeep reductions from food/water consumption (upkeep cost)
-                const upkeepTypeMap = { soldiers: 'soldier', tanks: 'tank', aircraft: 'aircraft', ships: 'ship', spies: 'spies' };
-                const unitKey = upkeepTypeMap[type];
+var upkeepTypeMap = { soldiers: 'soldier', tanks: 'tank', aircraft: 'aircraft', ships: 'ship', spies: 'spies' };
+var unitKey = upkeepTypeMap[type];
                 if (unitKey && nation.resources.tempMilitaryUpkeep?.[unitKey]) {
                     unitTotal = Math.max(0, Math.floor(unitTotal * (1 - nation.resources.tempMilitaryUpkeep[unitKey])));
                 }
@@ -2015,20 +2137,30 @@ class NationSystem {
                 maintenanceCosts.money += unitTotal;
             }
         }
-
-        const upkeepMod = nation.edictEffects?.militaryUpkeepModifier || 0;
+var upkeepMod = nation.edictEffects?.militaryUpkeepModifier || 0;
         maintenanceCosts.money = Math.max(0, Math.floor(maintenanceCosts.money * (1 + upkeepMod)));
+
+        // Apply government/religion militaryUpkeep modifier
+        maintenanceCosts.money = Math.floor(maintenanceCosts.money * (nation.militaryUpkeepModifier || 1));
+
         return maintenanceCosts;
     }
 
     /**
-     * Pay daily military maintenance.
+     * Pay daily military maintenance using NationStatsCalculator if available.
      */
     payMilitaryMaintenance() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return false;
 
-        const costs = this.calculateDailyMaintenanceCosts();
+        // Use NationStatsCalculator if available for maintenance calculations
+        if (this.statsCalculator && typeof this.statsCalculator.payMilitaryMaintenance === 'function') {
+            this.statsCalculator.payMilitaryMaintenance(nation);
+            return true;
+        }
+
+        // Legacy fallback
+var costs = this.calculateDailyMaintenanceCosts();
 
         if (nation.money < costs.money) {
             nation.militaryMaintenanceDeficit = true;
@@ -2048,13 +2180,20 @@ class NationSystem {
     }
 
     /**
-     * Update military strength based on units and player skills.
+     * Update military strength based on units, efficiency, and player skills.
      */
     updateMilitaryStrength() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
-        const unitStrength = {
+        // Use NationStatsCalculator if available for strength calculations
+        if (this.statsCalculator && typeof this.statsCalculator.calculateMilitaryStrength === 'function') {
+            this.statsCalculator.calculateMilitaryStrength(nation);
+            return;
+        }
+
+        // Legacy fallback
+var unitStrength = {
             soldiers: 1,
             tanks: 25,
             aircraft: 100,
@@ -2063,21 +2202,20 @@ class NationSystem {
             missiles: 500,
             nukes: 2000
         };
-
-        let totalStrength = 0;
+var totalStrength = 0;
         Object.keys(nation.militaryUnits).forEach(type => {
             totalStrength += nation.militaryUnits[type] * (unitStrength[type] || 1);
         });
 
         // Apply player attack skill bonus
         if (window.Player) {
-            const attackVal  = Player.getSkillValue('attack');
-            const defenseVal = Player.getSkillValue('defense');
+var attackVal  = Player.getSkillValue('attack');
+var defenseVal = Player.getSkillValue('defense');
             totalStrength = Math.floor(totalStrength + attackVal + defenseVal);
         }
 
         // Apply edict military effectiveness modifier
-        const milEffMod = nation.edictEffects?.militaryEffectivenessModifier || 0;
+var milEffMod = nation.edictEffects?.militaryEffectivenessModifier || 0;
         totalStrength = Math.floor(totalStrength * (1 + milEffMod));
         if (nation.militaryMaintenanceDeficit) {
             totalStrength = Math.floor(totalStrength * 0.5);
@@ -2091,18 +2229,17 @@ class NationSystem {
     // ═════════════════════════════════════════════════════════════════════════
 
     /**
-     * Train military units with population-based costs and 50% military cap.
-     * Citizens are NOT removed from population — they keep their jobs via PopulationSystem.enlistMilitaryPopulation().
+     * Train military units with population-based capacity caps.
+     * Citizens are NOT deducted from the workforce — the enlistMilitaryPopulation call has been removed.
      */
     trainMilitary(type, amount = 1) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) throw new Error('No nation instance');
 
         if (!Object.hasOwn(nation.militaryUnits, type) || !Number.isSafeInteger(amount) || amount < 1) {
             throw new Error('Select a valid unit and positive whole quantity');
         }
-
-        const costData = this.calculateMilitaryCost(type, amount);
+var costData = this.calculateMilitaryCost(type, amount);
 
         // Check money requirement
         if (nation.money < costData.money) {
@@ -2120,32 +2257,22 @@ class NationSystem {
         }
 
         // Check military population cap (max 50% of population in military units)
-        const unitWeights = { soldiers: 1, tanks: 2, aircraft: 3, ships: 5, spies: 0, missiles: 0, nukes: 0 };
-        const weight = unitWeights[type] || 1;
-        const currentWeighted = nation.calculateWeightedMilitaryPopulation();
-        const totalPopulation = nation.population || 0;
-        const newWeighted = currentWeighted + (weight * amount);
+var unitWeights = { soldiers: 1, tanks: 2, aircraft: 3, ships: 5, spies: 0, missiles: 0, nukes: 0 };
+var weight = unitWeights[type] || 1;
+var currentWeighted = nation.calculateWeightedMilitaryPopulation();
+var totalPopulation = nation.population || 0;
+var newWeighted = currentWeighted + (weight * amount);
 
         if (totalPopulation > 0 && newWeighted / totalPopulation > 0.50) {
-            const maxAllowed = Math.floor(totalPopulation * 0.50 - currentWeighted);
+var maxAllowed = Math.floor(totalPopulation * 0.50 - currentWeighted);
             throw new Error(`Military population cap exceeded: max 50% of population can be in military. Can train at most ${Math.max(0, Math.floor(maxAllowed / weight))} more ${type}.`);
         }
 
-        // Check population cost availability (each unit costs populationCost citizens)
-        const popCost = costData.populationCost || 0;
-        if (popCost > 0 && totalPopulation > 0) {
-            const popNeeded = popCost;
-            const popAvailable = totalPopulation - currentWeighted;
-            if (popNeeded > popAvailable) {
-                throw new Error(`Insufficient population: need ${popNeeded} population for ${amount} ${type}, have ${popAvailable} available`);
-            }
-        }
-
         // Apply player attack skill bonus (training cost discount, max 20%)
-        let actualMoneyCost = costData.money;
+var actualMoneyCost = costData.money;
         if (window.Player) {
-            const attackVal = Player.getSkillValue('attack');
-            const discount = Math.min(0.20, attackVal / 5000);
+var attackVal = Player.getSkillValue('attack');
+var discount = Math.min(0.20, attackVal / 5000);
             actualMoneyCost = Math.floor(costData.money * (1 - discount));
         }
 
@@ -2154,11 +2281,6 @@ class NationSystem {
 
         // Add units
         nation.militaryUnits[type] = (nation.militaryUnits[type] || 0) + amount;
-
-        // Mark citizens as military and tie them to units
-        if (window.PopulationSystem) {
-            window.PopulationSystem.enlistMilitaryPopulation(amount, type);
-        }
 
         this.applyMilitaryHappinessPenalty();
 
@@ -2171,7 +2293,7 @@ class NationSystem {
 
         // Award experience to player for military training via XP Goals System
         if (window.XPGoalsSystem) {
-            const xpMap = {
+var xpMap = {
                 soldiers: 'awardTrainSoldiers',
                 tanks: 'awardTrainTanks',
                 aircraft: 'awardTrainAircraft',
@@ -2179,7 +2301,7 @@ class NationSystem {
                 missiles: 'awardBuyMissiles',
                 nukes: 'awardBuyNukes',
             };
-            const awardMethod = xpMap[type];
+var awardMethod = xpMap[type];
             if (awardMethod && window.XPGoalsSystem[awardMethod]) {
                 window.XPGoalsSystem[awardMethod](amount, { type });
             } else if (window.Player) {
@@ -2209,7 +2331,7 @@ class NationSystem {
      * Process monthly economics.
      */
     processMonthlyEconomics() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         nation.calculateResourceGeneration();
@@ -2225,7 +2347,7 @@ class NationSystem {
      * Update diplomatic relations.
      */
     updateDiplomaticRelations() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
 
         for (const [nationId, relation] of nation.relations.entries()) {
@@ -2235,8 +2357,7 @@ class NationSystem {
                 nation.relations.set(nationId, Math.min(50, relation + 0.5));
             }
         }
-
-        let positiveCount = 0;
+var positiveCount = 0;
         for (const relation of nation.relations.values()) {
             if (relation > 50) positiveCount++;
         }
@@ -2247,10 +2368,9 @@ class NationSystem {
      * Process monthly events.
      */
     processMonthlyEvents() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const eventChance = Math.random();
+var eventChance = Math.random();
 
         if (eventChance < 0.1) {
             this.triggerRandomEvent();
@@ -2261,16 +2381,15 @@ class NationSystem {
      * Trigger random event.
      */
     triggerRandomEvent() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const allEvents = [];
+var allEvents = [];
 
         if (typeof NationEvents !== 'undefined') {
             Object.values(NationEvents).forEach(category => {
                 if (Array.isArray(category)) {
                     category.forEach(event => {
-                        const weight = event.weight || 1;
+var weight = event.weight || 1;
                         for (let i = 0; i < weight; i++) {
                             allEvents.push(event);
                         }
@@ -2307,8 +2426,7 @@ class NationSystem {
                 }
             ];
         }
-
-        const event = allEvents[Math.floor(Math.random() * allEvents.length)];
+var event = allEvents[Math.floor(Math.random() * allEvents.length)];
         this.applyEventEffects(event);
 
         nation.eventHistory.push({
@@ -2326,10 +2444,9 @@ class NationSystem {
      * Apply event effects.
      */
     applyEventEffects(event) {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const effects = event.effects;
+var effects = event.effects;
 
         Object.keys(effects).forEach(stat => {
             if (nation[stat] !== undefined) {
@@ -2361,10 +2478,9 @@ class NationSystem {
      * Check and award achievements.
      */
     checkAchievements() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return;
-
-        const achievements = [
+var achievements = [
             {
                 id: 'first_territory',
                 name: 'First Steps',
@@ -2399,10 +2515,9 @@ class NationSystem {
      * Generate annual report.
      */
     generateAnnualReport() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return null;
-
-        const report = {
+var report = {
             year: new Date().getFullYear(),
             population: nation.population,
             gdp: nation.gdp,
@@ -2427,7 +2542,7 @@ class NationSystem {
      * Get nation overview data.
      */
     getOverview() {
-        const nation = this.nation;
+var nation = this.nation;
         if (!nation) return null;
 
         return {
@@ -2480,10 +2595,13 @@ class NationSystem {
 window.NationSystem = NationSystem;
 
 // Create global uninitialized instance
-const NationSystemInstance = new NationSystem();
+var NationSystemInstance = new NationSystem();
 window.NationSystemInstance = NationSystemInstance;
 
 // Export for module systems
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { NationSystem, NationSystemInstance };
 }
+
+
+

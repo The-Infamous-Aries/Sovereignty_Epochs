@@ -12,8 +12,7 @@
    - Production bonus per raw resource (tools boost ALL resources)
    - Repair consumables (Drill-Bit/Grinder-Wheel/MegaDrill-Bit restore tool durability to tier max)
  */
-
-let randomUUID;
+var randomUUID;
 try {
     randomUUID = require('node:crypto').randomUUID;
 } catch (_) {
@@ -21,37 +20,26 @@ try {
 }
 
 // Load data files — Node.js uses require, browser uses globals set by <script> tags
-let EQUIPMENT_ITEMS, EQUIPMENT_RARITY_TIERS, EQUIPMENT_STAT_WINDOWS, EQUIPMENT_CATEGORY_STATS, EQUIPMENT_SET_BONUS_PCT, SET_DEFS, EQUIPMENT_MAX_ACTIVE_SET_BONUSES, EQUIPMENT_CHESTS, EQUIPMENT_LOOT_TABLES;
 try {
-    const rt = require("../../assets/data/equipment/rarity-tiers.js");
-    const sd = require("../../assets/data/equipment/sets.js");
-    const it = require("../../assets/data/equipment/items.js");
-    const ch = require("../../assets/data/equipment/chests.js");
-    const lt = require("../../assets/data/equipment/loot-tables.js");
-    EQUIPMENT_RARITY_TIERS = rt.EQUIPMENT_RARITY_TIERS;
-    EQUIPMENT_STAT_WINDOWS = rt.EQUIPMENT_STAT_WINDOWS;
-    EQUIPMENT_CATEGORY_STATS = rt.EQUIPMENT_CATEGORY_STATS;
-    SET_DEFS = sd.SET_DEFS;
-    EQUIPMENT_SET_BONUS_PCT = sd.EQUIPMENT_SET_BONUS_PCT;
-    EQUIPMENT_MAX_ACTIVE_SET_BONUSES = sd.EQUIPMENT_MAX_ACTIVE_SET_BONUSES;
-    EQUIPMENT_ITEMS = it.EQUIPMENT_ITEMS;
-    EQUIPMENT_CHESTS = ch.EQUIPMENT_CHESTS;
-    EQUIPMENT_LOOT_TABLES = lt.EQUIPMENT_LOOT_TABLES;
+var rt = require("../../assets/data/equipment/rarity-tiers.js");
+var sd = require("../../assets/data/equipment/sets.js");
+var it = require("../../assets/data/equipment/items.js");
+var ch = require("../../assets/data/equipment/chests.js");
+var lt = require("../../assets/data/equipment/loot-tables.js");
+    globalThis.EQUIPMENT_RARITY_TIERS = rt.EQUIPMENT_RARITY_TIERS;
+    globalThis.EQUIPMENT_STAT_WINDOWS = rt.EQUIPMENT_STAT_WINDOWS;
+    globalThis.EQUIPMENT_CATEGORY_STATS = rt.EQUIPMENT_CATEGORY_STATS;
+    globalThis.SET_DEFS = sd.SET_DEFS;
+    globalThis.EQUIPMENT_SET_BONUS_PCT = sd.EQUIPMENT_SET_BONUS_PCT;
+    globalThis.EQUIPMENT_MAX_ACTIVE_SET_BONUSES = sd.EQUIPMENT_MAX_ACTIVE_SET_BONUSES;
+    globalThis.EQUIPMENT_ITEMS = it.EQUIPMENT_ITEMS;
+    globalThis.EQUIPMENT_CHESTS = ch.EQUIPMENT_CHESTS;
+    globalThis.EQUIPMENT_LOOT_TABLES = lt.EQUIPMENT_LOOT_TABLES;
+    globalThis.EQUIPMENT_WAR_ACTION_DURABILITY_LOSS = 0.5;
+    globalThis.EQUIPMENT_TURN_DURABILITY_LOSS = 1;
 } catch (_) {
-    // Browser: globals are set by <script> tags
-    EQUIPMENT_ITEMS = window.EQUIPMENT_ITEMS;
-    EQUIPMENT_RARITY_TIERS = window.EQUIPMENT_RARITY_TIERS;
-    EQUIPMENT_STAT_WINDOWS = window.EQUIPMENT_STAT_WINDOWS;
-    EQUIPMENT_CATEGORY_STATS = window.EQUIPMENT_CATEGORY_STATS;
-    SET_DEFS = window.SET_DEFS;
-    EQUIPMENT_SET_BONUS_PCT = window.EQUIPMENT_SET_BONUS_PCT;
-    EQUIPMENT_MAX_ACTIVE_SET_BONUSES = window.EQUIPMENT_MAX_ACTIVE_SET_BONUSES;
-    EQUIPMENT_CHESTS = window.EQUIPMENT_CHESTS;
-    EQUIPMENT_LOOT_TABLES = window.EQUIPMENT_LOOT_TABLES;
+    // Browser: globals already set by <script> tags loaded before this file
 }
-
-const EQUIPMENT_WAR_ACTION_DURABILITY_LOSS = 0.5;
-const EQUIPMENT_TURN_DURABILITY_LOSS = 1;
 
 class EquipmentLootSystem {
   constructor() {
@@ -74,31 +62,33 @@ class EquipmentLootSystem {
    * @returns {Object} item instance
    */
   generateItem(templateKey, category, tier) {
-    const templates = EQUIPMENT_ITEMS;
-    const tierDefs = EQUIPMENT_RARITY_TIERS;
-    const statWindow = EQUIPMENT_STAT_WINDOWS[tier];
+var templates = EQUIPMENT_ITEMS;
+var tierDefs = EQUIPMENT_RARITY_TIERS;
+var tierDef = tierDefs[tier];
+    if (!tierDef) throw new Error(`No rarity tier definition for: ${tier}`);
+var statWindow = EQUIPMENT_STAT_WINDOWS[tier];
     if (!statWindow) throw new Error(`No stat window for tier: ${tier}`);
 
     // Strip category prefix from templateKey (loot tables use 'gun_rustyiron_pistol',
     // but EQUIPMENT_ITEMS.gun stores as 'rustyiron_pistol')
-    const prefix = `${category}_`;
-    const cleanKey = templateKey.startsWith(prefix) ? templateKey.slice(prefix.length) : templateKey;
+var prefix = `${category}_`;
+var cleanKey = templateKey.startsWith(prefix) ? templateKey.slice(prefix.length) : templateKey;
 
     // Look up the template
-    const categoryTemplates = templates[category];
+var categoryTemplates = templates[category];
     if (!categoryTemplates) throw new Error(`Unknown equipment category: ${category}`);
-    const template = categoryTemplates[cleanKey];
+var template = categoryTemplates[cleanKey];
     if (!template) throw new Error(`Unknown template: ${category}.${cleanKey}`);
 
     // Roll durability within tier window
     const [durMin, durMax] = tierDef.durability;
-    const maxDurability = Math.floor(Math.random() * (durMax - durMin + 1)) + durMin;
+var maxDurability = Math.floor(Math.random() * (durMax - durMin + 1)) + durMin;
 
     // Roll stats — one value per stat the category boosts
-    const stats = {};
-    const categoryStats = EQUIPMENT_CATEGORY_STATS[category] || [];
+var stats = {};
+var categoryStats = EQUIPMENT_CATEGORY_STATS[category] || [];
     for (const statKey of categoryStats) {
-      const window = statWindow[statKey];
+var window = statWindow[statKey];
       if (window) {
         const [min, max] = window;
         stats[statKey] = this._rollStat(min, max, window[2]);
@@ -129,13 +119,13 @@ class EquipmentLootSystem {
   }
 
   _rollStat(min, max, unit) {
-    const val = Math.random() * (max - min) + min;
+var val = Math.random() * (max - min) + min;
     if (unit === '%') return parseFloat(val.toFixed(2));
     return Math.floor(val);
   }
 
   _assetSlotForCategory(slot, category) {
-    const map = {
+var map = {
       head: category === 'armor' ? 'Helmet' : category === 'clothing' ? 'Head' : 'Head',
       body: category === 'armor' ? 'Armor' : category === 'clothing' ? 'Shirt' : 'Shirt',
       arms: 'Gloves',
@@ -160,24 +150,29 @@ class EquipmentLootSystem {
    */
   openChest(nation, chestKey, luck = 0) {
     if (!nation.equipment) throw new Error('Nation has no equipment data');
-
-    const chests = EQUIPMENT_CHESTS;
-    const chestDef = chests[chestKey];
+var chests = EQUIPMENT_CHESTS;
+var chestDef = chests[chestKey];
     if (!chestDef) throw new Error(`Unknown chest: ${chestKey}`);
 
     // Check chest count
-    const chestCount = (nation.equipment.chests && nation.equipment.chests[chestKey]) || 0;
+var chestCount = (nation.equipment.chests && nation.equipment.chests[chestKey]) || 0;
     if (chestCount < 1) return { success: false, reason: 'No chest' };
 
     // Check key counts for all required keys
-    const keysConsumed = {};
+var keysConsumed = {};
+var skeletonKeyUsed = false;
     for (const keyKey of chestDef.keyRequired) {
-      const keyCount = (nation.equipment.keys && nation.equipment.keys[keyKey]) || 0;
-      const needed = chestDef.keyCost[keyKey] || 1;
-      if (keyCount < needed) {
+var keyCount = (nation.equipment.keys && nation.equipment.keys[keyKey]) || 0;
+var needed = chestDef.keyCost[keyKey] || 1;
+      if (keyCount >= needed) {
+        keysConsumed[keyKey] = needed;
+      } else if ((nation.equipment.keys && nation.equipment.keys.key5 || 0) >= needed) {
+        // Skeleton Key substitutes for any missing required key
+        keysConsumed.key5 = (keysConsumed.key5 || 0) + needed;
+        skeletonKeyUsed = true;
+      } else {
         return { success: false, reason: `Missing ${keyKey}` };
       }
-      keysConsumed[keyKey] = needed;
     }
 
     // Consume chest + keys
@@ -186,38 +181,46 @@ class EquipmentLootSystem {
       nation.equipment.keys[keyKey] -= needed;
     }
 
+    // Skeleton Key grant-back: grant 1 matching key per Skeleton Key consumed
+var skeletonKeyGrantedKey = null;
+    if (skeletonKeyUsed) {
+var grantedKey = chestKey.replace('chest', 'key'); // chest1→key1, chest2→key2, etc.
+var grantAmount = keysConsumed.key5 || 0;
+      nation.equipment.keys[grantedKey] = (nation.equipment.keys[grantedKey] || 0) + grantAmount;
+      skeletonKeyGrantedKey = grantedKey;
+    }
+
     // Roll rarity tier from chest weights, then apply Luck bump
-    let tier = this._rollChestTier(chestDef.rarityWeights);
+var tier = this._rollChestTier(chestDef.rarityWeights);
     tier = this._applyLuckTierBump(tier, luck);
 
     // Roll item from loot table for that tier
-    const lootTables = EQUIPMENT_LOOT_TABLES;
-    const tierPool = lootTables[chestKey] && lootTables[chestKey][tier];
+var lootTables = EQUIPMENT_LOOT_TABLES;
+var tierPool = lootTables[chestKey] && lootTables[chestKey][tier];
     if (!tierPool || tierPool.length === 0) {
       // No items for this tier — chest opened but empty (shouldn't happen with valid data)
       return { success: true, chest: chestKey, keysConsumed, items: [], tier, empty: true };
     }
-
-    const templateKey = tierPool[Math.floor(Math.random() * tierPool.length)];
-    const category = this._templateKeyToCategory(templateKey);
+var templateKey = tierPool[Math.floor(Math.random() * tierPool.length)];
+var category = this._templateKeyToCategory(templateKey);
 
     // Generate the item instance
-    const item = this.generateItem(templateKey, category, tier);
+var item = this.generateItem(templateKey, category, tier);
     item.acquiredTurn = nation.statistics ? nation.statistics.totalTurns : 0;
 
     // Grant to inventory
     nation.equipment.inventory = nation.equipment.inventory || [];
     nation.equipment.inventory.push(item);
 
-    return { success: true, chest: chestKey, keysConsumed, items: [item], tier };
+    return { success: true, chest: chestKey, keysConsumed, items: [item], tier, skeletonKeyGrantedKey };
   }
 
   _rollChestTier(weights) {
     // weights array: [Derelict, Weathered, Seasoned, Reinforced, Polished, Sovereign, Epochal]
-    const tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
-    let total = 0;
+var tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
+var total = 0;
     for (const w of weights) total += w;
-    let roll = Math.random() * total;
+var roll = Math.random() * total;
     for (let i = 0; i < tiers.length; i++) {
       roll -= weights[i];
       if (roll <= 0) return tiers[i];
@@ -239,12 +242,10 @@ class EquipmentLootSystem {
    */
   _applyLuckTierBump(tier, luck) {
     if (!luck || luck <= 0) return tier;
-
-    const tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
-    const idx = tiers.indexOf(tier);
+var tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
+var idx = tiers.indexOf(tier);
     if (idx < 0 || idx >= tiers.length - 1) return tier; // already Epochal or unknown
-
-    const bumpChance = luck * 0.25; // 0.25% per Luck point
+var bumpChance = luck * 0.25; // 0.25% per Luck point
     if (Math.random() * 100 < bumpChance) {
       return tiers[idx + 1]; // bump up one tier
     }
@@ -276,20 +277,19 @@ class EquipmentLootSystem {
    */
   equipItem(nation, itemId) {
     if (!nation.equipment) throw new Error('Nation has no equipment data');
-    const inv = nation.equipment.inventory || [];
-    const item = inv.find(i => i.id === itemId);
+var inv = nation.equipment.inventory || [];
+var item = inv.find(i => i.id === itemId);
     if (!item) return { success: false, reason: 'Item not in inventory' };
     if (item.equipped) return { success: false, reason: 'Already equipped' };
-
-    const slot = item.slot;
-    const equipped = nation.equipment.equipped || {};
-    const incumbentId = equipped[slot];
+var slot = item.slot;
+var equipped = nation.equipment.equipped || {};
+var incumbentId = equipped[slot];
 
     // Auto-unequip incumbent
-    let unequippedItemId = null;
+var unequippedItemId = null;
     if (incumbentId) {
       unequippedItemId = incumbentId;
-      const incumbent = inv.find(i => i.id === incumbentId);
+var incumbent = inv.find(i => i.id === incumbentId);
       if (incumbent) {
         incumbent.equipped = false;
       }
@@ -311,17 +311,16 @@ class EquipmentLootSystem {
    */
   unequipItem(nation, itemId) {
     if (!nation.equipment) throw new Error('Nation has no equipment data');
-    const equipped = nation.equipment.equipped || {};
+var equipped = nation.equipment.equipped || {};
 
     // Find which slot the item is in
-    let foundSlot = null;
+var foundSlot = null;
     for (const [slot, iid] of Object.entries(equipped)) {
       if (iid === itemId) { foundSlot = slot; break; }
     }
     if (!foundSlot) return { success: false, reason: 'Item not equipped' };
-
-    const inv = nation.equipment.inventory || [];
-    const item = inv.find(i => i.id === itemId);
+var inv = nation.equipment.inventory || [];
+var item = inv.find(i => i.id === itemId);
     if (!item) return { success: false, reason: 'Item not found' };
 
     item.equipped = false;
@@ -342,29 +341,28 @@ class EquipmentLootSystem {
    */
   computeSetBonuses(nation) {
     if (!nation.equipment) return { activeBonuses: [], totalBonuses: {} };
-
-    const equipped = nation.equipment.equipped || {};
-    const inv = nation.equipment.inventory || [];
+var equipped = nation.equipment.equipped || {};
+var inv = nation.equipment.inventory || [];
 
     // Collect all equipped items with their set/category
-    const equippedItems = [];
+var equippedItems = [];
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
-      const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
       if (item && item.set) {
         equippedItems.push({ item, slot, category: item.category, set: item.set });
       }
     }
 
     // Add gun/melee tie-in counts: a gun/melee counts toward its tied sets
-    const SET_DEFS_LOCAL = SET_DEFS;
-    const gunSets = SET_DEFS_LOCAL.gunSets;
-    const meleeSets = SET_DEFS_LOCAL.meleeSets;
+var SET_DEFS_LOCAL = SET_DEFS;
+var gunSets = SET_DEFS_LOCAL.gunSets;
+var meleeSets = SET_DEFS_LOCAL.meleeSets;
 
     // Count pieces per (category, set)
-    const pieceCounts = {}; // key: "category:set" → count
+var pieceCounts = {}; // key: "category:set" → count
     for (const ei of equippedItems) {
-      const key = `${ei.category}:${ei.set}`;
+var key = `${ei.category}:${ei.set}`;
       pieceCounts[key] = (pieceCounts[key] || 0) + 1;
     }
 
@@ -372,11 +370,11 @@ class EquipmentLootSystem {
     if (gunSets) {
       for (const ei of equippedItems) {
         if (ei.category === 'gun') {
-          const gs = gunSets[ei.set];
+var gs = gunSets[ei.set];
           if (gs) {
             for (const cat of Object.keys(gs.tiedSets)) {
               for (const setId of gs.tiedSets[cat]) {
-                const key = `${cat}:${setId}`;
+var key = `${cat}:${setId}`;
                 pieceCounts[key] = (pieceCounts[key] || 0) + 1;
               }
             }
@@ -387,11 +385,11 @@ class EquipmentLootSystem {
     if (meleeSets) {
       for (const ei of equippedItems) {
         if (ei.category === 'melee') {
-          const ms = meleeSets[ei.set];
+var ms = meleeSets[ei.set];
           if (ms) {
             for (const cat of Object.keys(ms.tiedSets)) {
               for (const setId of ms.tiedSets[cat]) {
-                const key = `${cat}:${setId}`;
+var key = `${cat}:${setId}`;
                 pieceCounts[key] = (pieceCounts[key] || 0) + 1;
               }
             }
@@ -401,17 +399,17 @@ class EquipmentLootSystem {
     }
 
     // Compute bonuses per set
-    const bonusPct = EQUIPMENT_SET_BONUS_PCT;
-    const setBonuses = [];
+var bonusPct = EQUIPMENT_SET_BONUS_PCT;
+var setBonuses = [];
 
     for (const [key, count] of Object.entries(pieceCounts)) {
       const [cat, setId] = key.split(':');
-      const setDef = SET_DEFS_LOCAL[cat] && SET_DEFS_LOCAL[cat][setId];
+var setDef = SET_DEFS_LOCAL[cat] && SET_DEFS_LOCAL[cat][setId];
       if (!setDef) continue;
 
       if (count >= 2) {
-        const pct = count >= 4 ? bonusPct[4] : count === 3 ? bonusPct[3] : bonusPct[2];
-        const piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
+var pct = count >= 4 ? bonusPct[4] : count === 3 ? bonusPct[3] : bonusPct[2];
+var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
         setBonuses.push({
           category: cat,
           set: setId,
@@ -426,12 +424,12 @@ class EquipmentLootSystem {
 
     // Sort by total set stat value (strongest first), take top 2
     setBonuses.sort((a, b) => b.pieceCount - a.pieceCount || b.bonusPct - a.bonusPct);
-    const activeBonuses = setBonuses.slice(0, EQUIPMENT_MAX_ACTIVE_SET_BONUSES);
+var activeBonuses = setBonuses.slice(0, EQUIPMENT_MAX_ACTIVE_SET_BONUSES);
 
     // Compute total stat bonuses from active sets
-    const totalBonuses = {};
+var totalBonuses = {};
     for (const ab of activeBonuses) {
-      const setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
+var setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
       if (!setDef) continue;
       for (const [slot, statKey] of Object.entries(setDef.slots)) {
         totalBonuses[statKey] = (totalBonuses[statKey] || 0) + ab.bonusPct;
@@ -442,7 +440,7 @@ class EquipmentLootSystem {
   }
 
   _findItemById(nation, itemId) {
-    const inv = nation.equipment.inventory || [];
+var inv = nation.equipment.inventory || [];
     return inv.find(i => i.id === itemId) || null;
   }
 
@@ -457,14 +455,13 @@ class EquipmentLootSystem {
    */
   getNationBonuses(nation) {
     if (!nation.equipment) return this._emptyBonuses();
-
-    const equipped = nation.equipment.equipped || {};
-    const bonuses = this._emptyBonuses();
+var equipped = nation.equipment.equipped || {};
+var bonuses = this._emptyBonuses();
 
     // Sum equipped item stats
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
-      const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
       if (!item) continue;
       for (const [statKey, val] of Object.entries(item.stats || {})) {
         bonuses[statKey] = (bonuses[statKey] || 0) + val;
@@ -478,13 +475,13 @@ class EquipmentLootSystem {
     }
 
     // Add clothing set stat bonuses
-    const clothingBonuses = this.getClothingStatBonus(nation);
+var clothingBonuses = this.getClothingStatBonus(nation);
     for (const [statKey, val] of Object.entries(clothingBonuses)) {
       bonuses[statKey] = (bonuses[statKey] || 0) + val / 100;
     }
 
     // Add armor set stat bonuses
-    const armorBonuses = this.getArmorStatBonus(nation);
+var armorBonuses = this.getArmorStatBonus(nation);
     for (const [statKey, val] of Object.entries(armorBonuses)) {
       bonuses[statKey] = (bonuses[statKey] || 0) + val / 100;
     }
@@ -512,44 +509,40 @@ class EquipmentLootSystem {
    */
   getResourceBonus(nation) {
     if (!nation.equipment) return {};
-
-    const equipped = nation.equipment.equipped || {};
+var equipped = nation.equipment.equipped || {};
 
     // Group equipped protective items by set id
-    const setItems = {};
+var setItems = {};
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
-      const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
       if (!item || item.category !== 'protective') continue;
-      const setId = item.set;
+var setId = item.set;
       if (!setId) continue;
       if (!setItems[setId]) setItems[setId] = [];
       setItems[setId].push(item);
     }
-
-    const resourceBonuses = {};
-    const SET_DEFS_LOCAL = SET_DEFS;
+var resourceBonuses = {};
+var SET_DEFS_LOCAL = SET_DEFS;
 
     for (const [setId, items] of Object.entries(setItems)) {
       // Need all 4 pieces for set bonus
       if (items.length !== 4) continue;
-
-      const setDef = SET_DEFS_LOCAL.protective && SET_DEFS_LOCAL.protective[setId];
+var setDef = SET_DEFS_LOCAL.protective && SET_DEFS_LOCAL.protective[setId];
       if (!setDef || !setDef.resourceBonus) continue;
 
       // Calculate average tier bonus percentage (5% at Derelict index 0 → 100% at Epochal index 6)
-      const tierIndexes = items.map(item => {
-        const tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
+var tierIndexes = items.map(item => {
+var tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
         return tiers.indexOf(item.tier);
       }).filter(i => i >= 0);
       if (tierIndexes.length === 0) continue;
-
-      const avgTierIndex = tierIndexes.reduce((a, b) => a + b, 0) / tierIndexes.length;
-      const totalPercent = 5 + (avgTierIndex / 6) * 95;
+var avgTierIndex = tierIndexes.reduce((a, b) => a + b, 0) / tierIndexes.length;
+var totalPercent = 5 + (avgTierIndex / 6) * 95;
 
       const { resources, split } = setDef.resourceBonus;
       if (split && resources.length === 2) {
-        const eachPercent = totalPercent / 2;
+var eachPercent = totalPercent / 2;
         resources.forEach(r => {
           resourceBonuses[r] = (resourceBonuses[r] || 0) + eachPercent;
         });
@@ -565,55 +558,48 @@ class EquipmentLootSystem {
 
   getClothingStatBonus(nation) {
     if (!nation.equipment) return {};
-
-    const equipped = nation.equipment.equipped || {};
-
-    const setItems = {};
+var equipped = nation.equipment.equipped || {};
+var setItems = {};
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
-      const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
       if (!item || item.category !== 'clothing') continue;
-      const setId = item.set;
+var setId = item.set;
       if (!setId) continue;
       if (!setItems[setId]) setItems[setId] = [];
       setItems[setId].push(item);
     }
-
-    const statBonuses = {};
-    const SET_DEFS_LOCAL = SET_DEFS;
-    const tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
+var statBonuses = {};
+var SET_DEFS_LOCAL = SET_DEFS;
+var tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
 
     for (const [setId, items] of Object.entries(setItems)) {
       if (items.length !== 4) continue;
-
-      const setDef = SET_DEFS_LOCAL.clothing && SET_DEFS_LOCAL.clothing[setId];
+var setDef = SET_DEFS_LOCAL.clothing && SET_DEFS_LOCAL.clothing[setId];
       if (!setDef || !setDef.statBonus) continue;
-
-      const tierIndexes = items.map(item => tiers.indexOf(item.tier)).filter(i => i >= 0);
+var tierIndexes = items.map(item => tiers.indexOf(item.tier)).filter(i => i >= 0);
       if (tierIndexes.length === 0) continue;
-
-      const avgTierIndex = tierIndexes.reduce((a, b) => a + b, 0) / tierIndexes.length;
-      let totalPercent = 5 + (avgTierIndex / 6) * 95;
+var avgTierIndex = tierIndexes.reduce((a, b) => a + b, 0) / tierIndexes.length;
+var totalPercent = 5 + (avgTierIndex / 6) * 95;
 
       for (const [slot, itemId] of Object.entries(equipped)) {
         if (!itemId) continue;
-        const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
         if (!item || (item.category !== 'gun' && item.category !== 'melee')) continue;
-        const gunSets = SET_DEFS_LOCAL.gunSets;
-        const meleeSets = SET_DEFS_LOCAL.meleeSets;
-        let tied = false;
+var gunSets = SET_DEFS_LOCAL.gunSets;
+var meleeSets = SET_DEFS_LOCAL.meleeSets;
+var tied = false;
         if (item.category === 'gun' && gunSets) {
-          const gs = gunSets[item.set];
+var gs = gunSets[item.set];
           if (gs && gs.tiedSets && gs.tiedSets.clothing && gs.tiedSets.clothing.includes(setId)) tied = true;
         }
         if (item.category === 'melee' && meleeSets) {
-          const ms = meleeSets[item.set];
+var ms = meleeSets[item.set];
           if (ms && ms.tiedSets && ms.tiedSets.clothing && ms.tiedSets.clothing.includes(setId)) tied = true;
         }
         if (tied) totalPercent += 2.5;
       }
-
-      const statKey = setDef.statBonus;
+var statKey = setDef.statBonus;
       statBonuses[statKey] = (statBonuses[statKey] || 0) + totalPercent;
     }
 
@@ -632,61 +618,55 @@ class EquipmentLootSystem {
    */
   getArmorStatBonus(nation) {
     if (!nation.equipment) return {};
-
-    const equipped = nation.equipment.equipped || {};
+var equipped = nation.equipment.equipped || {};
 
     // Group equipped armor items by set id
-    const setItems = {};
+var setItems = {};
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
-      const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
       if (!item || item.category !== 'armor') continue;
-      const setId = item.set;
+var setId = item.set;
       if (!setId) continue;
       if (!setItems[setId]) setItems[setId] = [];
       setItems[setId].push(item);
     }
-
-    const statBonuses = {};
-    const SET_DEFS_LOCAL = SET_DEFS;
-
-    const tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
+var statBonuses = {};
+var SET_DEFS_LOCAL = SET_DEFS;
+var tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
 
     for (const [setId, items] of Object.entries(setItems)) {
       // Need all 3 armor pieces for set bonus (guns/melee don't unlock)
       if (items.length !== 3) continue;
-
-      const setDef = SET_DEFS_LOCAL.armor && SET_DEFS_LOCAL.armor[setId];
+var setDef = SET_DEFS_LOCAL.armor && SET_DEFS_LOCAL.armor[setId];
       if (!setDef || !setDef.statBonus) continue;
 
       // Calculate average tier bonus percentage (5% at Derelict → 100% at Epochal)
-      const tierIndexes = items.map(item => tiers.indexOf(item.tier)).filter(i => i >= 0);
+var tierIndexes = items.map(item => tiers.indexOf(item.tier)).filter(i => i >= 0);
       if (tierIndexes.length === 0) continue;
-
-      const avgTierIndex = tierIndexes.reduce((a, b) => a + b, 0) / tierIndexes.length;
-      let totalPercent = 5 + (avgTierIndex / 6) * 95;
+var avgTierIndex = tierIndexes.reduce((a, b) => a + b, 0) / tierIndexes.length;
+var totalPercent = 5 + (avgTierIndex / 6) * 95;
 
       // Guns/Melee tied to this armor set slightly boost the bonus (+2.5% each)
       // They do NOT count toward unlocking, just add a small boost
       for (const [slot, itemId] of Object.entries(equipped)) {
         if (!itemId) continue;
-        const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
         if (!item || (item.category !== 'gun' && item.category !== 'melee')) continue;
-        const gunSets = SET_DEFS_LOCAL.gunSets;
-        const meleeSets = SET_DEFS_LOCAL.meleeSets;
-        let tied = false;
+var gunSets = SET_DEFS_LOCAL.gunSets;
+var meleeSets = SET_DEFS_LOCAL.meleeSets;
+var tied = false;
         if (item.category === 'gun' && gunSets) {
-          const gs = gunSets[item.set];
+var gs = gunSets[item.set];
           if (gs && gs.tiedSets && gs.tiedSets.armor && gs.tiedSets.armor.includes(setId)) tied = true;
         }
         if (item.category === 'melee' && meleeSets) {
-          const ms = meleeSets[item.set];
+var ms = meleeSets[item.set];
           if (ms && ms.tiedSets && ms.tiedSets.armor && ms.tiedSets.armor.includes(setId)) tied = true;
         }
         if (tied) totalPercent += 2.5;
       }
-
-      const statKey = setDef.statBonus;
+var statKey = setDef.statBonus;
       statBonuses[statKey] = (statBonuses[statKey] || 0) + totalPercent;
     }
 
@@ -706,8 +686,8 @@ class EquipmentLootSystem {
    */
   grantChest(nation, chestKey) {
     if (!nation.equipment) return { success: false, reason: 'No equipment data' };
-    const chests = EQUIPMENT_CHESTS;
-    const chestDef = chests[chestKey];
+var chests = EQUIPMENT_CHESTS;
+var chestDef = chests[chestKey];
     if (!chestDef) return { success: false, reason: `Unknown chest: ${chestKey}` };
 
     nation.equipment.chests = nation.equipment.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 };
@@ -728,14 +708,14 @@ class EquipmentLootSystem {
    */
   processTurn(nation) {
     if (!nation.equipment) return { broken: [] };
-    const equipped = nation.equipment.equipped || {};
-    const broken = [];
+var equipped = nation.equipment.equipped || {};
+var broken = [];
 
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
-      const item = this._findItemById(nation, itemId);
+var item = this._findItemById(nation, itemId);
       if (!item) continue;
-      item.durability -= EQUIPMENT_TURN_DURABILITY_LOSS;
+      item.durability -= globalThis.EQUIPMENT_TURN_DURABILITY_LOSS;
       if (item.durability <= 0) {
         broken.push(itemId);
         this._breakItem(nation, slot, itemId);
@@ -746,11 +726,11 @@ class EquipmentLootSystem {
   }
 
   _breakItem(nation, slot, itemId) {
-    const equipped = nation.equipment.equipped || {};
+var equipped = nation.equipment.equipped || {};
     equipped[slot] = null;
     // Remove from inventory if present (shouldn't be, since equipped)
-    const inv = nation.equipment.inventory || [];
-    const idx = inv.findIndex(i => i.id === itemId);
+var inv = nation.equipment.inventory || [];
+var idx = inv.findIndex(i => i.id === itemId);
     if (idx !== -1) inv.splice(idx, 1);
   }
 
@@ -767,20 +747,18 @@ class EquipmentLootSystem {
    */
   useRepairConsumable(nation, itemId) {
     if (!nation.equipment) return { success: false, reason: 'No equipment' };
-
-    const inv = nation.equipment.inventory || [];
-    const item = inv.find(i => i.id === itemId);
+var inv = nation.equipment.inventory || [];
+var item = inv.find(i => i.id === itemId);
     if (!item || !item.repairTarget) return { success: false, reason: 'Not a repair consumable' };
-
-    const target = item.repairTarget; // 'drill'|'grinder'|'megadrill'
-    const equipped = nation.equipment.equipped || {};
+var target = item.repairTarget; // 'drill'|'grinder'|'megadrill'
+var equipped = nation.equipment.equipped || {};
 
     // Find the equipped target tool
-    let targetItemId = null;
-    let targetSlot = null;
+var targetItemId = null;
+var targetSlot = null;
     for (const [slot, iid] of Object.entries(equipped)) {
       if (!iid) continue;
-      const ti = this._findItemById(nation, iid);
+var ti = this._findItemById(nation, iid);
       if (ti && ti.templateId === target) {
         targetItemId = iid;
         targetSlot = slot;
@@ -789,12 +767,11 @@ class EquipmentLootSystem {
     }
 
     if (!targetItemId) return { success: false, reason: `No equipped ${target}` };
-
-    const targetItem = this._findItemById(nation, targetItemId);
+var targetItem = this._findItemById(nation, targetItemId);
     targetItem.durability = targetItem.maxDurability;
 
     // Consume the repair item
-    const idx = inv.findIndex(i => i.id === itemId);
+var idx = inv.findIndex(i => i.id === itemId);
     if (idx !== -1) inv.splice(idx, 1);
 
     return { success: true, repairedItemId: targetItemId, restoredTo: targetItem.maxDurability };
@@ -818,17 +795,19 @@ class EquipmentLootSystem {
     if (!state) return;
     nation.equipment = {
       inventory: state.inventory || [],
-      keys: state.keys || { key1: 0, key2: 0, key3: 0 },
+      keys: state.keys || { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
       chests: state.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
       equipped: state.equipped || { weapon: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
     };
   }
 }
-
-const EquipmentLootSystemInstance = new EquipmentLootSystem();
+var EquipmentLootSystemInstance = new EquipmentLootSystem();
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { EquipmentLootSystem, EquipmentLootSystemInstance };
 } else {
     window.EquipmentLootSystem = EquipmentLootSystem;
     window.EquipmentLootSystemInstance = EquipmentLootSystemInstance;
 }
+
+
+

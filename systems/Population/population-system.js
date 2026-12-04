@@ -5,12 +5,11 @@
 
 // PopulationSituations are loaded as globals via script tags in index.html
 // CitizenJobSystem is the truth source for citizen jobs, income, and taxation
-let CitizenJobSystem;
-try {
-    CitizenJobSystem = window.CitizenJobSystem;
-} catch (e) {
-    CitizenJobSystem = null;
+if (typeof require !== 'undefined') {
+var cjs = require("./citizen-job-system.js");
+    globalThis.CitizenJobSystem = new cjs.CitizenJobSystem();
 }
+// Browser: CitizenJobSystem instance set as global by citizen-job-system.js
 
 class PopulationSystem {
     constructor() {
@@ -271,7 +270,7 @@ class PopulationSystem {
         
         // Set initial population from nation data
         if (window.Nation) {
-            const pop = window.Nation.population || 0;
+var pop = window.Nation.population || 0;
             this.updateDemographics();
         }
         
@@ -291,27 +290,21 @@ class PopulationSystem {
     bindEvents() {
         if (typeof EventBus === 'undefined') return;
 
-        if (typeof this.handleDayPassed === 'function') {
-            EventBus.on('day_passed', (data) => this.handleDayPassed(data));
-        }
-        if (typeof this.handleMonthPassed === 'function') {
-            EventBus.on('month_passed', (data) => this.handleMonthPassed(data));
-        }
-        if (typeof this.handleYearPassed === 'function') {
-            EventBus.on('year_passed', (data) => this.handleYearPassed(data));
-        }
-        if (typeof this.handleTerritoryAdded === 'function') {
-            EventBus.on('territory_added', (data) => this.handleTerritoryAdded(data));
-        }
-        if (typeof this.handleTerritoryRemoved === 'function') {
-            EventBus.on('territory_removed', (data) => this.handleTerritoryRemoved(data));
-        }
-        if (typeof this.handlePolicyChanged === 'function') {
-            EventBus.on('policy_changed', (data) => this.handlePolicyChanged(data));
-        }
-        if (typeof this.handleInfrastructureBuilt === 'function') {
-            EventBus.on('infrastructure_built', (data) => this.handleInfrastructureBuilt(data));
-        }
+        this._onDayPassed           = (data) => this.handleDayPassed(data);
+        this._onMonthPassed         = (data) => this.handleMonthPassed(data);
+        this._onYearPassed          = (data) => this.handleYearPassed(data);
+        this._onTerritoryAdded      = (data) => this.handleTerritoryAdded(data);
+        this._onTerritoryRemoved    = (data) => this.handleTerritoryRemoved(data);
+        this._onPolicyChanged       = (data) => this.handlePolicyChanged(data);
+        this._onInfrastructureBuilt = (data) => this.handleInfrastructureBuilt(data);
+
+        if (typeof this.handleDayPassed === 'function')           EventBus.on('day_passed',           this._onDayPassed);
+        if (typeof this.handleMonthPassed === 'function')         EventBus.on('month_passed',         this._onMonthPassed);
+        if (typeof this.handleYearPassed === 'function')          EventBus.on('year_passed',          this._onYearPassed);
+        if (typeof this.handleTerritoryAdded === 'function')      EventBus.on('territory_added',      this._onTerritoryAdded);
+        if (typeof this.handleTerritoryRemoved === 'function')    EventBus.on('territory_removed',    this._onTerritoryRemoved);
+        if (typeof this.handlePolicyChanged === 'function')       EventBus.on('policy_changed',       this._onPolicyChanged);
+        if (typeof this.handleInfrastructureBuilt === 'function') EventBus.on('infrastructure_built', this._onInfrastructureBuilt);
     }
 
     /**
@@ -325,7 +318,7 @@ class PopulationSystem {
         
         // Distribute population across age groups with realistic proportions
         // Values normalized to sum to exactly 1.0
-        const ageDistribution = {
+var ageDistribution = {
             newborn: 0.020,
             infant: 0.010,
             toddler: 0.005,
@@ -338,9 +331,8 @@ class PopulationSystem {
             senior: 0.230,
             elderly: 0.603
         };
-        
-        const now = Date.now();
-        const msPerDay = 24 * 60 * 60 * 1000;
+var now = Date.now();
+var msPerDay = 24 * 60 * 60 * 1000;
         
         // Initialize age groups with population counts
         Object.entries(ageDistribution).forEach(([ageGroup, proportion]) => {
@@ -350,24 +342,23 @@ class PopulationSystem {
         // Create individual citizens with real-time birth timestamps
         Object.entries(this.ageGroups).forEach(([ageGroup, data]) => {
             for (let i = 0; i < data.count; i++) {
-                const daysOld = this.getRandomDaysInGroup(ageGroup);
-                const isGifted = Math.random() < 0.05;
-                const birthTime = now - (daysOld * msPerDay);
+var daysOld = this.getRandomDaysInGroup(ageGroup);
+var isGifted = Math.random() < 0.05;
+var birthTime = now - (daysOld * msPerDay);
                 
                 // Set initial literacy based on age group as a fraction of national literacy
-                let literacyScore = 0;
+var literacyScore = 0;
                 if (window.Nation?.nationStats) {
-                    const nationLiteracy = window.Nation.nationStats.literacy || 0;
-                    const cap = isGifted ? Math.min(100, nationLiteracy + 20) : nationLiteracy;
+var nationLiteracy = window.Nation.nationStats.literacy || 0;
+var cap = isGifted ? Math.min(100, nationLiteracy + 20) : nationLiteracy;
                     literacyScore = this._getInitialLiteracyForAgeGroup(ageGroup, nationLiteracy, cap);
                 }
-                
-                const citizen = new Citizen(window.Nation ? (window.Nation.id || window.Nation.name) : null, null, {
+var citizen = new Citizen(window.Nation ? (window.Nation.id || window.Nation.name) : null, null, {
                     id: this.nextCitizenId++,
                     birthTime: birthTime,
                     ageGroup: ageGroup,
                     employmentStatus: this.determineEmploymentStatus(ageGroup),
-                    educationLevel: this.determineEducationLevel(ageGroup),
+                    education: this.determineEducationLevel(ageGroup),
                     literacyScore: literacyScore,
                     isGifted: isGifted,
                     literacyProgress: 0,
@@ -380,6 +371,7 @@ class PopulationSystem {
                     ethnicity: null
                 });
                 
+                citizen.age = daysOld;
                 this.citizens.set(citizen.id, citizen);
             }
         });
@@ -392,7 +384,7 @@ class PopulationSystem {
      * Get random days-old within an age group (real-time days)
      */
     getRandomDaysInGroup(ageGroup) {
-        const config = this.ageGroupConfig[ageGroup];
+var config = this.ageGroupConfig[ageGroup];
         return Math.floor(Math.random() * (config.maxDays - config.minDays)) + config.minDays;
     }
 
@@ -400,10 +392,9 @@ class PopulationSystem {
      * Determine employment status based on age group
      */
     determineEmploymentStatus(ageGroup) {
-        const workingAges = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var workingAges = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
         if (!workingAges.includes(ageGroup)) return 'not_applicable';
-        
-        const rand = Math.random();
+var rand = Math.random();
         if (rand < 0.75) return 'employed';
         if (rand < 0.80) return 'unemployed';
         return 'student';
@@ -413,13 +404,13 @@ class PopulationSystem {
      * Determine education level based on age and literacy
      */
     determineEducationLevel(ageGroup) {
-        const youngAges = ['newborn', 'infant', 'toddler', 'child'];
+var youngAges = ['newborn', 'infant', 'toddler', 'child'];
         if (youngAges.includes(ageGroup)) return 'none';
         
         // Use nationStats.literacy — direct Nation.literacy property does not exist
-        const ns      = (window.Nation && window.Nation.nationStats) ? window.Nation.nationStats : {};
-        const literacy = ns.literacy !== undefined ? ns.literacy : 0;
-        const rand = Math.random() * 100;
+var ns      = (window.Nation && window.Nation.nationStats) ? window.Nation.nationStats : {};
+var literacy = ns.literacy !== undefined ? ns.literacy : 0;
+var rand = Math.random() * 100;
         
         if (rand < literacy * 0.2) return 'higher';
         if (rand < literacy * 0.6) return 'secondary';
@@ -447,7 +438,7 @@ class PopulationSystem {
      */
     _getInitialLiteracyForAgeGroup(ageGroup, nationLiteracy, cap) {
         // Expected cumulative literacy as fraction of national literacy by age group
-        const ranges = {
+var ranges = {
             newborn:    { min: 0.00, max: 0.00 },
             infant:     { min: 0.01, max: 0.03 },
             toddler:    { min: 0.04, max: 0.08 },
@@ -460,9 +451,8 @@ class PopulationSystem {
             senior:     { min: 0.325, max: 0.61 },
             elderly:    { min: 0.325, max: 0.61 }
         };
-
-        const range = ranges[ageGroup] || ranges.newborn;
-        const raw = nationLiteracy * (range.min + Math.random() * (range.max - range.min));
+var range = ranges[ageGroup] || ranges.newborn;
+var raw = nationLiteracy * (range.min + Math.random() * (range.max - range.min));
         return Math.min(cap, Math.max(0, Math.round(raw * 100) / 100));
     }
 
@@ -488,15 +478,14 @@ class PopulationSystem {
      */
     processTerritorialMigration() {
         // People move from less happy territories to happier ones
-        const territories = Array.from(this.territorialDistribution.entries());
+var territories = Array.from(this.territorialDistribution.entries());
         
         territories.forEach(([fromId, fromData]) => {
             territories.forEach(([toId, toData]) => {
                 if (fromId !== toId && fromData.happiness < toData.happiness) {
-                    const happinessDifference = toData.happiness - fromData.happiness;
-                    const migrationRate = Math.min(0.001, happinessDifference / 10000); // Max 0.1% per day
-                    
-                    const migrationAmount = fromData.population * migrationRate;
+var happinessDifference = toData.happiness - fromData.happiness;
+var migrationRate = Math.min(0.001, happinessDifference / 10000); // Max 0.1% per day
+var migrationAmount = fromData.population * migrationRate;
                     
                     // Check capacity constraints
                     if (toData.population + migrationAmount <= toData.capacity * 1.2) { // Allow 20% overcrowding
@@ -515,14 +504,13 @@ class PopulationSystem {
      */
     applyDensityEffectsToNation() {
         if (!window.Nation) return;
-
-        const territories = Array.from(this.territorialDistribution.values());
+var territories = Array.from(this.territorialDistribution.values());
         if (territories.length === 0) return;
 
         // Calculate weighted average density across all territories
-        let totalPopulation = 0;
-        let totalLandMiles = 0;
-        let weightedDensitySum = 0;
+var totalPopulation = 0;
+var totalLandMiles = 0;
+var weightedDensitySum = 0;
 
         for (const data of territories) {
             totalPopulation += data.population || 0;
@@ -531,19 +519,17 @@ class PopulationSystem {
                 weightedDensitySum += (data.population / data.landMiles) * data.population;
             }
         }
-
-        const overallDensity = totalLandMiles > 0 ? totalPopulation / totalLandMiles : 0;
-        const weightedDensity = totalPopulation > 0 ? weightedDensitySum / totalPopulation : 0;
+var overallDensity = totalLandMiles > 0 ? totalPopulation / totalLandMiles : 0;
+var weightedDensity = totalPopulation > 0 ? weightedDensitySum / totalPopulation : 0;
 
         // Density effects on nation stats
         // Density measured as people per square mile
         // Low density (< 10): minimal effect
         // Medium density (10-100): slight increase in crime/disease
         // High density (100+): significant increase in crime/disease, decrease in happiness
-
-        let crimeIncrease = 0;
-        let diseaseIncrease = 0;
-        let happinessDecrease = 0;
+var crimeIncrease = 0;
+var diseaseIncrease = 0;
+var happinessDecrease = 0;
 
         if (weightedDensity > 500) {
             crimeIncrease = 15;
@@ -568,7 +554,7 @@ class PopulationSystem {
         }
 
         // Apply to nation stats
-        const ns = window.Nation.nationStats || {};
+var ns = window.Nation.nationStats || {};
         if (crimeIncrease > 0 && ns.crime !== undefined) {
             ns.crime = Math.min(80, (ns.crime || 15) + crimeIncrease);
         }
@@ -606,7 +592,7 @@ class PopulationSystem {
         }
         
         // Record average happiness
-        const avgHappiness = Array.from(this.territorialDistribution.values())
+var avgHappiness = Array.from(this.territorialDistribution.values())
             .reduce((sum, data) => sum + data.happiness, 0) / 
             Math.max(1, this.territorialDistribution.size);
         
@@ -616,7 +602,7 @@ class PopulationSystem {
         }
         
         // Record growth
-        const totalGrowth = Array.from(this.territorialDistribution.values())
+var totalGrowth = Array.from(this.territorialDistribution.values())
             .reduce((sum, data) => sum + data.growth, 0);
         
         this.history.growth.push(totalGrowth);
@@ -654,8 +640,8 @@ class PopulationSystem {
      * Perform monthly demographic analysis
      */
     performMonthlyAnalysis() {
-        const monthlyGrowth = this.history.growth.slice(-30).reduce((sum, val) => sum + val, 0);
-        const avgHappiness = this.history.happiness.slice(-30).reduce((sum, val) => sum + val, 0) / 30;
+var monthlyGrowth = this.history.growth.slice(-30).reduce((sum, val) => sum + val, 0);
+var avgHappiness = this.history.happiness.slice(-30).reduce((sum, val) => sum + val, 0) / 30;
         
         EventBus.emit('monthly_population_report', {
             growth: monthlyGrowth,
@@ -670,8 +656,8 @@ class PopulationSystem {
     updateLongTermTrends() {
         // Analyze trends and adjust base rates
         if (this.history.population.length >= 30) {
-            const recentGrowth = this.history.population.slice(-30);
-            const trend = (recentGrowth[29] - recentGrowth[0]) / recentGrowth[0] / 30;
+var recentGrowth = this.history.population.slice(-30);
+var trend = (recentGrowth[29] - recentGrowth[0]) / recentGrowth[0] / 30;
             
             // Adjust birth/death rates based on trends
             if (trend > 0.001) { // Strong growth
@@ -686,7 +672,7 @@ class PopulationSystem {
      * Perform annual population census
      */
     performAnnualCensus() {
-        const census = {
+var census = {
             totalPopulation: Math.floor(this.getTotalPopulation()),
             demographics: { ...this.vitalRates },
             territorialDistribution: Object.fromEntries(
@@ -719,8 +705,8 @@ class PopulationSystem {
      * Handle territory added
      */
     handleTerritoryAdded(data) {
-        const territory = data.territory;
-        const landMiles = territory.landMiles || territory.land || 1000; // Default 1000 sq miles
+var territory = data.territory;
+var landMiles = territory.landMiles || territory.land || 1000; // Default 1000 sq miles
         this.territorialDistribution.set(territory.id, {
             population: 0,
             capacity: this.calculateTerritoryCapacity(territory.id),
@@ -737,7 +723,7 @@ class PopulationSystem {
      * Handle territory removed
      */
     handleTerritoryRemoved(data) {
-        const territoryData = this.territorialDistribution.get(data.territoryId);
+var territoryData = this.territorialDistribution.get(data.territoryId);
         if (territoryData) {
             this.territorialDistribution.delete(data.territoryId);
         }
@@ -762,8 +748,8 @@ class PopulationSystem {
      */
     handleInfrastructureBuilt(data) {
         // Infrastructure improvements affect happiness
-        const territory = data.territory;
-        const territoryData = this.territorialDistribution.get(territory.id);
+var territory = data.territory;
+var territoryData = this.territorialDistribution.get(territory.id);
         
         if (territoryData) {
             territoryData.happiness += 2; // Small happiness boost
@@ -775,7 +761,7 @@ class PopulationSystem {
      * Handle daily population updates
      */
     handleDayPassed(data) {
-        const currentDay = data.currentDay || this.getCurrentDay();
+var currentDay = data.currentDay || this.getCurrentDay();
         
         // Process migration between territories
         this.processTerritorialMigration();
@@ -800,9 +786,9 @@ class PopulationSystem {
         
         // Assign jobs and calculate incomes via CitizenJobSystem
         if (CitizenJobSystem && window.Nation) {
-            const citizensArray = Array.from(this.citizens.values());
-            const nationStats = window.Nation.nationStats || {};
-            const nationTech = window.Nation.tech || 0;
+var citizensArray = Array.from(this.citizens.values());
+var nationStats = window.Nation.nationStats || {};
+var nationTech = window.Nation.tech || 0;
             
             CitizenJobSystem.assignJobsToCitizens(
                 citizensArray,
@@ -850,36 +836,21 @@ class PopulationSystem {
      * Process daily aging of all citizens
      */
     processDailyAging() {
-        const now = Date.now();
-        const msPerDay = 24 * 60 * 60 * 1000;
-        const currentDay = this.getCurrentDay();
-        const citizensToReassign = [];
-        const citizensToRemove = [];
+var now = Date.now();
+var msPerDay = 24 * 60 * 60 * 1000;
+var currentDay = this.getCurrentDay();
+var citizensToReassign = [];
         
         for (const [citizenId, citizen] of this.citizens.entries()) {
-            const ageDays = (now - citizen.birthTime) / msPerDay;
+var ageDays = (now - citizen.birthTime) / msPerDay;
+            citizen.age = ageDays;
             
             // Determine correct age group based on real-time age
-            const correctGroup = this.getAgeGroupForRealTimeAge(ageDays);
+var correctGroup = this.getAgeGroupForRealTimeAge(ageDays);
             if (correctGroup && correctGroup !== citizen.ageGroup) {
                 citizensToReassign.push({ citizen, newAgeGroup: correctGroup });
             }
         }
-        
-        // Process deaths - schedule replacement birth after 2-turn buffer
-        citizensToRemove.forEach(citizen => {
-            if (window.CitizenTiesSystem) {
-                window.CitizenTiesSystem.handleCitizenDeath(citizen);
-            }
-            this.ageGroups[citizen.ageGroup].count--;
-            this.citizens.delete(citizen.id);
-            this.recordDeath('old_age');
-            
-            // Schedule replacement birth after 2-turn buffer
-            const replacementDay = currentDay + 2;
-            const currentPending = this.pendingBirths.get(replacementDay) || 0;
-            this.pendingBirths.set(replacementDay, currentPending + 1);
-        });
         
         // Reassign citizens to correct age groups
         citizensToReassign.forEach(({ citizen, newAgeGroup }) => {
@@ -903,7 +874,7 @@ class PopulationSystem {
                 // If citizen is military, they become a veteran and their unit is removed
                 // (citizen is NOT removed from population, only the military unit is decommissioned)
                 if (citizen.isMilitary && citizen.unitType && window.Nation) {
-                    const unitType = citizen.unitType;
+var unitType = citizen.unitType;
                     if (window.Nation.militaryUnits && window.Nation.militaryUnits[unitType] > 0) {
                         window.Nation.militaryUnits[unitType] = Math.max(0, window.Nation.militaryUnits[unitType] - 1);
                         if (window.NationSystem) window.NationSystem.updateMilitaryStrength();
@@ -918,7 +889,7 @@ class PopulationSystem {
         
         // Process pending replacement births (2-turn buffer)
         if (this.pendingBirths.has(currentDay)) {
-            const birthsToAdd = this.pendingBirths.get(currentDay);
+var birthsToAdd = this.pendingBirths.get(currentDay);
             this.pendingBirths.delete(currentDay);
             for (let i = 0; i < birthsToAdd; i++) {
                 this.createNewCitizen();
@@ -942,9 +913,9 @@ class PopulationSystem {
      * Update citizen employment status when changing age groups
      */
     updateCitizenEmploymentStatus(citizen) {
-        const workingAges = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
-        const studentAges = ['child'];
-        const retiredAges = ['senior', 'elderly'];
+var workingAges = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var studentAges = ['child'];
+var retiredAges = ['senior', 'elderly'];
         
         if (workingAges.includes(citizen.ageGroup) && citizen.employmentStatus === 'not_applicable') {
             // Entering workforce
@@ -964,30 +935,28 @@ class PopulationSystem {
      */
     processBirthsAndDeaths() {
         if (!window.Nation) return;
-        
-        const totalPopulation = this.getTotalPopulation();
+var totalPopulation = this.getTotalPopulation();
         if (totalPopulation === 0) return;
-        
-        const ns = window.Nation.nationStats || {};
-        const happiness = window.Nation.happiness || 50;
-        const disease = ns.disease || 10;
-        const pollution = ns.pollution || 0;
-        const environment = ns.environment !== undefined ? ns.environment : 50;
+var ns = window.Nation.nationStats || {};
+var happiness = window.Nation.happiness || 50;
+var disease = ns.disease || 10;
+var pollution = ns.pollution || 0;
+var environment = ns.environment !== undefined ? ns.environment : 50;
         
         // Base daily rates
-        const baseDailyBirthRate = this.vitalRates.baseBirthRate / 365;
-        const baseDailyDeathRate = this.vitalRates.baseDeathRate / 365;
+var baseDailyBirthRate = this.vitalRates.baseBirthRate / 365;
+var baseDailyDeathRate = this.vitalRates.baseDeathRate / 365;
         
         // Shared condition factors
-        const happinessFactor = 0.5 + (happiness / 100);
-        const diseaseFactor = Math.max(0.1, 1 - (disease / 100));
-        const environmentFactor = 0.5 + (environment / 100);
-        const pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
+var happinessFactor = 0.5 + (happiness / 100);
+var diseaseFactor = Math.max(0.1, 1 - (disease / 100));
+var environmentFactor = 0.5 + (environment / 100);
+var pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
         
         // Calculate daily births (only if conditions support growth)
-        const dailyBirthRate = baseDailyBirthRate * happinessFactor * diseaseFactor * environmentFactor * pollutionFactor;
-        const expectedBirths = totalPopulation * dailyBirthRate;
-        const actualBirths = Math.round(expectedBirths);
+var dailyBirthRate = baseDailyBirthRate * happinessFactor * diseaseFactor * environmentFactor * pollutionFactor;
+var expectedBirths = totalPopulation * dailyBirthRate;
+var actualBirths = Math.round(expectedBirths);
         
         for (let i = 0; i < actualBirths; i++) {
             this.createNewCitizen();
@@ -996,13 +965,13 @@ class PopulationSystem {
         
         // Calculate daily deaths (always applies, higher when conditions are poor)
         // Each factor can add up to 25% extra death chance
-        const deathFactors = this.calculateDeathFactors();
-        const combinedDeathModifier = deathFactors.happinessFactor * deathFactors.diseaseFactor * deathFactors.pollutionFactor * deathFactors.crimeFactor;
+var deathFactors = this.calculateDeathFactors();
+var combinedDeathModifier = deathFactors.happinessFactor * deathFactors.diseaseFactor * deathFactors.pollutionFactor * deathFactors.crimeFactor;
         // Cap total modifier at 1.25 (25% extra max)
-        const cappedDeathModifier = Math.min(combinedDeathModifier, 1.25);
-        const dailyDeathRate = baseDailyDeathRate * cappedDeathModifier;
-        const expectedDeaths = totalPopulation * dailyDeathRate;
-        const actualDeaths = Math.round(expectedDeaths);
+var cappedDeathModifier = Math.min(combinedDeathModifier, 1.25);
+var dailyDeathRate = baseDailyDeathRate * cappedDeathModifier;
+var expectedDeaths = totalPopulation * dailyDeathRate;
+var actualDeaths = Math.round(expectedDeaths);
         
         // Process natural deaths
         for (let i = 0; i < actualDeaths; i++) {
@@ -1016,24 +985,24 @@ class PopulationSystem {
      * Each factor adds up to 25% extra death chance.
      */
     calculateDeathFactors() {
-        const ns = window.Nation.nationStats || {};
-        const happiness = window.Nation.happiness || 50;
-        const disease = ns.disease || 10;
-        const pollution = ns.pollution || 0;
-        const crime = ns.crime || 15;
+var ns = window.Nation.nationStats || {};
+var happiness = window.Nation.happiness || 50;
+var disease = ns.disease || 10;
+var pollution = ns.pollution || 0;
+var crime = ns.crime || 15;
 
         // Happiness: lower happiness = higher death rate, max +25%
         // At happiness 0: +25%, at happiness 50: +0%, at happiness 100: +0%
-        const happinessFactor = 1 + Math.max(0, (50 - happiness) / 50) * 0.25;
+var happinessFactor = 1 + Math.max(0, (50 - happiness) / 50) * 0.25;
 
         // Disease: higher disease = higher death rate, max +25%
-        const diseaseFactor = 1 + Math.min(disease / 100, 1) * 0.25;
+var diseaseFactor = 1 + Math.min(disease / 100, 1) * 0.25;
 
         // Pollution: higher pollution = higher death rate, max +25%
-        const pollutionFactor = 1 + Math.min(pollution / 100, 1) * 0.25;
+var pollutionFactor = 1 + Math.min(pollution / 100, 1) * 0.25;
 
         // Crime: higher crime = higher death rate, max +25%
-        const crimeFactor = 1 + Math.min(crime / 100, 1) * 0.25;
+var crimeFactor = 1 + Math.min(crime / 100, 1) * 0.25;
 
         return { happinessFactor, diseaseFactor, pollutionFactor, crimeFactor };
     }
@@ -1044,14 +1013,12 @@ class PopulationSystem {
      */
     calculateElderlyDeathBonus(citizen) {
         if (citizen.ageGroup !== 'elderly') return 0;
-
-        const msPerDay = 24 * 60 * 60 * 1000;
-        const ageDays = (Date.now() - citizen.birthTime) / msPerDay;
+var msPerDay = 24 * 60 * 60 * 1000;
+var ageDays = (Date.now() - citizen.birthTime) / msPerDay;
 
         if (ageDays <= 375) return 0;
-
-        const extraDays = ageDays - 375;
-        const extraDeathChance = Math.min(Math.floor(extraDays / 3) * 0.001, 0.05);
+var extraDays = ageDays - 375;
+var extraDeathChance = Math.min(Math.floor(extraDays / 3) * 0.001, 0.05);
 
         return extraDeathChance;
     }
@@ -1062,11 +1029,11 @@ class PopulationSystem {
      * Elderly citizens get extra death chance based on age (0.1% per 3 days above 375, cap 5%).
      */
     processNaturalDeath() {
-        const totalPopulation = this.getTotalPopulation();
+var totalPopulation = this.getTotalPopulation();
         if (totalPopulation === 0) return;
 
         // Death probabilities normalized to sum to 1.0, skewed toward older groups
-        const deathProbabilities = {
+var deathProbabilities = {
             newborn: 0.020,
             infant: 0.010,
             toddler: 0.005,
@@ -1079,10 +1046,9 @@ class PopulationSystem {
             senior: 0.230,
             elderly: 0.603
         };
-
-        const rand = Math.random();
-        let cumulative = 0;
-        let selectedGroup = null;
+var rand = Math.random();
+var cumulative = 0;
+var selectedGroup = null;
 
         for (const [ageGroup, probability] of Object.entries(deathProbabilities)) {
             cumulative += probability;
@@ -1103,13 +1069,11 @@ class PopulationSystem {
         }
 
         if (!selectedGroup) return;
-
-        const groupCitizens = Array.from(this.citizens.values())
+var groupCitizens = Array.from(this.citizens.values())
             .filter(citizen => citizen.ageGroup === selectedGroup);
 
         if (groupCitizens.length === 0) return;
-
-        const citizen = groupCitizens[Math.floor(Math.random() * groupCitizens.length)];
+var citizen = groupCitizens[Math.floor(Math.random() * groupCitizens.length)];
 
         citizen.die('natural causes');
         this.citizens.delete(citizen.id);
@@ -1119,17 +1083,22 @@ class PopulationSystem {
         this.recordDeath('natural');
         this.syncTerritorialDistributionWithCitizens();
 
+        // Schedule replacement birth 2 turns after each natural death
+        var replacementDay = this.getCurrentDay() + 2;
+        var currentPending = this.pendingBirths.get(replacementDay) || 0;
+        this.pendingBirths.set(replacementDay, currentPending + 1);
+
         // Extra death from elderly age-based bonus:
         // Every 3 days above age 375 gains 0.1% extra death chance, capped at 5%.
         // When an elderly citizen dies from natural causes, there's an additional
         if (selectedGroup === 'elderly') {
-            const elderlyDeathBonus = this.calculateElderlyDeathBonus(citizen);
+var elderlyDeathBonus = this.calculateElderlyDeathBonus(citizen);
             if (elderlyDeathBonus > 0 && Math.random() < elderlyDeathBonus) {
                 // One additional elderly citizen dies from age-related frailty
-                const extraElderly = Array.from(this.citizens.values())
+var extraElderly = Array.from(this.citizens.values())
                     .filter(c => c.ageGroup === 'elderly' && c.isAlive && c.id !== citizen.id);
                 if (extraElderly.length > 0) {
-                    const extraVictim = extraElderly[Math.floor(Math.random() * extraElderly.length)];
+var extraVictim = extraElderly[Math.floor(Math.random() * extraElderly.length)];
                     extraVictim.die('old age frailty');
                     this.citizens.delete(extraVictim.id);
                     this.ageGroups.elderly.count = Math.max(0, this.ageGroups.elderly.count - 1);
@@ -1145,13 +1114,13 @@ class PopulationSystem {
      * Create a new citizen (birth) with real-time timestamp
      */
     createNewCitizen() {
-        const isGifted = Math.random() < 0.05; // 5% gifted citizens
-        const citizen = new Citizen(window.Nation ? (window.Nation.id || window.Nation.name) : null, null, {
+var isGifted = Math.random() < 0.05; // 5% gifted citizens
+var citizen = new Citizen(window.Nation ? (window.Nation.id || window.Nation.name) : null, null, {
             id: this.nextCitizenId++,
             birthTime: Date.now(),
             ageGroup: 'newborn',
             employmentStatus: 'not_applicable',
-            educationLevel: 'none',
+            education: 'none',
             literacyScore: 0, // Newborns start with nothing
             isGifted: isGifted,
             literacyProgress: 0,
@@ -1223,23 +1192,20 @@ class PopulationSystem {
         if (!unitType || !['soldier', 'tank', 'aircraft', 'ship', 'spy'].includes(unitType)) {
             throw new Error('Invalid unitType: must be soldier, tank, aircraft, ship, or spy');
         }
-
-        const depletionOrder = ['youngAdult', 'adult', 'middleAged', 'older', 'teen'];
-        let remaining = amount;
-        let enlisted = 0;
-        const breakdown = {};
-        const enlistedCitizens = [];
+var depletionOrder = ['youngAdult', 'adult', 'middleAged', 'older', 'teen'];
+var remaining = amount;
+var enlisted = 0;
+var breakdown = {};
+var enlistedCitizens = [];
 
         for (const group of depletionOrder) {
             if (remaining <= 0) break;
-
-            const groupCitizens = Array.from(this.citizens.values())
+var groupCitizens = Array.from(this.citizens.values())
                 .filter(citizen => citizen.ageGroup === group && citizen.isAlive && !citizen.isMilitary && !citizen.isVeteran);
-
-            const take = Math.min(remaining, groupCitizens.length);
+var take = Math.min(remaining, groupCitizens.length);
 
             for (let i = 0; i < take; i++) {
-                const citizen = groupCitizens[i];
+var citizen = groupCitizens[i];
                 citizen.isMilitary = true;
                 citizen.unitType = unitType;
                 citizen.isVeteran = false;
@@ -1263,7 +1229,7 @@ class PopulationSystem {
      */
     dischargeMilitaryPopulation(source) {
         if (!source) return 0;
-        const discharged = source.total || source.citizens?.length || 0;
+var discharged = source.total || source.citizens?.length || 0;
         this.populationStats.enlisted = Math.max(0, this.populationStats.enlisted - discharged);
         return discharged;
     }
@@ -1280,11 +1246,11 @@ class PopulationSystem {
         if (!count || count <= 0) return 0;
 
         this.recordCombatDeath(count);
-        let remaining = count;
-        let actualDeaths = 0;
+var remaining = count;
+var actualDeaths = 0;
 
         // Step 1: Kill citizens marked as military with matching unitType first
-        const militaryCitizens = Array.from(this.citizens.values())
+var militaryCitizens = Array.from(this.citizens.values())
             .filter(citizen => citizen.isAlive && citizen.isMilitary && citizen.unitType === unitType);
 
         for (const citizen of militaryCitizens) {
@@ -1300,25 +1266,23 @@ class PopulationSystem {
         // Step 2: If still need more deaths, find non-military citizens from appropriate demographics
         if (remaining > 0) {
             // Demographic preference by unit type
-            const demoPreference = {
+var demoPreference = {
                 soldier: ['youngAdult', 'adult', 'middleAged', 'older', 'teen'],
                 tank: ['adult', 'middleAged', 'older', 'youngAdult', 'teen'],
                 aircraft: ['adult', 'middleAged', 'older', 'youngAdult', 'teen'],
                 ship: ['adult', 'middleAged', 'older', 'youngAdult', 'teen'],
                 spy: ['adult', 'middleAged', 'older', 'youngAdult', 'teen']
             };
-            const deathOrder = demoPreference[unitType] || ['youngAdult', 'adult', 'middleAged', 'older', 'teen', 'senior', 'elderly'];
+var deathOrder = demoPreference[unitType] || ['youngAdult', 'adult', 'middleAged', 'older', 'teen', 'senior', 'elderly'];
 
             for (const group of deathOrder) {
                 if (remaining <= 0) break;
-
-                const groupCitizens = Array.from(this.citizens.values())
+var groupCitizens = Array.from(this.citizens.values())
                     .filter(citizen => citizen.ageGroup === group && citizen.isAlive && !citizen.isMilitary);
-
-                const take = Math.min(remaining, groupCitizens.length);
+var take = Math.min(remaining, groupCitizens.length);
 
                 for (let i = 0; i < take; i++) {
-                    const citizen = groupCitizens[i];
+var citizen = groupCitizens[i];
 
                     citizen.die('combat');
                     this.citizens.delete(citizen.id);
@@ -1349,19 +1313,17 @@ class PopulationSystem {
         this.recordCombatDeath(count);
 
         // Select citizens to kill from military-eligible age groups first
-        const deathOrder = ['youngAdult', 'adult', 'middleAged', 'older', 'teen', 'senior', 'elderly', 'newborn', 'infant', 'toddler', 'child'];
-        let remaining = count;
+var deathOrder = ['youngAdult', 'adult', 'middleAged', 'older', 'teen', 'senior', 'elderly', 'newborn', 'infant', 'toddler', 'child'];
+var remaining = count;
 
         for (const group of deathOrder) {
             if (remaining <= 0) break;
-
-            const groupCitizens = Array.from(this.citizens.values())
+var groupCitizens = Array.from(this.citizens.values())
                 .filter(citizen => citizen.ageGroup === group && citizen.isAlive);
-
-            const take = Math.min(remaining, groupCitizens.length);
+var take = Math.min(remaining, groupCitizens.length);
 
             for (let i = 0; i < take; i++) {
-                const citizen = groupCitizens[i];
+var citizen = groupCitizens[i];
 
                 citizen.die('combat');
                 this.citizens.delete(citizen.id);
@@ -1370,8 +1332,7 @@ class PopulationSystem {
             this.ageGroups[group].count = Math.max(0, (this.ageGroups[group].count || 0) - take);
             remaining -= take;
         }
-
-        const actualDeaths = count - remaining;
+var actualDeaths = count - remaining;
         this.syncTerritorialDistributionWithCitizens();
         return actualDeaths;
     }
@@ -1381,16 +1342,15 @@ class PopulationSystem {
      */
     processMigration() {
         if (!window.Nation) return;
-        
-        const totalPopulation = this.getTotalPopulation();
-        const happiness = window.Nation.happiness || 50;
+var totalPopulation = this.getTotalPopulation();
+var happiness = window.Nation.happiness || 50;
         // Read stats from nationStats where they actually live
-        const ns       = window.Nation.nationStats || {};
-        const literacy  = ns.literacy  || 0;
-        const tech      = window.Nation.tech || 0;
-        const pollution = ns.pollution  || 0;
-        const disease   = ns.disease   || 10;
-        const crime     = ns.crime     || 15;
+var ns       = window.Nation.nationStats || {};
+var literacy  = ns.literacy  || 0;
+var tech      = window.Nation.tech || 0;
+var pollution = ns.pollution  || 0;
+var disease   = ns.disease   || 10;
+var crime     = ns.crime     || 15;
         
         // Calculate migration attractiveness factors
         this.migrationFactors.happiness   = happiness / 50; // 0.5 to 2.0
@@ -1401,23 +1361,22 @@ class PopulationSystem {
         this.migrationFactors.crime       = 2.0 - (crime / 40);         // Higher crime = less attractive
         
         // Calculate overall migration attractiveness
-        const attractiveness = Object.values(this.migrationFactors)
+var attractiveness = Object.values(this.migrationFactors)
             .reduce((sum, factor) => sum + factor, 0) / Object.keys(this.migrationFactors).length;
         
         // Calculate daily migration rate (very small for gradual effect)
-        const baseDailyMigration = (this.vitalRates.migrationRate / 365) * totalPopulation;
-        const migrationRate = baseDailyMigration * (attractiveness - 1.0) * this.migrationEffectiveness;
+var baseDailyMigration = (this.vitalRates.migrationRate / 365) * totalPopulation;
+var migrationRate = baseDailyMigration * (attractiveness - 1.0) * this.migrationEffectiveness;
         
         // Apply migration policy modifiers
-        const policyMultiplier = this.getMigrationPolicyMultiplier();
+var policyMultiplier = this.getMigrationPolicyMultiplier();
         
         // Apply edict immigration modifier
-        let edictImmigrationMultiplier = 1.0;
+var edictImmigrationMultiplier = 1.0;
         if (window.Nation?.edictEffects?.immigrationModifier) {
             edictImmigrationMultiplier += window.Nation.edictEffects.immigrationModifier;
         }
-        
-        const actualMigration = Math.round(migrationRate * policyMultiplier * edictImmigrationMultiplier);
+var actualMigration = Math.round(migrationRate * policyMultiplier * edictImmigrationMultiplier);
         
         if (actualMigration > 0) {
             // Immigration
@@ -1448,24 +1407,23 @@ class PopulationSystem {
      * Create immigrant citizen
      */
     createImmigrant(demographic = null) {
-        const workingAges = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
-        let ageGroup;
+var workingAges = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var ageGroup;
         
         if (demographic && ['youngAdult', 'adult', 'senior'].includes(demographic)) {
             ageGroup = demographic;
         } else {
             ageGroup = workingAges[Math.floor(Math.random() * workingAges.length)];
         }
-        
-        const now = Date.now();
-        const daysOld = this.getRandomDaysInGroup(ageGroup);
-        const isGifted = Math.random() < 0.05;
-        const citizen = new Citizen(window.Nation ? (window.Nation.id || window.Nation.name) : null, null, {
+var now = Date.now();
+var daysOld = this.getRandomDaysInGroup(ageGroup);
+var isGifted = Math.random() < 0.05;
+var citizen = new Citizen(window.Nation ? (window.Nation.id || window.Nation.name) : null, null, {
             id: this.nextCitizenId++,
             birthTime: now - (daysOld * 24 * 60 * 60 * 1000),
             ageGroup: ageGroup,
             employmentStatus: Math.random() < 0.6 ? 'unemployed' : 'employed',
-            educationLevel: Math.random() < 0.4 ? 'secondary' : 'primary',
+            education: Math.random() < 0.4 ? 'secondary' : 'primary',
             literacyScore: this._educationToLiteracyScore(Math.random() < 0.4 ? 'secondary' : 'primary'),
             isGifted: isGifted,
             literacyProgress: 0,
@@ -1480,17 +1438,17 @@ class PopulationSystem {
         });
         
         // Set immigrant ethnicity from a random foreign nation
-        const nations = window.GameEngine && window.GameEngine.nations ? window.GameEngine.nations : {};
-        const foreignNations = Object.values(nations).filter(n => n.name !== window.Nation.name);
+var nations = window.GameEngine && window.GameEngine.nations ? window.GameEngine.nations : {};
+var foreignNations = Object.values(nations).filter(n => n.name !== window.Nation.name);
         if (foreignNations.length > 0) {
-            const foreign = foreignNations[Math.floor(Math.random() * foreignNations.length)];
+var foreign = foreignNations[Math.floor(Math.random() * foreignNations.length)];
             citizen.ethnicity = foreign.getPopulationName ? foreign.getPopulationName() : (foreign.name + 'ian');
         }
         
         // Cap immigrant literacy at nation literacy rate (or +20 for gifted)
         if (window.Nation?.nationStats) {
-            const nationLiteracy = window.Nation.nationStats.literacy || 0;
-            const cap = citizen.isGifted ? Math.min(100, nationLiteracy + 20) : nationLiteracy;
+var nationLiteracy = window.Nation.nationStats.literacy || 0;
+var cap = citizen.isGifted ? Math.min(100, nationLiteracy + 20) : nationLiteracy;
             citizen.literacyScore = Math.min(citizen.literacyScore, cap);
         }
 
@@ -1508,15 +1466,15 @@ class PopulationSystem {
      * Process emigration
      */
     processEmigration() {
-        const totalCitizens = this.citizens.size;
+var totalCitizens = this.citizens.size;
         if (totalCitizens === 0) return;
         
         // Emigrants are often working age or young adults
-        const emigrantCandidates = Array.from(this.citizens.values())
+var emigrantCandidates = Array.from(this.citizens.values())
             .filter(citizen => ['youngAdult', 'adult'].includes(citizen.ageGroup));
         
         if (emigrantCandidates.length > 0) {
-            const emigrant = emigrantCandidates[Math.floor(Math.random() * emigrantCandidates.length)];
+var emigrant = emigrantCandidates[Math.floor(Math.random() * emigrantCandidates.length)];
             this.citizens.delete(emigrant.id);
             this.ageGroups[emigrant.ageGroup].count--;
             this.populationStats.emigrated++;
@@ -1529,18 +1487,17 @@ class PopulationSystem {
      */
     syncTerritorialDistributionWithCitizens() {
         if (!window.Nation) return;
-
-        const totalCitizens = this.citizens.size;
-        const territories = Array.from(this.territorialDistribution.keys());
+var totalCitizens = this.citizens.size;
+var territories = Array.from(this.territorialDistribution.keys());
         if (territories.length === 0) return;
 
         // Distribute citizens evenly across territories
-        const perTerritory = Math.floor(totalCitizens / territories.length);
-        let remaining = totalCitizens % territories.length;
+var perTerritory = Math.floor(totalCitizens / territories.length);
+var remaining = totalCitizens % territories.length;
 
         for (const [i, territoryId] of territories.entries()) {
-            const count = perTerritory + (i < remaining ? 1 : 0);
-            const territoryData = this.territorialDistribution.get(territoryId);
+var count = perTerritory + (i < remaining ? 1 : 0);
+var territoryData = this.territorialDistribution.get(territoryId);
             if (territoryData) {
                 territoryData.population = count;
                 territoryData.density = territoryData.capacity > 0 ? count / territoryData.capacity : 0;
@@ -1560,7 +1517,7 @@ class PopulationSystem {
      * Newborns, Infants, Toddlers, Children, Seniors, Elderly do NOT pay taxes
      */
     getTaxablePopulation() {
-        const taxableGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var taxableGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
         return taxableGroups.reduce((sum, group) => sum + (this.ageGroups[group]?.count || 0), 0);
     }
 
@@ -1569,7 +1526,7 @@ class PopulationSystem {
      * Anything before Teen and anything after Older does NOT count for military
      */
     getMilitaryEligiblePopulation() {
-        const militaryGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var militaryGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
         return militaryGroups.reduce((sum, group) => sum + (this.ageGroups[group]?.count || 0), 0);
     }
 
@@ -1578,7 +1535,7 @@ class PopulationSystem {
      */
     getDraftedMilitaryPopulation() {
         if (!window.Nation) return 0;
-        const military = window.Nation.militaryUnits || window.Nation.military || {};
+var military = window.Nation.militaryUnits || window.Nation.military || {};
         return (military.soldiers || 0) +
                (military.tanks || 0) +
                (military.aircraft || 0) +
@@ -1591,11 +1548,10 @@ class PopulationSystem {
      * When drafted military exceeds threshold of eligible population, growth is penalized
      */
     checkMilitaryPenalty() {
-        const eligible = this.getMilitaryEligiblePopulation();
+var eligible = this.getMilitaryEligiblePopulation();
         if (eligible === 0) return 1.0;
-        
-        const drafted = this.getDraftedMilitaryPopulation();
-        const usageRatio = drafted / eligible;
+var drafted = this.getDraftedMilitaryPopulation();
+var usageRatio = drafted / eligible;
         
         if (usageRatio > this.militaryPenaltyThreshold) {
             return this.militaryPenaltyGrowthMultiplier;
@@ -1611,39 +1567,38 @@ class PopulationSystem {
         if (!window.Nation) {
             return (this.vitalRates.baseBirthRate - this.vitalRates.baseDeathRate) / 365;
         }
-        
-        const ns = window.Nation.nationStats || {};
-        const happiness = window.Nation.happiness || 50;
-        const disease = ns.disease || 10;
-        const pollution = ns.pollution || 0;
-        const environment = ns.environment !== undefined ? ns.environment : 50;
+var ns = window.Nation.nationStats || {};
+var happiness = window.Nation.happiness || 50;
+var disease = ns.disease || 10;
+var pollution = ns.pollution || 0;
+var environment = ns.environment !== undefined ? ns.environment : 50;
         
         // Base daily growth rate (birth - death)
-        const baseDailyRate = (this.vitalRates.baseBirthRate - this.vitalRates.baseDeathRate) / 365;
+var baseDailyRate = (this.vitalRates.baseBirthRate - this.vitalRates.baseDeathRate) / 365;
         
         // Happiness factor: 0.5 (at 0 happiness) to 1.5 (at 100 happiness)
-        const happinessFactor = 0.5 + (happiness / 100);
+var happinessFactor = 0.5 + (happiness / 100);
         
         // Disease factor: reduces growth as disease increases
-        const diseaseFactor = Math.max(0.1, 1 - (disease / 100));
+var diseaseFactor = Math.max(0.1, 1 - (disease / 100));
         
         // Environment factor: 0.5 (at 0) to 1.5 (at 100)
-        const environmentFactor = 0.5 + (environment / 100);
+var environmentFactor = 0.5 + (environment / 100);
         
         // Pollution factor: reduces growth as pollution increases
-        const pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
+var pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
         
         // Taxable income factor: thriving economy = more growth
-        const taxablePop = this.getTaxablePopulation();
-        const totalPop = Math.max(1, this.getTotalPopulation());
-        const taxableRatio = taxablePop / totalPop;
-        const incomeFactor = 0.5 + taxableRatio; // 0.5 to 1.5 based on taxable share
+var taxablePop = this.getTaxablePopulation();
+var totalPop = Math.max(1, this.getTotalPopulation());
+var taxableRatio = taxablePop / totalPop;
+var incomeFactor = 0.5 + taxableRatio; // 0.5 to 1.5 based on taxable share
         
         // Military penalty factor
-        const militaryPenaltyFactor = this.checkMilitaryPenalty();
+var militaryPenaltyFactor = this.checkMilitaryPenalty();
         
         // Combine all factors
-        const dailyRate = baseDailyRate *
+var dailyRate = baseDailyRate *
             happinessFactor *
             diseaseFactor *
             environmentFactor *
@@ -1653,7 +1608,7 @@ class PopulationSystem {
         
         // Apply edict birth rate modifier (from Sexual Orientation edict)
         if (window.Nation?.edictEffects?.birthRateModifier) {
-            const edictBirthMod = window.Nation.edictEffects.birthRateModifier;
+var edictBirthMod = window.Nation.edictEffects.birthRateModifier;
             return dailyRate * edictBirthMod;
         }
         
@@ -1664,7 +1619,7 @@ class PopulationSystem {
      * Check for population situations (every 3 days)
      */
     checkPopulationSituations(currentDay) {
-        const daysSinceLastSituation = currentDay - this.populationSituations.lastSituationDay;
+var daysSinceLastSituation = currentDay - this.populationSituations.lastSituationDay;
         
         if (daysSinceLastSituation >= this.populationSituations.situationInterval) {
             this.triggerPopulationSituation(currentDay);
@@ -1683,7 +1638,7 @@ class PopulationSystem {
         if (!this.situationDatabase || this.situationDatabase.length === 0) return;
         
         // Select random situation
-        const availableSituations = this.situationDatabase.filter(situation => 
+var availableSituations = this.situationDatabase.filter(situation => 
             !this.populationSituations.situationHistory.includes(situation.id) ||
             this.populationSituations.situationHistory.length >= this.situationDatabase.length * 0.8
         );
@@ -1695,8 +1650,7 @@ class PopulationSystem {
             this.populationSituations.situationHistory = [];
             return this.triggerPopulationSituation(currentDay);
         }
-        
-        const selectedSituation = availableSituations[Math.floor(Math.random() * availableSituations.length)];
+var selectedSituation = availableSituations[Math.floor(Math.random() * availableSituations.length)];
         this.populationSituations._historyReset = false;
         this.populationSituations.activeSituation = {
             ...selectedSituation,
@@ -1715,15 +1669,14 @@ class PopulationSystem {
      */
     makePopulationChoice(choiceIndex) {
         if (!this.populationSituations.activeSituation) return false;
-        
-        const situation = this.populationSituations.activeSituation;
-        const choice = situation.choices[choiceIndex];
+var situation = this.populationSituations.activeSituation;
+var choice = situation.choices[choiceIndex];
         
         if (!choice) return false;
         
         // Apply choice effects
-        const effectId = `situation_${situation.id}_${Date.now()}`;
-        const currentDay = this.getCurrentDay();
+var effectId = `situation_${situation.id}_${Date.now()}`;
+var currentDay = this.getCurrentDay();
         
         this.populationSituations.activeEffects.set(effectId, {
             endDay: currentDay + situation.duration,
@@ -1767,8 +1720,8 @@ class PopulationSystem {
                     break;
                 case 'money':
                     if (value < 0) {
-                        const currentMoney = window.Nation.money || 0;
-                        const cost = currentMoney * (0.05 + Math.random() * 0.15);
+var currentMoney = window.Nation.money || 0;
+var cost = currentMoney * (0.05 + Math.random() * 0.15);
                         window.Nation.money = Math.max(0, currentMoney - cost);
                     } else {
                         window.Nation.money = (window.Nation.money || 0) + value;
@@ -1849,7 +1802,7 @@ class PopulationSystem {
      * Process active situation effects (check for expiry)
      */
     processActiveSituationEffects(currentDay) {
-        const expiredEffects = [];
+var expiredEffects = [];
         
         for (const [effectId, effectData] of this.populationSituations.activeEffects.entries()) {
             if (currentDay >= effectData.endDay) {
@@ -1859,7 +1812,7 @@ class PopulationSystem {
         
         // Remove expired effects (note: we don't reverse the effects, they're permanent changes)
         expiredEffects.forEach(effectId => {
-            const effectData = this.populationSituations.activeEffects.get(effectId);
+var effectData = this.populationSituations.activeEffects.get(effectId);
             this.populationSituations.activeEffects.delete(effectId);
             
             EventBus.emit('population_effect_expired', {
@@ -1873,7 +1826,7 @@ class PopulationSystem {
      * Check for nation situations (every 5 days)
      */
     checkNationSituations(currentDay) {
-        const daysSinceLastSituation = currentDay - this.nationSituations.lastSituationDay;
+var daysSinceLastSituation = currentDay - this.nationSituations.lastSituationDay;
         
         if (daysSinceLastSituation >= this.nationSituations.situationInterval) {
             this.triggerNationSituation(currentDay);
@@ -1892,7 +1845,7 @@ class PopulationSystem {
         if (!this.nationSituationDatabase || this.nationSituationDatabase.length === 0) return;
         
         // Select random situation
-        const availableSituations = this.nationSituationDatabase.filter(situation => 
+var availableSituations = this.nationSituationDatabase.filter(situation => 
             !this.nationSituations.situationHistory.includes(situation.id) ||
             this.nationSituations.situationHistory.length >= this.nationSituationDatabase.length * 0.8
         );
@@ -1904,8 +1857,7 @@ class PopulationSystem {
             this.nationSituations.situationHistory = [];
             return this.triggerNationSituation(currentDay);
         }
-        
-        const selectedSituation = availableSituations[Math.floor(Math.random() * availableSituations.length)];
+var selectedSituation = availableSituations[Math.floor(Math.random() * availableSituations.length)];
         this.nationSituations._historyReset = false;
         this.nationSituations.activeSituation = {
             ...selectedSituation,
@@ -1923,14 +1875,12 @@ class PopulationSystem {
      */
     makeNationChoice(choiceIndex) {
         if (!this.nationSituations.activeSituation) return false;
-        
-        const situation = this.nationSituations.activeSituation;
-        const choice = situation.choices[choiceIndex];
+var situation = this.nationSituations.activeSituation;
+var choice = situation.choices[choiceIndex];
         
         if (!choice) return false;
-        
-        const effectId = `nation_situation_${situation.id}_${Date.now()}`;
-        const currentDay = this.getCurrentDay();
+var effectId = `nation_situation_${situation.id}_${Date.now()}`;
+var currentDay = this.getCurrentDay();
         
         this.nationSituations.activeEffects.set(effectId, {
             endDay: currentDay + situation.duration,
@@ -2006,8 +1956,8 @@ class PopulationSystem {
                     break;
                 case 'money':
                     if (value < 0) {
-                        const currentMoney = window.Nation.money || 0;
-                        const cost = currentMoney * (0.05 + Math.random() * 0.15);
+var currentMoney = window.Nation.money || 0;
+var cost = currentMoney * (0.05 + Math.random() * 0.15);
                         window.Nation.money = Math.max(0, currentMoney - cost);
                     } else {
                         window.Nation.money = (window.Nation.money || 0) + value;
@@ -2025,7 +1975,7 @@ class PopulationSystem {
      * Process active nation situation effects (check for expiry)
      */
     processActiveNationSituationEffects(currentDay) {
-        const expiredEffects = [];
+var expiredEffects = [];
         
         for (const [effectId, effectData] of this.nationSituations.activeEffects.entries()) {
             if (currentDay >= effectData.endDay) {
@@ -2034,7 +1984,7 @@ class PopulationSystem {
         }
         
         expiredEffects.forEach(effectId => {
-            const effectData = this.nationSituations.activeEffects.get(effectId);
+var effectData = this.nationSituations.activeEffects.get(effectId);
             this.nationSituations.activeEffects.delete(effectId);
             
             EventBus.emit('nation_effect_expired', {
@@ -2048,7 +1998,7 @@ class PopulationSystem {
      * Check for military situations (every 4 days)
      */
     checkMilitarySituations(currentDay) {
-        const daysSinceLastSituation = currentDay - this.militarySituations.lastSituationDay;
+var daysSinceLastSituation = currentDay - this.militarySituations.lastSituationDay;
         
         if (daysSinceLastSituation >= this.militarySituations.situationInterval) {
             this.triggerMilitarySituation(currentDay);
@@ -2067,7 +2017,7 @@ class PopulationSystem {
         if (!this.militarySituationDatabase || this.militarySituationDatabase.length === 0) return;
         
         // Select random situation
-        const availableSituations = this.militarySituationDatabase.filter(situation => 
+var availableSituations = this.militarySituationDatabase.filter(situation => 
             !this.militarySituations.situationHistory.includes(situation.id) ||
             this.militarySituations.situationHistory.length >= this.militarySituationDatabase.length * 0.8
         );
@@ -2079,8 +2029,7 @@ class PopulationSystem {
             this.militarySituations.situationHistory = [];
             return this.triggerMilitarySituation(currentDay);
         }
-        
-        const selectedSituation = availableSituations[Math.floor(Math.random() * availableSituations.length)];
+var selectedSituation = availableSituations[Math.floor(Math.random() * availableSituations.length)];
         this.militarySituations._historyReset = false;
         this.militarySituations.activeSituation = {
             ...selectedSituation,
@@ -2098,14 +2047,12 @@ class PopulationSystem {
      */
     makeMilitaryChoice(choiceIndex) {
         if (!this.militarySituations.activeSituation) return false;
-        
-        const situation = this.militarySituations.activeSituation;
-        const choice = situation.choices[choiceIndex];
+var situation = this.militarySituations.activeSituation;
+var choice = situation.choices[choiceIndex];
         
         if (!choice) return false;
-        
-        const effectId = `military_situation_${situation.id}_${Date.now()}`;
-        const currentDay = this.getCurrentDay();
+var effectId = `military_situation_${situation.id}_${Date.now()}`;
+var currentDay = this.getCurrentDay();
         
         this.militarySituations.activeEffects.set(effectId, {
             endDay: currentDay + situation.duration,
@@ -2184,8 +2131,8 @@ class PopulationSystem {
                     break;
                 case 'money':
                     if (value < 0) {
-                        const currentMoney = window.Nation.money || 0;
-                        const cost = currentMoney * (0.05 + Math.random() * 0.15);
+var currentMoney = window.Nation.money || 0;
+var cost = currentMoney * (0.05 + Math.random() * 0.15);
                         window.Nation.money = Math.max(0, currentMoney - cost);
                     } else {
                         window.Nation.money = (window.Nation.money || 0) + value;
@@ -2203,7 +2150,7 @@ class PopulationSystem {
      * Process active military situation effects (check for expiry)
      */
     processActiveMilitarySituationEffects(currentDay) {
-        const expiredEffects = [];
+var expiredEffects = [];
         
         for (const [effectId, effectData] of this.militarySituations.activeEffects.entries()) {
             if (currentDay >= effectData.endDay) {
@@ -2212,7 +2159,7 @@ class PopulationSystem {
         }
         
         expiredEffects.forEach(effectId => {
-            const effectData = this.militarySituations.activeEffects.get(effectId);
+var effectData = this.militarySituations.activeEffects.get(effectId);
             this.militarySituations.activeEffects.delete(effectId);
             
             EventBus.emit('military_effect_expired', {
@@ -2236,7 +2183,7 @@ class PopulationSystem {
      */
     updateEmploymentStatistics() {
         // Count citizens by employment status
-        const employmentCounts = {
+var employmentCounts = {
             employed: 0,
             unemployed: 0,
             student: 0,
@@ -2264,7 +2211,7 @@ class PopulationSystem {
         }
         
         // Factor in happiness, improvements, and military for employment opportunities
-        const militaryPopulation = this.getDraftedMilitaryPopulation();
+var militaryPopulation = this.getDraftedMilitaryPopulation();
         this.adjustEmploymentForGameFactors(militaryPopulation);
     }
 
@@ -2273,25 +2220,24 @@ class PopulationSystem {
      */
     adjustEmploymentForGameFactors(militaryPopulation = 0) {
         if (!window.Nation) return;
-        
-        const happiness = window.Nation.happiness || 50;
-        const improvements = this.getImprovementEmploymentSlots();
+var happiness = window.Nation.happiness || 50;
+var improvements = this.getImprovementEmploymentSlots();
         
         // Calculate employment capacity based on improvements
-        const employmentCapacity = improvements.totalSlots;
-        const currentEmployed = this.employment.employed + militaryPopulation;
+var employmentCapacity = improvements.totalSlots;
+var currentEmployed = this.employment.employed + militaryPopulation;
         
         // Adjust employment based on capacity and happiness
-        const happinessFactor = happiness / 50; // 0.5 to 2.0
-        const effectiveCapacity = employmentCapacity * happinessFactor;
+var happinessFactor = happiness / 50; // 0.5 to 2.0
+var effectiveCapacity = employmentCapacity * happinessFactor;
         
         if (currentEmployed > effectiveCapacity) {
             // Too many people for available jobs - increase unemployment
-            const excess = currentEmployed - effectiveCapacity;
+var excess = currentEmployed - effectiveCapacity;
             this.employment.unemploymentRate = Math.min(0.5, this.employment.unemploymentRate + (excess / this.employment.workforce));
         } else if (currentEmployed < effectiveCapacity) {
             // Jobs available - reduce unemployment
-            const shortage = effectiveCapacity - currentEmployed;
+var shortage = effectiveCapacity - currentEmployed;
             this.employment.unemploymentRate = Math.max(0.02, this.employment.unemploymentRate - (shortage / this.employment.workforce));
         }
     }
@@ -2300,7 +2246,7 @@ class PopulationSystem {
      * Get employment slots from improvements
      */
     getImprovementEmploymentSlots() {
-        const employmentSlots = {
+var employmentSlots = {
             totalSlots: 1000, // Base employment capacity
             byType: {
                 industrial: 0,
@@ -2312,7 +2258,7 @@ class PopulationSystem {
         
         if (window.Nation && window.Nation.improvements) {
             // Each improvement type provides different employment
-            const improvements = window.Nation.improvements;
+var improvements = window.Nation.improvements;
             
             employmentSlots.byType.industrial = (improvements.factory || 0) * 200 + 
                                               (improvements.mine || 0) * 150 + 
@@ -2342,7 +2288,7 @@ class PopulationSystem {
      */
     updateEducationStatistics() {
         // Count citizens by education level
-        const educationCounts = {
+var educationCounts = {
             none: 0,
             primary: 0,
             secondary: 0,
@@ -2350,10 +2296,9 @@ class PopulationSystem {
         };
         
         for (const citizen of this.citizens.values()) {
-            educationCounts[citizen.educationLevel]++;
+            educationCounts[citizen.education]++;
         }
-        
-        const totalCitizens = this.citizens.size;
+var totalCitizens = this.citizens.size;
         if (totalCitizens > 0) {
             this.education.noEducation = educationCounts.none / totalCitizens;
             this.education.primaryEducation = educationCounts.primary / totalCitizens;
@@ -2367,14 +2312,13 @@ class PopulationSystem {
      */
     processEducationProgression() {
         if (!window.Nation) return;
-        
-        const ns        = window.Nation.nationStats || {};
-        const literacy  = ns.literacy  || 0;
-        const happiness = window.Nation.happiness || 50;
-        const tech      = window.Nation.tech || 0;
+var ns        = window.Nation.nationStats || {};
+var literacy  = ns.literacy  || 0;
+var happiness = window.Nation.happiness || 50;
+var tech      = window.Nation.tech || 0;
         
         // Check conditions for education advancement
-        const progressionFactors = {
+var progressionFactors = {
             literacy: literacy / 100,
             happiness: happiness / 50,
             technology: tech / 1000
@@ -2386,9 +2330,9 @@ class PopulationSystem {
             
             if (progression.daysRemaining <= 0) {
                 // Advance citizen education
-                const citizen = this.citizens.get(citizenId);
+var citizen = this.citizens.get(citizenId);
                 if (citizen) {
-                    citizen.educationLevel = progression.targetLevel;
+                    citizen.education = progression.targetLevel;
                 }
                 this.education.progressionQueue.delete(citizenId);
             }
@@ -2422,22 +2366,21 @@ class PopulationSystem {
      */
     grantLiteracyOnAgeTransition(citizen, newAgeGroup) {
         if (!window.Nation) return;
-
-        const ns = window.Nation.nationStats || {};
-        const nationLiteracy = ns.literacy || 0;
-        const isGifted = citizen.isGifted || false;
+var ns = window.Nation.nationStats || {};
+var nationLiteracy = ns.literacy || 0;
+var isGifted = citizen.isGifted || false;
 
         // Determine the literacy cap for this citizen
-        const literacyCap = isGifted
+var literacyCap = isGifted
             ? Math.min(100, nationLiteracy + 20)
             : nationLiteracy;
 
         // No gain if already at or above cap
-        const currentLiteracy = citizen.literacyScore || 0;
+var currentLiteracy = citizen.literacyScore || 0;
         if (currentLiteracy >= literacyCap) return;
 
         // Transition gain percentages (min, max) of national literacy rate
-        const transitionGains = {
+var transitionGains = {
             'infant':        { min: 0.01, max: 0.03 },   // 1.00%–3.00%
             'toddler':       { min: 0.03, max: 0.05 },   // 3.00%–5.00%
             'child':         { min: 0.05, max: 0.08 },   // 5.00%–8.00%
@@ -2448,27 +2391,26 @@ class PopulationSystem {
             'older':         { min: 0.005, max: 0.02 },  // 0.50%–2.00%
             // senior, elderly: no gain (0)
         };
-
-        const gainDef = transitionGains[newAgeGroup];
+var gainDef = transitionGains[newAgeGroup];
         if (!gainDef) return; // senior/elderly/newborn — no literacy gain on transition
 
         // Random gain within range, as a percentage of national literacy rate
-        const gainPercent = gainDef.min + Math.random() * (gainDef.max - gainDef.min);
-        const gainAmount = nationLiteracy * gainPercent;
+var gainPercent = gainDef.min + Math.random() * (gainDef.max - gainDef.min);
+var gainAmount = nationLiteracy * gainPercent;
 
         // Gifted citizens learn 50% faster
-        const finalGain = isGifted ? gainAmount * 1.5 : gainAmount;
+var finalGain = isGifted ? gainAmount * 1.5 : gainAmount;
 
         // Apply education edict literacy boost (toddlers and children only)
         if (window.Nation?.edictEffects) {
             if (newAgeGroup === 'toddler' && window.Nation.edictEffects.literacyBoostToddler) {
-                const boostedGain = finalGain * (1 + window.Nation.edictEffects.literacyBoostToddler);
+var boostedGain = finalGain * (1 + window.Nation.edictEffects.literacyBoostToddler);
                 citizen.literacyScore = Math.min(literacyCap, currentLiteracy + boostedGain);
                 citizen.literacyScore = Math.round(citizen.literacyScore * 100) / 100;
                 return;
             }
             if (newAgeGroup === 'child' && window.Nation.edictEffects.literacyBoostChild) {
-                const boostedGain = finalGain * (1 + window.Nation.edictEffects.literacyBoostChild);
+var boostedGain = finalGain * (1 + window.Nation.edictEffects.literacyBoostChild);
                 citizen.literacyScore = Math.min(literacyCap, currentLiteracy + boostedGain);
                 citizen.literacyScore = Math.round(citizen.literacyScore * 100) / 100;
                 return;
@@ -2476,7 +2418,7 @@ class PopulationSystem {
         }
 
         // Apply gain, capped at the citizen's literacy cap
-        const newLiteracy = Math.min(literacyCap, currentLiteracy + finalGain);
+var newLiteracy = Math.min(literacyCap, currentLiteracy + finalGain);
         citizen.literacyScore = Math.round(newLiteracy * 100) / 100;
     }
 
@@ -2496,14 +2438,14 @@ class PopulationSystem {
      * Queue citizens for education progression
      */
     queueEducationProgressions(factors) {
-        const eligibleCitizens = Array.from(this.citizens.values())
+var eligibleCitizens = Array.from(this.citizens.values())
             .filter(citizen => !this.education.progressionQueue.has(citizen.id))
             .filter(citizen => ['child', 'teen', 'youngAdult', 'adult'].includes(citizen.ageGroup));
         
         for (const citizen of eligibleCitizens) {
-            const currentLevel = citizen.educationLevel;
-            let targetLevel = null;
-            let required = null;
+var currentLevel = citizen.education;
+var targetLevel = null;
+var required = null;
             
             if (currentLevel === 'none' && factors.literacy >= 0.25) {
                 targetLevel = 'primary';
@@ -2518,14 +2460,14 @@ class PopulationSystem {
             
             if (targetLevel && Math.random() < 0.1) { // 10% chance per day to start progression
                 // Base days scale up per level; literacy speeds up via literacyGrowthRate with diminishing returns
-                const levelBaseDays = { primary: 7, secondary: 14, higher: 28 };
-                const levelSlowdown = { primary: 1.0, secondary: 1.5, higher: 2.5 };
-                const literacy = factors.literacy * 100; // back to 0-200 scale
+var levelBaseDays = { primary: 7, secondary: 14, higher: 28 };
+var levelSlowdown = { primary: 1.0, secondary: 1.5, higher: 2.5 };
+var literacy = factors.literacy * 100; // back to 0-200 scale
                 // Literacy speed bonus: 1x at 0%, up to 2x at 200% (diminishing, never instant)
-                const literacySpeed = 1 + Math.min(literacy / 200, 1.0);
+var literacySpeed = 1 + Math.min(literacy / 200, 1.0);
                 // literacyGrowthRate (0.001/day) provides a small constant acceleration
-                const growthFactor = 1 + (this.vitalRates.literacyGrowthRate * 500);
-                const daysRemaining = Math.ceil(
+var growthFactor = 1 + (this.vitalRates.literacyGrowthRate * 500);
+var daysRemaining = Math.ceil(
                     (levelBaseDays[targetLevel] * levelSlowdown[targetLevel]) /
                     (literacySpeed * growthFactor)
                 );
@@ -2541,14 +2483,13 @@ class PopulationSystem {
      */
     initializeTerritorialDistribution() {
         if (!window.Nation) return;
-        
-        const territories = window.Nation.territories || ['capital'];
-        const totalPopulation = this.getTotalPopulation();
+var territories = window.Nation.territories || ['capital'];
+var totalPopulation = this.getTotalPopulation();
         
         if (territories.length === 0) return;
         
         // Distribute population across territories
-        const populationPerTerritory = Math.floor(totalPopulation / territories.length);
+var populationPerTerritory = Math.floor(totalPopulation / territories.length);
         
         territories.forEach(territoryId => {
             this.territorialDistribution.set(territoryId, {
@@ -2568,11 +2509,11 @@ class PopulationSystem {
      */
     calculateTerritoryCapacity(territoryId) {
         // Base capacity calculation
-        const baseCapacity = 10000;
+var baseCapacity = 10000;
         
         if (window.Nation) {
-            const infra = window.Nation.infra || 1000;
-            const land = window.Nation.land || 1000;
+var infra = window.Nation.infra || 1000;
+var land = window.Nation.land || 1000;
             return Math.floor(baseCapacity * Math.sqrt(infra * land / 1000000));
         }
         
@@ -2592,7 +2533,7 @@ class PopulationSystem {
      * Update demographics summary
      */
     updateDemographics() {
-        const totalPopulation = this.getTotalPopulation();
+var totalPopulation = this.getTotalPopulation();
         
         // Update age group percentages
         Object.keys(this.ageGroups).forEach(ageGroup => {
@@ -2608,8 +2549,8 @@ class PopulationSystem {
      * Record daily history
      */
     recordDailyHistory() {
-        const currentDay = this.getCurrentDay();
-        const totalPopulation = this.getTotalPopulation();
+var currentDay = this.getCurrentDay();
+var totalPopulation = this.getTotalPopulation();
         
         // Record population history
         this.history.totalPopulation.push({
@@ -2618,7 +2559,7 @@ class PopulationSystem {
         });
         
         // Record age distribution
-        const ageDistribution = {};
+var ageDistribution = {};
         Object.entries(this.ageGroups).forEach(([ageGroup, data]) => {
             ageDistribution[ageGroup] = data.count;
         });
@@ -2679,20 +2620,19 @@ class PopulationSystem {
      */
     updateVitalRates() {
         if (!window.Nation) return;
-        
-        const happiness = window.Nation.happiness || 50;
-        const ns        = window.Nation.nationStats || {};
-        const literacy  = ns.literacy  || 0;
-        const disease   = ns.disease   || 10;
+var happiness = window.Nation.happiness || 50;
+var ns        = window.Nation.nationStats || {};
+var literacy  = ns.literacy  || 0;
+var disease   = ns.disease   || 10;
         
         // Adjust birth rate based on happiness and literacy
-        const happinessFactor = 1 + (happiness - 50) / 200; // +/-25%
-        const literacyFactor = 1 + (literacy - 50) / 400;   // +/-12.5%
+var happinessFactor = 1 + (happiness - 50) / 200; // +/-25%
+var literacyFactor = 1 + (literacy - 50) / 400;   // +/-12.5%
         this.vitalRates.baseBirthRate = Math.max(0.01, Math.min(0.06, 
             0.035 * happinessFactor * literacyFactor));
         
         // Adjust death rate based on disease and healthcare
-        const diseaseFactor = 1 + disease / 200; // 0% to 25% increase
+var diseaseFactor = 1 + disease / 200; // 0% to 25% increase
         this.vitalRates.baseDeathRate = Math.max(0.005, Math.min(0.03,
             0.01 * diseaseFactor));
     }
@@ -2702,14 +2642,13 @@ class PopulationSystem {
      */
     analyzeDemographicTrends() {
         // Calculate demographic momentum and dependency ratios
-        const totalPop = this.getTotalPopulation();
+var totalPop = this.getTotalPopulation();
         
         if (totalPop > 0) {
-            const workingAge = this.ageGroups.youngAdult.count + 
+var workingAge = this.ageGroups.youngAdult.count + 
                              this.ageGroups.adult.count + 
                              this.ageGroups.middleAged.count;
-            
-            const dependents = totalPop - workingAge;
+var dependents = totalPop - workingAge;
             
             this.dependencyRatio = dependents / Math.max(workingAge, 1);
             this.agingIndex = (this.ageGroups.senior.count + this.ageGroups.elderly.count) / 
@@ -2721,11 +2660,10 @@ class PopulationSystem {
      * Generate annual report
      */
     generateAnnualReport() {
-        const monthlyGrowthRate = this.history.totalPopulation.length >= 2
+var monthlyGrowthRate = this.history.totalPopulation.length >= 2
             ? (this.history.totalPopulation[this.history.totalPopulation.length - 1].population - this.history.totalPopulation[0].population) / this.history.totalPopulation[0].population / this.history.totalPopulation.length
             : 0;
-        
-        const report = {
+var report = {
             populationGrowth: monthlyGrowthRate * 12, // Annualized
             majorDemographicShifts: this.identifyDemographicShifts(),
             employmentTrends: this.analyzeEmploymentTrends(),
@@ -2743,10 +2681,10 @@ class PopulationSystem {
      * Get population overview for UI
      */
     getPopulationOverview() {
-        const totalPop = this.getTotalPopulation();
-        const taxablePop = this.getTaxablePopulation();
-        const militaryEligible = this.getMilitaryEligiblePopulation();
-        const drafted = this.getDraftedMilitaryPopulation();
+var totalPop = this.getTotalPopulation();
+var taxablePop = this.getTaxablePopulation();
+var militaryEligible = this.getMilitaryEligiblePopulation();
+var drafted = this.getDraftedMilitaryPopulation();
         
         return {
             totalPopulation: totalPop,
@@ -2822,7 +2760,7 @@ class PopulationSystem {
      * Set migration policy
      */
     setMigrationPolicy(policy) {
-        const validPolicies = ['open', 'restricted', 'balanced'];
+var validPolicies = ['open', 'restricted', 'balanced'];
         if (validPolicies.includes(policy)) {
             this.migrationPolicy = policy;
             EventBus.emit('migration_policy_changed', { policy });
@@ -2831,13 +2769,12 @@ class PopulationSystem {
 
     // Helper methods for analysis
     identifyDemographicShifts() {
-        const shifts = [];
-        const totalPop = this.getTotalPopulation();
+var shifts = [];
+var totalPop = this.getTotalPopulation();
         if (totalPop === 0) return shifts;
-
-        const workingAge = this.ageGroups.youngAdult.count + this.ageGroups.adult.count + this.ageGroups.middleAged.count;
-        const dependents = totalPop - workingAge;
-        const dependencyRatio = dependents / Math.max(workingAge, 1);
+var workingAge = this.ageGroups.youngAdult.count + this.ageGroups.adult.count + this.ageGroups.middleAged.count;
+var dependents = totalPop - workingAge;
+var dependencyRatio = dependents / Math.max(workingAge, 1);
 
         if (dependencyRatio > 0.7) {
             shifts.push({ type: 'high_dependency', severity: 'high', description: 'High dependent-to-worker ratio strains economy' });
@@ -2849,7 +2786,7 @@ class PopulationSystem {
     }
 
     analyzeEmploymentTrends() {
-        const totalPop = this.getTotalPopulation();
+var totalPop = this.getTotalPopulation();
         if (totalPop === 0) return {};
 
         return {
@@ -2862,7 +2799,7 @@ class PopulationSystem {
     }
 
     analyzeEducationProgress() {
-        const totalPop = this.getTotalPopulation();
+var totalPop = this.getTotalPopulation();
         if (totalPop === 0) return {};
 
         return {
@@ -2876,8 +2813,8 @@ class PopulationSystem {
     }
 
     getAverageLiteracy() {
-        let total = 0;
-        let count = 0;
+var total = 0;
+var count = 0;
         for (const citizen of this.citizens.values()) {
             if (citizen.literacyScore !== undefined) {
                 total += citizen.literacyScore;
@@ -2898,11 +2835,10 @@ class PopulationSystem {
     }
 
     identifyPopulationChallenges() {
-        const challenges = [];
-        const totalPop = this.getTotalPopulation();
+var challenges = [];
+var totalPop = this.getTotalPopulation();
         if (totalPop === 0) return challenges;
-
-        const ns = window.Nation?.nationStats || {};
+var ns = window.Nation?.nationStats || {};
         if (ns.crime && ns.crime > 50) {
             challenges.push({ type: 'high_crime', severity: 'high', description: 'Crime rate is dangerously high' });
         }
@@ -2912,7 +2848,7 @@ class PopulationSystem {
         if (this.employment.unemploymentRate > 0.2) {
             challenges.push({ type: 'high_unemployment', severity: 'medium', description: 'Unemployment exceeds 20%' });
         }
-        const density = window.Nation?.populationDensity || 0;
+var density = window.Nation?.populationDensity || 0;
         if (density > 200) {
             challenges.push({ type: 'overcrowding', severity: 'medium', description: 'Population density is causing strain' });
         }
@@ -2920,8 +2856,8 @@ class PopulationSystem {
     }
 
     generateRecommendations() {
-        const recommendations = [];
-        const challenges = this.identifyPopulationChallenges();
+var recommendations = [];
+var challenges = this.identifyPopulationChallenges();
 
         for (const challenge of challenges) {
             switch (challenge.type) {
@@ -3054,13 +2990,13 @@ class PopulationSystem {
      */
     destroy() {
         if (typeof EventBus !== 'undefined') {
-            EventBus.off('day_passed', this.handleDayPassed, this);
-            EventBus.off('month_passed', this.handleMonthPassed, this);
-            EventBus.off('year_passed', this.handleYearPassed, this);
-            EventBus.off('territory_added', this.handleTerritoryAdded, this);
-            EventBus.off('territory_removed', this.handleTerritoryRemoved, this);
-            EventBus.off('policy_changed', this.handlePolicyChanged, this);
-            EventBus.off('infrastructure_built', this.handleInfrastructureBuilt, this);
+            EventBus.off('day_passed',           this._onDayPassed);
+            EventBus.off('month_passed',          this._onMonthPassed);
+            EventBus.off('year_passed',           this._onYearPassed);
+            EventBus.off('territory_added',       this._onTerritoryAdded);
+            EventBus.off('territory_removed',     this._onTerritoryRemoved);
+            EventBus.off('policy_changed',        this._onPolicyChanged);
+            EventBus.off('infrastructure_built',  this._onInfrastructureBuilt);
         }
         
         this.isInitialized = false;

@@ -549,9 +549,8 @@ class ProjectsSystem {
             console.warn(`Unknown project type: ${projectType}`);
             return false;
         }
-        
-        const project = this.projectTypes[projectType];
-        const currentCount = this.getProjectCount(nation, projectType);
+var project = this.projectTypes[projectType];
+var currentCount = this.getProjectCount(nation, projectType);
         
         // Check max count
         if (currentCount >= project.maxCount) {
@@ -567,10 +566,10 @@ class ProjectsSystem {
         
         // Check prerequisite requirement (for projects that require specific improvements or projects)
         if (project.requires) {
-            const requiredCount = project.requireCount || 5;
-            const projectCount = nation.projects?.[project.requires] || 0;
-            const improvementCount = nation.improvements?.[project.requires] || 0;
-            const currentCount = projectCount + improvementCount;
+var requiredCount = project.requireCount || 5;
+var projectCount = nation.projects?.[project.requires] || 0;
+var improvementCount = nation.improvements?.[project.requires] || 0;
+var currentCount = projectCount + improvementCount;
             if (currentCount < requiredCount) {
                 console.warn(`${project.name} requires ${requiredCount} ${project.requires} to be built first (current: ${currentCount})`);
                 return false;
@@ -630,7 +629,7 @@ class ProjectsSystem {
         if (project.resources) {
             for (const [resourceKey, amount] of Object.entries(project.resources)) {
                 const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
-                const has = stage
+var has = stage
                     ? (nation.resources?.[resource]?.[stage] || 0)
                     : (nation.resources?.[resource] || 0);
                 if (has < amount) return false;
@@ -669,8 +668,7 @@ class ProjectsSystem {
      */
     applyProjectEffects(nation, projectType) {
         if (!nation.projectEffects) nation.projectEffects = {};
-        
-        const count = this.getProjectCount(nation, projectType);
+var count = this.getProjectCount(nation, projectType);
         
         switch (projectType) {
             case 'missileSilo':
@@ -773,7 +771,7 @@ class ProjectsSystem {
             case 'advancedUniversity':
                 nation.projectEffects.advancedUniversityActive = count > 0;
                 // Tech cost reduction: 3.33% per National University (max 10% with 3)
-                const universityCount = nation.projects?.university || 0;
+var universityCount = nation.projects?.university || 0;
                 nation.projectEffects.advancedUniversityTechReduction = universityCount * 0.0333;
                 // Recompute total tech cost reduction
                 nation.projectEffects.techCostReduction = (
@@ -935,7 +933,7 @@ class ProjectsSystem {
 
         // Reapply every built project type to rebuild the full effect set
         for (const type of Object.keys(this.projectTypes)) {
-            const count = nation.projects[type] || 0;
+var count = nation.projects[type] || 0;
             if (count > 0) {
                 this.applyProjectEffects(nation, type);
             }
@@ -965,7 +963,7 @@ class ProjectsSystem {
         nation.statistics.missileLaunches = (nation.statistics.missileLaunches || 0) + 1;
         
         // Calculate damage and launch
-        const damage = this.calculateMissileDamage(nation, missileType);
+var damage = this.calculateMissileDamage(nation, missileType);
         
         EventBus.emit('missile_launched', {
             from: nation.id,
@@ -983,7 +981,7 @@ class ProjectsSystem {
      * Calculate missile damage
      */
     calculateMissileDamage(nation, missileType) {
-        let baseDamage = 1000; // Base missile damage
+var baseDamage = 1000; // Base missile damage
         
         // Apply military morale and improvements
         if (nation.nationStats?.militaryMorale) {
@@ -1015,9 +1013,8 @@ class ProjectsSystem {
         if (!targetNation.projectEffects?.missileInterception) {
             return { intercepted: false, damage: incomingDamage };
         }
-        
-        const interceptionChance = targetNation.projectEffects.missileInterception;
-        const roll = Math.random();
+var interceptionChance = targetNation.projectEffects.missileInterception;
+var roll = Math.random();
         
         if (roll < interceptionChance) {
             console.log(`Missile intercepted! (${Math.round(interceptionChance * 100)}% chance)`);
@@ -1033,15 +1030,14 @@ class ProjectsSystem {
      */
     produceMissiles(nation) {
         if (!nation.projectEffects?.missileCapacity) return;
-        
-        const maxMissiles = nation.projectEffects.missileCapacity;
-        const currentMissiles = nation.military?.missiles || 0;
-        const siloCount = this.getProjectCount(nation, 'missileSilo');
+var maxMissiles = nation.projectEffects.missileCapacity;
+var currentMissiles = nation.military?.missiles || 0;
+var siloCount = this.getProjectCount(nation, 'missileSilo');
         
         if (currentMissiles < maxMissiles && siloCount > 0) {
             // Produce 1 missile per silo per day
-            const productionRate = siloCount;
-            const canProduce = Math.min(productionRate, maxMissiles - currentMissiles);
+var productionRate = siloCount;
+var canProduce = Math.min(productionRate, maxMissiles - currentMissiles);
             
             if (canProduce > 0) {
                 if (!nation.military) nation.military = {};
@@ -1057,15 +1053,14 @@ class ProjectsSystem {
      */
     produceSpies(nation) {
         if (!nation.projectEffects?.spyCapacity) return;
-        
-        const maxSpies = nation.projectEffects.spyCapacity;
-        const currentSpies = nation.military?.spies || 0;
-        const spyCenterCount = this.getProjectCount(nation, 'spyOperations');
+var maxSpies = nation.projectEffects.spyCapacity;
+var currentSpies = nation.military?.spies || 0;
+var spyCenterCount = this.getProjectCount(nation, 'spyOperations');
         
         if (currentSpies < maxSpies && spyCenterCount > 0) {
             // Produce 3 spies per center per day
-            const productionRate = spyCenterCount * 3;
-            const canProduce = Math.min(productionRate, maxSpies - currentSpies);
+var productionRate = spyCenterCount * 3;
+var canProduce = Math.min(productionRate, maxSpies - currentSpies);
             
             if (canProduce > 0) {
                 if (!nation.military) nation.military = {};
@@ -1080,7 +1075,7 @@ class ProjectsSystem {
      * Calculate military unit limits based on projects
      */
     getMilitaryUnitLimits(nation) {
-        const baseLimits = {
+var baseLimits = {
             soldiers: 0.20,   // 20% base
             tanks: 0.10,      // 10% base
             aircraft: 0.075,  // 7.5% base
@@ -1105,7 +1100,7 @@ class ProjectsSystem {
         }
         
         // Calculate actual unit limits based on population
-        const limits = {
+var limits = {
             soldiers: Math.floor(nation.population * baseLimits.soldiers),
             tanks: Math.floor(nation.population * baseLimits.tanks),
             aircraft: Math.floor(nation.population * baseLimits.aircraft),
@@ -1136,25 +1131,9 @@ class ProjectsSystem {
     
     /**
      * Check for excessive military force penalty
+     * Removed: no longer applies a happiness penalty for high military ratio.
      */
     calculateMilitaryForcePenalty(nation) {
-        if (!nation || !nation.militaryUnits || !nation.population) return 0;
-        
-        const totalUnits = (nation.militaryUnits.soldiers || 0) + 
-                          (nation.militaryUnits.tanks || 0) + 
-                          (nation.militaryUnits.aircraft || 0) + 
-                          (nation.militaryUnits.ships || 0) + 
-                          (nation.militaryUnits.spies || 0) + 
-                          (nation.militaryUnits.missiles || 0) + 
-                          (nation.militaryUnits.nukes || 0);
-        
-        const populationPercent = totalUnits / nation.population;
-        
-        // Penalty if more than 25% of population is in military/weapons
-        if (populationPercent > 0.25) {
-            return 10; // -10 happiness for excessive force
-        }
-        
         return 0;
     }
     
@@ -1167,8 +1146,7 @@ class ProjectsSystem {
         if (!this.projectTypes[projectType]) {
             return null;
         }
-        
-        const project = this.projectTypes[projectType];
+var project = this.projectTypes[projectType];
         
         return {
             ...project,
@@ -1197,8 +1175,7 @@ class ProjectsSystem {
             console.warn(`No ${projectType} to demolish`);
             return false;
         }
-        
-        const project = this.projectTypes[projectType];
+var project = this.projectTypes[projectType];
         
         // Check if project is permanent (cannot be demolished)
         if (project.permanent) {
@@ -1207,14 +1184,14 @@ class ProjectsSystem {
         }
         
         // Calculate resource recovery if salvage yard exists
-        let recoveredResources = {};
+var recoveredResources = {};
         if (nation.projectEffects?.resourceRecovery) {
-            const recoveryRate = nation.wonderEffects?.projectRecoveryRate || 
+var recoveryRate = nation.wonderEffects?.projectRecoveryRate || 
                                nation.projectEffects.projectRecoveryRate || 0.10;
             
             // Recover money
             if (project.cost?.money) {
-                const recoveredMoney = Math.floor(project.cost.money * recoveryRate);
+var recoveredMoney = Math.floor(project.cost.money * recoveryRate);
                 recoveredResources.money = recoveredMoney;
                 nation.money += recoveredMoney;
             }
@@ -1223,7 +1200,7 @@ class ProjectsSystem {
             if (project.resources) {
                 for (const [resourceKey, amount] of Object.entries(project.resources)) {
                     const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
-                    const recoveredAmount = Math.floor(amount * recoveryRate);
+var recoveredAmount = Math.floor(amount * recoveryRate);
                     if (recoveredAmount > 0) {
                         recoveredResources[resourceKey] = recoveredAmount;
                         if (stage) {
@@ -1265,10 +1242,10 @@ class ProjectsSystem {
      * Get all projects for a nation
      */
     getNationProjects(nation) {
-        const projects = {};
+var projects = {};
         
         Object.keys(this.projectTypes).forEach(type => {
-            const project = this.projectTypes[type];
+var project = this.projectTypes[type];
             projects[type] = {
                 ...project,
                 count: this.getProjectCount(nation, type),
@@ -1290,8 +1267,8 @@ class ProjectsSystem {
      */
     processDaily(nation) {
         // Check if wonders override missile/spy production
-        const hasEnhancedMissiles = nation.wonderEffects?.enhancedMissileProduction;
-        const hasEnhancedSpies = nation.wonderEffects?.enhancedSpyProduction;
+var hasEnhancedMissiles = nation.wonderEffects?.enhancedMissileProduction;
+var hasEnhancedSpies = nation.wonderEffects?.enhancedSpyProduction;
         
         // Only produce regular missiles if no enhanced production
         if (!hasEnhancedMissiles) {
@@ -1303,12 +1280,6 @@ class ProjectsSystem {
             this.produceSpies(nation);
         }
         
-        // Calculate and apply military force penalties
-        const penalty = this.calculateMilitaryForcePenalty(nation);
-        if (penalty > 0 && nation.nationStats) {
-            nation.nationStats.happiness -= penalty;
-            nation.nationStats.happiness = Math.max(0, nation.nationStats.happiness);
-        }
     }
     
     destroy() {

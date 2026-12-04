@@ -119,7 +119,7 @@ class SportsSystem {
     }
 
     onWonderBuilt(data) {
-        const stadiumWonders = ['basketballStadium', 'hockeyStadium', 'soccerStadium'];
+var stadiumWonders = ['basketballStadium', 'hockeyStadium', 'soccerStadium'];
         if (stadiumWonders.includes(data.wonderType)) {
             if (window.BottomMenu && typeof window.BottomMenu.updateTeamTabVisibility === 'function') {
                 window.BottomMenu.updateTeamTabVisibility();
@@ -128,7 +128,7 @@ class SportsSystem {
     }
 
     onWonderDemolished(data) {
-        const stadiumWonders = ['basketballStadium', 'hockeyStadium', 'soccerStadium'];
+var stadiumWonders = ['basketballStadium', 'hockeyStadium', 'soccerStadium'];
         if (stadiumWonders.includes(data.wonderType)) {
             if (window.BottomMenu && typeof window.BottomMenu.updateTeamTabVisibility === 'function') {
                 window.BottomMenu.updateTeamTabVisibility();
@@ -151,7 +151,7 @@ class SportsSystem {
         }
 
         // Parse custom sides (2-8 sides)
-        let leagueSides = [];
+var leagueSides = [];
         if (sides && Array.isArray(sides) && sides.length >= 2 && sides.length <= 8) {
             leagueSides = sides.map((s, idx) => ({
                 id: `side-${idx}`,
@@ -166,8 +166,7 @@ class SportsSystem {
                 { id: 'side-1', name: 'West', abbreviation: 'W', teams: [] },
             ];
         }
-
-        const league = {
+var league = {
             id: this.generateId(),
             name: name || `${sport.charAt(0).toUpperCase() + sport.slice(1)} League`,
             sport,
@@ -200,8 +199,7 @@ class SportsSystem {
 
     joinLeague(data) {
         const { leagueId, nationId, teamName, sport, sideId } = data;
-
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
         if (league.sport !== sport) throw new Error('League sport mismatch');
         if (league.status !== 'waiting' && league.status !== 'registration') {
@@ -224,10 +222,10 @@ class SportsSystem {
         }
 
         // Determine side
-        let selectedSideId = sideId;
+var selectedSideId = sideId;
         if (!selectedSideId || !league.sides.find(s => s.id === selectedSideId)) {
             // Assign to side with fewest teams
-            const sideCounts = {};
+var sideCounts = {};
             for (const s of league.sides) sideCounts[s.id] = 0;
             for (const t of league.teams) {
                 if (t.sideId && sideCounts[t.sideId] !== undefined) sideCounts[t.sideId]++;
@@ -236,14 +234,14 @@ class SportsSystem {
         }
 
         // Check side not overfilled (max 40 / sideCount per side, but overall cap applies)
-        const sideTeamCount = league.teams.filter(t => t.sideId === selectedSideId).length;
-        const maxPerSide = Math.ceil(this.maxLeagueTeams / league.sideCount);
+var sideTeamCount = league.teams.filter(t => t.sideId === selectedSideId).length;
+var maxPerSide = Math.ceil(this.maxLeagueTeams / league.sideCount);
         if (sideTeamCount >= maxPerSide) {
             throw new Error(`Side ${league.sides.find(s => s.id === selectedSideId)?.name} is full`);
         }
 
         // Create team for this nation in this league
-        const team = this.createTeam({ nationId, sport, teamName, leagueId: league.id });
+var team = this.createTeam({ nationId, sport, teamName, leagueId: league.id });
         team.leagueId = league.id;
 
         league.teams.push({
@@ -261,24 +259,22 @@ class SportsSystem {
     }
 
     leaveLeague(leagueId, nationId) {
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
-
-        const idx = league.teams.findIndex(t => t.nationId === nationId);
+var idx = league.teams.findIndex(t => t.nationId === nationId);
         if (idx === -1) throw new Error('Nation not in this league');
-
-        const teamId = league.teams[idx].teamId;
+var teamId = league.teams[idx].teamId;
         league.teams.splice(idx, 1);
 
         // Remove team
-        const nationTeams = this.teams.get(nationId);
+var nationTeams = this.teams.get(nationId);
         if (nationTeams) delete nationTeams[league.sport];
 
         return true;
     }
 
     startDraft(leagueId) {
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
         if (league.status !== 'waiting' && league.status !== 'registration') {
             throw new Error('League is not in registration phase');
@@ -300,27 +296,23 @@ class SportsSystem {
     }
 
     getDraftPool(leagueId) {
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
         return league.draftPool || [];
     }
 
     draftPlayer(data) {
         const { leagueId, nationId, playerId } = data;
-
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
         if (league.status !== 'draft') throw new Error('Draft is not active');
-
-        const team = this.getTeam(nationId, league.sport);
+var team = this.getTeam(nationId, league.sport);
         if (!team) throw new Error('No team in this league');
-
-        const player = this.players.get(playerId);
+var player = this.players.get(playerId);
         if (!player) throw new Error('Player not found');
         if (player.isRetired) throw new Error('Player is retired');
         if (player.sport !== league.sport) throw new Error('Player plays a different sport');
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         // Delegate signing logic (salary, roster, previousTeams) to team-player-system
@@ -331,7 +323,7 @@ class SportsSystem {
         player.draftRateMultiplier = 1.0;
 
         // Remove from draft pool
-        const poolIdx = league.draftPool.findIndex(p => p.id === playerId);
+var poolIdx = league.draftPool.findIndex(p => p.id === playerId);
         if (poolIdx !== -1) league.draftPool.splice(poolIdx, 1);
 
         // Track players drafted for award system
@@ -346,12 +338,12 @@ class SportsSystem {
 
     isTeamFull(team) {
         // Full team = at least one starter per position
-        const posConfig = this.playerPositions[team.sport];
+var posConfig = this.playerPositions[team.sport];
 
         if (team.sport === 'football' && posConfig && posConfig.offense && posConfig.defense) {
             // Football needs all 11 offense + 11 defense positions filled = 22 roster slots
-            let filledOffense = 0;
-            let filledDefense = 0;
+var filledOffense = 0;
+var filledDefense = 0;
             for (const position of posConfig.offense) {
                 if (team.roster.has(position) && team.roster.get(position)) filledOffense++;
             }
@@ -360,9 +352,8 @@ class SportsSystem {
             }
             return filledOffense >= posConfig.offense.length && filledDefense >= posConfig.defense.length;
         }
-
-        const positions = posConfig;
-        let filledPositions = 0;
+var positions = posConfig;
+var filledPositions = 0;
         for (const position of positions) {
             if (team.roster.has(position) && team.roster.get(position)) filledPositions++;
         }
@@ -372,14 +363,14 @@ class SportsSystem {
     canStartSeason(league) {
         if (league.teams.length < this.minLeagueTeams) return false;
         for (const t of league.teams) {
-            const team = this.getTeam(t.nationId, league.sport);
+var team = this.getTeam(t.nationId, league.sport);
             if (!team || !this.isTeamFull(team)) return false;
         }
         return true;
     }
 
     startSeason(leagueId) {
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
         if (league.status !== 'draft') throw new Error('League not in draft phase');
         // Only allow season start during global draft or active phase
@@ -404,20 +395,20 @@ class SportsSystem {
     }
 
     generateSeasonSchedule(league) {
-        const teams = league.teams;
-        const gamesPerSeason = this.gamesPerSeason; // Fixed at 30
-        const startDay = this.getCurrentDay();
+var teams = league.teams;
+var gamesPerSeason = this.gamesPerSeason; // Fixed at 30
+var startDay = this.getCurrentDay();
 
         league.schedule = [];
         // Each team plays one game per day for 30 days
         // Round-robin style pairing each day
         for (let day = 0; day < gamesPerSeason; day++) {
-            const matchups = [];
-            const used = new Set();
+var matchups = [];
+var used = new Set();
             // Simple pairing: team i plays team (i + day + 1) % n
             for (let i = 0; i < teams.length; i++) {
                 if (used.has(i)) continue;
-                const j = (i + day + 1) % teams.length;
+var j = (i + day + 1) % teams.length;
                 if (used.has(j) || i === j) continue;
                 used.add(i);
                 used.add(j);
@@ -442,8 +433,7 @@ class SportsSystem {
     processDailyGames() {
         // Only process daily games during global active phase
         if (this.seasonCycle.phase !== 'active') return;
-
-        const now = this.getCurrentDay();
+var now = this.getCurrentDay();
 
         for (const [leagueId, league] of this.leagues) {
             if (league.status !== 'active') continue;
@@ -455,13 +445,12 @@ class SportsSystem {
 
                 for (const match of dayEntry.matches) {
                     if (match.completed) continue;
-
-                    const team1 = this.getTeamById(match.homeTeam);
-                    const team2 = this.getTeamById(match.awayTeam);
+var team1 = this.getTeamById(match.homeTeam);
+var team2 = this.getTeamById(match.awayTeam);
                     if (!team1 || !team2) continue;
 
                     // Simulate match
-                    const result = this.simulateMatch(team1, team2);
+var result = this.simulateMatch(team1, team2);
                     match.completed = true;
                     match.result = result;
                     match.score1 = result.score1;
@@ -473,11 +462,11 @@ class SportsSystem {
                     this.updateLeagueStandings(league, team1, team2, result);
 
                     // Award XP to players (natural leveling)
-                    const minutesPlayed = 60; // standard game time
+var minutesPlayed = 60; // standard game time
                     this.awardMatchXP(team1, team2, result);
 
                     // Update stats and get outcomes
-                    const statResult = this.updateTeamStats(team1, team2, result);
+var statResult = this.updateTeamStats(team1, team2, result);
 
                     // Process match injuries with new injury system
                     this.processMatchInjuries(team1, team2, minutesPlayed, statResult.outcome1, statResult.outcome2, match);
@@ -505,7 +494,7 @@ class SportsSystem {
             }
 
             // Check if season is over
-            const allCompleted = league.schedule.every(d => d.completed);
+var allCompleted = league.schedule.every(d => d.completed);
             if (allCompleted) {
                 this.endRegularSeason(leagueId);
             }
@@ -516,12 +505,12 @@ class SportsSystem {
         if (result.score1 > result.score2) {
             team1.stats.wins++;
             team2.stats.losses++;
-            const winnerNation = this.getNation(team1.nationId);
+var winnerNation = this.getNation(team1.nationId);
             if (winnerNation) winnerNation.statistics.sportsGamesWon = (winnerNation.statistics.sportsGamesWon || 0) + 1;
         } else if (result.score2 > result.score1) {
             team2.stats.wins++;
             team1.stats.losses++;
-            const winnerNation = this.getNation(team2.nationId);
+var winnerNation = this.getNation(team2.nationId);
             if (winnerNation) winnerNation.statistics.sportsGamesWon = (winnerNation.statistics.sportsGamesWon || 0) + 1;
         } else {
             team1.stats.draws++;
@@ -531,8 +520,7 @@ class SportsSystem {
 
     updateLeagueStandings(league, team1, team2, result) {
         if (!league.standings) league.standings = new Map();
-
-        const ensure = (team) => {
+var ensure = (team) => {
             if (!league.standings.has(team.id)) {
                 league.standings.set(team.id, {
                     teamId: team.id,
@@ -544,9 +532,8 @@ class SportsSystem {
             }
             return league.standings.get(team.id);
         };
-
-        const s1 = ensure(team1);
-        const s2 = ensure(team2);
+var s1 = ensure(team1);
+var s2 = ensure(team2);
 
         s1.goalsFor += result.score1;
         s1.goalsAgainst += result.score2;
@@ -566,33 +553,33 @@ class SportsSystem {
     }
 
     awardMatchXP(team1, team2, result) {
-        const teamWon1 = result.score1 > result.score2;
-        const teamWon2 = result.score2 > result.score1;
+var teamWon1 = result.score1 > result.score2;
+var teamWon2 = result.score2 > result.score1;
 
         // Award XP to all players on both teams (even benched get some for team result)
-        const minutesPlayed = 90; // default full game
+var minutesPlayed = 90; // default full game
 
         for (const [playerId, player] of team1.players) {
-            const xp = this.teamPlayerSystem.awardGameXP(player, minutesPlayed, teamWon1, team1.sport);
+var xp = this.teamPlayerSystem.awardGameXP(player, minutesPlayed, teamWon1, team1.sport);
             this.draftSystem.updateDraftRateAfterGame(player, teamWon1, team1.stats);
         }
         for (const [playerId, player] of team2.players) {
-            const xp = this.teamPlayerSystem.awardGameXP(player, minutesPlayed, teamWon2, team2.sport);
+var xp = this.teamPlayerSystem.awardGameXP(player, minutesPlayed, teamWon2, team2.sport);
             this.draftSystem.updateDraftRateAfterGame(player, teamWon2, team2.stats);
         }
     }
 
     updateFansAfterGame(league, team1, team2, result) {
-        const seatingLevel1 = team1.stadium.seating || 0;
-        const seatingLevel2 = team2.stadium.seating || 0;
-        const fanExpLevel1 = team1.stadium.fanExperience || 0;
-        const fanExpLevel2 = team2.stadium.fanExperience || 0;
-        const techLevel1 = team1.stadium.technologyCenter || 0;
-        const techLevel2 = team2.stadium.technologyCenter || 0;
+var seatingLevel1 = team1.stadium.seating || 0;
+var seatingLevel2 = team2.stadium.seating || 0;
+var fanExpLevel1 = team1.stadium.fanExperience || 0;
+var fanExpLevel2 = team2.stadium.fanExperience || 0;
+var techLevel1 = team1.stadium.technologyCenter || 0;
+var techLevel2 = team2.stadium.technologyCenter || 0;
 
         // Base fan gain per game
-        let fanGain1 = 1000 + seatingLevel1 * 500;
-        let fanGain2 = 1000 + seatingLevel2 * 500;
+var fanGain1 = 1000 + seatingLevel1 * 500;
+var fanGain2 = 1000 + seatingLevel2 * 500;
 
         // Fan experience bonus
         fanGain1 = Math.floor(fanGain1 * (1 + fanExpLevel1 * 0.1));
@@ -613,8 +600,8 @@ class SportsSystem {
         team2.fans += fanGain2;
 
         // Track total sports fans for award system
-        const nation1 = this.getNation(team1.nationId);
-        const nation2 = this.getNation(team2.nationId);
+var nation1 = this.getNation(team1.nationId);
+var nation2 = this.getNation(team2.nationId);
         if (nation1) nation1.statistics.totalSportsFans = Math.max(nation1.statistics.totalSportsFans || 0, team1.fans);
         if (nation2) nation2.statistics.totalSportsFans = Math.max(nation2.statistics.totalSportsFans || 0, team2.fans);
     }
@@ -624,7 +611,7 @@ class SportsSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     endRegularSeason(leagueId) {
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
 
         // Only advance to championship during global leagueChampionship phase
@@ -635,12 +622,11 @@ class SportsSystem {
     }
 
     startChampionship(leagueId) {
-        const league = this.leagues.get(leagueId);
+var league = this.leagues.get(leagueId);
         if (!league) throw new Error('League not found');
-
-        const sideCount = league.sideCount || 2;
-        const standings = league.standings || new Map();
-        const ranked = [...standings.entries()]
+var sideCount = league.sideCount || 2;
+var standings = league.standings || new Map();
+var ranked = [...standings.entries()]
             .sort(([, a], [, b]) =>
                 b.points - a.points ||
                 (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) ||
@@ -648,18 +634,17 @@ class SportsSystem {
             );
 
         // Build team -> side mapping
-        const teamSideMap = new Map();
+var teamSideMap = new Map();
         for (const t of league.teams) {
             teamSideMap.set(t.teamId, t.sideId);
         }
-
-        let qualifiers = [];
+var qualifiers = [];
 
         // Side-aware qualification (target: 16 teams)
         if (sideCount === 2) {
             // 8 from each side = 16 total
             for (const side of league.sides) {
-                const sideTeams = ranked
+var sideTeams = ranked
                     .filter(([teamId]) => teamSideMap.get(teamId) === side.id)
                     .map(([teamId]) => teamId);
                 qualifiers.push(...sideTeams.slice(0, 8));
@@ -667,20 +652,20 @@ class SportsSystem {
         } else if (sideCount === 4) {
             // Best 4 from each side = 16 total
             for (const side of league.sides) {
-                const sideTeams = ranked
+var sideTeams = ranked
                     .filter(([teamId]) => teamSideMap.get(teamId) === side.id)
                     .map(([teamId]) => teamId);
                 qualifiers.push(...sideTeams.slice(0, 4));
             }
         } else if (sideCount === 6) {
             // Best 2 from each side = 12, plus 4 wildcards (2 per bracket side group)
-            const bracketSideGroups = [
+var bracketSideGroups = [
                 league.sides.slice(0, 3),
                 league.sides.slice(3, 6),
             ];
 
             for (const side of league.sides) {
-                const sideTeams = ranked
+var sideTeams = ranked
                     .filter(([teamId]) => teamSideMap.get(teamId) === side.id)
                     .map(([teamId]) => teamId);
                 qualifiers.push(...sideTeams.slice(0, 2));
@@ -688,8 +673,8 @@ class SportsSystem {
 
             // Wildcards: 2 per bracket side from remaining best
             for (const group of bracketSideGroups) {
-                const groupSideIds = group.map(s => s.id);
-                const remaining = ranked
+var groupSideIds = group.map(s => s.id);
+var remaining = ranked
                     .filter(([teamId]) => groupSideIds.includes(teamSideMap.get(teamId)))
                     .filter(([teamId]) => !qualifiers.includes(teamId))
                     .map(([teamId]) => teamId);
@@ -698,7 +683,7 @@ class SportsSystem {
         } else if (sideCount === 8) {
             // Best 2 from each side = 16 total
             for (const side of league.sides) {
-                const sideTeams = ranked
+var sideTeams = ranked
                     .filter(([teamId]) => teamSideMap.get(teamId) === side.id)
                     .map(([teamId]) => teamId);
                 qualifiers.push(...sideTeams.slice(0, 2));
@@ -716,7 +701,7 @@ class SportsSystem {
         }
 
         // Create championship tournament
-        const tournament = {
+var tournament = {
             id: this.generateId(),
             leagueId,
             sport: league.sport,
@@ -737,7 +722,7 @@ class SportsSystem {
         };
 
         // Generate bracket: round of N (1vN, 2vN-1, etc.) - best of 5
-        const round1Matches = [];
+var round1Matches = [];
         for (let i = 0; i < qualifiers.length / 2; i++) {
             round1Matches.push({
                 homeTeam: qualifiers[i],
@@ -760,7 +745,7 @@ class SportsSystem {
 
         // Track tournament entry for each qualifier
         for (const teamId of qualifiers) {
-            const t = this.getTeamById(teamId);
+var t = this.getTeamById(teamId);
             if (t) {
                 t.stats.tournamentsEntered++;
                 t.stats.playoffAppearances++;
@@ -779,8 +764,8 @@ class SportsSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     processChampionshipGames() {
-        const now = this.getCurrentDay();
-        const isWorldPhase = this.seasonCycle.phase === 'worldChampionship';
+var now = this.getCurrentDay();
+var isWorldPhase = this.seasonCycle.phase === 'worldChampionship';
 
         for (const [tournamentId, tournament] of this.tournaments) {
             if (tournament.status !== 'active') continue;
@@ -794,19 +779,16 @@ class SportsSystem {
                 // Bye winners already in nextRoundTeams, nothing to auto-advance yet
                 // They wait for round 1 winners to join them
             }
-
-            let bracketAdvanced = false;
+var bracketAdvanced = false;
 
             for (const roundMatches of tournament.bracket) {
                 for (const match of roundMatches) {
                     if (match.completed) continue;
                     if (match.nextGameDay > now) continue;
-
-                    const team1 = this.getTeamById(match.homeTeam);
-                    const team2 = this.getTeamById(match.awayTeam);
+var team1 = this.getTeamById(match.homeTeam);
+var team2 = this.getTeamById(match.awayTeam);
                     if (!team1 || !team2) continue;
-
-                    const result = this.simulateMatch(team1, team2);
+var result = this.simulateMatch(team1, team2);
 
                     // Track best-of series
                     match.gamesPlayed++;
@@ -817,7 +799,7 @@ class SportsSystem {
                     }
 
                     // Check series winner
-                    const firstTo = match.firstTo || 3;
+var firstTo = match.firstTo || 3;
                     if (match.wins[match.homeTeam] >= firstTo) {
                         match.completed = true;
                         match.winner = match.homeTeam;
@@ -835,7 +817,7 @@ class SportsSystem {
 
                     // Award XP
                     this.awardMatchXP(team1, team2, result);
-                    const statResult = this.updateTeamStats(team1, team2, result);
+var statResult = this.updateTeamStats(team1, team2, result);
                     this.processMatchInjuries(team1, team2, 60, statResult.outcome1, statResult.outcome2, match);
                     this.updateFansAfterGame(null, team1, team2, result);
                     this.processMatchBets(result);
@@ -855,14 +837,14 @@ class SportsSystem {
 
             // For World Championship: after round 1 completes, add bye winners to next round
             if (isWorldPhase && tournament.isWorldChampionship && bracketAdvanced) {
-                const round1 = tournament.bracket[0];
+var round1 = tournament.bracket[0];
                 if (round1 && round1.every(m => m.completed)) {
-                    const round1Winners = round1.map(m => m.seriesWinner).filter(Boolean);
-                    const allNextRoundTeams = [...tournament.nextRoundTeams, ...round1Winners];
+var round1Winners = round1.map(m => m.seriesWinner).filter(Boolean);
+var allNextRoundTeams = [...tournament.nextRoundTeams, ...round1Winners];
 
                     // Create next round (semifinals or finals)
-                    const nextRoundMatches = [];
-                    const numTeams = allNextRoundTeams.length;
+var nextRoundMatches = [];
+var numTeams = allNextRoundTeams.length;
 
                     if (numTeams === 2) {
                         // Finals
@@ -906,7 +888,7 @@ class SportsSystem {
             }
 
             // Check if all rounds complete -> champion
-            const allRoundsDone = tournament.bracket.every(round =>
+var allRoundsDone = tournament.bracket.every(round =>
                 round.every(m => m.completed)
             );
 
@@ -921,13 +903,12 @@ class SportsSystem {
         if (tournament.isWorldChampionship) return;
 
         // Find next round or create it
-        const currentRoundIdx = tournament.bracket.length - 1;
-        const currentRound = tournament.bracket[currentRoundIdx];
+var currentRoundIdx = tournament.bracket.length - 1;
+var currentRound = tournament.bracket[currentRoundIdx];
 
         // Check if all matches in current round are done
         if (!currentRound.every(m => m.completed)) return;
-
-        const winners = currentRound.map(m => m.seriesWinner);
+var winners = currentRound.map(m => m.seriesWinner);
 
         if (winners.length === 1) {
             // Championship complete - this was the finals
@@ -935,10 +916,9 @@ class SportsSystem {
         }
 
         // Create next round
-        const nextRoundIdx = currentRoundIdx + 1;
-        const isFinals = winners.length === 2;
-
-        const nextRound = [];
+var nextRoundIdx = currentRoundIdx + 1;
+var isFinals = winners.length === 2;
+var nextRound = [];
         for (let i = 0; i < winners.length / 2; i++) {
             nextRound.push({
                 homeTeam: winners[i],
@@ -965,10 +945,9 @@ class SportsSystem {
     }
 
     finishChampionship(tournament) {
-        const finals = tournament.bracket[tournament.bracket.length - 1];
-        const championTeamId = finals[0].seriesWinner;
-
-        const championTeam = this.getTeamById(championTeamId);
+var finals = tournament.bracket[tournament.bracket.length - 1];
+var championTeamId = finals[0].seriesWinner;
+var championTeam = this.getTeamById(championTeamId);
         if (championTeam) {
             championTeam.stats.championships++;
         }
@@ -980,7 +959,7 @@ class SportsSystem {
         // Track tournament win for champion
         if (championTeam) {
             championTeam.stats.tournamentsWon++;
-            const nation = championTeam.nationId ? this.getNation(championTeam.nationId) : null;
+var nation = championTeam.nationId ? this.getNation(championTeam.nationId) : null;
             if (tournament.isWorldChampionship) {
                 championTeam.stats.worldTournamentsWon++;
                 if (nation) nation.statistics.worldChampionshipsWon = (nation.statistics.worldChampionshipsWon || 0) + 1;
@@ -996,13 +975,13 @@ class SportsSystem {
         }
 
         // Move league to offseason
-        const league = this.leagues.get(tournament.leagueId);
+var league = this.leagues.get(tournament.leagueId);
         if (league) {
             league.status = 'offseason';
             league.offseasonEndDay = null;
 
             // Track league champion for World Championship
-            const existing = this.seasonCycle.leagueChampions.find(lc => lc.leagueId === tournament.leagueId);
+var existing = this.seasonCycle.leagueChampions.find(lc => lc.leagueId === tournament.leagueId);
             if (existing) {
                 existing.championTeamId = championTeamId;
                 existing.championTeamName = championTeam ? championTeam.name : 'Unknown';
@@ -1028,12 +1007,10 @@ class SportsSystem {
     checkAndStartWorldChampionship() {
         if (this.seasonCycle.phase !== 'leagueChampionship') return;
         if (this.seasonCycle.worldChampionshipStarted) return;
-
-        const allLeaguesDone = [...this.leagues.values()].every(l =>
+var allLeaguesDone = [...this.leagues.values()].every(l =>
             l.status === 'offseason' || l.status === 'completed'
         );
-
-        const hasChampions = this.seasonCycle.leagueChampions.length > 0;
+var hasChampions = this.seasonCycle.leagueChampions.length > 0;
 
         if (allLeaguesDone && hasChampions) {
             this.startWorldChampionship();
@@ -1047,8 +1024,7 @@ class SportsSystem {
         this.seasonCycle.phase = 'worldChampionship';
         this.seasonCycle.phaseDay = 0;
         this.seasonCycle.phaseStartDay = this.getCurrentDay();
-
-        const champions = this.seasonCycle.leagueChampions.map(lc => lc.championTeamId).filter(Boolean);
+var champions = this.seasonCycle.leagueChampions.map(lc => lc.championTeamId).filter(Boolean);
 
         if (champions.length < 2) {
             this.seasonCycle.phase = 'offseason';
@@ -1056,11 +1032,9 @@ class SportsSystem {
             this.seasonCycle.phaseStartDay = this.getCurrentDay();
             return;
         }
-
-        const bracketSize = this.getNextPowerOfTwo(champions.length);
-        const numByes = bracketSize - champions.length;
-
-        const tournament = {
+var bracketSize = this.getNextPowerOfTwo(champions.length);
+var numByes = bracketSize - champions.length;
+var tournament = {
             id: this.generateId(),
             sport: null,
             season: this.seasonCycle.season,
@@ -1077,11 +1051,10 @@ class SportsSystem {
             bracket: [],
             isWorldChampionship: true,
         };
-
-        const seededTeams = [...champions];
-        const round1Matches = [];
-        const teamsWithByes = seededTeams.slice(-numByes);
-        const teamsPlaying = seededTeams.slice(0, -numByes);
+var seededTeams = [...champions];
+var round1Matches = [];
+var teamsWithByes = seededTeams.slice(-numByes);
+var teamsPlaying = seededTeams.slice(0, -numByes);
 
         for (let i = 0; i < teamsPlaying.length / 2; i++) {
             round1Matches.push({
@@ -1106,7 +1079,7 @@ class SportsSystem {
 
         // Track world tournament entry for each participant
         for (const p of champions) {
-            const t = this.getTeamById(p);
+var t = this.getTeamById(p);
             if (t) t.stats.worldTournamentsEntered++;
         }
 
@@ -1121,7 +1094,7 @@ class SportsSystem {
 
     getNextPowerOfTwo(n) {
         if (n <= 1) return 1;
-        let p = 1;
+var p = 1;
         while (p < n) p *= 2;
         return p;
     }
@@ -1133,9 +1106,8 @@ class SportsSystem {
     processOffseason() {
         // Only process offseason during global offseason phase
         if (this.seasonCycle.phase !== 'offseason') return;
-
-        const now = this.getCurrentDay();
-        const offseasonLength = this.phaseLengths.offseason;
+var now = this.getCurrentDay();
+var offseasonLength = this.phaseLengths.offseason;
 
         // Check if offseason is over for all leagues
         if (now - this.seasonCycle.phaseStartDay < offseasonLength) return;
@@ -1158,12 +1130,12 @@ class SportsSystem {
 
             // Check contract expiries and warn
             for (const t of league.teams) {
-                const team = this.getTeam(t.nationId, league.sport);
+var team = this.getTeam(t.nationId, league.sport);
                 if (team) {
-                    const expired = this.teamPlayerSystem.processSeasonEndContracts(team);
+var expired = this.teamPlayerSystem.processSeasonEndContracts(team);
                     this.teamPlayerSystem.checkContractExpiries(team);
                     for (const pid of expired) {
-                        const player = team.players.get(pid);
+var player = team.players.get(pid);
                         if (player) {
                             player.isDrafted = false;
                         }
@@ -1218,8 +1190,7 @@ class SportsSystem {
         if (!this.teams.has(nationId)) {
             this.teams.set(nationId, {});
         }
-
-        const team = new Team({
+var team = new Team({
             id: this.generateId(),
             nationId,
             sport,
@@ -1245,7 +1216,7 @@ class SportsSystem {
     }
 
     canCreateTeam(nationId, sport) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return false;
         return this.hasStadiumWonder(nationId, sport);
     }
@@ -1265,26 +1236,23 @@ class SportsSystem {
 
     upgradeStadium(data) {
         const { nationId, sport, upgradeType } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
 
         if (!team) throw new Error('Team not found');
-
-        const key = this.upgradeKeyMap[upgradeType];
+var key = this.upgradeKeyMap[upgradeType];
         if (!key) throw new Error('Unknown stadium upgrade');
-
-        const currentLevel = team.stadium[key];
+var currentLevel = team.stadium[key];
         if (currentLevel === undefined) throw new Error('Unknown stadium upgrade');
         if (currentLevel >= 10) throw new Error('Maximum upgrade level reached');
-
-        const cost = this.getUpgradeCost(upgradeType, currentLevel + 1);
-        const nation = this.getNation(nationId);
+var cost = this.getUpgradeCost(upgradeType, currentLevel + 1);
+var nation = this.getNation(nationId);
 
         if (!nation) throw new Error('Nation not found');
         if (nation.money < cost) throw new Error('Insufficient nation funds for upgrade');
 
         // Technology Center requires nation tech level
         if (upgradeType === 'Technology Center') {
-            const requiredTech = (currentLevel + 1) * 100;
+var requiredTech = (currentLevel + 1) * 100;
             if (nation.tech < requiredTech) {
                 throw new Error(`Technology Center level ${currentLevel + 1} requires ${requiredTech} nation technology`);
             }
@@ -1310,7 +1278,7 @@ class SportsSystem {
     }
 
     getUpgradeCost(upgradeType, level) {
-        const baseCosts = {
+var baseCosts = {
             'Seating': 1000000,
             'Gym': 2000000,
             'Medical Center': 3000000,
@@ -1324,8 +1292,8 @@ class SportsSystem {
     }
 
     applyUpgradeEffects(team, upgradeType) {
-        const key = this.upgradeKeyMap[upgradeType];
-        const level = team.stadium[key];
+var key = this.upgradeKeyMap[upgradeType];
+var level = team.stadium[key];
 
         switch (upgradeType) {
             case 'Seating':
@@ -1358,10 +1326,9 @@ class SportsSystem {
 
     signPlayer(data) {
         const { nationId, sport, playerId } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
         if (!team) throw new Error('Team not found');
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         return this.teamPlayerSystem.signPlayer(team, playerId, nation);
@@ -1369,7 +1336,7 @@ class SportsSystem {
 
     releasePlayer(data) {
         const { nationId, sport, playerId } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
         if (!team) throw new Error('Team not found');
 
         return this.teamPlayerSystem.releasePlayer(team, playerId);
@@ -1377,7 +1344,7 @@ class SportsSystem {
 
     setStarter(data) {
         const { nationId, sport, position, playerId } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
         if (!team) throw new Error('Team not found');
 
         return this.teamPlayerSystem.setStarter(team, position, playerId);
@@ -1385,7 +1352,7 @@ class SportsSystem {
 
     setSub(data) {
         const { nationId, sport, position, playerId, add = true } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
         if (!team) throw new Error('Team not found');
 
         return this.teamPlayerSystem.setSub(team, position, playerId, add);
@@ -1393,10 +1360,9 @@ class SportsSystem {
 
     trainPlayer(data) {
         const { nationId, sport, playerId, attribute } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
         if (!team) throw new Error('Team not found');
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         return this.teamPlayerSystem.trainPlayer(team, playerId, attribute, nation);
@@ -1404,13 +1370,11 @@ class SportsSystem {
 
     extendContract(data) {
         const { nationId, sport, playerId, seasons } = data;
-        const team = this.getTeam(nationId, sport);
+var team = this.getTeam(nationId, sport);
         if (!team) throw new Error('Team not found');
-
-        const player = team.players.get(playerId);
+var player = team.players.get(playerId);
         if (!player) throw new Error('Player not on team');
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         return this.teamPlayerSystem.extendContract(player, seasons, nation);
@@ -1422,21 +1386,19 @@ class SportsSystem {
 
     tradePlayers(data) {
         const { nationIdA, sportA, playerIdA, nationIdB, sportB, playerIdB } = data;
-
-        const teamA = this.getTeam(nationIdA, sportA);
-        const teamB = this.getTeam(nationIdB, sportB);
+var teamA = this.getTeam(nationIdA, sportA);
+var teamB = this.getTeam(nationIdB, sportB);
 
         if (!teamA) throw new Error('Team A not found');
         if (!teamB) throw new Error('Team B not found');
-
-        const playerA = teamA.players.get(playerIdA);
-        const playerB = teamB.players.get(playerIdB);
+var playerA = teamA.players.get(playerIdA);
+var playerB = teamB.players.get(playerIdB);
         if (!playerA) throw new Error('Player A not on team A');
         if (!playerB) throw new Error('Player B not on team B');
 
         // Validate salaries
-        const nationA = this.getNation(nationIdA);
-        const nationB = this.getNation(nationIdB);
+var nationA = this.getNation(nationIdA);
+var nationB = this.getNation(nationIdB);
         if (!nationA || !nationB) throw new Error('Nation not found');
 
         // Execute trade: release both, then sign cross-team
@@ -1503,7 +1465,7 @@ class SportsSystem {
     }
 
     simulateMatch(team1, team2) {
-        const match = {
+var match = {
             id: this.generateId(),
             team1: team1.id,
             team2: team2.id,
@@ -1515,9 +1477,8 @@ class SportsSystem {
             stats: { [team1.id]: {}, [team2.id]: {} },
             status: 'completed',
         };
-
-        const strength1 = this.calculateTeamStrength(team1);
-        const strength2 = this.calculateTeamStrength(team2);
+var strength1 = this.calculateTeamStrength(team1);
+var strength2 = this.calculateTeamStrength(team2);
 
         switch (team1.sport) {
             case 'basketball':
@@ -1544,13 +1505,13 @@ class SportsSystem {
     }
 
     calculateTeamStrength(team) {
-        let totalStrength = 0;
-        let playerCount = 0;
-        const countedPlayers = new Set();
+var totalStrength = 0;
+var playerCount = 0;
+var countedPlayers = new Set();
 
         // Starters count more than subs
         team.roster.forEach(playerId => {
-            const player = this.players.get(playerId);
+var player = this.players.get(playerId);
             if (player && !player.isInjured && !countedPlayers.has(playerId)) {
                 countedPlayers.add(playerId);
                 totalStrength += this.calculatePlayerRating(player) * 1.2;
@@ -1561,7 +1522,7 @@ class SportsSystem {
         // Subs count at normal weight (only if not already counted as starter)
         team.subs.forEach(ids => {
             ids.forEach(playerId => {
-                const player = this.players.get(playerId);
+var player = this.players.get(playerId);
                 if (player && !player.isInjured && !countedPlayers.has(playerId)) {
                     countedPlayers.add(playerId);
                     totalStrength += this.calculatePlayerRating(player);
@@ -1569,57 +1530,55 @@ class SportsSystem {
                 }
             });
         });
-
-        const baseStrength = playerCount > 0 ? totalStrength / playerCount : 50;
+var baseStrength = playerCount > 0 ? totalStrength / playerCount : 50;
 
         // Coach bonus (placeholder - no coach in new system, use a small base)
-        const coachBonus = 0.05;
+var coachBonus = 0.05;
 
         // Stadium bonuses
-        const gymBonus = team.gymBonus || 0;
-        const techBonus = team.technologyBonus || 0;
+var gymBonus = team.gymBonus || 0;
+var techBonus = team.technologyBonus || 0;
 
         return baseStrength * (1 + coachBonus + gymBonus + techBonus);
     }
 
     calculatePlayerRating(player) {
-        const values = Object.values(player.attributes);
-        const avgAttribute = values.reduce((a, b) => a + b, 0) / values.length;
+var values = Object.values(player.attributes);
+var avgAttribute = values.reduce((a, b) => a + b, 0) / values.length;
 
         // Age factor
-        let ageFactor = 1.0;
+var ageFactor = 1.0;
         if (player.age < 22) ageFactor = 0.8 + (player.age - 18) * 0.05;
         else if (player.age > 30) ageFactor = 1.0 - (player.age - 30) * 0.03;
-
-        const moraleFactor = player.morale / 100;
+var moraleFactor = player.morale / 100;
         return avgAttribute * ageFactor * moraleFactor;
     }
 
     simulateBasketball(match, team1, team2, strength1, strength2) {
         for (let quarter = 1; quarter <= 4; quarter++) {
             for (let minute = 1; minute <= 12; minute++) {
-                const roll = Math.random();
+var roll = Math.random();
                 if (roll < 0.15) {
-                    const scoringTeam = Math.random() < (strength1 / (strength1 + strength2)) ? team1 : team2;
-                    const points = Math.random() < 0.3 ? 3 : 2;
+var scoringTeam = Math.random() < (strength1 / (strength1 + strength2)) ? team1 : team2;
+var points = Math.random() < 0.3 ? 3 : 2;
                     if (scoringTeam === team1) match.score1 += points;
                     else match.score2 += points;
                     match.events.push({ minute: (quarter - 1) * 12 + minute, team: scoringTeam.id, type: points === 3 ? '3-pointer' : 'field goal', points });
                 } else if (roll < 0.25) {
                     // Steal
-                    const stealTeam = Math.random() < 0.5 ? team1 : team2;
+var stealTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (quarter - 1) * 12 + minute, team: stealTeam.id, type: 'steal' });
                 } else if (roll < 0.35) {
                     // Rebound
-                    const rebTeam = Math.random() < 0.5 ? team1 : team2;
+var rebTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (quarter - 1) * 12 + minute, team: rebTeam.id, type: 'rebound' });
                 } else if (roll < 0.45) {
                     // Shot attempt
-                    const shotTeam = Math.random() < 0.5 ? team1 : team2;
+var shotTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (quarter - 1) * 12 + minute, team: shotTeam.id, type: 'shot' });
                 } else if (roll < 0.55) {
                     // Block
-                    const blockTeam = Math.random() < 0.5 ? team1 : team2;
+var blockTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (quarter - 1) * 12 + minute, team: blockTeam.id, type: 'block' });
                 }
             }
@@ -1627,8 +1586,8 @@ class SportsSystem {
         if (match.score1 === match.score2) {
             for (let minute = 1; minute <= 5; minute++) {
                 if (Math.random() < 0.2) {
-                    const scoringTeam = Math.random() < 0.5 ? team1 : team2;
-                    const points = Math.random() < 0.25 ? 3 : 2;
+var scoringTeam = Math.random() < 0.5 ? team1 : team2;
+var points = Math.random() < 0.25 ? 3 : 2;
                     if (scoringTeam === team1) match.score1 += points;
                     else match.score2 += points;
                     if (match.score1 !== match.score2) break;
@@ -1640,30 +1599,30 @@ class SportsSystem {
     simulateHockey(match, team1, team2, strength1, strength2) {
         for (let period = 1; period <= 3; period++) {
             for (let minute = 1; minute <= 20; minute++) {
-                const roll = Math.random();
+var roll = Math.random();
                 if (roll < 0.08) {
-                    const scoringTeam = Math.random() < (strength1 / (strength1 + strength2)) ? team1 : team2;
+var scoringTeam = Math.random() < (strength1 / (strength1 + strength2)) ? team1 : team2;
                     if (scoringTeam === team1) match.score1++;
                     else match.score2++;
                     match.events.push({ minute: (period - 1) * 20 + minute, team: scoringTeam.id, type: 'goal' });
                 } else if (roll < 0.18) {
                     // Shot
-                    const shotTeam = Math.random() < 0.5 ? team1 : team2;
+var shotTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (period - 1) * 20 + minute, team: shotTeam.id, type: 'shot' });
                 } else if (roll < 0.25) {
                     // Block
-                    const blockTeam = Math.random() < 0.5 ? team1 : team2;
+var blockTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (period - 1) * 20 + minute, team: blockTeam.id, type: 'block' });
                 } else if (roll < 0.28) {
                     // Fight
-                    const fightTeam = Math.random() < 0.5 ? team1 : team2;
+var fightTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({ minute: (period - 1) * 20 + minute, team: fightTeam.id, type: 'fight' });
                 }
             }
         }
         if (match.score1 === match.score2) {
             if (Math.random() < 0.5) {
-                const winner = Math.random() < 0.5 ? team1 : team2;
+var winner = Math.random() < 0.5 ? team1 : team2;
                 if (winner === team1) match.score1++;
                 else match.score2++;
                 match.events.push({ minute: 65, team: winner.id, type: 'overtime goal' });
@@ -1672,17 +1631,17 @@ class SportsSystem {
     }
 
     simulateSoccer(match, team1, team2, strength1, strength2) {
-        const totalMinutes = 90 + Math.floor(Math.random() * 8);
+var totalMinutes = 90 + Math.floor(Math.random() * 8);
         for (let minute = 1; minute <= totalMinutes; minute++) {
-            const roll = Math.random();
+var roll = Math.random();
             if (roll < 0.03) {
-                const scoringTeam = Math.random() < (strength1 / (strength1 + strength2)) ? team1 : team2;
+var scoringTeam = Math.random() < (strength1 / (strength1 + strength2)) ? team1 : team2;
                 if (scoringTeam === team1) match.score1++;
                 else match.score2++;
                 match.events.push({ minute: minute, team: scoringTeam.id, type: 'goal' });
             } else if (roll < 0.06) {
                 // Steal
-                const stealTeam = Math.random() < 0.5 ? team1 : team2;
+var stealTeam = Math.random() < 0.5 ? team1 : team2;
                 match.events.push({ minute: minute, team: stealTeam.id, type: 'steal' });
             }
         }
@@ -1690,15 +1649,15 @@ class SportsSystem {
 
     simulateFootball(match, team1, team2, strength1, strength2) {
         // 4 quarters of 15 minutes each
-        const totalStrength = strength1 + strength2;
-        const team1Chance = strength1 / totalStrength;
+var totalStrength = strength1 + strength2;
+var team1Chance = strength1 / totalStrength;
 
         for (let quarter = 1; quarter <= 4; quarter++) {
             for (let minute = 1; minute <= 15; minute++) {
-                const roll = Math.random();
+var roll = Math.random();
                 if (roll < 0.05) {
                     // Interception
-                    const intTeam = Math.random() < 0.5 ? team1 : team2;
+var intTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({
                         minute: (quarter - 1) * 15 + minute,
                         team: intTeam.id,
@@ -1707,7 +1666,7 @@ class SportsSystem {
                     });
                 } else if (roll < 0.12) {
                     // Pass completion
-                    const passTeam = Math.random() < 0.5 ? team1 : team2;
+var passTeam = Math.random() < 0.5 ? team1 : team2;
                     match.events.push({
                         minute: (quarter - 1) * 15 + minute,
                         team: passTeam.id,
@@ -1716,13 +1675,13 @@ class SportsSystem {
                     });
                 } else if (roll < 0.18) {
                     // Drive chance - scoring play
-                    const scoringTeam = Math.random() < team1Chance ? team1 : team2;
-                    const isTeam1 = scoringTeam === team1;
+var scoringTeam = Math.random() < team1Chance ? team1 : team2;
+var isTeam1 = scoringTeam === team1;
 
                     // Determine scoring play type
-                    const playRoll = Math.random();
-                    let points = 0;
-                    let type = '';
+var playRoll = Math.random();
+var points = 0;
+var type = '';
 
                     if (playRoll < 0.55) {
                         // Touchdown (6 points) + extra point attempt (1 point)
@@ -1782,19 +1741,18 @@ class SportsSystem {
         } else {
             team1.stats.draws++; team2.stats.draws++;
         }
-
-        const outcome1 = match.score1 > match.score2 ? 'win' : (match.score2 > match.score1 ? 'loss' : 'draw');
-        const outcome2 = match.score2 > match.score1 ? 'win' : (match.score1 > match.score2 ? 'loss' : 'draw');
+var outcome1 = match.score1 > match.score2 ? 'win' : (match.score2 > match.score1 ? 'loss' : 'draw');
+var outcome2 = match.score2 > match.score1 ? 'win' : (match.score1 > match.score2 ? 'loss' : 'draw');
 
         team1.players.forEach(playerId => {
-            const player = this.players.get(playerId);
+var player = this.players.get(playerId);
             if (player) {
                 player.gamesPlayed++;
                 player.consecutiveGamesPlayed = (player.consecutiveGamesPlayed || 0) + 1;
             }
         });
         team2.players.forEach(playerId => {
-            const player = this.players.get(playerId);
+var player = this.players.get(playerId);
             if (player) {
                 player.gamesPlayed++;
                 player.consecutiveGamesPlayed = (player.consecutiveGamesPlayed || 0) + 1;
@@ -1807,11 +1765,11 @@ class SportsSystem {
 
         // Track nation-level sport stats (coach rating)
         if (team1.nationId) {
-            const won1 = match.score1 > match.score2;
+var won1 = match.score1 > match.score2;
             this.updateNationSportStats(team1.nationId, match.sport, won1);
         }
         if (team2.nationId) {
-            const won2 = match.score2 > match.score1;
+var won2 = match.score2 > match.score1;
             this.updateNationSportStats(team2.nationId, match.sport, won2);
         }
 
@@ -1819,9 +1777,9 @@ class SportsSystem {
     }
 
     accumulateSportStats(team, match) {
-        const sport = match.sport;
-        const isTeam1 = match.team1 === team.id;
-        const score = isTeam1 ? match.score1 : match.score2;
+var sport = match.sport;
+var isTeam1 = match.team1 === team.id;
+var score = isTeam1 ? match.score1 : match.score2;
 
         // Universal win/loss already handled in updateTeamStats
 
@@ -1863,7 +1821,7 @@ class SportsSystem {
         }
 
         // Track injuries suffered this match
-        const injuriesThisMatch = match.events
+var injuriesThisMatch = match.events
             .filter(ev => ev.type === 'injury')
             .length;
         if (injuriesThisMatch > 0) {
@@ -1888,17 +1846,16 @@ class SportsSystem {
 
     updateNationSportStats(nationId, sport, won) {
         this.initNationSportStats(nationId);
-        const stats = this.nationSportStats.get(nationId);
-        const s = stats[sport] || stats.overall;
+var stats = this.nationSportStats.get(nationId);
+var s = stats[sport] || stats.overall;
         if (won) s.wins++; else s.losses++;
-        stats.overall.wins += s.wins; // recompute overall from scratch below
         // Recompute overall from individual sports to avoid double counting
         stats.overall.wins = 0;
         stats.overall.losses = 0;
         stats.overall.tournamentsWon = 0;
         stats.overall.worldTournamentsWon = 0;
         for (const sp of this.sportTypes) {
-            const spStats = stats[sp];
+var spStats = stats[sp];
             stats.overall.wins += spStats.wins;
             stats.overall.losses += spStats.losses;
             stats.overall.tournamentsWon += spStats.tournamentsWon;
@@ -1908,7 +1865,7 @@ class SportsSystem {
 
     updateNationTournamentWin(nationId, sport, isWorld) {
         this.initNationSportStats(nationId);
-        const stats = this.nationSportStats.get(nationId);
+var stats = this.nationSportStats.get(nationId);
         if (isWorld) {
             stats[sport].worldTournamentsWon++;
             stats.overall.worldTournamentsWon++;
@@ -1926,12 +1883,12 @@ class SportsSystem {
 
     getNationCoachRating(nationId, sport) {
         this.initNationSportStats(nationId);
-        const stats = this.nationSportStats.get(nationId);
-        const s = stats[sport] || stats.overall;
-        const total = s.wins + s.losses;
+var stats = this.nationSportStats.get(nationId);
+var s = stats[sport] || stats.overall;
+var total = s.wins + s.losses;
         if (total === 0) return 0;
-        const winComponent = (s.wins / total) * 60;
-        const tournamentComponent = Math.min(
+var winComponent = (s.wins / total) * 60;
+var tournamentComponent = Math.min(
             (s.tournamentsWon + s.worldTournamentsWon) * 10,
             40
         );
@@ -1947,17 +1904,17 @@ class SportsSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     processMatchInjuries(team1, team2, minutesPlayed = 60, outcome1 = 'draw', outcome2 = 'draw', match = null) {
-        const matchups = [
+var matchups = [
             { team: team1, opposing: team2, outcome: outcome1 },
             { team: team2, opposing: team1, outcome: outcome2 },
         ];
         matchups.forEach(({ team, opposing, outcome }) => {
             team.players.forEach(playerId => {
-                const player = this.players.get(playerId);
+var player = this.players.get(playerId);
                 if (player && !player.isInjured && !player.isRetired) {
-                    const result = this.teamPlayerSystem.inflictInjury(team, playerId, minutesPlayed, outcome, opposing);
+var result = this.teamPlayerSystem.inflictInjury(team, playerId, minutesPlayed, outcome, opposing);
                     if (result) {
-                        const nation = this.getNation(team.nationId);
+var nation = this.getNation(team.nationId);
                         if (nation) nation.statistics.injuriesTotal = (nation.statistics.injuriesTotal || 0) + 1;
                         console.log(`Injury: ${player.name} (${team.sport}) - ${result.type} (${result.description}), risk: ${result.riskScore.toFixed(2)}`);
                         if (match) {
@@ -1989,14 +1946,11 @@ class SportsSystem {
 
     placeBet(data) {
         const { bettorId, matchId, betType, amount, prediction } = data;
-
-        const match = this.matches.get(matchId);
+var match = this.matches.get(matchId);
         if (!match) throw new Error('Match not found');
-
-        const nation = this.getNation(bettorId);
+var nation = this.getNation(bettorId);
         if (!nation || nation.money < amount) throw new Error('Insufficient funds');
-
-        const bet = {
+var bet = {
             id: this.generateId(),
             bettorId,
             matchId,
@@ -2019,14 +1973,13 @@ class SportsSystem {
     }
 
     calculateOdds(match, betType, prediction) {
-        const team1 = this.getTeamById(match.team1);
-        const team2 = this.getTeamById(match.team2);
+var team1 = this.getTeamById(match.team1);
+var team2 = this.getTeamById(match.team2);
 
         if (!team1 || !team2) return 2.0;
-
-        const strength1 = this.calculateTeamStrength(team1);
-        const strength2 = this.calculateTeamStrength(team2);
-        const total = strength1 + strength2;
+var strength1 = this.calculateTeamStrength(team1);
+var strength2 = this.calculateTeamStrength(team2);
+var total = strength1 + strength2;
 
         switch (betType) {
             case 'winner':
@@ -2045,12 +1998,12 @@ class SportsSystem {
     processMatchBets(match) {
         for (const [betId, bet] of this.bets) {
             if (bet.matchId === match.id && bet.status === 'pending') {
-                const won = this.checkBetResult(bet, match);
+var won = this.checkBetResult(bet, match);
                 bet.status = won ? 'won' : 'lost';
 
                 if (won) {
-                    const winnings = bet.amount * bet.odds;
-                    const nation = this.getNation(bet.bettorId);
+var winnings = bet.amount * bet.odds;
+var nation = this.getNation(bet.bettorId);
                     if (nation) nation.money += winnings;
                     bet.winnings = winnings;
                 }
@@ -2070,7 +2023,7 @@ class SportsSystem {
                 if (match.score1 === match.score2 && bet.prediction === 'draw') return true;
                 return false;
             case 'over_under':
-                const totalScore = match.score1 + match.score2;
+var totalScore = match.score1 + match.score2;
                 return bet.prediction.type === 'over' ? totalScore > bet.prediction.line : totalScore < bet.prediction.line;
             case 'score':
                 return match.score1 === bet.prediction.score1 && match.score2 === bet.prediction.score2;
@@ -2091,7 +2044,7 @@ class SportsSystem {
      * @param {number} deltaTime - Time since last frame in milliseconds
      */
     update(deltaTime) {
-        const currentDay = this.getCurrentDay();
+var currentDay = this.getCurrentDay();
         if (currentDay !== this._lastProcessedDay) {
             this._lastProcessedDay = currentDay;
             this.turn(Date.now(), currentDay);
@@ -2103,9 +2056,9 @@ class SportsSystem {
 
     // Advance the global season cycle based on days elapsed in current phase
     advanceSeasonCycle() {
-        const now = this.getCurrentDay();
-        const daysInPhase = now - this.seasonCycle.phaseStartDay;
-        const phaseLength = this.phaseLengths[this.seasonCycle.phase] || 0;
+var now = this.getCurrentDay();
+var daysInPhase = now - this.seasonCycle.phaseStartDay;
+var phaseLength = this.phaseLengths[this.seasonCycle.phase] || 0;
 
         switch (this.seasonCycle.phase) {
             case 'registration':
@@ -2151,7 +2104,7 @@ class SportsSystem {
 
             case 'leagueChampionship':
                 // Check if all league championships are done
-                const allDone = [...this.leagues.values()].every(l =>
+var allDone = [...this.leagues.values()].every(l =>
                     l.status === 'offseason' || l.status === 'completed'
                 );
                 if (allDone && this.seasonCycle.leagueChampions.length > 0) {
@@ -2164,7 +2117,7 @@ class SportsSystem {
 
             case 'worldChampionship':
                 // Check if world championship is done
-                const worldDone = [...this.tournaments.values()].every(t =>
+var worldDone = [...this.tournaments.values()].every(t =>
                     t.type !== 'worldChampionship' || t.status === 'completed'
                 );
                 if (worldDone) {
@@ -2182,7 +2135,7 @@ class SportsSystem {
 
     turn(at, day) {
         // Daily player development, retirement, injuries, revenue
-        const retiredPlayers = [];
+var retiredPlayers = [];
         for (const [playerId, player] of this.players) {
             if (!player.isRetired) {
                 this.teamPlayerSystem.processPlayerDevelopment(player);
@@ -2193,7 +2146,7 @@ class SportsSystem {
         this.processInjuries();
 
         // Regenerate players for sports where retirements occurred
-        const sportsWithRetirements = new Set();
+var sportsWithRetirements = new Set();
         for (const player of retiredPlayers) {
             sportsWithRetirements.add(player.sport);
         }
@@ -2236,7 +2189,7 @@ class SportsSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     getTeam(nationId, sport) {
-        const nationTeams = this.teams.get(nationId);
+var nationTeams = this.teams.get(nationId);
         return nationTeams ? nationTeams[sport] : null;
     }
 
@@ -2261,7 +2214,7 @@ class SportsSystem {
     getNation(nationId) {
         // AI teams use a mock nation (no real nation backend)
         if (nationId && nationId.startsWith('AI-')) {
-            const team = this.getTeamByIdFromAI(nationId);
+var team = this.getTeamByIdFromAI(nationId);
             if (team && this.aiTeamSystem) {
                 return this.aiTeamSystem.getAINation(team.id);
             }
@@ -2269,7 +2222,7 @@ class SportsSystem {
         }
 
         if (typeof window !== 'undefined' && window.gameEngine?.currentPlayer?.nation) {
-            const currentNation = window.gameEngine.currentPlayer.nation;
+var currentNation = window.gameEngine.currentPlayer.nation;
             if (currentNation.id === nationId || !currentNation.id) return currentNation;
         }
         // Server-side: try to find via DataManager or world
@@ -2281,7 +2234,7 @@ class SportsSystem {
 
     getTeamByIdFromAI(aiNationId) {
         // Extract teamId from AI-<teamId> nationId
-        const teamId = aiNationId.replace(/^AI-/, '');
+var teamId = aiNationId.replace(/^AI-/, '');
         for (const [nationId, sports] of this.teams) {
             for (const [sport, team] of Object.entries(sports)) {
                 if (team.id === teamId) return team;
@@ -2293,11 +2246,15 @@ class SportsSystem {
     hasStadiumWonder(nationId, sport) {
         // AI teams do not require stadium wonders
         if (nationId && nationId.startsWith('AI-')) return true;
-
-        const wondersSystem = window.gameEngine?.systems?.wonders;
-        if (!wondersSystem) return false;
-        const wonderMap = { basketball: 'basketballStadium', hockey: 'hockeyStadium', soccer: 'soccerStadium', football: 'footballStadium' };
-        return wondersSystem.hasWonder(nationId, wonderMap[sport]);
+        // Server-side: wired in externally via this.engine.hasStadiumWonder in world-sports-wrestling.js
+        // Browser-side: use the wonders system
+        if (typeof window !== 'undefined') {
+var wondersSystem = window.gameEngine?.systems?.wonders;
+            if (!wondersSystem) return false;
+var wonderMap = { basketball: 'basketballStadium', hockey: 'hockeyStadium', soccer: 'soccerStadium', football: 'footballStadium' };
+            return wondersSystem.hasWonder(nationId, wonderMap[sport]);
+        }
+        return false;
     }
 
     getCurrentDay() {
@@ -2312,7 +2269,7 @@ class SportsSystem {
     }
 
     getAvailableSports(nationId) {
-        const available = [];
+var available = [];
         for (const sport of this.sportTypes) {
             if (this.hasStadiumWonder(nationId, sport)) available.push(sport);
         }
@@ -2324,7 +2281,7 @@ class SportsSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     getState() {
-        const teamsSerializable = {};
+var teamsSerializable = {};
         for (const [nationId, sports] of this.teams) {
             teamsSerializable[nationId] = {};
             for (const [sport, team] of Object.entries(sports)) {
@@ -2374,7 +2331,7 @@ class SportsSystem {
             for (const [nationId, sports] of Object.entries(state.teams)) {
                 this.teams.set(nationId, {});
                 for (const [sport, data] of Object.entries(sports)) {
-                    const team = new Team({
+var team = new Team({
                         id: data.id,
                         nationId: data.nationId,
                         sport: data.sport,
@@ -2444,3 +2401,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.SportsSystem = SportsSystem;
 }
+

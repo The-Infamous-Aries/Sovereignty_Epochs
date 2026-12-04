@@ -18,7 +18,7 @@ class WrestlerSystem {
         this.wrestling = wrestlingSystem;
 
         // ── Import Sports names (same generator as sports players) ──
-        let sportsNameData = null;
+var sportsNameData = null;
         if (typeof require !== 'undefined') {
             try { sportsNameData = require('../../../assets/data/Sports/names.js'); } catch(e) {}
         }
@@ -46,7 +46,7 @@ class WrestlerSystem {
         this._pickRandom = sportsNameData.pickRandom || ((arr) => arr[Math.floor(Math.random() * arr.length)]);
 
         // ── Import Wrestling name generator (wrestling-style names like {The Axe}, {Loco Polo}, {Ol' Psycho}) ──
-        let wrestlingNameData = null;
+var wrestlingNameData = null;
         if (typeof require !== 'undefined') {
             try { wrestlingNameData = require('../../../assets/data/wrestling/names.js'); } catch(e) {}
         }
@@ -68,7 +68,7 @@ class WrestlerSystem {
         this._wrestlingPickRandom = wrestlingNameData.pickRandom || ((arr) => arr[Math.floor(Math.random() * arr.length)]);
 
         // ── Import Signature Moves ──
-        let signatureData = null;
+var signatureData = null;
         if (typeof require !== 'undefined') {
             try { signatureData = require('../../../assets/data/wrestling/signatures.js'); } catch(e) {}
         }
@@ -79,7 +79,7 @@ class WrestlerSystem {
         this.signatureMovesData = signatureData.signatureMoves || [];
 
         // ── Import Finisher Moves ──
-        let finisherData = null;
+var finisherData = null;
         if (typeof require !== 'undefined') {
             try { finisherData = require('../../../assets/data/wrestling/finishers.js'); } catch(e) {}
         }
@@ -157,30 +157,25 @@ class WrestlerSystem {
             contractWeeksRemaining = null,
             salary = null,
         } = data;
-
-        const age = this.getAgeForDemographic(demographic);
-        const stats = this.generateStats(wrestlerType, demographic);
-        const potential = this.generatePotential(demographic);
-        const alignment = this.alignments[Math.floor(Math.random() * this.alignments.length)];
-        const gimmick = this.gimmicks[Math.floor(Math.random() * this.gimmicks.length)];
-        const featuredMatch = this.generateFeaturedMatch();
-
-        const signatureMove = this.signatureMovesData.length > 0
+var age = this.getAgeForDemographic(demographic);
+var stats = this.generateStats(wrestlerType, demographic);
+var potential = this.generatePotential(demographic);
+var alignment = this.alignments[Math.floor(Math.random() * this.alignments.length)];
+var gimmick = this.gimmicks[Math.floor(Math.random() * this.gimmicks.length)];
+var featuredMatch = this.generateFeaturedMatch();
+var signatureMove = this.signatureMovesData.length > 0
             ? this.signatureMovesData[Math.floor(Math.random() * this.signatureMovesData.length)]
             : { id: 'sig_001', name: 'Suplex', type: 'grappling', damage: 25, fanImpact: 5 };
-        const finisherMove = this.finisherMovesData.length > 0
+var finisherMove = this.finisherMovesData.length > 0
             ? this.finisherMovesData[Math.floor(Math.random() * this.finisherMovesData.length)]
             : { id: 'fin_001', name: 'Finishing Blow', type: 'strike', damage: 50, fanImpact: 15, finisherRating: 70 };
-        const moveSet = this.generateMoveSet(signatureMove, finisherMove);
-
-        const crowdReaction = Math.floor(Math.random() * 41) - 20; // -20 to +20
-        const morale = Math.min(100, Math.max(0, 70 + Math.floor(Math.random() * 30)));
-        const happiness = Math.min(100, Math.max(0, 70 + Math.floor(Math.random() * 30)));
-
-        const contractSeasons = contractWeeksRemaining || (1 + Math.floor(Math.random() * 12));
-        const generatedSalary = salary || this.generateSalary(demographic, potential, contractSeasons);
-
-        const wrestler = {
+var moveSet = this.generateMoveSet(signatureMove, finisherMove);
+var crowdReaction = Math.floor(Math.random() * 41) - 20; // -20 to +20
+var morale = Math.min(100, Math.max(0, 70 + Math.floor(Math.random() * 30)));
+var happiness = Math.min(100, Math.max(0, 70 + Math.floor(Math.random() * 30)));
+var contractSeasons = contractWeeksRemaining || (1 + Math.floor(Math.random() * 12));
+var generatedSalary = salary || this.generateSalary(demographic, potential, contractSeasons);
+var wrestler = {
             id: this.wrestling.generateId(),
             name: name || this.generateName(gender),
             gender,
@@ -237,7 +232,7 @@ class WrestlerSystem {
     }
 
     getAgeForDemographic(demographic) {
-        const ranges = {
+var ranges = {
             teen: [15, 19],
             youngAdult: [20, 25],
             adult: [26, 32],
@@ -249,10 +244,10 @@ class WrestlerSystem {
     }
 
     generateStats(wrestlerType, demographic) {
-        const spread = this.typeStatSpreads[wrestlerType];
+var spread = this.typeStatSpreads[wrestlerType];
         if (!spread) throw new Error(`Unknown wrestler type: ${wrestlerType}`);
         const [otherMin, otherMax] = spread.otherRange;
-        const stats = {
+var stats = {
             strength: otherMin + Math.floor(Math.random() * (otherMax - otherMin + 1)),
             agility: otherMin + Math.floor(Math.random() * (otherMax - otherMin + 1)),
             endurance: otherMin + Math.floor(Math.random() * (otherMax - otherMin + 1)),
@@ -274,7 +269,7 @@ class WrestlerSystem {
     }
 
     generatePotential(demographic) {
-        const ranges = {
+var ranges = {
             teen: [75, 95],
             youngAdult: [65, 85],
             adult: [55, 75],
@@ -286,23 +281,23 @@ class WrestlerSystem {
     }
 
     generateFeaturedMatch() {
-        const matchType = this.matchTypes[Math.floor(Math.random() * this.matchTypes.length)];
-        const stipulation = this.stipulations[Math.floor(Math.random() * this.stipulations.length)];
+var matchType = this.matchTypes[Math.floor(Math.random() * this.matchTypes.length)];
+var stipulation = this.stipulations[Math.floor(Math.random() * this.stipulations.length)];
         return { matchType, stipulation };
     }
 
     generateMoveSet(signatureMove, finisherMove) {
-        const moveCount = 5 + Math.floor(Math.random() * 6); // 5-10 moves
-        const moveSet = [];
+var moveCount = 5 + Math.floor(Math.random() * 6); // 5-10 moves
+var moveSet = [];
 
         // Use imported signature move or pick random from data
-        const sig = signatureMove || (this.signatureMovesData.length > 0
+var sig = signatureMove || (this.signatureMovesData.length > 0
             ? this._pickRandom(this.signatureMovesData)
             : { id: 'sig_001', name: 'Suplex', type: 'grappling', damage: 25, fanImpact: 5 });
         moveSet.push({ ...sig, learnedAtLevel: 1 });
 
         // Use imported finisher move or pick random from data
-        const fin = finisherMove || (this.finisherMovesData.length > 0
+var fin = finisherMove || (this.finisherMovesData.length > 0
             ? this._pickRandom(this.finisherMovesData)
             : { id: 'fin_001', name: 'Finishing Blow', type: 'strike', damage: 50, fanImpact: 15, finisherRating: 70 });
         if (fin.id !== sig.id) {
@@ -310,7 +305,7 @@ class WrestlerSystem {
         }
 
         // Add filler moves
-        const fillerNames = ['Punch', 'Kick', 'Body Slam', 'Suplex', 'Elbow Drop', 'Leg Drop', 'Backbreaker',
+var fillerNames = ['Punch', 'Kick', 'Body Slam', 'Suplex', 'Elbow Drop', 'Leg Drop', 'Backbreaker',
                              'DDT', 'Neckbreaker', 'Headbutt', 'Forearm', 'Chop', 'Knee Strike', 'Running Forearm'];
         for (let i = moveSet.length; i < moveCount; i++) {
             moveSet.push({
@@ -327,29 +322,29 @@ class WrestlerSystem {
     }
 
     generateSalary(demographic, potential, seasons) {
-        const baseByDemo = {
+var baseByDemo = {
             teen: 30000,
             youngAdult: 60000,
             adult: 90000,
             middleAged: 70000,
             older: 40000,
         };
-        const base = baseByDemo[demographic] || 50000;
-        const potentialBonus = Math.floor((potential - 50) * 2000);
+var base = baseByDemo[demographic] || 50000;
+var potentialBonus = Math.floor((potential - 50) * 2000);
         return Math.floor(base + potentialBonus + Math.random() * 20000);
     }
 
     generateName(gender) {
         // Wrestling-style names (70% chance) like {The Axe}, {Loco Polo}, {Ol' Psycho}
         if (Math.random() < 0.7 && this.wrestlingFirstParts.length > 0 && this.wrestlingLastParts.length > 0) {
-            const first = this._wrestlingPickRandom(this.wrestlingFirstParts);
-            const last = this._wrestlingPickRandom(this.wrestlingLastParts);
+var first = this._wrestlingPickRandom(this.wrestlingFirstParts);
+var last = this._wrestlingPickRandom(this.wrestlingLastParts);
             return `${first} ${last}`;
         }
         // Fall back to Sports name generator (same as sports players)
-        const listKey = gender === 'men' ? 'male' : gender === 'women' ? 'female' : 'male';
-        const firstLists = { male: this.maleFirstNames, female: this.femaleFirstNames };
-        let first = null;
+var listKey = gender === 'men' ? 'male' : gender === 'women' ? 'female' : 'male';
+var firstLists = { male: this.maleFirstNames, female: this.femaleFirstNames };
+var first = null;
         if (firstLists[listKey] && firstLists[listKey].length > 0) {
             first = this._pickRandom(firstLists[listKey]);
         } else if (this.wrestlingFirstParts.length > 0) {
@@ -357,7 +352,7 @@ class WrestlerSystem {
         } else {
             first = 'Wrestler';
         }
-        let last = null;
+var last = null;
         if (this.lastNames && this.lastNames.length > 0) {
             last = this._pickRandom(this.lastNames);
         } else if (this.wrestlingLastParts.length > 0) {
@@ -393,7 +388,7 @@ class WrestlerSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     getGimmickStipulationBonus(gimmick, stipulation) {
-        const bonuses = this.gimmickStipulationBonus[gimmick] || [];
+var bonuses = this.gimmickStipulationBonus[gimmick] || [];
         return bonuses.includes(stipulation) ? 0.05 : 0;
     }
 
@@ -402,14 +397,13 @@ class WrestlerSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     createTagTeam(tagTeamId, name, wrestlerIdA, wrestlerIdB, wrestlers, tagTeams) {
-        const wrestlerA = wrestlers.get(wrestlerIdA);
-        const wrestlerB = wrestlers.get(wrestlerIdB);
+var wrestlerA = wrestlers.get(wrestlerIdA);
+var wrestlerB = wrestlers.get(wrestlerIdB);
 
         if (!wrestlerA || !wrestlerB) throw new Error('One or both wrestlers not found');
         if (wrestlerA.gender !== wrestlerB.gender) throw new Error('Tag team wrestlers must be same gender');
         if (wrestlerA.tagTeamId || wrestlerB.tagTeamId) throw new Error('One or both wrestlers already in a tag team');
-
-        const tagTeam = {
+var tagTeam = {
             id: tagTeamId,
             name,
             wrestlerIdA,
@@ -426,16 +420,14 @@ class WrestlerSystem {
     }
 
     dissolveTagTeam(tagTeamId, wrestlers, tagTeams) {
-        const tagTeam = tagTeams.find(t => t.id === tagTeamId);
+var tagTeam = tagTeams.find(t => t.id === tagTeamId);
         if (!tagTeam) throw new Error('Tag team not found');
-
-        const wrestlerA = wrestlers.get(tagTeam.wrestlerIdA);
-        const wrestlerB = wrestlers.get(tagTeam.wrestlerIdB);
+var wrestlerA = wrestlers.get(tagTeam.wrestlerIdA);
+var wrestlerB = wrestlers.get(tagTeam.wrestlerIdB);
 
         if (wrestlerA) wrestlerA.tagTeamId = null;
         if (wrestlerB) wrestlerB.tagTeamId = null;
-
-        const idx = tagTeams.indexOf(tagTeam);
+var idx = tagTeams.indexOf(tagTeam);
         if (idx !== -1) tagTeams.splice(idx, 1);
 
         return true;
@@ -469,14 +461,14 @@ class WrestlerSystem {
 
     getRivalryIntensity(wrestler, rivalId) {
         if (!wrestler || !wrestler.rivalries) return 0;
-        const r = wrestler.rivalries.find((x) => x.targetId === rivalId);
+var r = wrestler.rivalries.find((x) => x.targetId === rivalId);
         return r ? r.intensity || 0 : 0;
     }
 
     setRivalryIntensity(wrestler, rivalId, intensity) {
         if (!wrestler) return;
         if (!wrestler.rivalries) wrestler.rivalries = [];
-        let r = wrestler.rivalries.find((x) => x.targetId === rivalId);
+var r = wrestler.rivalries.find((x) => x.targetId === rivalId);
         if (!r) {
             r = { targetId: rivalId, intensity: 0, type: "Ongoing", startedDay: 0 };
             wrestler.rivalries.push(r);
@@ -524,24 +516,21 @@ class WrestlerSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     trainWrestler(wrestlerId, attribute, nation, gymLevel = 0) {
-        const wrestler = this.wrestling.wrestlers.get(wrestlerId);
+var wrestler = this.wrestling.wrestlers.get(wrestlerId);
         if (!wrestler) throw new Error('Wrestler not found');
         if (wrestler.isRetired) throw new Error('Wrestler is retired');
-        const validAttrs = ['strength', 'agility', 'endurance', 'charisma'];
+var validAttrs = ['strength', 'agility', 'endurance', 'charisma'];
         if (!validAttrs.includes(attribute)) throw new Error('Invalid attribute for wrestling');
-
-        const currentValue = wrestler[attribute] || 0;
-        const potential = wrestler.potential || 50;
+var currentValue = wrestler[attribute] || 0;
+var potential = wrestler.potential || 50;
         if (currentValue >= potential) throw new Error('Wrestler has reached potential in this attribute');
-
-        const cost = 50000 * Math.pow(1.2, Math.floor(currentValue / 10));
-        const actualCost = Math.floor(cost * (1 - gymLevel * 0.05));
+var cost = 50000 * Math.pow(1.2, Math.floor(currentValue / 10));
+var actualCost = Math.floor(cost * (1 - gymLevel * 0.05));
 
         if (nation.money < actualCost) throw new Error('Insufficient nation funds');
 
         nation.money -= actualCost;
-
-        const gain = 1 + Math.floor(gymLevel * 0.5);
+var gain = 1 + Math.floor(gymLevel * 0.5);
         wrestler[attribute] = Math.min(potential, currentValue + gain);
 
         return { cost: actualCost, gain, newValue: wrestler[attribute], gymLevel };
@@ -560,9 +549,8 @@ class WrestlerSystem {
     extendContract(wrestler, weeks, nation) {
         if (wrestler.isRetired) throw new Error('Wrestler is retired');
         if (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) throw new Error('Contract must be 1-52 weeks');
-
-        const costPerWeek = wrestler.salary;
-        const totalCost = costPerWeek * weeks;
+var costPerWeek = wrestler.salary;
+var totalCost = costPerWeek * weeks;
         if (nation.money < totalCost) throw new Error('Insufficient nation funds');
 
         nation.money -= totalCost;
@@ -572,7 +560,7 @@ class WrestlerSystem {
     }
 
     decrementContracts(wrestlers) {
-        const expired = [];
+var expired = [];
         for (const [id, wrestler] of wrestlers) {
             if (wrestler.isRetired) continue;
             wrestler.contractWeeksRemaining = Math.max(0, wrestler.contractWeeksRemaining - 1);
@@ -588,12 +576,10 @@ class WrestlerSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     calculateInjuryRisk(wrestler, stipulation, consecutiveMatches) {
-        const endurance = wrestler.endurance || 50;
-        const age = wrestler.age || 25;
-
-        const ageModifier = age > 35 ? 0.15 : age > 30 ? 0.10 : age > 25 ? 0.05 : 0;
-
-        const stipulationRisk = {
+var endurance = wrestler.endurance || 50;
+var age = wrestler.age || 25;
+var ageModifier = age > 35 ? 0.15 : age > 30 ? 0.10 : age > 25 ? 0.05 : 0;
+var stipulationRisk = {
             '1fall': 0.0,
             '2of3falls': 0.05,
             'insanity': 0.15,
@@ -609,11 +595,9 @@ class WrestlerSystem {
             'nocountout': 0.05,
             'nodq': 0.10,
         }[stipulation] || 0.05;
-
-        const fatigueModifier = consecutiveMatches * 0.02;
-        const enduranceReduction = endurance * 0.001;
-
-        let risk = ageModifier + stipulationRisk + fatigueModifier - enduranceReduction;
+var fatigueModifier = consecutiveMatches * 0.02;
+var enduranceReduction = endurance * 0.001;
+var risk = ageModifier + stipulationRisk + fatigueModifier - enduranceReduction;
         if (wrestler.injuries && wrestler.injuries.length > 0) risk += 0.05;
 
         return Math.max(0, Math.min(1, risk));
@@ -630,27 +614,22 @@ class WrestlerSystem {
 
     inflictInjury(wrestler, matchId, stipulation, consecutiveMatches) {
         if (wrestler.isInjured || wrestler.isRetired) return false;
-
-        const riskScore = this.calculateInjuryRisk(wrestler, stipulation, consecutiveMatches);
-        const severity = this.determineInjurySeverity(riskScore);
+var riskScore = this.calculateInjuryRisk(wrestler, stipulation, consecutiveMatches);
+var severity = this.determineInjurySeverity(riskScore);
 
         if (severity === 0) return false;
-
-        const injuryTypes = {
+var injuryTypes = {
             1: 'Minor Strain',
             2: 'Sprained Ankle',
             3: 'Concussion',
             4: 'Torn ACL',
             5: 'Career Ending Injury',
         };
-
-        const weeksOutMap = { 1: 0, 2: 1, 3: Math.floor(2 + Math.random() * 2), 4: Math.floor(4 + Math.random() * 5), 5: 999 };
-        const weeksOut = weeksOutMap[severity];
-
-        const injuryType = injuryTypes[severity] || 'Unknown Injury';
-        const medicalCenterLevel = 0; // Would come from arena, passed separately if needed
-
-        let actualWeeks = weeksOut;
+var weeksOutMap = { 1: 0, 2: 1, 3: Math.floor(2 + Math.random() * 2), 4: Math.floor(4 + Math.random() * 5), 5: 999 };
+var weeksOut = weeksOutMap[severity];
+var injuryType = injuryTypes[severity] || 'Unknown Injury';
+var medicalCenterLevel = 0; // Would come from arena, passed separately if needed
+var actualWeeks = weeksOut;
         if (actualWeeks > 0 && medicalCenterLevel > 0) {
             actualWeeks = Math.max(1, Math.floor(actualWeeks * (1 - medicalCenterLevel * 0.1)));
         }
@@ -688,7 +667,7 @@ class WrestlerSystem {
     }
 
     healInjuries(wrestlers, medicalCenterLevel = 0) {
-        const returned = [];
+var returned = [];
         for (const [id, wrestler] of wrestlers) {
             if (!wrestler.isInjured) continue;
             if (wrestler.injuryWeeksLeft > 0 && wrestler.injuryWeeksLeft !== 999) {
@@ -710,8 +689,7 @@ class WrestlerSystem {
 
     checkRetirement(wrestler) {
         if (wrestler.isRetired) return false;
-
-        const retirementChance = {
+var retirementChance = {
             teen: 0,
             youngAdult: 0,
             adult: 0.001,
@@ -735,9 +713,9 @@ class WrestlerSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     calculateRating(wrestler) {
-        const avgStat = (wrestler.strength + wrestler.agility + wrestler.endurance + wrestler.charisma) / 4;
-        const moraleFactor = wrestler.morale / 100;
-        const happinessFactor = wrestler.happiness / 100;
+var avgStat = (wrestler.strength + wrestler.agility + wrestler.endurance + wrestler.charisma) / 4;
+var moraleFactor = wrestler.morale / 100;
+var happinessFactor = wrestler.happiness / 100;
         return avgStat * moraleFactor * happinessFactor;
     }
 
@@ -751,3 +729,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.WrestlerSystem = WrestlerSystem;
 }
+

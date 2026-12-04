@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Disease System - Manages global and national diseases with evolution mechanics
  */
 
@@ -73,7 +73,7 @@ class DiseaseSystem {
     }
 
     initializeDiseaseDatabase() {
-        const diseases = new Map();
+var diseases = new Map();
         
         // Load diseases from external data files only
         this.loadDiseaseData(diseases);
@@ -151,9 +151,9 @@ class DiseaseSystem {
 
     // Disease management methods
     getRandomDisease(severity = null, scope = null) {
-        const filteredDiseases = Array.from(this.diseaseDatabase.values()).filter(disease => {
-            const severityMatch = !severity || disease.severity === severity;
-            const scopeMatch = !scope || disease.scope === scope;
+var filteredDiseases = Array.from(this.diseaseDatabase.values()).filter(disease => {
+var severityMatch = !severity || disease.severity === severity;
+var scopeMatch = !scope || disease.scope === scope;
             return severityMatch && scopeMatch;
         });
         
@@ -171,13 +171,12 @@ class DiseaseSystem {
 
     // Outbreak management
     startOutbreak(nationId, diseaseId, severity = 'minor') {
-        const disease = this.getDiseaseById(diseaseId);
+var disease = this.getDiseaseById(diseaseId);
         if (!disease) {
             console.error('Disease not found:', diseaseId);
             return false;
         }
-
-        const outbreak = {
+var outbreak = {
             id: `outbreak_${Date.now()}_${nationId}`,
             nationId: nationId,
             disease: disease,
@@ -210,14 +209,13 @@ class DiseaseSystem {
     }
 
     cureOutbreak(outbreakId, cureMethod = {}) {
-        const outbreak = this.activeOutbreaks.get(outbreakId);
+var outbreak = this.activeOutbreaks.get(outbreakId);
         if (!outbreak) {
             console.error('Outbreak not found:', outbreakId);
             return false;
         }
-
-        const disease = outbreak.disease;
-        const nation = window.gameEngine?.getPlayer(outbreak.nationId);
+var disease = outbreak.disease;
+var nation = window.gameEngine?.getPlayer(outbreak.nationId);
         
         if (!nation) {
             console.error('Nation not found for outbreak:', outbreak.nationId);
@@ -226,7 +224,7 @@ class DiseaseSystem {
 
         // Check cure requirements
         if (disease.cureRequirement) {
-            const req = disease.cureRequirement;
+var req = disease.cureRequirement;
             
             // Check money requirement
             if (req.money && nation.money < req.money) {
@@ -234,15 +232,15 @@ class DiseaseSystem {
             }
 
             // Apply research-based cure cost reduction
-            const cureCostReduction = nation.researchModifiers?.cureCostReduction || 0;
-            const adjustedCureCost = cureCostReduction > 0 ? Math.floor(req.money * (1 - cureCostReduction / 100)) : req.money;
+var cureCostReduction = nation.researchModifiers?.cureCostReduction || 0;
+var adjustedCureCost = cureCostReduction > 0 ? Math.floor(req.money * (1 - cureCostReduction / 100)) : req.money;
             if (adjustedCureCost > 0 && nation.money < adjustedCureCost) {
                 return { success: false, reason: 'Insufficient funds', required: adjustedCureCost, available: nation.money };
             }
 
             // Check research points requirement
             if (req.research_points && window.researchSystem) {
-                const researchPoints = window.researchSystem.getAvailablePoints(outbreak.nationId);
+var researchPoints = window.researchSystem.getAvailablePoints(outbreak.nationId);
                 if (researchPoints < req.research_points) {
                     return { success: false, reason: 'Insufficient research points', required: req.research_points, available: researchPoints };
                 }
@@ -268,7 +266,7 @@ class DiseaseSystem {
         
         if (disease.scope === 'global') {
             // Check if this was the last nation with this global disease
-            const hasOtherOutbreaks = Array.from(this.activeOutbreaks.values())
+var hasOtherOutbreaks = Array.from(this.activeOutbreaks.values())
                 .some(other => other.disease.id === disease.id);
             if (!hasOtherOutbreaks) {
                 this.globalOutbreaks.delete(disease.id);
@@ -290,15 +288,14 @@ class DiseaseSystem {
     }
 
     applyDiseaseEffects(nationId, disease) {
-        const nation = window.gameEngine?.getPlayer(nationId);
+var nation = window.gameEngine?.getPlayer(nationId);
         if (!nation || !disease.effects) return;
 
         // Store original values for restoration
         if (!nation.diseaseEffects) {
             nation.diseaseEffects = new Map();
         }
-
-        const effectId = `disease_${disease.id}`;
+var effectId = `disease_${disease.id}`;
         nation.diseaseEffects.set(effectId, {
             diseaseId: disease.id,
             effects: { ...disease.effects }
@@ -306,15 +303,14 @@ class DiseaseSystem {
 
         // Apply effects using the property map
         Object.keys(disease.effects).forEach(stat => {
-            const mapping = this.effectPropertyMap[stat];
+var mapping = this.effectPropertyMap[stat];
             if (!mapping) {
-                // Unmapped effect key — skip (no real Nation property exists)
+                // Unmapped effect key � skip (no real Nation property exists)
                 return;
             }
-
-            const value = disease.effects[stat];
-            const targetPath = mapping.target.split('.');
-            let obj = mapping.type === 'nation' ? nation : nation[mapping.type];
+var value = disease.effects[stat];
+var targetPath = mapping.target.split('.');
+var obj = mapping.type === 'nation' ? nation : nation[mapping.type];
 
             // Navigate to the parent object of the target property
             for (let i = 0; i < targetPath.length - 1; i++) {
@@ -323,7 +319,7 @@ class DiseaseSystem {
                 }
                 obj = obj[targetPath[i]];
             }
-            const prop = targetPath[targetPath.length - 1];
+var prop = targetPath[targetPath.length - 1];
 
             if (obj === undefined || obj === null) return;
 
@@ -342,21 +338,19 @@ class DiseaseSystem {
     }
 
     removeDiseaseEffects(nationId, disease) {
-        const nation = window.gameEngine?.getPlayer(nationId);
+var nation = window.gameEngine?.getPlayer(nationId);
         if (!nation || !nation.diseaseEffects) return;
-
-        const effectId = `disease_${disease.id}`;
-        const storedEffects = nation.diseaseEffects.get(effectId);
+var effectId = `disease_${disease.id}`;
+var storedEffects = nation.diseaseEffects.get(effectId);
         
         if (storedEffects) {
             // Remove effects (reverse of application)
             Object.keys(storedEffects.effects).forEach(stat => {
-                const mapping = this.effectPropertyMap[stat];
+var mapping = this.effectPropertyMap[stat];
                 if (!mapping) return;
-
-                const value = storedEffects.effects[stat];
-                const targetPath = mapping.target.split('.');
-                let obj = mapping.type === 'nation' ? nation : nation[mapping.type];
+var value = storedEffects.effects[stat];
+var targetPath = mapping.target.split('.');
+var obj = mapping.type === 'nation' ? nation : nation[mapping.type];
 
                 // Navigate to the parent object of the target property
                 for (let i = 0; i < targetPath.length - 1; i++) {
@@ -365,7 +359,7 @@ class DiseaseSystem {
                     }
                     obj = obj[targetPath[i]];
                 }
-                const prop = targetPath[targetPath.length - 1];
+var prop = targetPath[targetPath.length - 1];
 
                 if (obj === undefined || obj === null) return;
 
@@ -385,8 +379,7 @@ class DiseaseSystem {
     // Disease spread mechanics
     checkDiseaseSpread() {
         if (!window.gameEngine) return;
-
-        const nations = window.gameEngine.getAllPlayers();
+var nations = window.gameEngine.getAllPlayers();
         if (nations.length === 0) return;
 
         // Update global aggregate metrics
@@ -417,7 +410,7 @@ class DiseaseSystem {
             this.checkOutbreakSpread(nation.id);
         });
 
-        // Process disease evolution (national → global)
+        // Process disease evolution (national ? global)
         this.processEvolution();
 
         // Check for global disease events based on global metrics
@@ -428,15 +421,15 @@ class DiseaseSystem {
      * Calculate aggregate global metrics from all nations
      */
     updateGlobalMetrics(nations) {
-        let totalPollution = 0;
-        let totalDisease = 0;
-        let totalHealth = 0;
-        let count = 0;
+var totalPollution = 0;
+var totalDisease = 0;
+var totalHealth = 0;
+var count = 0;
 
         nations.forEach(nation => {
-            const pollution = nation.nationStats?.pollution || 0;
-            const disease = nation.nationStats?.disease || 0;
-            const happiness = nation.happiness || 50;
+var pollution = nation.nationStats?.pollution || 0;
+var disease = nation.nationStats?.disease || 0;
+var happiness = nation.happiness || 50;
 
             totalPollution += pollution;
             totalDisease += disease;
@@ -456,49 +449,49 @@ class DiseaseSystem {
      * Chance is affected by nation pollution, disease level, and health.
      */
     checkRandomOutbreak(nationId, severity) {
-        const nation = window.gameEngine?.getPlayer(nationId);
+var nation = window.gameEngine?.getPlayer(nationId);
         if (!nation) return;
 
         // Base chance depends on severity tier
-        let baseChance = severity === 'minor'
+var baseChance = severity === 'minor'
             ? this.config.minorDiseaseChance
             : this.config.majorDiseaseChance;
 
         // Apply research-based disease spawn rate reduction
-        const spawnReduction = nation.researchModifiers?.diseaseSpawnReduction || 0;
+var spawnReduction = nation.researchModifiers?.diseaseSpawnReduction || 0;
         if (spawnReduction > 0) {
             baseChance *= (1 - spawnReduction / 100);
         }
 
         // Pollution increases chance (higher pollution = higher chance)
-        const pollution = nation.nationStats?.pollution || 0;
+var pollution = nation.nationStats?.pollution || 0;
         if (pollution > 50) {
-            const multiplier = 1 + ((pollution - 50) / 100) * this.config.pollutionMultiplier;
+var multiplier = 1 + ((pollution - 50) / 100) * this.config.pollutionMultiplier;
             baseChance *= multiplier;
         }
 
         // Disease level increases chance (higher disease = higher chance)
-        const disease = nation.nationStats?.disease || 0;
+var disease = nation.nationStats?.disease || 0;
         if (disease > 30) {
             baseChance *= (1 + (disease - 30) / 100);
         }
 
         // Low health increases chance (lower happiness/health = higher chance)
-        const happiness = nation.happiness || 50;
+var happiness = nation.happiness || 50;
         if (happiness < 40) {
-            const reduction = ((40 - happiness) / 40) * this.config.happinessReduction;
+var reduction = ((40 - happiness) / 40) * this.config.happinessReduction;
             baseChance *= (1 + reduction);
         } else if (happiness > 70) {
-            const reduction = ((happiness - 70) / 30) * this.config.happinessReduction;
+var reduction = ((happiness - 70) / 30) * this.config.happinessReduction;
             baseChance *= (1 - reduction);
         }
 
         // Check if outbreak triggers
         if (Math.random() < baseChance) {
-            const disease = this.getRandomDisease(severity, 'national');
+var disease = this.getRandomDisease(severity, 'national');
             if (disease) {
                 // Don't spawn duplicate of same disease on same nation
-                const hasSame = Array.from(this.activeOutbreaks.values())
+var hasSame = Array.from(this.activeOutbreaks.values())
                     .some(o => o.nationId === nationId && o.disease.id === disease.id);
                 if (!hasSame) {
                     this.startOutbreak(nationId, disease.id, severity);
@@ -508,11 +501,11 @@ class DiseaseSystem {
     }
 
     checkOutbreakSpread(nationId) {
-        const nation = window.gameEngine?.getPlayer(nationId);
+var nation = window.gameEngine?.getPlayer(nationId);
         if (!nation) return;
 
         // Get neighboring nations
-        const neighbors = window.gameEngine.getNeighboringNations?.(nationId) || [];
+var neighbors = window.gameEngine.getNeighboringNations?.(nationId) || [];
 
         // Check each active outbreak for spreading
         Array.from(this.activeOutbreaks.values())
@@ -521,7 +514,7 @@ class DiseaseSystem {
                 neighbors.forEach(neighborId => {
                     if (Math.random() < this.config.diseaseSpreadRate) {
                         // Check if neighbor already has this disease
-                        const hasDisease = Array.from(this.activeOutbreaks.values())
+var hasDisease = Array.from(this.activeOutbreaks.values())
                             .some(other => other.nationId === neighborId && other.disease.id === outbreak.disease.id);
 
                         if (!hasDisease) {
@@ -542,7 +535,7 @@ class DiseaseSystem {
             // Fallback to original logic if GlobalSystem not available
             const { pollution, disease, health, totalNations } = this.globalMetrics;
             if (totalNations === 0) return;
-            let chance = this.config.globalEventChance;
+var chance = this.config.globalEventChance;
             if (pollution > 60) {
                 chance *= 1 + ((pollution - 60) / 100) * this.config.globalPollutionMultiplier;
             }
@@ -550,15 +543,15 @@ class DiseaseSystem {
                 chance *= 1 + ((40 - health) / 40) * this.config.globalHealthMultiplier;
             }
             if (Math.random() < chance) {
-                console.warn('DiseaseSystem: triggerGlobalEvent() not implemented — global outbreak skipped');
+                console.warn('DiseaseSystem: triggerGlobalEvent() not implemented � global outbreak skipped');
             }
             return;
         }
 
         // Use GlobalSystem's comprehensive calculation
-        const nations = this.getAllNationsForGlobal();
+var nations = this.getAllNationsForGlobal();
         const { nukeCount, missileCount } = this.countRecentStrikes();
-        const result = window.GlobalSystem.calculateGlobalDiseaseSpawnChance(nations, nukeCount, missileCount);
+var result = window.GlobalSystem.calculateGlobalDiseaseSpawnChance(nations, nukeCount, missileCount);
 
         if (result.triggered && result.diseaseId) {
             this.startGlobalOutbreak(result.diseaseId);
@@ -569,9 +562,9 @@ class DiseaseSystem {
      * Gather all nations for global disease calculation.
      */
     getAllNationsForGlobal() {
-        const nations = [];
-        const seen = new Set();
-        const add = (n) => { if (n && n.id && !seen.has(n.id)) { seen.add(n.id); nations.push(n); } };
+var nations = [];
+var seen = new Set();
+var add = (n) => { if (n && n.id && !seen.has(n.id)) { seen.add(n.id); nations.push(n); } };
         if (window.Nation) add(window.Nation);
         if (window.aiNations && window.aiNations.aiNations) {
             for (const n of window.aiNations.aiNations.values()) add(n);
@@ -587,13 +580,13 @@ class DiseaseSystem {
      */
     countRecentStrikes() {
         if (!window.GlobalWorld) return { nukeCount: 0, missileCount: 0 };
-        const currentDay = (window.TimeSystem && window.TimeSystem.currentTime)
+var currentDay = (window.TimeSystem && window.TimeSystem.currentTime)
             ? window.TimeSystem.currentTime.totalDays
             : 0;
-        const windowDays = window.GlobalWorld.config.strikeWindowDays;
-        const cutoff = currentDay - windowDays;
-        let nukeCount = 0;
-        let missileCount = 0;
+var windowDays = window.GlobalWorld.config.strikeWindowDays;
+var cutoff = currentDay - windowDays;
+var nukeCount = 0;
+var missileCount = 0;
         for (const s of window.GlobalWorld.recentStrikes) {
             if (s.day >= cutoff) {
                 if (s.type === 'nuke') nukeCount++;
@@ -608,13 +601,12 @@ class DiseaseSystem {
      * Applies the disease to all nations.
      */
     startGlobalOutbreak(diseaseId) {
-        const disease = this.getDiseaseById(diseaseId);
+var disease = this.getDiseaseById(diseaseId);
         if (!disease) {
             console.error('DiseaseSystem: Global disease not found:', diseaseId);
             return;
         }
-
-        const nations = this.getAllNationsForGlobal();
+var nations = this.getAllNationsForGlobal();
         for (const nation of nations) {
             this.startOutbreak(nation.id, diseaseId, 'global');
         }
@@ -686,7 +678,7 @@ class DiseaseSystem {
     }
 
     getDiseaseStats() {
-        const stats = {
+var stats = {
             totalDiseases: this.diseaseDatabase.size,
             activeOutbreaks: this.activeOutbreaks.size,
             globalOutbreaks: this.globalOutbreaks.size,
@@ -699,7 +691,7 @@ class DiseaseSystem {
         };
 
         Array.from(this.diseaseDatabase.values()).forEach(disease => {
-            const key = `${disease.scope}${disease.severity.charAt(0).toUpperCase() + disease.severity.slice(1)}`;
+var key = `${disease.scope}${disease.severity.charAt(0).toUpperCase() + disease.severity.slice(1)}`;
             if (stats.byCategory.hasOwnProperty(key)) {
                 stats.byCategory[key]++;
             }

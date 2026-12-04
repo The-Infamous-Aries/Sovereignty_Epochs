@@ -40,7 +40,7 @@ class DraftSystem {
         // Global draft boards per sport
         // sport -> Map of playerId -> player (free agents + drafted)
         this.draftBoards = new Map();
-        const sportTypes = this.sports.sportTypes || ['basketball', 'hockey', 'soccer', 'football'];
+var sportTypes = this.sports.sportTypes || ['basketball', 'hockey', 'soccer', 'football', 'wrestling'];
         for (const sport of sportTypes) {
             this.draftBoards.set(sport, new Map());
         }
@@ -50,8 +50,8 @@ class DraftSystem {
      * Get the number of teams for a sport across all nations.
      */
     getTeamCountForSport(sport) {
-        const sportsSystem = this.sports;
-        let count = 0;
+var sportsSystem = this.sports;
+var count = 0;
         if (sportsSystem && sportsSystem.teams) {
             for (const [nationId, sports] of sportsSystem.teams) {
                 if (sports[sport]) count++;
@@ -69,21 +69,21 @@ class DraftSystem {
      * @returns {number} Target player count for this sport's draft board
      */
     calculateTargetPlayerCount(sport) {
-        const teamCount = this.getTeamCountForSport(sport);
+var teamCount = this.getTeamCountForSport(sport);
 
         // Each team needs enough players to fill roster + subs
         // Football needs ~22 positions, others need ~11-15
-        const rosterSlots = sport === 'football' ? 25 : 15;
-        const playersNeededForRosters = teamCount * rosterSlots;
+var rosterSlots = sport === 'football' ? 25 : 15;
+var playersNeededForRosters = teamCount * rosterSlots;
 
         // Base: ensure minimum, scale by team count
-        let target = Math.max(this.minPlayersPerSport, playersNeededForRosters);
+var target = Math.max(this.minPlayersPerSport, playersNeededForRosters);
 
         // Scale by global skill standard (higher standard = more players to choose from)
-        const globalStandard = window.GlobalSystem
+var globalStandard = window.GlobalSystem
             ? window.GlobalSystem.getGlobalSkillStandard(sport)
             : 50;
-        const skillMultiplier = 0.5 + (globalStandard / 100); // 0.5 to 1.5
+var skillMultiplier = 0.5 + (globalStandard / 100); // 0.5 to 1.5
         target = Math.floor(target * skillMultiplier);
 
         // Cap at maximum
@@ -96,18 +96,18 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     initializeDraftBoard(sport) {
-        const board = this.draftBoards.get(sport);
+var board = this.draftBoards.get(sport);
         if (!board) return;
 
         // Calculate target player count based on global rates and team count
-        const targetCount = this.calculateTargetPlayerCount(sport);
-        const playersPerDemo = Math.floor(targetCount / this.demographics.length);
-        const positions = this.tps.playerPositions[sport];
+var targetCount = this.calculateTargetPlayerCount(sport);
+var playersPerDemo = Math.floor(targetCount / this.demographics.length);
+var positions = this.tps.playerPositions[sport];
 
         for (const demo of this.demographics) {
             for (let i = 0; i < playersPerDemo; i++) {
-                const position = positions[Math.floor(Math.random() * positions.length)];
-                const player = this.tps.generatePlayer({
+var position = positions[Math.floor(Math.random() * positions.length)];
+var player = this.tps.generatePlayer({
                     sport,
                     position,
                     demographic: demo,
@@ -116,8 +116,7 @@ class DraftSystem {
 
                 // Scale player skills by global skill standard
                 this.applyGlobalSkillScaling(player, sport);
-
-                const bonus = this.demographicSkillBonus[demo] || 0;
+var bonus = this.demographicSkillBonus[demo] || 0;
                 if (bonus > 0) {
                     for (const attr of Object.keys(player.attributes)) {
                         player.attributes[attr] = Math.min(99, player.attributes[attr] + bonus);
@@ -148,12 +147,12 @@ class DraftSystem {
      * @param {string} sport - Sport type
      */
     applyGlobalSkillScaling(player, sport) {
-        const globalStandard = window.GlobalSystem
+var globalStandard = window.GlobalSystem
             ? window.GlobalSystem.getGlobalSkillStandard(sport)
             : 50;
 
         // Scale factor: 0.8 at standard 50, up to 1.2 at standard 100
-        const scaleFactor = 0.8 + (globalStandard - 50) / 500;
+var scaleFactor = 0.8 + (globalStandard - 50) / 500;
 
         for (const attr of Object.keys(player.attributes)) {
             player.attributes[attr] = Math.min(99, Math.max(1, Math.floor(player.attributes[attr] * scaleFactor)));
@@ -168,26 +167,25 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     addPlayersForTeamUnlock(sport) {
-        const board = this.draftBoards.get(sport);
+var board = this.draftBoards.get(sport);
         if (!board) {
             this.initializeDraftBoard(sport);
             return;
         }
 
         // Calculate target player count and fill up to it
-        const targetCount = this.calculateTargetPlayerCount(sport);
-        const currentCount = board.size;
+var targetCount = this.calculateTargetPlayerCount(sport);
+var currentCount = board.size;
 
         if (currentCount >= targetCount) return; // Already enough players
-
-        const needed = targetCount - currentCount;
-        const playersPerDemo = Math.floor(needed / this.demographics.length);
-        const positions = this.tps.playerPositions[sport];
+var needed = targetCount - currentCount;
+var playersPerDemo = Math.floor(needed / this.demographics.length);
+var positions = this.tps.playerPositions[sport];
 
         for (const demo of this.demographics) {
             for (let i = 0; i < playersPerDemo; i++) {
-                const position = positions[Math.floor(Math.random() * positions.length)];
-                const player = this.tps.generatePlayer({
+var position = positions[Math.floor(Math.random() * positions.length)];
+var player = this.tps.generatePlayer({
                     sport,
                     position,
                     demographic: demo,
@@ -196,8 +194,7 @@ class DraftSystem {
 
                 // Scale player skills by global skill standard
                 this.applyGlobalSkillScaling(player, sport);
-
-                const bonus = this.demographicSkillBonus[demo] || 0;
+var bonus = this.demographicSkillBonus[demo] || 0;
                 if (bonus > 0) {
                     for (const attr of Object.keys(player.attributes)) {
                         player.attributes[attr] = Math.min(99, player.attributes[attr] + bonus);
@@ -223,7 +220,7 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     regenerateRetiredPlayers(sport) {
-        const board = this.draftBoards.get(sport);
+var board = this.draftBoards.get(sport);
         if (!board) return;
 
         // Remove retired players from board and global players map
@@ -235,19 +232,18 @@ class DraftSystem {
         }
 
         // Calculate target count and regenerate to fill gaps
-        const targetCount = this.calculateTargetPlayerCount(sport);
-        const currentCount = board.size;
+var targetCount = this.calculateTargetPlayerCount(sport);
+var currentCount = board.size;
 
         if (currentCount >= targetCount) return;
-
-        const needed = targetCount - currentCount;
-        const playersPerDemo = Math.floor(needed / this.demographics.length);
-        const positions = this.tps.playerPositions[sport];
+var needed = targetCount - currentCount;
+var playersPerDemo = Math.floor(needed / this.demographics.length);
+var positions = this.tps.playerPositions[sport];
 
         for (const demo of this.demographics) {
             for (let i = 0; i < playersPerDemo; i++) {
-                const position = positions[Math.floor(Math.random() * positions.length)];
-                const player = this.tps.generatePlayer({
+var position = positions[Math.floor(Math.random() * positions.length)];
+var player = this.tps.generatePlayer({
                     sport,
                     position,
                     demographic: demo,
@@ -256,8 +252,7 @@ class DraftSystem {
 
                 // Scale player skills by global skill standard
                 this.applyGlobalSkillScaling(player, sport);
-
-                const bonus = this.demographicSkillBonus[demo] || 0;
+var bonus = this.demographicSkillBonus[demo] || 0;
                 if (bonus > 0) {
                     for (const attr of Object.keys(player.attributes)) {
                         player.attributes[attr] = Math.min(99, player.attributes[attr] + bonus);
@@ -283,7 +278,7 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     getDraftBoard(sport) {
-        const board = this.draftBoards.get(sport);
+var board = this.draftBoards.get(sport);
         if (!board) return [];
         // Return only free agents (not on a team, not retired)
         return [...board.values()].filter(p => !p.isRetired && !this.tps.getPlayerTeam(p.id));
@@ -291,7 +286,7 @@ class DraftSystem {
 
     getDraftBoardAll(sport) {
         // All players in the draft board for this sport (including drafted)
-        const board = this.draftBoards.get(sport);
+var board = this.draftBoards.get(sport);
         if (!board) return [];
         return [...board.values()].filter(p => !p.isRetired);
     }
@@ -301,13 +296,13 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     calculateDraftRate(player) {
-        const values = Object.values(player.attributes);
-        const avgAttr = values.reduce((a, b) => a + b, 0) / values.length;
-        const skillRate = avgAttr / 100;
-        const potentialFactor = player.potential / 100;
+var values = Object.values(player.attributes);
+var avgAttr = values.reduce((a, b) => a + b, 0) / values.length;
+var skillRate = avgAttr / 100;
+var potentialFactor = player.potential / 100;
 
         // Older players have higher draft rate due to better base skills
-        const demoFactor = {
+var demoFactor = {
             teen: 0.9,
             youngAdult: 1.0,
             adult: 1.1,
@@ -316,7 +311,7 @@ class DraftSystem {
         }[player.demographic] || 1.0;
 
         // Players never on a team have slightly lower visibility
-        const onTeamFactor = player.isDrafted ? 1.0 : 0.9;
+var onTeamFactor = player.isDrafted ? 1.0 : 0.9;
 
         return skillRate * potentialFactor * demoFactor * onTeamFactor;
     }
@@ -326,12 +321,11 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     draftPlayer(nationId, sport, playerId, team) {
-        const player = this.sports.players.get(playerId);
+var player = this.sports.players.get(playerId);
         if (!player) throw new Error('Player not found');
         if (player.isRetired) throw new Error('Player is retired');
         if (player.sport !== sport) throw new Error('Player plays a different sport');
-
-        const nation = this.sports.getNation(nationId);
+var nation = this.sports.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         // Delegate signing logic (salary, roster, previousTeams) to team-player-system
@@ -342,7 +336,7 @@ class DraftSystem {
         player.draftRateMultiplier = 1.0;
 
         // Remove from draft board if present
-        const board = this.draftBoards.get(sport);
+var board = this.draftBoards.get(sport);
         if (board) board.delete(playerId);
 
         if (typeof EventBus !== 'undefined') {
@@ -357,16 +351,14 @@ class DraftSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     updateDraftRateAfterGame(player, teamWon, teamStats) {
-        const values = Object.values(player.attributes);
-        const avgAttr = values.reduce((a, b) => a + b, 0) / values.length;
-        const skillRate = avgAttr / 100;
-        const potentialFactor = player.potential / 100;
-
-        const totalGames = teamStats.wins + teamStats.losses + teamStats.draws;
-        const winRate = totalGames > 0 ? teamStats.wins / totalGames : 0.5;
-        const recordFactor = 0.5 + winRate;
-
-        const demoFactor = {
+var values = Object.values(player.attributes);
+var avgAttr = values.reduce((a, b) => a + b, 0) / values.length;
+var skillRate = avgAttr / 100;
+var potentialFactor = player.potential / 100;
+var totalGames = teamStats.wins + teamStats.losses + teamStats.draws;
+var winRate = totalGames > 0 ? teamStats.wins / totalGames : 0.5;
+var recordFactor = 0.5 + winRate;
+var demoFactor = {
             teen: 0.9,
             youngAdult: 1.0,
             adult: 1.1,
@@ -387,18 +379,18 @@ class DraftSystem {
     returnPlayerToBoard(player) {
         if (player.isRetired) return;
         // Remove from current team if on one
-        const team = this.tps.getPlayerTeam(player.id);
+var team = this.tps.getPlayerTeam(player.id);
         if (team) {
             team.players.delete(player.id);
             for (const [pos, pid] of team.roster) {
                 if (pid === player.id) team.roster.delete(pos);
             }
             for (const [pos, ids] of team.subs) {
-                const idx = ids.indexOf(player.id);
+var idx = ids.indexOf(player.id);
                 if (idx !== -1) ids.splice(idx, 1);
             }
         }
-        const board = this.draftBoards.get(player.sport);
+var board = this.draftBoards.get(player.sport);
         if (board) {
             player.isDrafted = false;
             player.draftRateMultiplier = 0.9;
@@ -418,3 +410,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.DraftSystem = DraftSystem;
 }
+

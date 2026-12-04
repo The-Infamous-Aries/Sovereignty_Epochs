@@ -516,9 +516,8 @@ class WondersSystem {
             console.warn(`Unknown wonder type: ${wonderType}`);
             return false;
         }
-        
-        const wonder = this.wonderTypes[wonderType];
-        const currentCount = this.getWonderCount(nation, wonderType);
+var wonder = this.wonderTypes[wonderType];
+var currentCount = this.getWonderCount(nation, wonderType);
         
         // Check max count
         if (currentCount >= wonder.maxCount) {
@@ -589,7 +588,7 @@ class WondersSystem {
         if (wonder.resources) {
             for (const [resourceKey, amount] of Object.entries(wonder.resources)) {
                 const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
-                const has = stage
+var has = stage
                     ? (nation.resources?.[resource]?.[stage] || 0)
                     : (nation.resources?.[resource] || 0);
                 if (has < amount) return false;
@@ -627,7 +626,7 @@ class WondersSystem {
      * Check if nation has a specific wonder
      */
     hasWonder(nationId, wonderType) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return false;
         return this.getWonderCount(nation, wonderType) > 0;
     }
@@ -647,8 +646,7 @@ class WondersSystem {
      */
     applyWonderEffects(nation, wonderType) {
         if (!nation.wonderEffects) nation.wonderEffects = {};
-        
-        const count = this.getWonderCount(nation, wonderType);
+var count = this.getWonderCount(nation, wonderType);
         
         switch (wonderType) {
             case 'governmentMonument':
@@ -679,15 +677,15 @@ class WondersSystem {
                 
                 // Recompute school literacy bonuses with Great Library bonus (+2.5% per school)
                 if (nation.improvements && nation.improvements.school > 0) {
-                    const schoolCount = nation.improvements.school;
+var schoolCount = nation.improvements.school;
                     if (!nation.improvementEffects) nation.improvementEffects = {};
-                    const baseSchoolBonus = schoolCount * 0.075;
-                    const greatLibraryBonus = schoolCount * 0.025;
+var baseSchoolBonus = schoolCount * 0.075;
+var greatLibraryBonus = schoolCount * 0.025;
                     nation.improvementEffects.literacyBonus = baseSchoolBonus + greatLibraryBonus;
                 }
                 
                 // Recompute university tech cost reduction with Great Library bonus
-                const universityCount = nation.projects?.university || 0;
+var universityCount = nation.projects?.university || 0;
                 if (universityCount > 0) {
                     nation.projectEffects.greatLibraryUniversityBonus = universityCount * 0.025;
                     // Recompute total tech cost reduction
@@ -806,7 +804,7 @@ class WondersSystem {
                 
             case 'abundanceTemple':
                 // Check if 5 farms are built
-                const farmCount = nation.improvements?.farm || 0;
+var farmCount = nation.improvements?.farm || 0;
                 if (farmCount >= 5) {
                     nation.wonderEffects.abundanceTempleActive = true;
                     nation.wonderEffects.foodIndependence = true;
@@ -827,7 +825,7 @@ class WondersSystem {
                 
             case 'aqueductOfLife':
                 // Check if 5 wells are built
-                const wellCount = nation.improvements?.well || 0;
+var wellCount = nation.improvements?.well || 0;
                 if (wellCount >= 5) {
                     nation.wonderEffects.aqueductOfLifeActive = true;
                     nation.wonderEffects.waterIndependence = true;
@@ -902,10 +900,9 @@ class WondersSystem {
      */
     applySupremeMilitaryEffects(nation) {
         if (!nation.improvements) return;
-        
-        const militaryImprovements = ['barracks', 'factory', 'airforceBase', 'harbor'];
-        let maxedCount = 0;
-        let happinessPenalty = 0;
+var militaryImprovements = ['barracks', 'factory', 'airforceBase', 'harbor'];
+var maxedCount = 0;
+var happinessPenalty = 0;
         
         // Reset all supreme military bonuses first (prevents stale bonuses when improvements are demolished)
         nation.wonderEffects.supremeSoldierBonus = 0;
@@ -916,7 +913,7 @@ class WondersSystem {
         
         // Check which military improvements are at maximum (5)
         militaryImprovements.forEach(improvement => {
-            const count = nation.improvements[improvement] || 0;
+var count = nation.improvements[improvement] || 0;
             if (count >= 5) { // Maximum stack
                 maxedCount++;
                 happinessPenalty += 0.5; // -0.5 happiness per maxed type
@@ -946,7 +943,7 @@ class WondersSystem {
             
             // Supreme Military doubles pollution from maxed military improvements
             militaryImprovements.forEach(improvement => {
-                const count = nation.improvements[improvement] || 0;
+var count = nation.improvements[improvement] || 0;
                 if (count >= 5) {
                     switch(improvement) {
                         case 'barracks':
@@ -983,10 +980,8 @@ class WondersSystem {
         if (!this.wonderTypes[wonderType]) {
             return null;
         }
-        
-        const wonder = this.wonderTypes[wonderType];
-        
-        let meetsPrerequisite = true;
+var wonder = this.wonderTypes[wonderType];
+var meetsPrerequisite = true;
         if (wonder.requires && nation) {
             // Check if it's a project prerequisite
             if (nation.projects?.[wonder.requires] && nation.projects[wonder.requires] > 0) {
@@ -1029,20 +1024,19 @@ class WondersSystem {
             console.warn(`No ${wonderType} to demolish`);
             return false;
         }
-        
-        const wonderCountBefore = nation.wonders[wonderType];
+var wonderCountBefore = nation.wonders[wonderType];
         
         nation.wonders[wonderType]--;
         
         // Calculate resource recovery if salvage yard exists
-        let recoveredResources = {};
+var recoveredResources = {};
         if (nation.projectEffects?.resourceRecovery && wonder.cost) {
-            const recoveryRate = nation.wonderEffects?.wonderRecoveryRate || 
+var recoveryRate = nation.wonderEffects?.wonderRecoveryRate || 
                                nation.projectEffects.projectRecoveryRate || 0.10;
             
             // Recover money
             if (wonder.cost?.money) {
-                const recoveredMoney = Math.floor(wonder.cost.money * recoveryRate);
+var recoveredMoney = Math.floor(wonder.cost.money * recoveryRate);
                 recoveredResources.money = recoveredMoney;
                 nation.money = (nation.money || 0) + recoveredMoney;
             }
@@ -1051,7 +1045,7 @@ class WondersSystem {
             if (wonder.resources) {
                 for (const [resourceKey, amount] of Object.entries(wonder.resources)) {
                     const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
-                    const recoveredAmount = Math.floor(amount * recoveryRate);
+var recoveredAmount = Math.floor(amount * recoveryRate);
                     if (recoveredAmount > 0) {
                         recoveredResources[resourceKey] = recoveredAmount;
                         if (stage) {
@@ -1285,13 +1279,12 @@ class WondersSystem {
      */
     produceNukes(nation) {
         if (!nation.wonderEffects?.nuclearCapability) return;
-        
-        const maxNukes = nation.wonderEffects.nuclearStorageCapacity || 3;
-        const currentNukes = nation.military?.nukes || 0;
-        const productionRate = nation.wonderEffects.nuclearProductionRate || 1;
+var maxNukes = nation.wonderEffects.nuclearStorageCapacity || 3;
+var currentNukes = nation.military?.nukes || 0;
+var productionRate = nation.wonderEffects.nuclearProductionRate || 1;
         
         if (currentNukes < maxNukes) {
-            const canProduce = Math.min(productionRate, maxNukes - currentNukes);
+var canProduce = Math.min(productionRate, maxNukes - currentNukes);
             
             if (canProduce > 0) {
                 if (!nation.military) nation.military = {};
@@ -1307,18 +1300,16 @@ class WondersSystem {
      */
     produceEnhancedMissiles(nation) {
         if (!nation.wonderEffects?.enhancedMissileProduction) return;
-        
-        const siloCount = nation.projects?.missileSilo || 0;
+var siloCount = nation.projects?.missileSilo || 0;
         if (siloCount <= 0) return;
-        
-        const productionRate = nation.wonderEffects.missileProductionRate || 2;
-        const storageCapacity = nation.wonderEffects.missileStorageCapacity || 10;
-        const maxMissiles = siloCount * storageCapacity;
-        const currentMissiles = nation.military?.missiles || 0;
+var productionRate = nation.wonderEffects.missileProductionRate || 2;
+var storageCapacity = nation.wonderEffects.missileStorageCapacity || 10;
+var maxMissiles = siloCount * storageCapacity;
+var currentMissiles = nation.military?.missiles || 0;
         
         if (currentMissiles < maxMissiles) {
-            const totalProduction = siloCount * productionRate;
-            const canProduce = Math.min(totalProduction, maxMissiles - currentMissiles);
+var totalProduction = siloCount * productionRate;
+var canProduce = Math.min(totalProduction, maxMissiles - currentMissiles);
             
             if (canProduce > 0) {
                 if (!nation.military) nation.military = {};
@@ -1334,18 +1325,16 @@ class WondersSystem {
      */
     produceEnhancedSpies(nation) {
         if (!nation.wonderEffects?.enhancedSpyProduction) return;
-        
-        const spyCenterCount = nation.projects?.spyOperations || 0;
+var spyCenterCount = nation.projects?.spyOperations || 0;
         if (spyCenterCount <= 0) return;
-        
-        const productionRate = nation.wonderEffects.spyProductionRate || 5;
-        const storageCapacity = nation.wonderEffects.spyStorageCapacity || 15;
-        const maxSpies = spyCenterCount * storageCapacity;
-        const currentSpies = nation.military?.spies || 0;
+var productionRate = nation.wonderEffects.spyProductionRate || 5;
+var storageCapacity = nation.wonderEffects.spyStorageCapacity || 15;
+var maxSpies = spyCenterCount * storageCapacity;
+var currentSpies = nation.military?.spies || 0;
         
         if (currentSpies < maxSpies) {
-            const totalProduction = spyCenterCount * productionRate;
-            const canProduce = Math.min(totalProduction, maxSpies - currentSpies);
+var totalProduction = spyCenterCount * productionRate;
+var canProduce = Math.min(totalProduction, maxSpies - currentSpies);
             
             if (canProduce > 0) {
                 if (!nation.military) nation.military = {};
@@ -1360,11 +1349,11 @@ class WondersSystem {
      * Process government/religion change cooldowns
      */
     processCooldowns(nation) {
-        const currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
+var currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
         
         // Government change cooldown
         if (nation.wonderEffects?.governmentChangeable && nation.wonderEffects.governmentCooldown > 0) {
-            const daysSinceChange = currentDay - (nation.wonderEffects.lastGovernmentChange || 0);
+var daysSinceChange = currentDay - (nation.wonderEffects.lastGovernmentChange || 0);
             if (daysSinceChange >= 14) {
                 nation.wonderEffects.governmentCooldown = 0;
             }
@@ -1372,7 +1361,7 @@ class WondersSystem {
         
         // Religion change cooldown
         if (nation.wonderEffects?.religionChangeable && nation.wonderEffects.religionCooldown > 0) {
-            const daysSinceChange = currentDay - (nation.wonderEffects.lastReligionChange || 0);
+var daysSinceChange = currentDay - (nation.wonderEffects.lastReligionChange || 0);
             if (daysSinceChange >= 14) {
                 nation.wonderEffects.religionCooldown = 0;
             }
@@ -1394,8 +1383,7 @@ class WondersSystem {
             console.warn('Government change is on cooldown (14 days between changes)');
             return false;
         }
-        
-        const currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
+var currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
         
         nation.government = newGovernment;
         nation.wonderEffects.lastGovernmentChange = currentDay;
@@ -1425,8 +1413,7 @@ class WondersSystem {
             console.warn('Religion change is on cooldown (14 days between changes)');
             return false;
         }
-        
-        const currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
+var currentDay = window.GameTime ? GameTime.getTime().totalDays : 0;
         
         nation.religion = newReligion;
         nation.wonderEffects.lastReligionChange = currentDay;
@@ -1445,12 +1432,11 @@ class WondersSystem {
      * Get all wonders for a nation
      */
     getNationWonders(nation) {
-        const wonders = {};
+var wonders = {};
         
         Object.keys(this.wonderTypes).forEach(type => {
-            const wonder = this.wonderTypes[type];
-            
-            let meetsPrerequisite = true;
+var wonder = this.wonderTypes[type];
+var meetsPrerequisite = true;
             if (wonder.requires) {
                 // Check if it's a project prerequisite
                 if (nation.projects?.[wonder.requires] && nation.projects[wonder.requires] > 0) {
@@ -1538,7 +1524,7 @@ class WondersSystem {
         nation.statistics.nukeLaunches = (nation.statistics.nukeLaunches || 0) + 1;
         
         // Calculate massive nuclear damage
-        let damage = 10000; // Base nuclear damage (10x regular missile)
+var damage = 10000; // Base nuclear damage (10x regular missile)
         
         if (warheadType === 'enhanced') {
             damage *= 1.5; // Enhanced warheads do 50% more damage

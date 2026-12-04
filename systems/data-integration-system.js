@@ -45,7 +45,7 @@ class DataIntegrationSystem {
             if (typeof window !== 'undefined' && window.ResearchDatabase && window.ResearchDatabase.research) {
                 Object.assign(this.researchData, window.ResearchDatabase.research);
             } else {
-                const researchSources = [
+var researchSources = [
                     'EconomyResearch',
                     'HealthcareResearch',
                     'WarResearch'
@@ -82,12 +82,10 @@ class DataIntegrationSystem {
                     this.diseaseData.global = window.GLOBAL_DISEASES;
                 }
             }
-
-            const nationalCount =
+var nationalCount =
                 ((this.diseaseData.national.minor || []).length) +
                 ((this.diseaseData.national.major || []).length);
-
-            const globalCount =
+var globalCount =
                 ((this.diseaseData.global.minor || []).length) +
                 ((this.diseaseData.global.major || []).length);
 
@@ -103,8 +101,7 @@ class DataIntegrationSystem {
     async loadEventData() {
         try {
             this.eventData = {};
-
-            const eventSources = [
+var eventSources = [
                 'EconomicEvents',
                 'PopulationSituations',
                 'NationSituations',
@@ -121,8 +118,7 @@ class DataIntegrationSystem {
                     }
                 }
             }
-
-            let eventCount = 0;
+var eventCount = 0;
             for (const category of Object.values(this.eventData)) {
                 if (Array.isArray(category)) {
                     eventCount += category.length;
@@ -155,8 +151,7 @@ class DataIntegrationSystem {
 
     getResearchByCategory(category) {
         if (!this.researchData) return {};
-
-        const result = {};
+var result = {};
         for (const [id, research] of Object.entries(this.researchData)) {
             if (research.category === category) {
                 result[id] = research;
@@ -167,8 +162,7 @@ class DataIntegrationSystem {
 
     getResearchByTier(tier) {
         if (!this.researchData) return {};
-
-        const result = {};
+var result = {};
         for (const [id, research] of Object.entries(this.researchData)) {
             if (research.tier === tier) {
                 result[id] = research;
@@ -186,8 +180,7 @@ class DataIntegrationSystem {
             console.warn('Disease data not loaded yet');
             return null;
         }
-
-        let diseases = [];
+var diseases = [];
 
         if (severity) {
             diseases = this.diseaseData.national[severity] || [];
@@ -208,8 +201,7 @@ class DataIntegrationSystem {
             console.warn('Disease data not loaded yet');
             return null;
         }
-
-        let diseases = [];
+var diseases = [];
 
         if (severity) {
             diseases = this.diseaseData.global[severity] || [];
@@ -229,14 +221,14 @@ class DataIntegrationSystem {
         if (!this.diseaseData) return null;
 
         for (const severity of ['minor', 'major']) {
-            const diseases = this.diseaseData.national[severity] || [];
-            const disease = diseases.find(d => d.id === diseaseId);
+var diseases = this.diseaseData.national[severity] || [];
+var disease = diseases.find(d => d.id === diseaseId);
             if (disease) return disease;
         }
 
         for (const severity of ['minor', 'major']) {
-            const diseases = this.diseaseData.global[severity] || [];
-            const disease = diseases.find(d => d.id === diseaseId);
+var diseases = this.diseaseData.global[severity] || [];
+var disease = diseases.find(d => d.id === diseaseId);
             if (disease) return disease;
         }
 
@@ -248,8 +240,7 @@ class DataIntegrationSystem {
             console.warn('Event data not loaded yet');
             return null;
         }
-
-        let events = [];
+var events = [];
 
         if (category) {
             if (this.eventData[category]) {
@@ -284,9 +275,8 @@ class DataIntegrationSystem {
         }
 
         if (events.length === 0) return null;
-
-        const totalWeight = events.reduce((sum, event) => sum + (event.weight || 5), 0);
-        let random = Math.random() * totalWeight;
+var totalWeight = events.reduce((sum, event) => sum + (event.weight || 5), 0);
+var random = Math.random() * totalWeight;
 
         for (const event of events) {
             random -= (event.weight || 5);
@@ -303,12 +293,12 @@ class DataIntegrationSystem {
 
         for (const categoryData of Object.values(this.eventData)) {
             if (Array.isArray(categoryData)) {
-                const event = categoryData.find(e => e.id === eventId);
+var event = categoryData.find(e => e.id === eventId);
                 if (event) return event;
             } else if (typeof categoryData === 'object') {
                 for (const subcategory of Object.values(categoryData)) {
                     if (Array.isArray(subcategory)) {
-                        const event = subcategory.find(e => e.id === eventId);
+var event = subcategory.find(e => e.id === eventId);
                         if (event) return event;
                     }
                 }
@@ -320,8 +310,7 @@ class DataIntegrationSystem {
 
     getEventsByCategory(category) {
         if (!this.eventData || !this.eventData[category]) return [];
-
-        let events = [];
+var events = [];
 
         if (Array.isArray(this.eventData[category])) {
             events = this.eventData[category];
@@ -337,7 +326,7 @@ class DataIntegrationSystem {
     }
 
     integrateWithResearchSystem() {
-        const researchInstance = window.GameEngine?.systems?.research;
+var researchInstance = window.GameEngine?.systems?.research;
         if (researchInstance && typeof researchInstance.setResearchDatabase === 'function' && this.researchData) {
             researchInstance.setResearchDatabase(this.researchData);
             console.log('Integrated research data with Research System');
@@ -345,7 +334,7 @@ class DataIntegrationSystem {
     }
 
     integrateWithDiseaseSystem() {
-        const diseaseInstance = window.GameEngine?.systems?.diseases;
+var diseaseInstance = window.GameEngine?.systems?.diseases;
         if (diseaseInstance && typeof diseaseInstance.setDiseaseDatabase === 'function' && this.diseaseData) {
             diseaseInstance.setDiseaseDatabase(this.diseaseData);
             console.log('Integrated disease data with Disease System');
@@ -383,7 +372,7 @@ class DataIntegrationSystem {
     }
 
     getResearchCategories() {
-        const categories = new Set();
+var categories = new Set();
         for (const research of Object.values(this.researchData || {})) {
             if (research.category) {
                 categories.add(research.category);
@@ -393,7 +382,7 @@ class DataIntegrationSystem {
     }
 
     getResearchTiers() {
-        const tiers = new Set();
+var tiers = new Set();
         for (const research of Object.values(this.researchData || {})) {
             if (research.tier) {
                 tiers.add(research.tier);
@@ -403,7 +392,7 @@ class DataIntegrationSystem {
     }
 
     countAllEvents() {
-        let count = 0;
+var count = 0;
         for (const categoryData of Object.values(this.eventData || {})) {
             if (Array.isArray(categoryData)) {
                 count += categoryData.length;
@@ -419,7 +408,7 @@ class DataIntegrationSystem {
     }
 
     validateDataIntegrity() {
-        const issues = [];
+var issues = [];
 
         if (this.researchData) {
             for (const [id, research] of Object.entries(this.researchData)) {
@@ -441,7 +430,7 @@ class DataIntegrationSystem {
             ['national', 'global'].forEach(scope => {
                 if (this.diseaseData[scope]) {
                     ['minor', 'major'].forEach(severity => {
-                        const diseases = this.diseaseData[scope][severity] || [];
+var diseases = this.diseaseData[scope][severity] || [];
                         diseases.forEach(disease => {
                             if (!disease.id) issues.push(`${scope} ${severity} disease missing id`);
                             if (!disease.name) issues.push(`Disease ${disease.id} missing name`);
@@ -462,3 +451,4 @@ class DataIntegrationSystem {
 if (typeof window !== 'undefined') {
     window.DataIntegrationSystem = DataIntegrationSystem;
 }
+

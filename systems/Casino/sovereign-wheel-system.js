@@ -134,9 +134,11 @@ function spinPhysics(wheel, winningIndex) {
 }
 // ════════════════════════════════════════════════════════════════════════════
 
-const ICON_KEY1   = 'assets/images/Equipment/Key1.png';
-const ICON_KEY2   = 'assets/images/Equipment/Key2.png';
-const ICON_KEY3   = 'assets/images/Equipment/Key3.png';
+const ICON_KEY1   = 'assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame0000.png';
+const ICON_KEY2   = 'assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame0000.png';
+const ICON_KEY3   = 'assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame0000.png';
+const ICON_KEY4   = 'assets/images/Equipment/Keys/Key 8/GOLD/Key 8 - GOLD - frame0000.png';
+const ICON_KEY5   = 'assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame0000.png';
 const ICON_CHEST1 = 'assets/images/Equipment/chest1.png';
 const ICON_CHEST2 = 'assets/images/Equipment/chest2.png';
 const ICON_CHEST3 = 'assets/images/Equipment/chest3.png';
@@ -194,40 +196,26 @@ function buildSlices() {
                   effect: '$100M cash', amount: 100000000 });
 
     // ── Keys (Equipment icons) ──
-    slices.push({ id: id++, name: 'Key 1 × 1', icon: ICON_KEY1, type: 'key', tier: 1, color: 'Gray',
-                  effect: '1 Common Key', keyType: 1, amount: 1 });
-    slices.push({ id: id++, name: 'Key 1 × 3', icon: ICON_KEY1, type: 'key', tier: 2, color: 'Silver',
-                  effect: '3 Common Keys', keyType: 1, amount: 3 });
-    slices.push({ id: id++, name: 'Key 1 × 5', icon: ICON_KEY1, type: 'key', tier: 3, color: 'Gold',
-                  effect: '5 Common Keys', keyType: 1, amount: 5 });
-    slices.push({ id: id++, name: 'Key 2 × 1', icon: ICON_KEY2, type: 'key', tier: 4, color: 'Silver',
-                  effect: '1 Uncommon Key', keyType: 2, amount: 1 });
-    slices.push({ id: id++, name: 'Key 2 × 3', icon: ICON_KEY2, type: 'key', tier: 5, color: 'Gold',
-                  effect: '3 Uncommon Keys', keyType: 2, amount: 3 });
-    slices.push({ id: id++, name: 'Key 2 × 5', icon: ICON_KEY2, type: 'key', tier: 6, color: 'Crimson',
-                  effect: '5 Uncommon Keys', keyType: 2, amount: 5 });
-    slices.push({ id: id++, name: 'Key 3 × 1', icon: ICON_KEY3, type: 'key', tier: 5, color: 'Gold',
-                  effect: '1 Rare Key', keyType: 3, amount: 1 });
-    slices.push({ id: id++, name: 'Key 3 × 3', icon: ICON_KEY3, type: 'key', tier: 6, color: 'Crimson',
-                  effect: '3 Rare Keys', keyType: 3, amount: 3 });
-    slices.push({ id: id++, name: 'Key 3 × 5', icon: ICON_KEY3, type: 'key', tier: 7, color: 'Epochal',
-                  effect: '5 Rare Keys', keyType: 3, amount: 5 });
+    slices.push({ id: id++, name: 'Frontier Key × 1', icon: ICON_KEY1, type: 'key', tier: 1, color: 'Gray',
+                  effect: '1 Frontier Key', keyType: 1, amount: 1 });
+    slices.push({ id: id++, name: 'Kingdom Key × 1', icon: ICON_KEY2, type: 'key', tier: 2, color: 'Silver',
+                  effect: '1 Kingdom Key', keyType: 2, amount: 1 });
+    slices.push({ id: id++, name: 'Empire Key × 1', icon: ICON_KEY3, type: 'key', tier: 3, color: 'Gold',
+                  effect: '1 Empire Key', keyType: 3, amount: 1 });
+    slices.push({ id: id++, name: 'Sovereign Key × 1', icon: ICON_KEY4, type: 'key', tier: 4, color: 'Gold',
+                  effect: '1 Sovereign Key', keyType: 4, amount: 1 });
+    slices.push({ id: id++, name: 'Skeleton Key × 1', icon: ICON_KEY5, type: 'key', tier: 5, color: 'Crimson',
+                  effect: '1 Skeleton Key', keyType: 5, amount: 1 });
 
     // ── Chests (Equipment icons) ──
-    slices.push({ id: id++, name: 'Chest 1 × 1', icon: ICON_CHEST1, type: 'chest', tier: 3, color: 'Gray',
-                  effect: '1 Common Chest', chestType: 1, amount: 1 });
-    slices.push({ id: id++, name: 'Chest 1 × 3', icon: ICON_CHEST1, type: 'chest', tier: 5, color: 'Silver',
-                  effect: '3 Common Chests', chestType: 1, amount: 3 });
-    slices.push({ id: id++, name: 'Chest 2 × 1', icon: ICON_CHEST2, type: 'chest', tier: 5, color: 'Silver',
-                  effect: '1 Uncommon Chest', chestType: 2, amount: 1 });
-    slices.push({ id: id++, name: 'Chest 2 × 2', icon: ICON_CHEST2, type: 'chest', tier: 6, color: 'Gold',
-                  effect: '2 Uncommon Chests', chestType: 2, amount: 2 });
-    slices.push({ id: id++, name: 'Chest 3 × 1', icon: ICON_CHEST3, type: 'chest', tier: 6, color: 'Gold',
-                  effect: '1 Rare Chest', chestType: 3, amount: 1 });
-    slices.push({ id: id++, name: 'Chest 3 × 2', icon: ICON_CHEST3, type: 'chest', tier: 7, color: 'Crimson',
-                  effect: '2 Rare Chests', chestType: 3, amount: 2 });
-    slices.push({ id: id++, name: 'Chest 4 × 1', icon: ICON_CHEST4, type: 'chest', tier: 8, color: 'Epochal',
-                  effect: '1 Sovereign Chest', chestType: 4, amount: 1 });
+    slices.push({ id: id++, name: 'Frontier Cache × 1', icon: ICON_CHEST1, type: 'chest', tier: 3, color: 'Gray',
+                  effect: '1 Frontier Cache', chestType: 1, amount: 1 });
+    slices.push({ id: id++, name: 'Kingdom Vault × 1', icon: ICON_CHEST2, type: 'chest', tier: 5, color: 'Silver',
+                  effect: '1 Kingdom Vault', chestType: 2, amount: 1 });
+    slices.push({ id: id++, name: 'Empire Chest × 1', icon: ICON_CHEST3, type: 'chest', tier: 6, color: 'Gold',
+                  effect: '1 Empire Chest', chestType: 3, amount: 1 });
+    slices.push({ id: id++, name: 'Sovereign Treasury × 1', icon: ICON_CHEST4, type: 'chest', tier: 8, color: 'Epochal',
+                  effect: '1 Sovereign Treasury', chestType: 4, amount: 1 });
 
     // ── Project / Wonder ──
     slices.push({ id: id++, name: '1 Free Project', icon: 'assets/images/Wheel/free-project.png', type: 'freeProject', tier: 6, color: 'Purple',
@@ -594,6 +582,19 @@ class SovereignWheelSystem {
                 payout = this._applyPopulationKill(nation);
                 messages.push(`BAD SLICE: ${sliceResult.effect}`);
                 break;
+
+            case 'key':
+              nation.equipment.keys = nation.equipment.keys || { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 };
+              nation.equipment.keys[`key${sliceResult.keyType}`] = (nation.equipment.keys[`key${sliceResult.keyType}`] || 0) + (sliceResult.amount || 1);
+              messages.push(`Won ${sliceResult.amount} ${sliceResult.name}!`);
+              break;
+
+            case 'chest':
+              nation.equipment.chests = nation.equipment.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 };
+              nation.equipment.chests[`chest${sliceResult.chestType}`] = (nation.equipment.chests[`chest${sliceResult.chestType}`] || 0) + (sliceResult.amount || 1);
+              messages.push(`Won ${sliceResult.amount} ${sliceResult.name}!`);
+              break;
+
             default:
                 messages.push(`Won ${sliceResult.name}!`);
         }

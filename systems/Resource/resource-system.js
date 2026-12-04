@@ -19,8 +19,10 @@
  * turn number; price factor decays over 72 hours (oldest = least effect).
  */
 
-const { EQUIPMENT_WORLD_BANK_PRICES } = require("../../assets/data/equipment/chests.js");
-const { EquipmentLootSystemInstance } = require("../Equipment/equipment-loot-system.js");
+if (typeof require !== 'undefined') {
+    globalThis.EQUIPMENT_WORLD_BANK_PRICES = require("../../assets/data/equipment/chests.js").EQUIPMENT_WORLD_BANK_PRICES;
+    globalThis.EquipmentLootSystemInstance = require("../Equipment/equipment-loot-system.js").EquipmentLootSystemInstance;
+}
 
 class ResourceSystem {
     constructor() {
@@ -141,14 +143,14 @@ class ResourceSystem {
      * (see plan §10.5). This EventBus binding is for event-driven usage.
      */
     bindEvents() {
-        const bus = typeof window !== 'undefined' ? window.EventBus : (typeof EventBus !== 'undefined' ? EventBus : null);
+var bus = typeof window !== 'undefined' ? window.EventBus : (typeof EventBus !== 'undefined' ? EventBus : null);
         if (bus) {
             bus.on('turn_processed', this._onTurnProcessed.bind(this));
         }
     }
 
     _onTurnProcessed(data) {
-        const nation = data && data.nation ? data.nation : null;
+var nation = data && data.nation ? data.nation : null;
         if (nation) {
             this.processTurn(nation);
             this.processFoodWater(nation);
@@ -165,7 +167,7 @@ class ResourceSystem {
      * Matches plan §3.5 exactly.
      */
     getDefaultNationResources() {
-        const resources = { money: 10_000_000 };
+var resources = { money: 10_000_000 };
         for (const mineral of this.minerals) {
             resources[mineral] = { raw: 0, stage1: 0, stage2: 0, stage3: 0, manufactured: 0 };
         }
@@ -173,8 +175,8 @@ class ResourceSystem {
         resources.water = 0;
         resources.foodTypes = {};
         resources.waterTypes = {};
-        const foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen', 'salad', 'steak', 'sushi', 'taco'];
-        const waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
+var foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen', 'salad', 'steak', 'sushi', 'taco'];
+var waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
         foodTypes.forEach(t => { resources.foodTypes[t] = 0; });
         waterTypes.forEach(t => { resources.waterTypes[t] = 0; });
         resources.resourceStageTurn = this.getDefaultResourceStageTurn();
@@ -187,7 +189,7 @@ class ResourceSystem {
      * Returns the default resourceStageTurn object (no `manufactured` — terminal stage).
      */
     getDefaultResourceStageTurn() {
-        const turn = {};
+var turn = {};
         for (const mineral of this.minerals) {
             turn[mineral] = { raw: 0, stage1: 0, stage2: 0, stage3: 0 };
         }
@@ -215,18 +217,18 @@ class ResourceSystem {
      *     food: {totalAmount, producerCount}, water: {totalAmount, producerCount} }
      */
     computeGlobalResources(allNations) {
-        const globalResources = {};
+var globalResources = {};
 
         for (const mineral of this.minerals) {
             globalResources[mineral] = {};
-            let totalAllStages = 0;
-            let rawProducerCount = 0;
+var totalAllStages = 0;
+var rawProducerCount = 0;
 
             for (const stage of this.stages) {
-                let totalAmount = 0;
-                let producerCount = 0;
+var totalAmount = 0;
+var producerCount = 0;
                 for (const nation of allNations) {
-                    const res = nation.resources && nation.resources[mineral];
+var res = nation.resources && nation.resources[mineral];
                     if (res && res[stage] > 0) {
                         totalAmount += res[stage];
                         producerCount += 1;
@@ -237,7 +239,7 @@ class ResourceSystem {
                 if (stage === 'raw') {
                     // rawProducerCount = nations with production improvement > 0
                     for (const nation of allNations) {
-                        const prodKey = this._productionImprovementKey(mineral);
+var prodKey = this._productionImprovementKey(mineral);
                         if (nation.improvements && nation.improvements[prodKey] > 0) {
                             rawProducerCount += 1;
                         }
@@ -250,11 +252,11 @@ class ResourceSystem {
 
         // Food / water (flat)
         for (const fw of ['food', 'water']) {
-            let totalAmount = 0;
-            let producerCount = 0;
-            const projKey = fw === 'food' ? 'foodProduction' : 'waterProduction';
+var totalAmount = 0;
+var producerCount = 0;
+var projKey = fw === 'food' ? 'foodProduction' : 'waterProduction';
             for (const nation of allNations) {
-                const amt = nation.resources && nation.resources[fw] !== undefined ? nation.resources[fw] : 0;
+var amt = nation.resources && nation.resources[fw] !== undefined ? nation.resources[fw] : 0;
                 totalAmount += amt;
                 if (nation.projects && nation.projects[projKey] > 0) producerCount += 1;
             }
@@ -275,21 +277,20 @@ class ResourceSystem {
      * count 5: 0.50→1.00).
      */
     calculateRawProduction(nation, resourceKey) {
-        const prodKey = this._productionImprovementKey(resourceKey);
-        const count = nation.improvements && nation.improvements[prodKey] ? nation.improvements[prodKey] : 0;
+var prodKey = this._productionImprovementKey(resourceKey);
+var count = nation.improvements && nation.improvements[prodKey] ? nation.improvements[prodKey] : 0;
         if (count === 0) return 0;
-
-        const base = this.baseProductionRate * count;
-        const stackIndex = Math.min(count, 5) - 1;
-        let stackBonus = this.stackBonuses[stackIndex] || 0;
+var base = this.baseProductionRate * count;
+var stackIndex = Math.min(count, 5) - 1;
+var stackBonus = this.stackBonuses[stackIndex] || 0;
 
         // Supreme Mining wonder: doubles stack bonus for stacks >= 3
-        const wonderEffects = nation.wonderEffects;
+var wonderEffects = nation.wonderEffects;
         if (wonderEffects && wonderEffects.supremeMineEfficiency && count >= 3) {
             stackBonus = Math.min(stackBonus * 2, 1.0);
         }
 
-        return base * (1 + stackBonus) * (1 + (nation.equipmentProductionBonus || 0)) * (1 + (EquipmentLootSystemInstance.getResourceBonus(nation)[resourceKey] || 0) / 100) * (nation.relicBoosts?.rawProductionMult || 1);
+        return base * (1 + stackBonus) * (1 + (nation.equipmentProductionBonus || 0)) * (1 + (globalThis.EquipmentLootSystemInstance.getResourceBonus(nation)[resourceKey] || 0) / 100) * (nation.relicBoosts?.rawProductionMult || 1);
     }
 
     /**
@@ -298,13 +299,13 @@ class ResourceSystem {
      * supremeAssembly wonder reduces timer gate by 1 (used in processTurn).
      */
     calculateTransitionCapacity(nation, resourceKey) {
-        const transKey = this._transitionImprovementKey(resourceKey);
-        const count = nation.improvements && nation.improvements[transKey] ? nation.improvements[transKey] : 0;
+var transKey = this._transitionImprovementKey(resourceKey);
+var count = nation.improvements && nation.improvements[transKey] ? nation.improvements[transKey] : 0;
         return count * this.transitionCapacityPerImprovement; // input units per cycle
     }
 
     _productionImprovementKey(resourceKey) {
-        const map = {
+var map = {
             steel: 'steelMill', bronze: 'bronzeSmelter', lead: 'leadRefinery',
             aluminum: 'aluminumSmelter', copper: 'copperRefinery',
             uranium: 'uraniumEnrichmentPlant', gasoline: 'gasolineRefinery',
@@ -313,7 +314,7 @@ class ResourceSystem {
     }
 
     _transitionImprovementKey(resourceKey) {
-        const map = {
+var map = {
             steel: 'steelFoundry', bronze: 'bronzeCasting', lead: 'leadCasting',
             aluminum: 'aluminumExtrusion', copper: 'copperDrawing',
             uranium: 'uraniumFuelFabrication', gasoline: 'gasolineBlending',
@@ -342,17 +343,17 @@ class ResourceSystem {
             if (!nation.resources[mineral]) {
                 nation.resources[mineral] = { raw: 0, stage1: 0, stage2: 0, stage3: 0, manufactured: 0 };
             }
-            const res = nation.resources[mineral];
+var res = nation.resources[mineral];
 
             // Ensure resourceStageTurn entry exists and is persisted
             if (!nation.resourceStageTurn) nation.resourceStageTurn = {};
             if (!nation.resourceStageTurn[mineral]) {
                 nation.resourceStageTurn[mineral] = { raw: 0, stage1: 0, stage2: 0, stage3: 0 };
             }
-            const stageTurn = nation.resourceStageTurn[mineral];
+var stageTurn = nation.resourceStageTurn[mineral];
 
             // 1. Add raw production to raw stage
-            const rawProd = this.calculateRawProduction(nation, mineral);
+var rawProd = this.calculateRawProduction(nation, mineral);
             if (rawProd > 0) {
                 res.raw += rawProd;
                 stageTurn.raw = 0; // newly produced raw resets timer
@@ -368,33 +369,32 @@ class ResourceSystem {
             }
 
             // 3. Transition eligible stages to next stage
-            const transKey = this._transitionImprovementKey(mineral);
-            const transCount = nation.improvements && nation.improvements[transKey]
+var transKey = this._transitionImprovementKey(mineral);
+var transCount = nation.improvements && nation.improvements[transKey]
                 ? nation.improvements[transKey]
                 : 0;
-            const stackingBonus = this._getTransitionStackingBonus(transCount, nation);
-            const totalTransitions = transCount + stackingBonus;
-            const timerGate = this._getTimerGate(nation);
-
-            let transitionsRemaining = totalTransitions;
+var stackingBonus = this._getTransitionStackingBonus(transCount, nation);
+var totalTransitions = transCount + stackingBonus;
+var timerGate = this._getTimerGate(nation);
+var transitionsRemaining = totalTransitions;
 
             // Process all stages in order. Each stage can transition multiple
             // times if resources allow and pool remains. All stages can run in
             // same turn (raw→stage1→stage2→stage3→manufactured).
             for (const stage of ['raw', 'stage1', 'stage2', 'stage3']) {
-                const nextStage = this.transitionChain[stage];
+var nextStage = this.transitionChain[stage];
                 if (!nextStage) continue;
 
                 while (transitionsRemaining > 0) {
-                    const amount = res[stage] || 0;
-                    const waited = stageTurn[stage] || 0;
+var amount = res[stage] || 0;
+var waited = stageTurn[stage] || 0;
 
                     if (waited < timerGate || amount < 2) break;
 
                     // One transition: consume 2 units, produce 1 at next stage
                     res[stage] -= 2;
                     // Relic: Transition Bell — produces 2 Manufactured when transitioning 2 Stage3 → Manufactured
-                    const manufacturedBonus = (nextStage === 'manufactured' && nation.relicBoosts?.transitionBell) ? 2 : 1;
+var manufacturedBonus = (nextStage === 'manufactured' && nation.relicBoosts?.transitionBell) ? 2 : 1;
                     res[nextStage] = (res[nextStage] || 0) + manufacturedBonus;
                     transitionsRemaining -= 1;
 
@@ -415,8 +415,8 @@ class ResourceSystem {
      * Get the effective timer gate turns for a nation (supremeAssembly reduces by 1).
      */
     _getTimerGate(nation) {
-        let gate = this.timerGateTurns;
-        const wonderEffects = nation.wonderEffects;
+var gate = this.timerGateTurns;
+var wonderEffects = nation.wonderEffects;
         if (wonderEffects && wonderEffects.supremeAssemblyEfficiency) {
             gate -= 1; // supremeAssembly reduces timer gate by 1
         }
@@ -431,7 +431,7 @@ class ResourceSystem {
      * (max stack bonus from 2 to 5).
      */
     _getTransitionStackingBonus(count, nation) {
-        const wonderEffects = nation.wonderEffects;
+var wonderEffects = nation.wonderEffects;
         if (wonderEffects && wonderEffects.supremeAssemblyEfficiency) {
             if (count >= 5) return 5;
             if (count >= 3) return 2;
@@ -448,30 +448,30 @@ class ResourceSystem {
      */
     processFoodWater(nation) {
         if (!nation.resources) return;
-        const foodCount = nation.projects && nation.projects.foodProduction ? nation.projects.foodProduction : 0;
-        const waterCount = nation.projects && nation.projects.waterProduction ? nation.projects.waterProduction : 0;
+var foodCount = nation.projects && nation.projects.foodProduction ? nation.projects.foodProduction : 0;
+var waterCount = nation.projects && nation.projects.waterProduction ? nation.projects.waterProduction : 0;
 
         // Relic: Edible Egg — Food production ×100% (only if food production project)
-        let foodRate = this.foodWaterProductionRate;
+var foodRate = this.foodWaterProductionRate;
         if (foodCount > 0 && nation.relicBoosts?.edibleEgg) {
             foodRate = foodRate * 2; // +100%
         }
 
         // Relic: Mysterious Egg — 0.1 of ALL food types instead of 0.25 of nation food type
-        let mysteriousEggActive = false;
+var mysteriousEggActive = false;
         if (foodCount > 0 && nation.relicBoosts?.mysteriousEgg) {
             mysteriousEggActive = true;
             foodRate = 0.1; // override: 0.1 per all food types instead of 0.25 per nation food type
         }
 
         // Relic: Potable Drink — Water production ×100% (only if water production project)
-        let waterRate = this.foodWaterProductionRate;
+var waterRate = this.foodWaterProductionRate;
         if (waterCount > 0 && nation.relicBoosts?.potableDrink) {
             waterRate = waterRate * 2; // +100%
         }
 
         // Relic: Mysterious Drink — 0.1 of ALL water types instead of 0.25 of nation water type
-        let mysteriousDrinkActive = false;
+var mysteriousDrinkActive = false;
         if (waterCount > 0 && nation.relicBoosts?.mysteriousDrink) {
             mysteriousDrinkActive = true;
             waterRate = 0.1; // override: 0.1 per all water types instead of 0.25 per nation water type
@@ -480,7 +480,7 @@ class ResourceSystem {
         if (foodCount > 0) {
             if (mysteriousEggActive) {
                 // Produces 0.1 of ALL food types instead of 0.25 of nation's food type
-                const foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen', 'salad', 'steak', 'sushi', 'taco'];
+var foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen', 'salad', 'steak', 'sushi', 'taco'];
                 for (const ft of foodTypes) {
                     nation.resources.foodTypes = nation.resources.foodTypes || {};
                     nation.resources.foodTypes[ft] = (nation.resources.foodTypes[ft] || 0) + foodRate;
@@ -494,7 +494,7 @@ class ResourceSystem {
         if (waterCount > 0) {
             if (mysteriousDrinkActive) {
                 // Produces 0.1 of ALL water types instead of 0.25 of nation's water type
-                const waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
+var waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
                 for (const wt of waterTypes) {
                     nation.resources.waterTypes = nation.resources.waterTypes || {};
                     nation.resources.waterTypes[wt] = (nation.resources.waterTypes[wt] || 0) + waterRate;
@@ -528,40 +528,38 @@ class ResourceSystem {
      */
     calculateResourceTaxRate(nation, worldBankState) {
         if (!nation || !nation.currency) return 0.005;
-
-        const currencyKey = nation.currency;
+var currencyKey = nation.currency;
 
         // Determine totalNations before using it in currency usage calc
-        let totalNations = worldBankState && worldBankState.totalNations !== undefined
+var totalNations = worldBankState && worldBankState.totalNations !== undefined
             ? worldBankState.totalNations
             : (nation.allianceNations ? nation.allianceNations.length : 1);
 
         // Factor 1: Currency usage
-        let nationsOnCurrency = 0;
+var nationsOnCurrency = 0;
         if (worldBankState && worldBankState.currencyStats) {
-            const stats = worldBankState.currencyStats[currencyKey];
+var stats = worldBankState.currencyStats[currencyKey];
             nationsOnCurrency = stats ? (stats.pctOfNations ? Math.round(stats.pctOfNations / 100 * totalNations) : 0) : 0;
         }
-
-        const usageFactor = totalNations > 0 ? nationsOnCurrency / totalNations : 0;
+var usageFactor = totalNations > 0 ? nationsOnCurrency / totalNations : 0;
 
         // Factor 2: Stacked taxes
-        let nationsWithStackedTaxes = 0;
+var nationsWithStackedTaxes = 0;
         if (worldBankState && worldBankState.nationsWithStackedTaxes !== undefined) {
             nationsWithStackedTaxes = worldBankState.nationsWithStackedTaxes[currencyKey] || 0;
         }
-        const stackedFactor = nationsOnCurrency > 0 ? nationsWithStackedTaxes / nationsOnCurrency : 0;
+var stackedFactor = nationsOnCurrency > 0 ? nationsWithStackedTaxes / nationsOnCurrency : 0;
 
         // Factor 3: Volatility from other currencies
-        let volatilityFactor = 0;
+var volatilityFactor = 0;
         if (worldBankState && worldBankState.currencyStats) {
-            const baseRate = 100; // canonical baseRate from CURRENCIES
-            let totalVol = 0;
-            let count = 0;
+var baseRate = 100; // canonical baseRate from CURRENCIES
+var totalVol = 0;
+var count = 0;
             for (const [key, stats] of Object.entries(worldBankState.currencyStats)) {
                 if (key === currencyKey) continue;
-                const currentRate = stats.rate || stats.baseRate || 100;
-                const change = Math.abs(currentRate - baseRate) / baseRate;
+var currentRate = stats.rate || stats.baseRate || 100;
+var change = Math.abs(currentRate - baseRate) / baseRate;
                 totalVol += change;
                 count++;
             }
@@ -569,19 +567,19 @@ class ResourceSystem {
         }
 
         // Combined rate (mirrors calculateTaxInterestRate)
-        const baseRate = 0.005;
-        let rate = baseRate * (1 + usageFactor * 0.5) * (1 + stackedFactor * 1.0) * (1 + volatilityFactor * 0.5);
+var baseRate = 0.005;
+var rate = baseRate * (1 + usageFactor * 0.5) * (1 + stackedFactor * 1.0) * (1 + volatilityFactor * 0.5);
 
         // Global tax multiplier (inverse of global rise: when global rates rise, taxes fall)
         // Use worldBankState.globalRiseMultiplier if available, else neutral 1.0
-        const globalRiseMult = worldBankState && worldBankState.globalRiseMultiplier !== undefined
+var globalRiseMult = worldBankState && worldBankState.globalRiseMultiplier !== undefined
             ? worldBankState.globalRiseMultiplier
             : 1.0;
-        const globalTaxMult = Math.max(0.5, Math.min(2.0, 1 / globalRiseMult));
+var globalTaxMult = Math.max(0.5, Math.min(2.0, 1 / globalRiseMult));
         rate = rate * globalTaxMult;
 
         // World Lottery rate impact (inverse for taxes)
-        const lotteryImpact = worldBankState && worldBankState.lotteryRateImpactMultiplier !== undefined
+var lotteryImpact = worldBankState && worldBankState.lotteryRateImpactMultiplier !== undefined
             ? worldBankState.lotteryRateImpactMultiplier
             : 1.0;
         rate = rate / lotteryImpact;
@@ -598,24 +596,21 @@ class ResourceSystem {
     getFoodWaterPurchase72hFactor(resourceKey, worldBankState) {
         if (resourceKey !== 'food' && resourceKey !== 'water') return 1.0;
         if (!worldBankState || !worldBankState.foodWaterPurchaseHistory) return 1.0;
-
-        const history = worldBankState.foodWaterPurchaseHistory[resourceKey] || [];
+var history = worldBankState.foodWaterPurchaseHistory[resourceKey] || [];
         if (history.length === 0) return 1.0;
-
-        const windowMs = this.foodWaterPurchaseWindowHours * 60 * 60 * 1000;
-        const now = Date.now();
-
-        let totalWeightedAmount = 0;
+var windowMs = this.foodWaterPurchaseWindowHours * 60 * 60 * 1000;
+var now = Date.now();
+var totalWeightedAmount = 0;
         for (const entry of history) {
-            const ageMs = now - entry.at;
+var ageMs = now - entry.at;
             if (ageMs > windowMs) continue; // outside 72h window
-            const ageHours = ageMs / (60 * 60 * 1000);
-            const decayWeight = Math.max(0, 1 - ageHours / this.foodWaterPurchaseWindowHours);
+var ageHours = ageMs / (60 * 60 * 1000);
+var decayWeight = Math.max(0, 1 - ageHours / this.foodWaterPurchaseWindowHours);
             totalWeightedAmount += entry.amount * decayWeight;
         }
 
         // Factor: 1 + (weighted amount / 10000) — each 10,000 units weighted adds 10%
-        const factor = 1 + Math.min(totalWeightedAmount / 10000, 1.0);
+var factor = 1 + Math.min(totalWeightedAmount / 10000, 1.0);
         return factor;
     }
 
@@ -631,8 +626,8 @@ class ResourceSystem {
         worldBankState.foodWaterPurchaseHistory[resourceKey].push({ amount, at: at || Date.now() });
 
         // Prune entries older than 72 hours
-        const windowMs = this.foodWaterPurchaseWindowHours * 60 * 60 * 1000;
-        const now = at || Date.now();
+var windowMs = this.foodWaterPurchaseWindowHours * 60 * 60 * 1000;
+var now = at || Date.now();
         worldBankState.foodWaterPurchaseHistory[resourceKey] = worldBankState.foodWaterPurchaseHistory[resourceKey].filter(
             e => now - e.at <= windowMs
         );
@@ -647,19 +642,28 @@ class ResourceSystem {
      * worldBankState: this.state.worldBank (for targets, inventory, currency stats, purchase history)
      */
     getWorldBankPrice(resourceKey, stage, globalData, nation, worldBankState) {
-        let basePrice;
-        let globalTotalAmount = 0;
-        let producerCount = 0;
-
-        const isMineral = this.minerals.includes(resourceKey);
-        const isEquipment = Object.keys(EQUIPMENT_WORLD_BANK_PRICES).includes(resourceKey);
+var basePrice;
+var globalTotalAmount = 0;
+var producerCount = 0;
+        // Normalize compound mineral keys (e.g. 'steel-raw') into bare mineral + stage.
+        // Callers (world-trade.js, world-actions.js, world.js) pass catalog compound
+        // keys with stage=null; without this, minerals fell through to the food/water
+        // branch and were priced at the food/water base (50) instead of stage-multiplied.
+        if (resourceKey && typeof resourceKey === 'string' && resourceKey.includes('-')) {
+var parsed = this.parseCompoundKey(resourceKey);
+            if (this.minerals.includes(parsed.resource) && parsed.stage) {
+                resourceKey = parsed.resource;
+                stage = parsed.stage;
+            }
+        }
+var isMineral = this.minerals.includes(resourceKey);
+var isEquipment = Object.keys(EQUIPMENT_WORLD_BANK_PRICES).includes(resourceKey);
 
         if (isMineral) {
             // Base price by stage multiplier — raw base price = 1 currency unit
-            const rawBasePrice = 1;
+var rawBasePrice = 1;
             basePrice = rawBasePrice * (this.stageMultipliers[stage] || 1);
-
-            const g = globalData && globalData[resourceKey];
+var g = globalData && globalData[resourceKey];
             if (g) {
                 globalTotalAmount = g[stage] ? g[stage].totalAmount : 0;
                 producerCount = g[stage] ? g[stage].producerCount : 0;
@@ -667,7 +671,7 @@ class ResourceSystem {
         } else if (isEquipment) {
             // Equipment items (keys/chests) — fixed base price, supply factor from WB inventory/targets
             basePrice = EQUIPMENT_WORLD_BANK_PRICES[resourceKey];
-            const targetStock = worldBankState && worldBankState.targets && worldBankState.targets[resourceKey] !== undefined
+var targetStock = worldBankState && worldBankState.targets && worldBankState.targets[resourceKey] !== undefined
                 ? worldBankState.targets[resourceKey]
                 : 10000;
             globalTotalAmount = worldBankState && worldBankState.inventory && worldBankState.inventory[resourceKey] !== undefined
@@ -678,7 +682,7 @@ class ResourceSystem {
             // food / water — base price higher than mineral raw base price (1.0)
             basePrice = (typeof GameConfig !== 'undefined' && GameConfig.FOOD_WATER_BASE_PRICE !== undefined)
                 ? GameConfig.FOOD_WATER_BASE_PRICE : 50;
-            const g = globalData && globalData[resourceKey];
+var g = globalData && globalData[resourceKey];
             if (g) {
                 globalTotalAmount = g.totalAmount || 0;
                 producerCount = g.producerCount || 0;
@@ -688,35 +692,34 @@ class ResourceSystem {
         // ── Resource target stock ─────────────────────────────────────────
         // wb.targets[resource] = World Bank's target inventory level.
         // Price adjusts on inventory/target ratio.
-        const targetStock = worldBankState && worldBankState.targets && worldBankState.targets[resourceKey] !== undefined
+var targetStock = worldBankState && worldBankState.targets && worldBankState.targets[resourceKey] !== undefined
             ? worldBankState.targets[resourceKey]
             : (typeof GameConfig !== 'undefined' && GameConfig.RESOURCE_TARGET_STOCK && GameConfig.RESOURCE_TARGET_STOCK[resourceKey] !== undefined)
                 ? GameConfig.RESOURCE_TARGET_STOCK[resourceKey]
                 : 10000;
-
-        const totalNations = worldBankState && worldBankState.totalNations !== undefined
+var totalNations = worldBankState && worldBankState.totalNations !== undefined
             ? worldBankState.totalNations
             : (nation.allianceNations ? nation.allianceNations.length : 1);
 
         // Supply factor: inventory vs target stock
-        const supplyFactor = Math.max(0.5, Math.min(2.0, 1 - (globalTotalAmount / targetStock)));
+var supplyFactor = Math.max(0.5, Math.min(2.0, 1 - (globalTotalAmount / targetStock)));
 
-        // Producer factor: more producers → slightly higher (industrial demand)
-        const producerFactor = Math.max(1.0, Math.min(1.5, 1 + (producerCount / totalNations)));
+        // Producer factor: more producers → slightly higher (industrial demand).
+        // Guard against totalNations == 0 (a nation with no alliance and no
+        // worldBank.totalNations) which would otherwise yield NaN via 0/0.
+var producerFactor = Math.max(1.0, Math.min(1.5, 1 + (producerCount / Math.max(totalNations, 1))));
 
         // Food/water 72-hour purchase factor
-        let fwPurchaseFactor = 1.0;
+var fwPurchaseFactor = 1.0;
         if (!isMineral) {
             fwPurchaseFactor = this.getFoodWaterPurchase72hFactor(resourceKey, worldBankState);
         }
-
-        const preTaxPrice = basePrice * supplyFactor * producerFactor * fwPurchaseFactor;
+var preTaxPrice = basePrice * supplyFactor * producerFactor * fwPurchaseFactor;
 
         // ── Complex tax rate (mirrors calculateTaxInterestRate) ───────────
-        const taxRate = this.calculateResourceTaxRate(nation, worldBankState);
-
-        const buyPrice = preTaxPrice * (1 + taxRate);
-        const sellPrice = preTaxPrice * (1 - taxRate);
+var taxRate = this.calculateResourceTaxRate(nation, worldBankState);
+var buyPrice = preTaxPrice * (1 + taxRate);
+var sellPrice = preTaxPrice * (1 - taxRate);
 
         return {
             buyPrice: Math.max(0, Math.floor(buyPrice * 100) / 100),
@@ -739,21 +742,21 @@ class ResourceSystem {
      * @returns {object} { success, benefit, penalty, turnsRemaining, type, category, intuitionConsumed }
      */
     consumeFoodWater(nation, type, skipIntuition = false) {
-        const def = this.consumableTypes[type];
+var def = this.consumableTypes[type];
         if (!def) return { success: false, reason: `Unknown consumable type: ${type}` };
 
         // Check resource availability (1 unit) — food/water are stored as flat keys
-        const category = def.category; // 'food' or 'water'
-        const has = nation.resources && nation.resources[category] !== undefined
+var category = def.category; // 'food' or 'water'
+var has = nation.resources && nation.resources[category] !== undefined
             ? nation.resources[category] >= 1
             : false;
         if (!has) return { success: false, reason: `Insufficient ${category}` };
 
         // Check intuition cost (unless luck/evade saved it)
-        let intuitionConsumed = 0;
+var intuitionConsumed = 0;
         if (!skipIntuition) {
-            const player = nation.player;
-            const intuition = player && player.intuition !== undefined ? player.intuition : 0;
+var player = nation.player;
+var intuition = player && player.intuition !== undefined ? player.intuition : 0;
             if (intuition < this.foodWaterIntuitionCost) {
                 return { success: false, reason: `Insufficient intuition (need ${this.foodWaterIntuitionCost})` };
             }
@@ -771,7 +774,7 @@ class ResourceSystem {
         if (!nation.activeResourceBonuses) nation.activeResourceBonuses = [];
 
         // Push bonus entry
-        const bonus = {
+var bonus = {
             type,
             category: def.category,
             turnsRemaining: def.duration,
@@ -802,8 +805,7 @@ class ResourceSystem {
      */
     applyActiveBonuses(nation) {
         if (!nation.activeResourceBonuses || nation.activeResourceBonuses.length === 0) return;
-
-        const surviving = [];
+var surviving = [];
 
         for (const bonus of nation.activeResourceBonuses) {
             bonus.turnsRemaining -= 1;
@@ -823,24 +825,22 @@ class ResourceSystem {
      */
     _applyEffect(nation, effect, isBenefit) {
         if (!effect || !effect.key) return;
-
-        const mapping = this.effectKeyMap[effect.key];
+var mapping = this.effectKeyMap[effect.key];
         if (!mapping) return;
-
-        let val = effect.value;
+var val = effect.value;
         if (val === undefined) return;
 
         // For costUpDown effects, val is stored positive; benefit uses ×(1-val), penalty uses ×(1+val)
         if (mapping.mode === 'costUpDown') {
-            const unitType = effect.unitType;
-            const resolved = this._resolveTarget(nation, mapping.target);
+var unitType = effect.unitType;
+var resolved = this._resolveTarget(nation, mapping.target);
             if (!resolved) return;
             // Ensure the cost object exists on the nation
-            const costObj = resolved.obj[resolved.prop];
+var costObj = resolved.obj[resolved.prop];
             if (!costObj || typeof costObj !== 'object') return;
-            const key = unitType ? unitType : 'default';
-            const current = costObj[key] !== undefined ? costObj[key] : 0;
-            let multiplier;
+var key = unitType ? unitType : 'default';
+var current = costObj[key] !== undefined ? costObj[key] : 0;
+var multiplier;
             if (isBenefit) {
                 multiplier = 1 - val;
             } else {
@@ -851,11 +851,10 @@ class ResourceSystem {
         }
 
         // For all other modes, resolve the target object + property
-        const resolved = this._resolveTarget(nation, mapping.target);
+var resolved = this._resolveTarget(nation, mapping.target);
         if (!resolved || !resolved.obj || resolved.prop === undefined) return;
-
-        const current = resolved.obj[resolved.prop] !== undefined ? resolved.obj[resolved.prop] : 0;
-        let newVal;
+var current = resolved.obj[resolved.prop] !== undefined ? resolved.obj[resolved.prop] : 0;
+var newVal;
 
         switch (mapping.mode) {
             case 'mult1plus':
@@ -883,14 +882,14 @@ class ResourceSystem {
      * Returns null if any intermediate path is missing (does not auto-create).
      */
     _resolveTarget(nation, path) {
-        const parts = path.split('.');
-        let obj = nation;
+var parts = path.split('.');
+var obj = nation;
         for (let i = 0; i < parts.length - 1; i++) {
-            const p = parts[i];
+var p = parts[i];
             if (obj[p] === undefined) return null;
             obj = obj[p];
         }
-        const prop = parts[parts.length - 1];
+var prop = parts[parts.length - 1];
         return { obj, prop };
     }
 
@@ -926,9 +925,9 @@ class ResourceSystem {
      */
     parseCompoundKey(resourceKey) {
         if (resourceKey.includes('-')) {
-            const parts = resourceKey.split('-');
-            const stage = parts.pop();
-            const resource = parts.join('-');
+var parts = resourceKey.split('-');
+var stage = parts.pop();
+var resource = parts.join('-');
             return { resource, stage };
         }
         return { resource: resourceKey, stage: null };
@@ -941,7 +940,7 @@ class ResourceSystem {
         const { resource, stage } = this.parseCompoundKey(resourceKey);
         if (!nation.resources) return 0;
         if (stage) {
-            const res = nation.resources[resource];
+var res = nation.resources[resource];
             return res && res[stage] !== undefined ? res[stage] : 0;
         }
         return nation.resources[resource] !== undefined ? nation.resources[resource] : 0;
@@ -954,7 +953,7 @@ class ResourceSystem {
     deductResource(nation, resourceKey, amount) {
         const { resource, stage } = this.parseCompoundKey(resourceKey);
         if (!nation.resources) return false;
-        const has = this.getResourceAmount(nation, resourceKey);
+var has = this.getResourceAmount(nation, resourceKey);
         if (has < amount) return false;
         if (stage) {
             nation.resources[resource][stage] -= amount;
@@ -982,7 +981,7 @@ class ResourceSystem {
      * Replaces r.resources.basicResources + manufacturedResources (plan §9/§10.5).
      */
     buildCatalogResources() {
-        const items = [];
+var items = [];
         for (const m of this.minerals) {
             for (const s of this.stages) {
                 items.push(`${m}-${s}`);
@@ -997,3 +996,4 @@ class ResourceSystem {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { ResourceSystem };
 }
+

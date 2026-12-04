@@ -124,17 +124,16 @@ class ForumSystem {
     }
 
     _emit(eventType, data) {
-        const eb = this._eventBus();
+var eb = this._eventBus();
         if (eb) {
             eb.emit(eventType, data);
         }
     }
 
     bindEvents() {
-        const eb = this._eventBus();
+var eb = this._eventBus();
         if (!eb) return;
-
-        const eventHandlers = [
+var eventHandlers = [
             ['forum_post_created', 'handlePostCreated'],
             ['forum_comment_created', 'handleCommentCreated'],
             ['forum_reaction_added', 'handleReactionAdded'],
@@ -148,7 +147,7 @@ class ForumSystem {
         ];
 
         for (const [eventType, handlerName] of eventHandlers) {
-            const handler = this[handlerName].bind(this);
+var handler = this[handlerName].bind(this);
             eb.on(eventType, handler);
             this._unsubscribes.push(() => eb.off(eventType, handler));
         }
@@ -182,8 +181,7 @@ class ForumSystem {
 
     getNation(userId) {
         if (typeof window === 'undefined') return null;
-
-        const playerId =
+var playerId =
             window.Player?.playerId ||
             window.Nation?.playerId ||
             window.Nation?.id;
@@ -191,8 +189,7 @@ class ForumSystem {
         if (userId && userId === playerId && window.Nation) {
             return window.Nation;
         }
-
-        const economy = window.GameEngine?.systems?.economy;
+var economy = window.GameEngine?.systems?.economy;
         if (economy && typeof economy.getNation === 'function') {
             return economy.getNation(userId);
         }
@@ -201,7 +198,7 @@ class ForumSystem {
     }
 
     getNationName(userId) {
-        const nation = this.getNation(userId);
+var nation = this.getNation(userId);
         if (nation) {
             return nation.name || nation.nationName || `Nation ${userId}`;
         }
@@ -225,27 +222,24 @@ class ForumSystem {
     }
 
     _cleanWindow(timestamps, windowMs) {
-        const now = Date.now();
-        const cutoff = now - windowMs;
+var now = Date.now();
+var cutoff = now - windowMs;
         return timestamps.filter(ts => ts > cutoff);
     }
 
     checkRateLimit(userId, actionType) {
-        const validActions = ['posts', 'comments', 'tips', 'reports'];
+var validActions = ['posts', 'comments', 'tips', 'reports'];
         if (!validActions.includes(actionType)) {
             throw new Error('Invalid rate limit action type');
         }
-
-        const configKey = `max${actionType.charAt(0).toUpperCase() + actionType.slice(1)}PerHour`;
-        const max = this.rateLimitConfig[configKey];
-        const windowMs = this.rateLimitConfig.windowMs;
-
-        const rl = this._getRateLimit(userId);
-        const cleaned = this._cleanWindow(rl[actionType], windowMs);
+var configKey = `max${actionType.charAt(0).toUpperCase() + actionType.slice(1)}PerHour`;
+var max = this.rateLimitConfig[configKey];
+var windowMs = this.rateLimitConfig.windowMs;
+var rl = this._getRateLimit(userId);
+var cleaned = this._cleanWindow(rl[actionType], windowMs);
         rl[actionType] = cleaned;
-
-        const remaining = Math.max(0, max - cleaned.length);
-        const resetAt = cleaned.length > 0
+var remaining = Math.max(0, max - cleaned.length);
+var resetAt = cleaned.length > 0
             ? Math.max(...cleaned) + windowMs
             : Date.now() + windowMs;
 
@@ -259,21 +253,20 @@ class ForumSystem {
     }
 
     recordRateLimitAction(userId, actionType) {
-        const validActions = ['posts', 'comments', 'tips', 'reports'];
+var validActions = ['posts', 'comments', 'tips', 'reports'];
         if (!validActions.includes(actionType)) {
             throw new Error('Invalid rate limit action type');
         }
-
-        const rl = this._getRateLimit(userId);
+var rl = this._getRateLimit(userId);
         rl[actionType].push(Date.now());
     }
 
     getRateLimitStatus(userId) {
-        const windowMs = this.rateLimitConfig.windowMs;
-        const statuses = {};
+var windowMs = this.rateLimitConfig.windowMs;
+var statuses = {};
 
         for (const actionType of ['posts', 'comments', 'tips', 'reports']) {
-            const check = this.checkRateLimit(userId, actionType);
+var check = this.checkRateLimit(userId, actionType);
             statuses[actionType] = {
                 allowed: check.allowed,
                 remaining: check.remaining,
@@ -306,8 +299,7 @@ class ForumSystem {
         if (category !== undefined && !this.categories[category]) {
             throw new Error(`Invalid category '${category}'`);
         }
-
-        const rateLimit = this.checkRateLimit(authorId, 'posts');
+var rateLimit = this.checkRateLimit(authorId, 'posts');
         if (!rateLimit.allowed) {
             throw new Error(`Rate limit exceeded. Try again in ${Math.ceil((rateLimit.resetAt - Date.now()) / 1000)} seconds`);
         }
@@ -315,11 +307,9 @@ class ForumSystem {
         if (media && media.length > 0) {
             this.validateMedia(media, this.mediaSettings.maxImagesPerPost);
         }
-
-        const postId = this.generateId('post');
-        const now = Date.now();
-
-        const post = {
+var postId = this.generateId('post');
+var now = Date.now();
+var post = {
             id: postId,
             authorId,
             title: String(title),
@@ -359,12 +349,10 @@ class ForumSystem {
         if (typeof content !== 'string' || content.length > 5000) {
             throw new Error('Comment must be 5,000 characters or less');
         }
-
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         if (post.isLocked) throw new Error('Post is locked for commenting');
-
-        const rateLimit = this.checkRateLimit(authorId, 'comments');
+var rateLimit = this.checkRateLimit(authorId, 'comments');
         if (!rateLimit.allowed) {
             throw new Error(`Rate limit exceeded. Try again in ${Math.ceil((rateLimit.resetAt - Date.now()) / 1000)} seconds`);
         }
@@ -372,11 +360,9 @@ class ForumSystem {
         if (media && media.length > 0) {
             this.validateMedia(media, this.mediaSettings.maxImagesPerComment);
         }
-
-        const commentId = this.generateId('comment');
-        const now = Date.now();
-
-        const comment = {
+var commentId = this.generateId('comment');
+var now = Date.now();
+var comment = {
             id: commentId,
             postId,
             authorId,
@@ -397,7 +383,7 @@ class ForumSystem {
         post.updatedAt = now;
 
         if (parentCommentId) {
-            const parentComment = this.comments.get(parentCommentId);
+var parentComment = this.comments.get(parentCommentId);
             if (parentComment && parentComment.postId === postId) {
                 parentComment.replies.push(commentId);
             }
@@ -429,8 +415,7 @@ class ForumSystem {
         if (targetType !== 'post' && targetType !== 'comment') {
             throw new Error('Invalid target type');
         }
-
-        const target = targetType === 'post'
+var target = targetType === 'post'
             ? this.posts.get(targetId)
             : this.comments.get(targetId);
 
@@ -441,9 +426,8 @@ class ForumSystem {
         if (!target.reactions[userId]) {
             target.reactions[userId] = { sentiment: null, reaction: null };
         }
-
-        const reactionInfo = this.reactionTypes[reactionType];
-        const group = reactionInfo.group;
+var reactionInfo = this.reactionTypes[reactionType];
+var group = reactionInfo.group;
 
         // Mutual exclusivity within group: replace existing reaction in same group
         target.reactions[userId][group] = { type: reactionType, rating };
@@ -455,8 +439,7 @@ class ForumSystem {
 
     removeReaction(data) {
         const { userId, targetId, targetType } = data;
-
-        let target;
+var target;
         if (targetType === 'post') {
             target = this.posts.get(targetId);
         } else if (targetType === 'comment') {
@@ -464,10 +447,9 @@ class ForumSystem {
         }
 
         if (!target || !target.reactions || !target.reactions[userId]) return false;
-
-        const userReaction = target.reactions[userId];
-        const hadSentiment = userReaction.sentiment !== null;
-        const hadReaction = userReaction.reaction !== null;
+var userReaction = target.reactions[userId];
+var hadSentiment = userReaction.sentiment !== null;
+var hadReaction = userReaction.reaction !== null;
 
         userReaction.sentiment = null;
         userReaction.reaction = null;
@@ -482,8 +464,8 @@ class ForumSystem {
 
     getUserReaction(reactions, userId) {
         if (!reactions || !userId || !reactions[userId]) return null;
-        const userReaction = reactions[userId];
-        const result = {};
+var userReaction = reactions[userId];
+var result = {};
         if (userReaction.sentiment) result.sentiment = userReaction.sentiment;
         if (userReaction.reaction) result.reaction = userReaction.reaction;
         return Object.keys(result).length > 0 ? result : null;
@@ -491,8 +473,7 @@ class ForumSystem {
 
     getReactionStats(reactions) {
         if (!reactions) return null;
-
-        const stats = {
+var stats = {
             like:   { count: 0, totalRating: 0, users: [], averageRating: 0 },
             dislike:{ count: 0, totalRating: 0, users: [], averageRating: 0 },
             lol:    { count: 0, totalRating: 0, users: [], averageRating: 0 },
@@ -546,8 +527,7 @@ class ForumSystem {
         if (targetType && targetType !== 'post' && targetType !== 'comment') {
             throw new Error('Invalid target type');
         }
-
-        const rateLimit = this.checkRateLimit(fromUserId, 'tips');
+var rateLimit = this.checkRateLimit(fromUserId, 'tips');
         if (!rateLimit.allowed) {
             throw new Error(`Tip rate limit exceeded. Try again in ${Math.ceil((rateLimit.resetAt - Date.now()) / 1000)} seconds`);
         }
@@ -556,30 +536,26 @@ class ForumSystem {
             throw new Error('targetType is required when targetId is provided');
         }
         if (targetId) {
-            const target = targetType === 'post'
+var target = targetType === 'post'
                 ? this.posts.get(targetId)
                 : this.comments.get(targetId);
             if (!target) throw new Error('Target not found');
         }
-
-        const fromNation = this.getNation(fromUserId);
+var fromNation = this.getNation(fromUserId);
         if (!fromNation) {
             throw new Error('Sender nation not found');
         }
-        const fromBalance = typeof fromNation.money === 'number' ? fromNation.money : 0;
+var fromBalance = typeof fromNation.money === 'number' ? fromNation.money : 0;
         if (fromBalance < amount) {
             throw new Error('Insufficient funds for tip');
         }
-
-        const toNation = this.getNation(toUserId);
+var toNation = this.getNation(toUserId);
         if (!toNation) {
             throw new Error('Recipient not found');
         }
-
-        const tipId = this.generateId('tip');
-        const now = Date.now();
-
-        const tip = {
+var tipId = this.generateId('tip');
+var now = Date.now();
+var tip = {
             id: tipId,
             fromUserId,
             toUserId,
@@ -589,13 +565,12 @@ class ForumSystem {
             message: message || '',
             createdAt: now
         };
-
-        const economy = typeof window !== 'undefined' && window.GameEngine
+var economy = typeof window !== 'undefined' && window.GameEngine
             ? window.GameEngine.systems?.economy
             : null;
 
         if (economy && typeof economy.transferCurrency === 'function') {
-            const result = economy.transferCurrency(
+var result = economy.transferCurrency(
                 fromNation, toNation, amount, 'aurel', 'aurel'
             );
             if (!result.ok) {
@@ -621,8 +596,7 @@ class ForumSystem {
 
     editPost(data) {
         const { postId, userId, title, content, media, tags, category } = data;
-
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         if (post.authorId !== userId && !this.isModerator(userId)) {
             throw new Error('Only the author or a moderator can edit this post');
@@ -656,8 +630,7 @@ class ForumSystem {
             if (!Array.isArray(tags)) throw new Error('Tags must be an array');
             post.tags = tags;
         }
-
-        const now = Date.now();
+var now = Date.now();
         post.updatedAt = now;
         post.editedAt = now;
 
@@ -668,20 +641,18 @@ class ForumSystem {
 
     deletePost(data) {
         const { postId, userId } = data;
-
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         if (post.authorId !== userId && !this.isModerator(userId)) {
             throw new Error('Only the author or a moderator can delete this post');
         }
-
-        const postComments = Array.from(this.comments.values())
+var postComments = Array.from(this.comments.values())
             .filter(comment => comment.postId === postId);
 
         for (const comment of postComments) {
             // Remove this comment from its parent's replies array
             if (comment.parentCommentId) {
-                const parent = this.comments.get(comment.parentCommentId);
+var parent = this.comments.get(comment.parentCommentId);
                 if (parent) {
                     parent.replies = parent.replies.filter(id => id !== comment.id);
                 }
@@ -690,9 +661,9 @@ class ForumSystem {
             // Delete all replies to this comment
             if (comment.replies && comment.replies.length > 0) {
                 for (const replyId of comment.replies) {
-                    const reply = this.comments.get(replyId);
+var reply = this.comments.get(replyId);
                     if (reply && reply.parentCommentId) {
-                        const replyParent = this.comments.get(reply.parentCommentId);
+var replyParent = this.comments.get(reply.parentCommentId);
                         if (replyParent) {
                             replyParent.replies = replyParent.replies.filter(id => id !== replyId);
                         }
@@ -719,8 +690,7 @@ class ForumSystem {
 
     editComment(data) {
         const { commentId, userId, content, media } = data;
-
-        const comment = this.comments.get(commentId);
+var comment = this.comments.get(commentId);
         if (!comment) throw new Error('Comment not found');
         if (comment.authorId !== userId && !this.isModerator(userId)) {
             throw new Error('Only the author or a moderator can edit this comment');
@@ -738,8 +708,7 @@ class ForumSystem {
             }
             comment.media = media;
         }
-
-        const now = Date.now();
+var now = Date.now();
         comment.updatedAt = now;
         comment.editedAt = now;
 
@@ -750,17 +719,15 @@ class ForumSystem {
 
     deleteComment(data) {
         const { commentId, userId } = data;
-
-        const comment = this.comments.get(commentId);
+var comment = this.comments.get(commentId);
         if (!comment) throw new Error('Comment not found');
         if (comment.authorId !== userId && !this.isModerator(userId)) {
             throw new Error('Only the author or a moderator can delete this comment');
         }
-
-        const post = this.posts.get(comment.postId);
+var post = this.posts.get(comment.postId);
 
         if (comment.parentCommentId) {
-            const parent = this.comments.get(comment.parentCommentId);
+var parent = this.comments.get(comment.parentCommentId);
             if (parent) {
                 parent.replies = parent.replies.filter(id => id !== commentId);
             }
@@ -788,7 +755,7 @@ class ForumSystem {
 
     pinPost(postId, userId) {
         this._requireModerator(userId);
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         post.isPinned = true;
         post.updatedAt = Date.now();
@@ -798,7 +765,7 @@ class ForumSystem {
 
     unpinPost(postId, userId) {
         this._requireModerator(userId);
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         post.isPinned = false;
         post.updatedAt = Date.now();
@@ -808,7 +775,7 @@ class ForumSystem {
 
     lockPost(postId, userId) {
         this._requireModerator(userId);
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         post.isLocked = true;
         post.updatedAt = Date.now();
@@ -818,7 +785,7 @@ class ForumSystem {
 
     unlockPost(postId, userId) {
         this._requireModerator(userId);
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         post.isLocked = false;
         post.updatedAt = Date.now();
@@ -828,7 +795,7 @@ class ForumSystem {
 
     hidePost(postId, userId) {
         this._requireModerator(userId);
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         post.isHidden = true;
         post.updatedAt = Date.now();
@@ -838,7 +805,7 @@ class ForumSystem {
 
     unhidePost(postId, userId) {
         this._requireModerator(userId);
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) throw new Error('Post not found');
         post.isHidden = false;
         post.updatedAt = Date.now();
@@ -862,21 +829,17 @@ class ForumSystem {
         if (!this.reportReasons[reason]) {
             throw new Error('Invalid report reason');
         }
-
-        const target = targetType === 'post'
+var target = targetType === 'post'
             ? this.posts.get(targetId)
             : this.comments.get(targetId);
         if (!target) throw new Error('Target not found');
-
-        const rateLimit = this.checkRateLimit(reporterId, 'reports');
+var rateLimit = this.checkRateLimit(reporterId, 'reports');
         if (!rateLimit.allowed) {
             throw new Error(`Report rate limit exceeded. Try again in ${Math.ceil((rateLimit.resetAt - Date.now()) / 1000)} seconds`);
         }
-
-        const reportId = this.generateId('report');
-        const now = Date.now();
-
-        const report = {
+var reportId = this.generateId('report');
+var now = Date.now();
+var report = {
             id: reportId,
             reporterId,
             targetId,
@@ -894,8 +857,7 @@ class ForumSystem {
         this.recordRateLimitAction(reporterId, 'reports');
 
         this._emit('forum_report_created', { report });
-
-        const moderators = Array.from(this.moderators);
+var moderators = Array.from(this.moderators);
         for (const modId of moderators) {
             this._notify(modId, 'report', reportId, 'report', reporterId, `New ${reason} report on ${targetType}`);
         }
@@ -909,8 +871,7 @@ class ForumSystem {
         if (!this.isModerator(moderatorId)) {
             throw new Error('Moderator privileges required');
         }
-
-        const report = this.reports.get(reportId);
+var report = this.reports.get(reportId);
         if (!report) throw new Error('Report not found');
         if (report.status !== this.reportStatuses.pending) {
             throw new Error('Report has already been reviewed');
@@ -920,8 +881,7 @@ class ForumSystem {
             status !== this.reportStatuses.actioned) {
             throw new Error('Invalid report status');
         }
-
-        const now = Date.now();
+var now = Date.now();
         report.status = status;
         report.reviewedBy = moderatorId;
         report.reviewedAt = now;
@@ -946,11 +906,9 @@ class ForumSystem {
             page = 1,
             limit = 20
         } = options;
-
-        const currentPage = Math.max(1, parseInt(page, 10) || 1);
-        const currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
-
-        let reports = Array.from(this.reports.values());
+var currentPage = Math.max(1, parseInt(page, 10) || 1);
+var currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+var reports = Array.from(this.reports.values());
 
         if (status) {
             reports = reports.filter(r => r.status === status);
@@ -969,16 +927,15 @@ class ForumSystem {
         }
 
         reports.sort((a, b) => {
-            let aVal = a[sortBy] || 0;
-            let bVal = b[sortBy] || 0;
+var aVal = a[sortBy] || 0;
+var bVal = b[sortBy] || 0;
             if (sortOrder === 'desc') {
                 return bVal - aVal;
             }
             return aVal - bVal;
         });
-
-        const startIndex = (currentPage - 1) * currentLimit;
-        const paginated = reports.slice(startIndex, startIndex + currentLimit);
+var startIndex = (currentPage - 1) * currentLimit;
+var paginated = reports.slice(startIndex, startIndex + currentLimit);
 
         return {
             reports: paginated,
@@ -990,8 +947,8 @@ class ForumSystem {
     }
 
     getReportStats() {
-        const reports = Array.from(this.reports.values());
-        const stats = {
+var reports = Array.from(this.reports.values());
+var stats = {
             total: reports.length,
             byStatus: {},
             byReason: {},
@@ -1026,8 +983,7 @@ class ForumSystem {
         if (!this.notifications.has(userId)) {
             this.notifications.set(userId, []);
         }
-
-        const notification = {
+var notification = {
             id: this.generateId('notif'),
             userId,
             type,
@@ -1046,20 +1002,18 @@ class ForumSystem {
 
     getNotifications(userId, options = {}) {
         const { page = 1, limit = 50, unreadOnly = false } = options;
-        const currentPage = Math.max(1, parseInt(page, 10) || 1);
-        const currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 50));
-
-        let notifications = this.notifications.get(userId) || [];
+var currentPage = Math.max(1, parseInt(page, 10) || 1);
+var currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 50));
+var notifications = this.notifications.get(userId) || [];
 
         if (unreadOnly) {
             notifications = notifications.filter(n => !n.isRead);
         }
 
         notifications.sort((a, b) => b.createdAt - a.createdAt);
-
-        const startIndex = (currentPage - 1) * currentLimit;
-        const paginated = notifications.slice(startIndex, startIndex + currentLimit);
-        const unreadCount = this.notifications.get(userId)?.filter(n => !n.isRead).length || 0;
+var startIndex = (currentPage - 1) * currentLimit;
+var paginated = notifications.slice(startIndex, startIndex + currentLimit);
+var unreadCount = this.notifications.get(userId)?.filter(n => !n.isRead).length || 0;
 
         return {
             notifications: paginated,
@@ -1072,10 +1026,9 @@ class ForumSystem {
     }
 
     markNotificationRead(userId, notificationId) {
-        const notifications = this.notifications.get(userId);
+var notifications = this.notifications.get(userId);
         if (!notifications) return false;
-
-        const notification = notifications.find(n => n.id === notificationId);
+var notification = notifications.find(n => n.id === notificationId);
         if (!notification) return false;
 
         notification.isRead = true;
@@ -1083,10 +1036,9 @@ class ForumSystem {
     }
 
     markAllNotificationsRead(userId) {
-        const notifications = this.notifications.get(userId);
+var notifications = this.notifications.get(userId);
         if (!notifications) return 0;
-
-        let count = 0;
+var count = 0;
         for (const n of notifications) {
             if (!n.isRead) {
                 n.isRead = true;
@@ -1112,13 +1064,11 @@ class ForumSystem {
             limit = 20,
             includeHidden = false
         } = options;
-
-        const currentPage = Math.max(1, parseInt(page, 10) || 1);
-        const currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
-        const sortField = this.validSortFields.includes(sortBy) ? sortBy : 'createdAt';
-        const order = sortOrder === 'asc' ? 1 : -1;
-
-        let posts = Array.from(this.posts.values());
+var currentPage = Math.max(1, parseInt(page, 10) || 1);
+var currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+var sortField = this.validSortFields.includes(sortBy) ? sortBy : 'createdAt';
+var order = sortOrder === 'asc' ? 1 : -1;
+var posts = Array.from(this.posts.values());
 
         if (category) {
             posts = posts.filter(post => post.category === category);
@@ -1132,7 +1082,7 @@ class ForumSystem {
             posts = posts.filter(post => post.authorId === authorId);
         }
         if (search) {
-            const searchLower = String(search).toLowerCase();
+var searchLower = String(search).toLowerCase();
             posts = posts.filter(post =>
                 post.title.toLowerCase().includes(searchLower) ||
                 post.content.toLowerCase().includes(searchLower)
@@ -1143,8 +1093,8 @@ class ForumSystem {
         }
 
         posts.sort((a, b) => {
-            let aVal = a[sortField];
-            let bVal = b[sortField];
+var aVal = a[sortField];
+var bVal = b[sortField];
 
             if (sortField === 'reactions') {
                 aVal = this.getTotalReactions(a.reactions);
@@ -1160,9 +1110,8 @@ class ForumSystem {
                 ? (aVal < bVal ? -1 : aVal > bVal ? 1 : 0)
                 : (aVal > bVal ? -1 : aVal < bVal ? 1 : 0);
         });
-
-        const startIndex = (currentPage - 1) * currentLimit;
-        const paginatedPosts = posts.slice(startIndex, startIndex + currentLimit);
+var startIndex = (currentPage - 1) * currentLimit;
+var paginatedPosts = posts.slice(startIndex, startIndex + currentLimit);
 
         return {
             posts: paginatedPosts,
@@ -1174,7 +1123,7 @@ class ForumSystem {
     }
 
     getRecentPosts(limit = 5) {
-        const result = this.getPosts({
+var result = this.getPosts({
             sortBy: 'createdAt',
             sortOrder: 'desc',
             page: 1,
@@ -1192,18 +1141,15 @@ class ForumSystem {
 
     getPost(postId, options = {}) {
         const { includeHidden = false, userId = null } = options;
-
-        const post = this.posts.get(postId);
+var post = this.posts.get(postId);
         if (!post) return null;
         if (post.isHidden && !includeHidden && !(userId && this.isModerator(userId))) return null;
 
         post.views++;
-
-        const postComments = Array.from(this.comments.values())
+var postComments = Array.from(this.comments.values())
             .filter(comment => comment.postId === postId && !comment.parentCommentId && (!includeHidden && !(userId && this.isModerator(userId))) ? !comment.isHidden : true)
             .sort((a, b) => a.createdAt - b.createdAt);
-
-        const commentsWithReplies = postComments.map(comment => ({
+var commentsWithReplies = postComments.map(comment => ({
             ...comment,
             replies: (comment.replies || [])
                 .map(replyId => this.comments.get(replyId))
@@ -1219,11 +1165,10 @@ class ForumSystem {
 
     getComments(postId, options = {}) {
         const { page = 1, limit = 50, sortOrder = 'asc', includeHidden = false } = options;
-        const currentPage = Math.max(1, parseInt(page, 10) || 1);
-        const currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 50));
-        const order = sortOrder === 'desc' ? -1 : 1;
-
-        let comments = Array.from(this.comments.values())
+var currentPage = Math.max(1, parseInt(page, 10) || 1);
+var currentLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 50));
+var order = sortOrder === 'desc' ? -1 : 1;
+var comments = Array.from(this.comments.values())
             .filter(comment => comment.postId === postId);
 
         if (!includeHidden) {
@@ -1233,9 +1178,8 @@ class ForumSystem {
         comments.sort((a, b) => order === 1
             ? a.createdAt - b.createdAt
             : b.createdAt - a.createdAt);
-
-        const startIndex = (currentPage - 1) * currentLimit;
-        const paginated = comments.slice(startIndex, startIndex + currentLimit);
+var startIndex = (currentPage - 1) * currentLimit;
+var paginated = comments.slice(startIndex, startIndex + currentLimit);
 
         return {
             comments: paginated,
@@ -1254,7 +1198,7 @@ class ForumSystem {
         if (!Array.isArray(media)) {
             throw new Error('Media must be an array');
         }
-        const max = maxImages || this.mediaSettings.maxImagesPerPost;
+var max = maxImages || this.mediaSettings.maxImagesPerPost;
         if (media.length > max) {
             throw new Error(`Maximum ${max} images allowed`);
         }
@@ -1279,7 +1223,7 @@ class ForumSystem {
 
     getTotalReactions(reactions) {
         if (!reactions) return 0;
-        let count = 0;
+var count = 0;
         for (const userReaction of Object.values(reactions)) {
             if (userReaction.sentiment) count++;
             if (userReaction.reaction) count++;
@@ -1292,11 +1236,11 @@ class ForumSystem {
      *--------------------------------------------------------------------*/
 
     getForumStats() {
-        const posts = Array.from(this.posts.values());
-        const comments = Array.from(this.comments.values());
-        const tips = Array.from(this.tips.values());
-        const reports = Array.from(this.reports.values());
-        const notifications = Array.from(this.notifications.values()).flat();
+var posts = Array.from(this.posts.values());
+var comments = Array.from(this.comments.values());
+var tips = Array.from(this.tips.values());
+var reports = Array.from(this.reports.values());
+var notifications = Array.from(this.notifications.values()).flat();
 
         return {
             totalPosts: posts.length,
@@ -1315,7 +1259,7 @@ class ForumSystem {
     }
 
     getCategoryCounts() {
-        const counts = {};
+var counts = {};
         for (const categoryKey of Object.keys(this.categories)) {
             counts[categoryKey] = 0;
         }
@@ -1328,7 +1272,7 @@ class ForumSystem {
     }
 
     getTopPosters(limit = 10) {
-        const posterCounts = {};
+var posterCounts = {};
 
         for (const post of this.posts.values()) {
             posterCounts[post.authorId] = (posterCounts[post.authorId] || 0) + 1;
@@ -1449,3 +1393,4 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { ForumSystem };
 }
+

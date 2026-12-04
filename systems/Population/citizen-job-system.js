@@ -6,8 +6,7 @@
  * Based on literacy rate, building counts (percentages), happiness, crime.
  * Per-job-type caps scale by building count (1 building = 75%, scaling down to min 20%).
  */
-
-const TIER_RANGES = {
+var TIER_RANGES = {
     1: { min: 25000, max: 50000, levelBonus: 5000 },
     2: { min: 75000, max: 100000, levelBonus: 10000 },
     3: { min: 125000, max: 200000, levelBonus: 15000 }
@@ -17,7 +16,7 @@ const TIER_RANGES = {
 // Each building type maps to jobs: entry level + management level
 // tier determines base income range
 // literacyReq: minimum literacy (0-100 scale) to qualify for that job level
-const JOB_DEFINITIONS = {
+var JOB_DEFINITIONS = {
     // ═════════════════════════════════════════════════════════════════════════════════
     // TIER 1 — IMPROVEMENTS ($25,000 - $50,000 base)
     // ═════════════════════════════════════════════════════════════════════════════════
@@ -916,8 +915,8 @@ const JOB_DEFINITIONS = {
 };
 
 // Unemployment modifiers based on happiness/crime
-const UNEMPLOYMENT_HAPPINESS_THRESHOLD = 40; // Below this, unemployment rises
-const UNEMPLOYMENT_CRIME_THRESHOLD = 30;     // Above this, unemployment rises
+var UNEMPLOYMENT_HAPPINESS_THRESHOLD = 40; // Below this, unemployment rises
+var UNEMPLOYMENT_CRIME_THRESHOLD = 30;     // Above this, unemployment rises
 
 class CitizenJobSystem {
     constructor() {
@@ -945,9 +944,9 @@ class CitizenJobSystem {
 
         for (const [buildingType, def] of Object.entries(JOB_DEFINITIONS)) {
             if (!def || !def.jobs) continue;
-            const job = def.jobs.find(j => j && j.key === jobKey);
+var job = def.jobs.find(j => j && j.key === jobKey);
             if (job) {
-                const result = { ...job, buildingType, tier: def.tier };
+var result = { ...job, buildingType, tier: def.tier };
                 this._jobDefCache.set(jobKey, result);
                 return result;
             }
@@ -957,7 +956,7 @@ class CitizenJobSystem {
 
     getJobsForBuilding(buildingType) {
         if (!buildingType) return [];
-        const def = JOB_DEFINITIONS[buildingType];
+var def = JOB_DEFINITIONS[buildingType];
         if (!def || !def.jobs) return [];
         return def.jobs.filter(j => j).map(j => ({ ...j, buildingType, tier: def.tier }));
     }
@@ -975,30 +974,30 @@ class CitizenJobSystem {
      * @returns {object} { totalModifier, breakdown: { literacy, tech, happiness, crime, disease } }
      */
     calculateIncomeModifier(nationStats, nationTech) {
-        const literacy = nationStats?.literacy ?? 0;      // 0-100
-        const tech = nationTech ?? 0;                     // 0+
-        const happiness = nationStats?.happiness ?? 50;   // 0-100
-        const crime = nationStats?.crime ?? 15;           // 0-100
-        const disease = nationStats?.disease ?? 10;       // 0-100
+var literacy = nationStats?.literacy ?? 0;      // 0-100
+var tech = nationTech ?? 0;                     // 0+
+var happiness = nationStats?.happiness ?? 50;   // 0-100
+var crime = nationStats?.crime ?? 15;           // 0-100
+var disease = nationStats?.disease ?? 10;       // 0-100
 
         // Each factor weighed separately
         // Literacy: +1% per literacy point (0% to +100%)
-        const literacyMod = literacy * 0.01;
+var literacyMod = literacy * 0.01;
 
         // Technology: +0.1% per tech level
-        const techMod = tech * 0.001;
+var techMod = tech * 0.001;
 
         // Happiness: +0.5% per point above 50, -0.5% per point below 50
-        const happinessMod = (happiness - 50) * 0.005;
+var happinessMod = (happiness - 50) * 0.005;
 
         // Crime: -1% per crime point above 30
-        const crimeMod = Math.max(0, crime - 30) * -0.01;
+var crimeMod = Math.max(0, crime - 30) * -0.01;
 
         // Disease: -1% per disease point above 10
-        const diseaseMod = Math.max(0, disease - 10) * -0.01;
+var diseaseMod = Math.max(0, disease - 10) * -0.01;
 
         // Combined modifier (can be positive or negative)
-        const totalModifier = literacyMod + techMod + happinessMod + crimeMod + diseaseMod;
+var totalModifier = literacyMod + techMod + happinessMod + crimeMod + diseaseMod;
 
         return {
             totalModifier,
@@ -1019,13 +1018,13 @@ class CitizenJobSystem {
      * @returns {number} Base income before nation stat modifiers
      */
     calculateBaseIncome(job, levelBonusMultiplier = 1) {
-        const range = TIER_RANGES[job.tier] || TIER_RANGES[1];
-        const baseMin = range.min;
-        const baseMax = range.max;
-        const levelBonus = range.levelBonus * (levelBonusMultiplier - 1);
+var range = TIER_RANGES[job.tier] || TIER_RANGES[1];
+var baseMin = range.min;
+var baseMax = range.max;
+var levelBonus = range.levelBonus * (levelBonusMultiplier - 1);
 
         // Random within range
-        const randomIncome = baseMin + Math.random() * (baseMax - baseMin);
+var randomIncome = baseMin + Math.random() * (baseMax - baseMin);
 
         return Math.floor(randomIncome + levelBonus);
     }
@@ -1039,19 +1038,17 @@ class CitizenJobSystem {
      */
     calculateCitizenIncome(citizen, nationStats, nationTech) {
         if (!citizen.job || !citizen.job.key) return 0;
-
-        const jobDef = this.getJobDefinition(citizen.job.key);
+var jobDef = this.getJobDefinition(citizen.job.key);
         if (!jobDef) return 0;
-
-        const levelBonusMultiplier = (citizen.job.level === 2 ? 2 : 1);
-        const baseIncome = this.calculateBaseIncome(jobDef, levelBonusMultiplier);
+var levelBonusMultiplier = (citizen.job.level === 2 ? 2 : 1);
+var baseIncome = this.calculateBaseIncome(jobDef, levelBonusMultiplier);
 
         const { totalModifier } = this.calculateIncomeModifier(nationStats, nationTech);
 
         // Apply modifier: income * (1 + modifier)
         // Clamp modifier between -0.9 and +2.0 to prevent extreme values
-        const clampedModifier = Math.max(-0.9, Math.min(2.0, totalModifier));
-        const finalIncome = baseIncome * (1 + clampedModifier);
+var clampedModifier = Math.max(-0.9, Math.min(2.0, totalModifier));
+var finalIncome = baseIncome * (1 + clampedModifier);
 
         return Math.floor(Math.max(1000, finalIncome)); // Minimum $1,000
     }
@@ -1070,10 +1067,9 @@ class CitizenJobSystem {
      * - This prevents one building type from crowding out all other jobs
      */
     calculateJobDemand(nation) {
-        const jobDemand = {};
-        let totalBuildings = 0;
-
-        const buildingCategories = [
+var jobDemand = {};
+var totalBuildings = 0;
+var buildingCategories = [
             nation.improvements,
             nation.projects,
             nation.wonders
@@ -1083,16 +1079,16 @@ class CitizenJobSystem {
             if (!category) continue;
             for (const [buildingType, count] of Object.entries(category)) {
                 totalBuildings += count;
-                const jobs = this.getJobsForBuilding(buildingType);
+var jobs = this.getJobsForBuilding(buildingType);
                 for (const job of jobs) {
-                    const pct = job.basePercentage * count;
+var pct = job.basePercentage * count;
                     jobDemand[job.key] = (jobDemand[job.key] || 0) + pct;
                 }
             }
         }
 
         // Cap per job type: 1 building = 75%, scales down by 4 per building, min 20%
-        const capPerJobType = totalBuildings > 0
+var capPerJobType = totalBuildings > 0
             ? Math.max(20, 75 - (totalBuildings - 1) * 4)
             : 0;
 
@@ -1101,7 +1097,7 @@ class CitizenJobSystem {
         }
 
         // Normalize if total exceeds 100%
-        const totalDemand = Object.values(jobDemand).reduce((a, b) => a + b, 0);
+var totalDemand = Object.values(jobDemand).reduce((a, b) => a + b, 0);
         if (totalDemand > 100) {
             for (const key of Object.keys(jobDemand)) {
                 jobDemand[key] = (jobDemand[key] / totalDemand) * 100;
@@ -1116,10 +1112,9 @@ class CitizenJobSystem {
      * Base unemployment is higher when happiness is low and crime is high.
      */
     calculateUnemploymentRate(nationStats) {
-        const happiness = nationStats?.happiness ?? 50;
-        const crime = nationStats?.crime ?? 15;
-
-        let unemploymentRate = 0.05; // 5% base
+var happiness = nationStats?.happiness ?? 50;
+var crime = nationStats?.crime ?? 15;
+var unemploymentRate = 0.05; // 5% base
 
         // Low happiness increases unemployment
         if (happiness < UNEMPLOYMENT_HAPPINESS_THRESHOLD) {
@@ -1157,21 +1152,18 @@ class CitizenJobSystem {
     assignJobsToCitizens(citizens, nation, nationStats) {
         if (!citizens || !Array.isArray(citizens)) return citizens || [];
         if (!nationStats) nationStats = {};
-
-        const jobDemand = this.calculateJobDemand(nation);
-        const unemploymentRate = this.calculateUnemploymentRate(nationStats);
-        const happiness = nationStats.happiness ?? 50;
+var jobDemand = this.calculateJobDemand(nation);
+var unemploymentRate = this.calculateUnemploymentRate(nationStats);
+var happiness = nationStats.happiness ?? 50;
 
         // Determine which age groups can work based on research/motion effects
-        const seniorsCanWork = nation?.researchModifiers?.seniorsWorkTaxHalf > 0;
-        const childrenCanWork = nation?.childLaborEnabled === true;
-
-        const workingAgeGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var seniorsCanWork = nation?.researchModifiers?.seniorsWorkTaxHalf > 0;
+var childrenCanWork = nation?.childLaborEnabled === true;
+var workingAgeGroups = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
         if (seniorsCanWork) workingAgeGroups.push('senior');
         if (childrenCanWork) workingAgeGroups.push('child');
-
-        const workingCitizens = citizens.filter(c => workingAgeGroups.includes(c.ageGroup));
-        const nonWorkingCitizens = citizens.filter(c => !workingAgeGroups.includes(c.ageGroup));
+var workingCitizens = citizens.filter(c => workingAgeGroups.includes(c.ageGroup));
+var nonWorkingCitizens = citizens.filter(c => !workingAgeGroups.includes(c.ageGroup));
 
         // Mark non-working as unemployed/dependents
         for (const c of nonWorkingCitizens) {
@@ -1185,8 +1177,7 @@ class CitizenJobSystem {
             }
             c.income = 0;
         }
-
-        const totalWorking = workingCitizens.length;
+var totalWorking = workingCitizens.length;
         if (totalWorking === 0) return citizens;
 
         // ══════════════════════════════════════════════════════════════════════════════
@@ -1194,21 +1185,21 @@ class CitizenJobSystem {
         // ══════════════════════════════════════════════════════════════════════════════
 
         // Track current job demand per building type (0 = no buildings = no jobs)
-        const buildingJobDemand = {};
+var buildingJobDemand = {};
         for (const [buildingType, count] of Object.entries(nation.improvements || {})) {
-            const jobs = this.getJobsForBuilding(buildingType);
+var jobs = this.getJobsForBuilding(buildingType);
             for (const job of jobs) {
                 buildingJobDemand[job.key] = count > 0 ? (jobDemand[job.key] || 0) : 0;
             }
         }
         for (const [buildingType, count] of Object.entries(nation.projects || {})) {
-            const jobs = this.getJobsForBuilding(buildingType);
+var jobs = this.getJobsForBuilding(buildingType);
             for (const job of jobs) {
                 buildingJobDemand[job.key] = count > 0 ? (jobDemand[job.key] || 0) : 0;
             }
         }
         for (const [buildingType, count] of Object.entries(nation.wonders || {})) {
-            const jobs = this.getJobsForBuilding(buildingType);
+var jobs = this.getJobsForBuilding(buildingType);
             for (const job of jobs) {
                 buildingJobDemand[job.key] = count > 0 ? (jobDemand[job.key] || 0) : 0;
             }
@@ -1216,10 +1207,10 @@ class CitizenJobSystem {
 
         // Remove jobs from citizens whose building type no longer exists
         // Allow upgrades for citizens whose literacy now qualifies for higher level
-        const citizensNeedingNewJob = [];
+var citizensNeedingNewJob = [];
         for (const citizen of workingCitizens) {
             if (citizen.job && citizen.job.buildingType) {
-                const buildingCount = nation.improvements?.[citizen.job.buildingType] ||
+var buildingCount = nation.improvements?.[citizen.job.buildingType] ||
                     nation.projects?.[citizen.job.buildingType] ||
                     nation.wonders?.[citizen.job.buildingType] || 0;
 
@@ -1231,9 +1222,9 @@ class CitizenJobSystem {
                     citizensNeedingNewJob.push(citizen);
                 } else if (citizen.job.level === 1) {
                     // Check if eligible for level 2 upgrade (same job, higher literacy)
-                    const jobDef = this.getJobDefinition(citizen.job.key);
+var jobDef = this.getJobDefinition(citizen.job.key);
                     if (jobDef && jobDef.level === 1) {
-                        const lvl2Job = this.getJobDefinitionForBuildingAndLevel(
+var lvl2Job = this.getJobDefinitionForBuildingAndLevel(
                             citizen.job.buildingType, 2
                         );
                         if (lvl2Job && (citizen.literacyScore || 0) >= lvl2Job.literacyReq) {
@@ -1258,9 +1249,8 @@ class CitizenJobSystem {
         // ══════════════════════════════════════════════════════════════════════════════
         // STEP 2: Turnover — low happiness causes random job loss
         // ═══════════════════════════════════════════════════════════════════════════════
-
-        const turnoverChance = happiness < 40 ? (40 - happiness) * 0.003 : 0; // up to ~12% at 0 happiness
-        const citizensWithJobs = workingCitizens.filter(c => c.employmentStatus === 'employed' && c.job);
+var turnoverChance = happiness < 40 ? (40 - happiness) * 0.003 : 0; // up to ~12% at 0 happiness
+var citizensWithJobs = workingCitizens.filter(c => c.employmentStatus === 'employed' && c.job);
         for (const citizen of citizensWithJobs) {
             if (Math.random() < turnoverChance) {
                 citizen.job = null;
@@ -1273,14 +1263,12 @@ class CitizenJobSystem {
         // ══════════════════════════════════════════════════════════════════════════════
         // STEP 3: Calculate unemployment target for citizens needing jobs
         // ══════════════════════════════════════════════════════════════════════════════
-
-        const citizensNeedingJobCount = citizensNeedingNewJob.length;
+var citizensNeedingJobCount = citizensNeedingNewJob.length;
         if (citizensNeedingJobCount === 0) return citizens;
-
-        const targetUnemployedFromNew = Math.floor(citizensNeedingJobCount * unemploymentRate);
+var targetUnemployedFromNew = Math.floor(citizensNeedingJobCount * unemploymentRate);
 
         // Shuffle for random assignment
-        const shuffled = [...citizensNeedingNewJob].sort(() => Math.random() - 0.5);
+var shuffled = [...citizensNeedingNewJob].sort(() => Math.random() - 0.5);
 
         // Mark first N as unemployed
         for (let i = 0; i < targetUnemployedFromNew && i < shuffled.length; i++) {
@@ -1290,7 +1278,7 @@ class CitizenJobSystem {
         }
 
         // Remaining are employable — sort by literacy descending
-        const employableCitizens = shuffled
+var employableCitizens = shuffled
             .slice(targetUnemployedFromNew)
             .sort((a, b) => (b.literacyScore || 0) - (a.literacyScore || 0));
 
@@ -1301,7 +1289,7 @@ class CitizenJobSystem {
         // ══════════════════════════════════════════════════════════════════════════════
 
         // Get all jobs sorted by tier desc, level desc, demand desc
-        const allJobs = [];
+var allJobs = [];
         for (const [buildingType, def] of Object.entries(JOB_DEFINITIONS)) {
             for (const job of def.jobs) {
                 allJobs.push({ ...job, buildingType, tier: def.tier });
@@ -1314,34 +1302,33 @@ class CitizenJobSystem {
         });
 
         // Calculate how many workers per job based on demand percentages
-        const jobAllocations = {};
+var jobAllocations = {};
         for (const job of allJobs) {
-            const pct = jobDemand[job.key] || 0;
+var pct = jobDemand[job.key] || 0;
             jobAllocations[job.key] = Math.floor(employableCitizens.length * (pct / 100));
         }
 
         // Distribute any remaining workers to jobs with highest demand (proportional)
-        let remainingWorkers = employableCitizens.length - Object.values(jobAllocations).reduce((a, b) => a + b, 0);
-        const sortedJobsByDemand = [...allJobs].sort((a, b) => (jobDemand[b.key] || 0) - (jobDemand[a.key] || 0));
-        let jobIdx = 0;
+var remainingWorkers = employableCitizens.length - Object.values(jobAllocations).reduce((a, b) => a + b, 0);
+var sortedJobsByDemand = [...allJobs].sort((a, b) => (jobDemand[b.key] || 0) - (jobDemand[a.key] || 0));
+var jobIdx = 0;
         while (remainingWorkers > 0 && jobIdx < sortedJobsByDemand.length) {
-            const job = sortedJobsByDemand[jobIdx];
+var job = sortedJobsByDemand[jobIdx];
             jobAllocations[job.key] = (jobAllocations[job.key] || 0) + 1;
             remainingWorkers--;
             jobIdx = (jobIdx + 1) % sortedJobsByDemand.length;
         }
 
         // Assign citizens to jobs — each citizen must individually qualify based on literacyScore
-        const assignedCitizenIdx = new Set();
+var assignedCitizenIdx = new Set();
 
         for (const job of allJobs) {
-            const count = jobAllocations[job.key] || 0;
-            let assignedForThisJob = 0;
+var count = jobAllocations[job.key] || 0;
+var assignedForThisJob = 0;
 
             for (let i = 0; i < employableCitizens.length && assignedForThisJob < count; i++) {
                 if (assignedCitizenIdx.has(i)) continue;
-
-                const citizen = employableCitizens[i];
+var citizen = employableCitizens[i];
 
                 // Citizen must meet individual literacy requirement for this job
                 if ((citizen.literacyScore || 0) < job.literacyReq) continue;
@@ -1379,9 +1366,9 @@ class CitizenJobSystem {
      */
     getJobDefinitionForBuildingAndLevel(buildingType, level) {
         if (!buildingType) return null;
-        const def = JOB_DEFINITIONS[buildingType];
+var def = JOB_DEFINITIONS[buildingType];
         if (!def || !def.jobs) return null;
-        const job = def.jobs.find(j => j && j.level === level);
+var job = def.jobs.find(j => j && j.level === level);
         if (!job) return null;
         return { ...job, buildingType, tier: def.tier };
     }
@@ -1402,15 +1389,15 @@ class CitizenJobSystem {
      * @param {object} nation - Nation object (for researchModifiers access)
      */
     applyIncomes(citizens, nationStats, nationTech, nation) {
-        const seniorsHalfTax = nation?.researchModifiers?.seniorsWorkTaxHalf > 0;
+var seniorsHalfTax = nation?.researchModifiers?.seniorsWorkTaxHalf > 0;
 
         for (const citizen of citizens) {
             if (citizen.employmentStatus === 'employed' && citizen.job) {
                 citizen.income = this.calculateCitizenIncome(citizen, nationStats, nationTech);
 
                 // Apply labor law edict citizen income modifier
-                const citizenIncomeMod = nation?.edictEffects?.citizenIncomeModifier || 0;
-                const isUnlocked = (typeof this.isEdictUnlocked === 'function')
+var citizenIncomeMod = nation?.edictEffects?.citizenIncomeModifier || 0;
+var isUnlocked = (typeof this.isEdictUnlocked === 'function')
                     ? this.isEdictUnlocked(nation, 'laborLaws')
                     : (window.EdictSystem && typeof window.EdictSystem.isEdictUnlocked === 'function'
                         ? window.EdictSystem.isEdictUnlocked(nation, 'laborLaws') : false);
@@ -1424,9 +1411,11 @@ class CitizenJobSystem {
                 } else {
                     citizen.taxMultiplier = 1.0; // Full rate for everyone else including children
                 }
+                citizen.isEmployed = true;
             } else {
                 citizen.income = 0;
                 citizen.taxMultiplier = 0;
+                citizen.isEmployed = false;
             }
         }
     }
@@ -1450,7 +1439,7 @@ class CitizenJobSystem {
     getTotalTaxableIncome(citizens) {
         return citizens.reduce((sum, c) => {
             if (!c.income || !c.job) return sum;
-            const multiplier = c.taxMultiplier || 1.0;
+var multiplier = c.taxMultiplier || 1.0;
             return sum + Math.floor(c.income * multiplier);
         }, 0);
     }
@@ -1473,10 +1462,10 @@ class CitizenJobSystem {
      * Get job distribution breakdown for UI.
      */
     getJobDistribution(citizens) {
-        const distribution = {};
+var distribution = {};
         for (const c of citizens) {
             if (c.job) {
-                const key = c.job.key;
+var key = c.job.key;
                 if (!distribution[key]) {
                     distribution[key] = {
                         title: c.job.title,
@@ -1505,3 +1494,6 @@ if (typeof window !== 'undefined') {
 } else {
     module.exports = { CitizenJobSystem };
 }
+
+
+

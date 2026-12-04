@@ -319,9 +319,9 @@ class WarTermsSystem {
      * Get casus belli modifier for a specific attribute
      */
     getCasusBelliModifier(casusBelliId, attribute) {
-        const cb = this.casusBelli[casusBelliId];
+var cb = this.casusBelli[casusBelliId];
         if (!cb) return 1.0;
-        const val = cb[attribute];
+var val = cb[attribute];
         return val !== undefined ? val : 1.0;
     }
 
@@ -329,10 +329,9 @@ class WarTermsSystem {
      * Check if a casus belli allows a specific peace term type
      */
     doesCasusBelliAllowTerm(casusBelliId, termTypeId) {
-        const cb = this.casusBelli[casusBelliId];
+var cb = this.casusBelli[casusBelliId];
         if (!cb) return false;
-
-        const termConfig = this.peaceTermTypes[termTypeId];
+var termConfig = this.peaceTermTypes[termTypeId];
         if (!termConfig) return false;
 
         if (!termConfig.requiresCasusBelli) return true; // null means all allowed
@@ -361,10 +360,9 @@ class WarTermsSystem {
      * Get combined modifier for war type + casus belli
      */
     getCombinedWarModifier(warTypeId, casusBelliId, attribute) {
-        const warTypeMod = this.warTypeModifiers[warTypeId];
-        const cbMod = this.casusBelli[casusBelliId];
-
-        let total = 1.0;
+var warTypeMod = this.warTypeModifiers[warTypeId];
+var cbMod = this.casusBelli[casusBelliId];
+var total = 1.0;
         if (warTypeMod && warTypeMod[attribute] !== undefined) {
             total *= warTypeMod[attribute];
         }
@@ -393,31 +391,31 @@ class WarTermsSystem {
      * @returns {Object} { cash, tech }
      */
     calculateAttackLoot(damageDealt, unitMix = {}, attackerTech = 0, attackerSkills = {}, casusBelliId, warTypeId, randomInt) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'lootMultiplier');
-        const warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'lootMultiplier');
+var warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
 
         // Base loot value from damage dealt
-        let baseValue = damageDealt * this.lootDamageShare;
+var baseValue = damageDealt * this.lootDamageShare;
 
         // Unit type multiplier — weighted average of unit types involved
-        let totalUnits = 0;
-        let weightedMult = 0;
+var totalUnits = 0;
+var weightedMult = 0;
         Object.entries(unitMix).forEach(([type, count]) => {
-            const mult = this.unitLootMultipliers[type] || 1.0;
+var mult = this.unitLootMultipliers[type] || 1.0;
             weightedMult += count * mult;
             totalUnits += count;
         });
-        const unitMultiplier = totalUnits > 0 ? weightedMult / totalUnits : 1.0;
+var unitMultiplier = totalUnits > 0 ? weightedMult / totalUnits : 1.0;
 
         // Tech multiplier — attacker tech improves looting efficiency
-        const techMultiplier = 1 + (attackerTech * this.techLootEfficiency);
+var techMultiplier = 1 + (attackerTech * this.techLootEfficiency);
 
         // Skill multipliers — aim, luck, critChance, critDamage
-        const aim = attackerSkills.aim || 0;
-        const luck = attackerSkills.luck || 0;
-        const critChance = attackerSkills.criticalChance || 0;
-        const critDamage = attackerSkills.criticalDamage || 0;
-        const skillMultiplier = 1 + aim + luck + (critChance * critDamage * this.critLootScale);
+var aim = attackerSkills.aim || 0;
+var luck = attackerSkills.luck || 0;
+var critChance = attackerSkills.criticalChance || 0;
+var critDamage = attackerSkills.criticalDamage || 0;
+var skillMultiplier = 1 + aim + luck + (critChance * critDamage * this.critLootScale);
 
         // Default randomInt to a random value 0-100 if not provided
         if (randomInt === undefined) {
@@ -425,10 +423,9 @@ class WarTermsSystem {
         }
 
         // Random integer factor — 0.5x to 2.0x based on randomInt (0-100)
-        const randomFactor = this.lootRandomMin + (randomInt / 100) * (this.lootRandomMax - this.lootRandomMin);
-
-        let totalCash = baseValue * unitMultiplier * techMultiplier * skillMultiplier * cbMod * warTypeMod * randomFactor;
-        let totalTech = totalCash * 0.05; // tech is 5% of cash loot value
+var randomFactor = this.lootRandomMin + (randomInt / 100) * (this.lootRandomMax - this.lootRandomMin);
+var totalCash = baseValue * unitMultiplier * techMultiplier * skillMultiplier * cbMod * warTypeMod * randomFactor;
+var totalTech = totalCash * 0.05; // tech is 5% of cash loot value
 
         return {
             cash: Math.floor(Math.max(0, totalCash)),
@@ -453,23 +450,23 @@ class WarTermsSystem {
      * @returns {Object} { attackerUnitsLost, defenderUnitsLost, mitigation }
      */
     calculateUnitsDestroyed(attackerDamage, defenderDamage, attackerSkills = {}, defenderSkills = {}, attackerTech = 0, defenderTech = 0, casusBelliId, warTypeId) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'damageMultiplier');
-        const warTypeMod = this.warTypeModifiers[warTypeId]?.damageMultiplier || 1.0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'damageMultiplier');
+var warTypeMod = this.warTypeModifiers[warTypeId]?.damageMultiplier || 1.0;
 
         // Attacker's effective attack power (uses Attack skill)
-        const attackerAttackPower = (attackerSkills.attack || 0) + (attackerTech * 0.1);
+var attackerAttackPower = (attackerSkills.attack || 0) + (attackerTech * 0.1);
 
         // Defender's effective defense power (uses Defense skill + tech)
-        const defenderDefensePower = (defenderSkills.defense || 0) + (defenderTech * 0.1);
+var defenderDefensePower = (defenderSkills.defense || 0) + (defenderTech * 0.1);
 
         // Damage mitigation from defender (0 to 1, higher = more mitigation)
-        const mitigation = defenderDefensePower / (attackerAttackPower + defenderDefensePower + 1);
+var mitigation = defenderDefensePower / (attackerAttackPower + defenderDefensePower + 1);
 
         // Defender loses units from attacker's damage, reduced by mitigation
-        const defenderUnitsLost = Math.floor((attackerDamage * cbMod * warTypeMod) / 50 * (1 - mitigation));
+var defenderUnitsLost = Math.floor((attackerDamage * cbMod * warTypeMod) / 50 * (1 - mitigation));
 
         // Attacker loses units from defender's counter-damage, reduced by mitigation
-        const attackerUnitsLost = Math.floor((defenderDamage * cbMod * warTypeMod) / 50 * mitigation);
+var attackerUnitsLost = Math.floor((defenderDamage * cbMod * warTypeMod) / 50 * mitigation);
 
         return {
             attackerUnitsLost: Math.max(0, attackerUnitsLost),
@@ -483,11 +480,11 @@ class WarTermsSystem {
      * No unit destroys infra when killed — infra comes from damage dealt only.
      */
     calculateInfraDestruction(damageDealt, casusBelliId, warTypeId) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'infraDamageMultiplier');
-        const warTypeMod = this.warTypeModifiers[warTypeId]?.damageMultiplier || 1.0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'infraDamageMultiplier');
+var warTypeMod = this.warTypeModifiers[warTypeId]?.damageMultiplier || 1.0;
 
         // Base infra damage from damage dealt
-        const infraFromDamage = damageDealt * this.infraDamagePerDamageDealt * cbMod * warTypeMod;
+var infraFromDamage = damageDealt * this.infraDamagePerDamageDealt * cbMod * warTypeMod;
 
         return {
             infraFromDamage: Math.floor(Math.max(0, infraFromDamage)),
@@ -501,11 +498,10 @@ class WarTermsSystem {
      * Based on units lost by each side and casus belli population penalty.
      */
     calculatePopulationCasualties(unitsLost, casusBelliId) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'populationPenaltyMultiplier');
-
-        let totalPopulation = 0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'populationPenaltyMultiplier');
+var totalPopulation = 0;
         Object.entries(unitsLost).forEach(([unitType, count]) => {
-            const unitValue = this.unitDestructionValues[unitType];
+var unitValue = this.unitDestructionValues[unitType];
             if (unitValue && unitValue.population) {
                 totalPopulation += count * unitValue.population;
             }
@@ -518,11 +514,11 @@ class WarTermsSystem {
      * Calculate cash reparations based on damage dealt and casus belli.
      */
     calculateCashReparations(damageDealt, casusBelliId, warTypeId) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'lootMultiplier');
-        const warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'lootMultiplier');
+var warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
 
         // Base: 1% of damage dealt as cash
-        let cashReparation = damageDealt * 0.01 * cbMod * warTypeMod;
+var cashReparation = damageDealt * 0.01 * cbMod * warTypeMod;
 
         return Math.floor(cashReparation);
     }
@@ -532,11 +528,11 @@ class WarTermsSystem {
      * Based on enemy tech, casus belli, and war type.
      */
     calculateTechLoot(enemyTech, casusBelliId, warTypeId) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'techLootMultiplier');
-        const warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'techLootMultiplier');
+var warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
 
         // Base: 5% of enemy tech can be looted
-        let techLoot = enemyTech * 0.05 * cbMod * warTypeMod;
+var techLoot = enemyTech * 0.05 * cbMod * warTypeMod;
 
         return Math.floor(techLoot);
     }
@@ -546,11 +542,11 @@ class WarTermsSystem {
      * Based on enemy land, casus belli, and war type.
      */
     calculateLandAnnexation(enemyLand, casusBelliId, warTypeId) {
-        const cbMod = this.getCasusBelliModifier(casusBelliId, 'landLootMultiplier');
-        const warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
+var cbMod = this.getCasusBelliModifier(casusBelliId, 'landLootMultiplier');
+var warTypeMod = this.warTypeModifiers[warTypeId]?.lootMultiplier || 1.0;
 
         // Base: 10% of enemy land can be annexed
-        let landAnnexed = enemyLand * 0.10 * cbMod * warTypeMod;
+var landAnnexed = enemyLand * 0.10 * cbMod * warTypeMod;
 
         return Math.floor(landAnnexed);
     }
@@ -560,7 +556,7 @@ class WarTermsSystem {
      * Uses the new damage-based loot formula (calculateAttackLoot).
      */
     calculateWarRoundLoot(warRound, casusBelliId, warTypeId, attackerTech = 0, defenderTech = 0, attackerSkills = {}, defenderSkills = {}, randomInt = 50) {
-        const totalLoot = {
+var totalLoot = {
             cash: 0,
             tech: 0,
             infra: 0,
@@ -569,10 +565,9 @@ class WarTermsSystem {
 
         // Process both sides' damage
         ['attacker', 'defender'].forEach(side => {
-            const roundDamage = warRound.damage?.[side] || 0;
-            const unitMix = warRound.unitMix?.[side] || {};
-
-            const loot = this.calculateAttackLoot(
+var roundDamage = warRound.damage?.[side] || 0;
+var unitMix = warRound.unitMix?.[side] || {};
+var loot = this.calculateAttackLoot(
                 roundDamage,
                 unitMix,
                 side === 'attacker' ? attackerTech : defenderTech,
@@ -581,8 +576,7 @@ class WarTermsSystem {
                 warTypeId,
                 randomInt
             );
-
-            const destruction = this.calculateInfraDestruction(
+var destruction = this.calculateInfraDestruction(
                 roundDamage,
                 casusBelliId,
                 warTypeId
@@ -633,7 +627,7 @@ class WarTermsSystem {
      * Returns the maxPercentage (for % terms) or maxDays (for peace_length).
      */
     getPeaceTermMax(termTypeId, casusBelliId) {
-        const termConfig = this.peaceTermTypes[termTypeId];
+var termConfig = this.peaceTermTypes[termTypeId];
         if (!termConfig) return null;
 
         if (termTypeId === 'peace_length') {
@@ -648,13 +642,13 @@ class WarTermsSystem {
      * Validate a peace term offer
      */
     validatePeaceTerm(war, offeringNationId, termTypeId, termValue) {
-        const termConfig = this.peaceTermTypes[termTypeId];
+var termConfig = this.peaceTermTypes[termTypeId];
         if (!termConfig) {
             return { valid: false, error: 'Invalid peace term type' };
         }
 
         // Check casus belli compatibility
-        const cbId = war.casusBelliId || 'general_dispute';
+var cbId = war.casusBelliId || 'general_dispute';
         if (!this.doesCasusBelliAllowTerm(cbId, termTypeId)) {
             return {
                 valid: false,
@@ -663,7 +657,7 @@ class WarTermsSystem {
         }
 
         // Resolve casus-belli-specific max
-        const max = this.getPeaceTermMax(termTypeId, cbId);
+var max = this.getPeaceTermMax(termTypeId, cbId);
 
         // Validate term value is a finite number (except relic_transfer which uses relicId string)
         if (termTypeId !== 'relic_transfer') {
@@ -718,13 +712,13 @@ class WarTermsSystem {
      * Create a peace term offer
      */
     createPeaceTermOffer(offeringNationId, targetNationId, termTypeId, termValue, casusBelliId, warTypeId) {
-        const termConfig = this.peaceTermTypes[termTypeId];
+var termConfig = this.peaceTermTypes[termTypeId];
         if (!termConfig) {
             return { valid: false, error: `Invalid peace term type: ${termTypeId}` };
         }
 
         // Validate the offer before creating it
-        const validation = this.validatePeaceTerm(
+var validation = this.validatePeaceTerm(
             { casusBelliId: casusBelliId || 'general_dispute' },
             offeringNationId,
             termTypeId,
@@ -755,15 +749,14 @@ class WarTermsSystem {
         if (!terms || terms.termTypeId === 'nothing') {
             return { applied: true, effects: [] };
         }
-
-        const effects = [];
+var effects = [];
         const { termTypeId, termValue, offeringNationId, targetNationId } = terms;
 
         // Peace terms can only be exchanged between the starting nations
         // (original attacker and original defender). Joiners cannot offer or receive terms.
-        const originalAttacker = war.originalAttacker;
-        const originalDefender = war.originalDefender;
-        const isStartingNation = (id) => id === originalAttacker || id === originalDefender;
+var originalAttacker = war.originalAttacker;
+var originalDefender = war.originalDefender;
+var isStartingNation = (id) => id === originalAttacker || id === originalDefender;
 
         if (!isStartingNation(offeringNationId) || !isStartingNation(targetNationId)) {
             return {
@@ -780,29 +773,29 @@ class WarTermsSystem {
         }
 
         // Determine which side is offering and which is receiving
-        const offeringNation = this.getNationById(offeringNationId);
-        const targetNation = this.getNationById(targetNationId);
+var offeringNation = this.getNationById(offeringNationId);
+var targetNation = this.getNationById(targetNationId);
 
         if (!offeringNation || !targetNation) {
             return { applied: false, error: 'Nation not found' };
         }
 
         // Determine the currency used by the target nation (fall back to aurel)
-        const targetCurrency = targetNation.currencyBalances
+var targetCurrency = targetNation.currencyBalances
             ? Object.keys(targetNation.currencyBalances)[0] || 'aurel'
             : (targetNation.currency || 'aurel');
-        const offeringCurrency = offeringNation.currencyBalances
+var offeringCurrency = offeringNation.currencyBalances
             ? Object.keys(offeringNation.currencyBalances)[0] || 'aurel'
             : (offeringNation.currency || 'aurel');
 
         switch (termTypeId) {
             case 'cash_reparations': {
                 // Calculate cash amount based on percentage of target's money
-                const targetMoney = targetNation.currencyBalances?.[targetCurrency] ?? targetNation.money ?? 0;
-                const cashAmount = Math.floor(targetMoney * (termValue / 100));
+var targetMoney = targetNation.currencyBalances?.[targetCurrency] ?? targetNation.money ?? 0;
+var cashAmount = Math.floor(targetMoney * (termValue / 100));
 
                 if (cashAmount > 0 && economySystem) {
-                    const transferResult = economySystem.transferCurrency(
+var transferResult = economySystem.transferCurrency(
                         targetNation,
                         offeringNation,
                         cashAmount,
@@ -850,8 +843,8 @@ class WarTermsSystem {
             }
 
             case 'tech_transfer': {
-                const targetTech = targetNation.tech || 0;
-                const techAmount = Math.floor(targetTech * (termValue / 100));
+var targetTech = targetNation.tech || 0;
+var techAmount = Math.floor(targetTech * (termValue / 100));
 
                 if (techAmount > 0) {
                     targetNation.tech = Math.max(0, targetTech - techAmount);
@@ -867,8 +860,8 @@ class WarTermsSystem {
             }
 
             case 'land_annexation': {
-                const targetLand = targetNation.land || targetNation.infra || 0;
-                const landAmount = Math.floor(targetLand * (termValue / 100));
+var targetLand = targetNation.land || targetNation.infra || 0;
+var landAmount = Math.floor(targetLand * (termValue / 100));
 
                 if (landAmount > 0) {
                     targetNation.land = Math.max(0, (targetNation.land || 0) - landAmount);
@@ -896,12 +889,12 @@ class WarTermsSystem {
 
             case 'relic_transfer': {
                 // termValue = relicId string
-                const relicId = termValue;
-                const offeringRelics = offeringNation.relics || [];
-                const targetRelics = targetNation.relics || [];
+var relicId = termValue;
+var offeringRelics = offeringNation.relics || [];
+var targetRelics = targetNation.relics || [];
 
                 // Verify offering nation holds the relic
-                const relicEntry = offeringRelics.find(r => r.relicId === relicId);
+var relicEntry = offeringRelics.find(r => r.relicId === relicId);
                 if (!relicEntry) {
                     return {
                         applied: false,
@@ -919,7 +912,7 @@ class WarTermsSystem {
 
                 // Transfer relic via RelicSystem
                 if (window.relicSystem) {
-                    const transferResult = window.relicSystem.transferRelic(
+var transferResult = window.relicSystem.transferRelic(
                         offeringNation,
                         targetNation,
                         relicId,
@@ -965,7 +958,7 @@ class WarTermsSystem {
         }
         // Fall back to GameEngine.nations for multiplayer/joined nations
         if (window.GameEngine && window.GameEngine.nations) {
-            const found = Object.values(window.GameEngine.nations).find(n => n.id === nationId);
+var found = Object.values(window.GameEngine.nations).find(n => n.id === nationId);
             if (found) return found;
         }
         // In multiplayer, this would query a nations database
@@ -1000,3 +993,4 @@ if (typeof module !== 'undefined' && module.exports) {
 if (typeof window !== 'undefined') {
     window.WarTermsSystem = WarTermsSystem;
 }
+

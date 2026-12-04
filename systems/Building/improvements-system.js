@@ -419,9 +419,8 @@ class ImprovementsSystem {
             console.warn(`Unknown improvement type: ${improvementType}`);
             return false;
         }
-        
-        const improvement = this.improvementTypes[improvementType];
-        const currentCount = this.getImprovementCount(nation, improvementType);
+var improvement = this.improvementTypes[improvementType];
+var currentCount = this.getImprovementCount(nation, improvementType);
         
         // Check max count
         if (currentCount >= improvement.maxCount) {
@@ -479,12 +478,17 @@ class ImprovementsSystem {
      */
     canAffordImprovement(nation, improvement) {
         if (!nation || !improvement || !improvement.cost) return false;
-        if (nation.money == null || nation.money < improvement.cost.money) return false;
+        
+        // Calculate actual cost with modifiers
+        var baseCost = improvement.cost.money;
+        var effectiveCost = Math.floor(baseCost * (nation.improvementCostModifier || 1));
+        
+        if (nation.money == null || nation.money < effectiveCost) return false;
         // Check resource costs (compound keys like 'steel-manufactured')
         if (improvement.cost.resources) {
             for (const [resourceKey, amount] of Object.entries(improvement.cost.resources)) {
                 const { resource, stage } = this.parseCompoundKey(resourceKey);
-                const has = stage
+var has = stage
                     ? nation.resources?.[resource]?.[stage] || 0
                     : nation.resources?.[resource] || 0;
                 if (has < amount) return false;
@@ -497,21 +501,27 @@ class ImprovementsSystem {
      * Parse compound key like 'steel-manufactured' into { resource, stage }
      */
     parseCompoundKey(key) {
-        const parts = key.split('-');
+var parts = key.split('-');
         if (parts.length >= 2) {
-            const stage = parts.pop();
-            const resource = parts.join('-');
+var stage = parts.pop();
+var resource = parts.join('-');
             return { resource, stage };
         }
         return { resource: key, stage: null };
     }
 
     /**
-     * Pay for improvement cost
+     * Pay for improvement cost with government/religion modifiers
      */
     payImprovementCost(nation, improvement) {
         if (!nation || !improvement || !improvement.cost) return;
-        nation.money = (nation.money || 0) - improvement.cost.money;
+        
+        // Calculate actual cost with modifier
+        var baseCost = improvement.cost.money;
+        var effectiveCost = Math.floor(baseCost * (nation.improvementCostModifier || 1));
+        
+        nation.money = (nation.money || 0) - effectiveCost;
+        
         // Deduct resource costs (compound keys like 'steel-manufactured')
         if (improvement.cost.resources) {
             for (const [resourceKey, amount] of Object.entries(improvement.cost.resources)) {
@@ -537,18 +547,17 @@ class ImprovementsSystem {
      */
     applyImprovementEffects(nation, improvementType) {
         if (!nation.improvementEffects) nation.improvementEffects = {};
-        
-        const count = this.getImprovementCount(nation, improvementType);
+var count = this.getImprovementCount(nation, improvementType);
         
         switch (improvementType) {
             case 'barracks':
-                let soldierBonus = 0.45; // Base 45% per barracks
+var soldierBonus = 0.45; // Base 45% per barracks
                 if (nation.projectEffects?.enhancedBarracksEfficiency) {
                     soldierBonus += 0.15; // Project adds +15% per barracks (stacks additively)
                 }
                 nation.improvementEffects.soldierEffectiveness = count * soldierBonus;
                 // Supreme Military wonder doubles pollution from maxed barracks
-                let barracksPollution = count * 25;
+var barracksPollution = count * 25;
                 if (nation.wonderEffects?.supremeSoldierPollutionDouble && count >= 5) {
                     barracksPollution *= 2;
                 }
@@ -561,13 +570,13 @@ class ImprovementsSystem {
                 break;
                 
             case 'factory':
-                let tankBonus = 0.45; // Base 45% per factory
+var tankBonus = 0.45; // Base 45% per factory
                 if (nation.projectEffects?.enhancedFactoryEfficiency) {
                     tankBonus += 0.15; // Project adds +15% per factory (stacks additively)
                 }
                 nation.improvementEffects.tankEffectiveness = count * tankBonus;
                 // Supreme Military wonder doubles pollution from maxed factories
-                let tankPollution = count * 50;
+var tankPollution = count * 50;
                 if (nation.wonderEffects?.supremeTankPollutionDouble && count >= 5) {
                     tankPollution *= 2;
                 }
@@ -580,13 +589,13 @@ class ImprovementsSystem {
                 break;
                 
             case 'airforceBase':
-                let aircraftBonus = 0.45; // Base 45% per base
+var aircraftBonus = 0.45; // Base 45% per base
                 if (nation.projectEffects?.enhancedAirforceEfficiency) {
                     aircraftBonus += 0.15; // Project adds +15% per base (stacks additively)
                 }
                 nation.improvementEffects.aircraftEffectiveness = count * aircraftBonus;
                 // Supreme Military wonder doubles pollution from maxed airforce bases
-                let aircraftPollution = count * 75;
+var aircraftPollution = count * 75;
                 if (nation.wonderEffects?.supremeAircraftPollutionDouble && count >= 5) {
                     aircraftPollution *= 2;
                 }
@@ -599,13 +608,13 @@ class ImprovementsSystem {
                 break;
                 
             case 'harbor':
-                let shipBonus = 0.45; // Base 45% per harbor
+var shipBonus = 0.45; // Base 45% per harbor
                 if (nation.projectEffects?.enhancedNavyEfficiency) {
                     shipBonus += 0.15; // Project adds +15% per harbor (stacks additively)
                 }
                 nation.improvementEffects.shipEffectiveness = count * shipBonus;
                 // Supreme Military wonder doubles pollution from maxed harbors
-                let shipPollution = count * 100;
+var shipPollution = count * 100;
                 if (nation.wonderEffects?.supremeShipPollutionDouble && count >= 5) {
                     shipPollution *= 2;
                 }
@@ -661,7 +670,7 @@ class ImprovementsSystem {
                 break;
                 
             case 'school':
-                let schoolLiteracyBonus = count * 0.075; // 7.5% per school
+var schoolLiteracyBonus = count * 0.075; // 7.5% per school
                 // Great Library adds +2.5% literacy per school (making them +10% each, 50% total with 5)
                 if (nation.wonderEffects?.greatLibraryActive) {
                     schoolLiteracyBonus += count * (nation.wonderEffects.greatLibrarySchoolLiteracyBonus || 0.025);
@@ -697,8 +706,8 @@ class ImprovementsSystem {
                 
             case 'farm':
                 // Calculate food coverage: each farm covers 1M population
-                let farmCoverage = count * 1000000; // Base coverage from farms
-                let farmStackBonus = 0;
+var farmCoverage = count * 1000000; // Base coverage from farms
+var farmStackBonus = 0;
                 
                 // Apply project effects that double farm coverage per farm
                 if (nation.projectEffects?.farmDoubling) {
@@ -707,7 +716,7 @@ class ImprovementsSystem {
                 
                 // Apply stack bonus: at max stack (5), get 50% bonus (or 100% if project maxed)
                 if (count >= 5) {
-                    let stackBonusPercent = 0.50; // Base 50% at max stack
+var stackBonusPercent = 0.50; // Base 50% at max stack
                     if (nation.projectEffects?.farmMaxStackBonus100) {
                         stackBonusPercent = 1.00; // 100% bonus when project applied
                     }
@@ -721,8 +730,8 @@ class ImprovementsSystem {
                 
             case 'well':
                 // Calculate water coverage: each well covers 1M population
-                let wellCoverage = count * 1000000; // Base coverage from wells
-                let wellStackBonus = 0;
+var wellCoverage = count * 1000000; // Base coverage from wells
+var wellStackBonus = 0;
                 
                 // Apply project effects that double well coverage per well
                 if (nation.projectEffects?.wellDoubling) {
@@ -731,7 +740,7 @@ class ImprovementsSystem {
                 
                 // Apply stack bonus: at max stack (5), get 50% bonus (or 100% if project maxed)
                 if (count >= 5) {
-                    let stackBonusPercent = 0.50; // Base 50% at max stack
+var stackBonusPercent = 0.50; // Base 50% at max stack
                     if (nation.projectEffects?.wellMaxStackBonus100) {
                         stackBonusPercent = 1.00; // 100% bonus when project applied
                     }
@@ -852,7 +861,7 @@ class ImprovementsSystem {
         
         // Reapply every built improvement type to rebuild the full effect set
         for (const type of Object.keys(this.improvementTypes)) {
-            const count = nation.improvements[type] || 0;
+var count = nation.improvements[type] || 0;
             if (count > 0) {
                 this.applyImprovementEffects(nation, type);
             }
@@ -886,10 +895,9 @@ class ImprovementsSystem {
      */
     calculateDiplomaticCombatBonus(nation, targetNation, warParticipants) {
         if (!nation.diplomaticRelations) return 0;
-        
-        let bonus = 0;
-        let friendsInWar = 0;
-        let foesInWar = 0;
+var bonus = 0;
+var friendsInWar = 0;
+var foesInWar = 0;
         
         // Count friends and foes in the war
         if (!nation.diplomaticRelations.friends) nation.diplomaticRelations.friends = [];
@@ -959,8 +967,7 @@ class ImprovementsSystem {
             console.warn(`No ${improvementType} to demolish`);
             return false;
         }
-        
-        const improvement = this.improvementTypes[improvementType];
+var improvement = this.improvementTypes[improvementType];
 
         if (!improvement) {
             console.warn(`Unknown improvement type: ${improvementType}`);
@@ -974,13 +981,12 @@ class ImprovementsSystem {
         }
 
         // Calculate resource recovery if salvage yard exists
-        let recoveredResources = {};
+var recoveredResources = {};
         if (nation.projectEffects?.resourceRecovery && improvement.cost) {
             // Check if enhanced salvage rates are available from wonders
-            const recoveryRate = nation.wonderEffects?.improvementRecoveryRate ||
+var recoveryRate = nation.wonderEffects?.improvementRecoveryRate ||
                                nation.projectEffects.improvementRecoveryRate || 0.15;
-                                
-            const recoveredMoney = Math.floor(improvement.cost.money * recoveryRate);
+var recoveredMoney = Math.floor(improvement.cost.money * recoveryRate);
             
             // Return recovered money to nation
             nation.money += recoveredMoney;
@@ -1030,20 +1036,19 @@ class ImprovementsSystem {
      */
     handleEmbassyDemolition(nation) {
         if (!nation.diplomaticRelations) return;
-        
-        const maxRelations = nation.improvements.embassy || 0;
+var maxRelations = nation.improvements.embassy || 0;
 
         if (!nation.diplomaticRelations.friends) nation.diplomaticRelations.friends = [];
         if (!nation.diplomaticRelations.foes) nation.diplomaticRelations.foes = [];
 
         // Remove excess friends/foes
         if (nation.diplomaticRelations.friends.length > maxRelations) {
-            const removed = nation.diplomaticRelations.friends.splice(maxRelations);
+var removed = nation.diplomaticRelations.friends.splice(maxRelations);
             console.log(`Removed friends due to embassy demolition: ${removed.join(', ')}`);
         }
         
         if (nation.diplomaticRelations.foes.length > maxRelations) {
-            const removed = nation.diplomaticRelations.foes.splice(maxRelations);
+var removed = nation.diplomaticRelations.foes.splice(maxRelations);
             console.log(`Removed foes due to embassy demolition: ${removed.join(', ')}`);
         }
         
@@ -1060,7 +1065,7 @@ class ImprovementsSystem {
      * Get all improvements for a nation
      */
     getNationImprovements(nation) {
-        const improvements = {};
+var improvements = {};
         
         Object.keys(this.improvementTypes).forEach(type => {
             improvements[type] = {

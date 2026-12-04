@@ -92,7 +92,7 @@ class TeamPlayerSystem {
         };
 
         // ── Injury data imported from assets/data/Sports/injuries.js ──
-        let injuryData = null;
+var injuryData = null;
         if (typeof require !== 'undefined') {
             try { injuryData = require('../../assets/data/Sports/injuries.js'); } catch(e) {}
         }
@@ -110,7 +110,7 @@ class TeamPlayerSystem {
         this.severityMeta = injuryData ? injuryData.severityMeta : {};
 
         // ── Traits imported from assets/data/Sports/traits.js ──
-        let traitData = null;
+var traitData = null;
         if (typeof require !== 'undefined') {
             try { traitData = require('../../assets/data/Sports/traits.js'); } catch(e) {}
         }
@@ -130,7 +130,7 @@ class TeamPlayerSystem {
         this.badTraitKeys = traitData.badTraitKeys || Object.keys(this.traits).filter(k => this.traits[k]?.type === 'bad');
 
         // ── Names imported from assets/data/Sports/names.js ──
-        let nameData = null;
+var nameData = null;
         if (typeof require !== 'undefined') {
             try { nameData = require('../../assets/data/Sports/names.js'); } catch(e) {}
         }
@@ -157,11 +157,11 @@ class TeamPlayerSystem {
     // ════════════════════════════════════════════════════════════════════
 
     generateName() {
-        const gender = Math.random() < 0.5 ? 'male' : 'female';
-        const firstLists = { male: this.maleFirstNames, female: this.femaleFirstNames };
-        const first = this._pickRandom(firstLists[gender]);
-        const middle = Math.random() < 0.3 ? this._pickRandom(this.middleNames) + ' ' : '';
-        const last = this._pickRandom(this.lastNames);
+var gender = Math.random() < 0.5 ? 'male' : 'female';
+var firstLists = { male: this.maleFirstNames, female: this.femaleFirstNames };
+var first = this._pickRandom(firstLists[gender]);
+var middle = Math.random() < 0.3 ? this._pickRandom(this.middleNames) + ' ' : '';
+var last = this._pickRandom(this.lastNames);
         return `${first} ${middle}${last}`.trim();
     }
 
@@ -170,9 +170,9 @@ class TeamPlayerSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     generateInjuryName(severity) {
-        const options = this.injuryBySeverity[severity];
+var options = this.injuryBySeverity[severity];
         if (!options || options.length === 0) return 'Unknown Injury';
-        const option = this._pickRandom(options);
+var option = this._pickRandom(options);
         return `${option.injury} ${option.part}`;
     }
 
@@ -188,17 +188,16 @@ class TeamPlayerSystem {
             name = null,
             isDrafted = false,
         } = data || {};
-
-        const age = this.getAgeForDemographic(demographic);
-        const attributes = this.generateAttributes(sport, position, demographic);
-        const potential = this.generatePotential(demographic, isDrafted);
-        const traits = this.generateTraits(demographic);
+var age = this.getAgeForDemographic(demographic);
+var attributes = this.generateAttributes(sport, position, demographic);
+var potential = this.generatePotential(demographic, isDrafted);
+var traits = this.generateTraits(demographic);
 
         // Resolve trait objects and apply attribute/morale/potential bonuses
-        const resolvedTraits = traits.map(t => this.traits[t]).filter(Boolean);
-        const attrBonuses = {};
-        let moraleBonus = 0;
-        let potentialBonus = 0;
+var resolvedTraits = traits.map(t => this.traits[t]).filter(Boolean);
+var attrBonuses = {};
+var moraleBonus = 0;
+var potentialBonus = 0;
         for (const trait of resolvedTraits) {
             for (const [attr, val] of Object.entries(trait.attributeBonus || {})) {
                 if (attr === 'morale') { moraleBonus += val; continue; }
@@ -212,16 +211,14 @@ class TeamPlayerSystem {
             }
         }
         potential = Math.min(99, Math.max(1, potential + potentialBonus));
-        const contractSeasons = isDrafted
+var contractSeasons = isDrafted
             ? 2 + Math.floor(Math.random() * 4)
             : 1;
-        const salary = this.generateSalary(demographic, potential, contractSeasons);
-
-        const displayPosition = sport === 'football' && position && typeof position === 'object'
+var salary = this.generateSalary(demographic, potential, contractSeasons);
+var displayPosition = sport === 'football' && position && typeof position === 'object'
             ? `${position.offense} / ${position.defense}`
             : position;
-
-        const player = {
+var player = {
             id: this.sports.generateId(),
             name: name || this.generateName(),
             age,
@@ -272,7 +269,7 @@ class TeamPlayerSystem {
     }
 
     getAgeForDemographic(demographic) {
-        const ranges = {
+var ranges = {
             teen: [15, 19],
             youngAdult: [20, 25],
             adult: [26, 32],
@@ -284,10 +281,9 @@ class TeamPlayerSystem {
     }
 
     generateAttributes(sport, position, demographic) {
-        const attrs = {};
-        const sportAttrs = this.sportAttributes[sport];
-
-        const baseRanges = {
+var attrs = {};
+var sportAttrs = this.sportAttributes[sport];
+var baseRanges = {
             teen: [30, 55],
             youngAdult: [45, 70],
             adult: [55, 80],
@@ -295,14 +291,13 @@ class TeamPlayerSystem {
             older: [40, 65],
         };
         const [min, max] = baseRanges[demographic] || [40, 70];
-
-        const positionObj = sport === 'football' && position && typeof position === 'object'
+var positionObj = sport === 'football' && position && typeof position === 'object'
             ? position
             : { primary: position };
 
         sportAttrs.forEach(attr => {
-            let value = min + Math.floor(Math.random() * (max - min + 1));
-            let isPosAttr = false;
+var value = min + Math.floor(Math.random() * (max - min + 1));
+var isPosAttr = false;
             if (positionObj.offense && this.isPositionAttribute(sport, positionObj.offense, attr)) isPosAttr = true;
             if (positionObj.defense && this.isPositionAttribute(sport, positionObj.defense, attr)) isPosAttr = true;
             if (positionObj.primary && this.isPositionAttribute(sport, positionObj.primary, attr)) isPosAttr = true;
@@ -316,7 +311,7 @@ class TeamPlayerSystem {
     }
 
     generatePotential(demographic, isDrafted) {
-        const ranges = {
+var ranges = {
             teen: [75, 95],
             youngAdult: [65, 85],
             adult: [55, 75],
@@ -329,9 +324,9 @@ class TeamPlayerSystem {
 
     generateTraits(demographic) {
         // 0-3 traits random
-        const traitCount = Math.floor(Math.random() * 4);
-        const playerTraits = [];
-        const shuffled = [...this.traitKeys].sort(() => Math.random() - 0.5);
+var traitCount = Math.floor(Math.random() * 4);
+var playerTraits = [];
+var shuffled = [...this.traitKeys].sort(() => Math.random() - 0.5);
         for (let i = 0; i < traitCount && i < shuffled.length; i++) {
             playerTraits.push(shuffled[i]);
         }
@@ -339,20 +334,20 @@ class TeamPlayerSystem {
     }
 
     generateSalary(demographic, potential, seasons) {
-        const baseByDemo = {
+var baseByDemo = {
             teen: 300000,
             youngAdult: 600000,
             adult: 900000,
             middleAged: 700000,
             older: 400000,
         };
-        const base = baseByDemo[demographic] || 500000;
-        const potentialBonus = Math.floor((potential - 50) * 20000);
+var base = baseByDemo[demographic] || 500000;
+var potentialBonus = Math.floor((potential - 50) * 20000);
         return Math.floor(base + potentialBonus + Math.random() * 200000);
     }
 
     isPositionAttribute(sport, position, attribute) {
-        const relevant = this.positionAttributes[sport]?.[position] || [];
+var relevant = this.positionAttributes[sport]?.[position] || [];
         return relevant.includes(attribute);
     }
 
@@ -372,7 +367,7 @@ class TeamPlayerSystem {
     advanceDemographics(player) {
         player.seasonsUntilProgression--;
         if (player.seasonsUntilProgression <= 0) {
-            const currentIdx = this.demographics.indexOf(player.demographic);
+var currentIdx = this.demographics.indexOf(player.demographic);
             if (currentIdx < this.demographics.length - 1) {
                 player.demographic = this.demographics[currentIdx + 1];
                 player.age = this.getAgeForDemographic(player.demographic);
@@ -385,7 +380,7 @@ class TeamPlayerSystem {
     }
 
     applyAgeAttributeShift(player) {
-        const shift = {
+var shift = {
             youngAdult: { speed: -1, stamina: -1 },
             adult: { speed: -1, stamina: -1, shooting: 1, passing: 1 },
             middleAged: { speed: -2, stamina: -2, shooting: 1, passing: 1, defense: 1 },
@@ -405,20 +400,16 @@ class TeamPlayerSystem {
 
     awardGameXP(player, minutesPlayed, teamWon, sport) {
         if (player.isInjured || player.isRetired) return 0;
-
-        let xpGain = Math.floor(minutesPlayed / 10);
+var xpGain = Math.floor(minutesPlayed / 10);
         if (teamWon) xpGain = Math.floor(xpGain * 1.5);
-
-        const team = this.getPlayerTeam(player.id);
-        const gymLevel = team ? (team.stadium.gym || 0) : 0;
+var team = this.getPlayerTeam(player.id);
+var gymLevel = team ? (team.stadium.gym || 0) : 0;
         xpGain = Math.floor(xpGain * (1 + gymLevel * 0.1));
-
-        const techLevel = team ? (team.stadium.technologyCenter || 0) : 0;
+var techLevel = team ? (team.stadium.technologyCenter || 0) : 0;
         xpGain = Math.floor(xpGain * (1 + techLevel * 0.05));
 
         player.xp += xpGain;
-
-        const levelsGained = Math.floor(player.xp / 100);
+var levelsGained = Math.floor(player.xp / 100);
         player.level = 1 + levelsGained;
         player.xp = player.xp % 100;
 
@@ -430,9 +421,9 @@ class TeamPlayerSystem {
     }
 
     improveAttributesOnLevel(player, levels) {
-        const attrs = Object.keys(player.attributes);
+var attrs = Object.keys(player.attributes);
         for (let i = 0; i < levels; i++) {
-            const attr = attrs[Math.floor(Math.random() * attrs.length)];
+var attr = attrs[Math.floor(Math.random() * attrs.length)];
             if (player.attributes[attr] < player.potential) {
                 player.attributes[attr] = Math.min(player.potential, player.attributes[attr] + 1);
             }
@@ -444,7 +435,7 @@ class TeamPlayerSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     trainPlayer(team, playerId, attribute, nation) {
-        const player = team.players.get(playerId);
+var player = team.players.get(playerId);
         if (!player) throw new Error('Player not on this team');
         if (player.isRetired) throw new Error('Player is retired');
         if (!this.sportAttributes[team.sport].includes(attribute)) {
@@ -453,27 +444,24 @@ class TeamPlayerSystem {
         if (player.attributes[attribute] >= player.potential) {
             throw new Error('Player has reached potential in this attribute');
         }
-
-        const cost = this.getTrainingCost(player, attribute, team);
+var cost = this.getTrainingCost(player, attribute, team);
         if (nation.money < cost) throw new Error('Insufficient nation funds');
-
-        const gymLevel = team.stadium.gym || 0;
-        const actualCost = Math.floor(cost * (1 - gymLevel * 0.05));
+var gymLevel = team.stadium.gym || 0;
+var actualCost = Math.floor(cost * (1 - gymLevel * 0.05));
 
         if (nation.money < actualCost) throw new Error('Insufficient nation funds');
 
         nation.money -= actualCost;
-
-        const gain = 1 + Math.floor(gymLevel * 0.5);
+var gain = 1 + Math.floor(gymLevel * 0.5);
         player.attributes[attribute] = Math.min(player.potential, player.attributes[attribute] + gain);
 
         return { cost: actualCost, gain, newValue: player.attributes[attribute] };
     }
 
     getTrainingCost(player, attribute, team) {
-        const currentValue = player.attributes[attribute];
-        const baseCost = 50000;
-        const scaling = Math.pow(1.2, Math.floor(currentValue / 10));
+var currentValue = player.attributes[attribute];
+var baseCost = 50000;
+var scaling = Math.pow(1.2, Math.floor(currentValue / 10));
         return Math.floor(baseCost * scaling);
     }
 
@@ -483,9 +471,8 @@ class TeamPlayerSystem {
 
     removeTrait(player, traitKey, nation) {
         if (!player.traits.includes(traitKey)) throw new Error('Player does not have this trait');
-
-        const trait = this.traits[traitKey];
-        const cost = Math.floor(500000 * (1 + Object.keys(trait.attributeBonus).length * 0.5));
+var trait = this.traits[traitKey];
+var cost = Math.floor(500000 * (1 + Object.keys(trait.attributeBonus).length * 0.5));
 
         if (nation.money < cost) throw new Error('Insufficient nation funds to remove trait');
 
@@ -512,16 +499,13 @@ class TeamPlayerSystem {
 
     rerollTrait(player, nation) {
         if (player.traits.length >= 3) throw new Error('Player already has maximum traits (3)');
-
-        const cost = Math.floor(250000 * (1 + player.traits.length * 0.5));
+var cost = Math.floor(250000 * (1 + player.traits.length * 0.5));
         if (nation.money < cost) throw new Error('Insufficient nation funds to reroll trait');
 
         nation.money -= cost;
-
-        const availableTraits = this.traitKeys.filter(k => !player.traits.includes(k));
+var availableTraits = this.traitKeys.filter(k => !player.traits.includes(k));
         if (availableTraits.length === 0) throw new Error('No traits available to add');
-
-        const newTrait = this._pickRandom(availableTraits);
+var newTrait = this._pickRandom(availableTraits);
         player.traits.push(newTrait);
         this.applyTraitToPlayer(player, newTrait);
 
@@ -529,7 +513,7 @@ class TeamPlayerSystem {
     }
 
     applyTraitToPlayer(player, traitKey) {
-        const trait = this.traits[traitKey];
+var trait = this.traits[traitKey];
         if (!trait) return;
         for (const [attr, val] of Object.entries(trait.attributeBonus || {})) {
             if (attr === 'morale') {
@@ -551,29 +535,25 @@ class TeamPlayerSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     getContractExtensionCost(player, team, nation) {
-        const avgAttr = Object.values(player.attributes).reduce((a, b) => a + b, 0) / Object.values(player.attributes).length;
-        const skillBase = Math.floor(avgAttr * 100000);
-        const potentialBonus = Math.floor((player.potential - 50) * 50000);
-
-        let happinessModifier = 1.0;
+var avgAttr = Object.values(player.attributes).reduce((a, b) => a + b, 0) / Object.values(player.attributes).length;
+var skillBase = Math.floor(avgAttr * 100000);
+var potentialBonus = Math.floor((player.potential - 50) * 50000);
+var happinessModifier = 1.0;
         if (player.morale >= 80) happinessModifier = 0.8;
         else if (player.morale >= 60) happinessModifier = 0.9;
         else if (player.morale <= 40) happinessModifier = 1.5;
         else if (player.morale <= 60) happinessModifier = 1.2;
-
-        const cost = Math.floor((skillBase + potentialBonus) * happinessModifier);
+var cost = Math.floor((skillBase + potentialBonus) * happinessModifier);
         return Math.max(cost, 100000);
     }
 
     extendContract(player, seasons, nation) {
         if (player.isRetired) throw new Error('Player is retired');
         if (seasons < 1 || seasons > 5) throw new Error('Contract must be 1-5 seasons');
-
-        const team = this.getPlayerTeam(player.id);
+var team = this.getPlayerTeam(player.id);
         if (!team) throw new Error('Player is not on a team');
-
-        const costPerSeason = this.getContractExtensionCost(player, team, nation);
-        const totalCost = costPerSeason * seasons;
+var costPerSeason = this.getContractExtensionCost(player, team, nation);
+var totalCost = costPerSeason * seasons;
 
         if (nation.money < totalCost) throw new Error('Insufficient nation funds');
 
@@ -589,13 +569,12 @@ class TeamPlayerSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     signPlayer(team, playerId, nation) {
-        const player = this.sports.players.get(playerId);
+var player = this.sports.players.get(playerId);
         if (!player) throw new Error('Player not found');
         if (player.isRetired) throw new Error('Player is retired');
         if (player.sport !== team.sport) throw new Error('Player plays a different sport');
         if (team.players.has(playerId)) throw new Error('Player is already on this team');
-
-        const existingTeam = this.getPlayerTeam(playerId);
+var existingTeam = this.getPlayerTeam(playerId);
         if (existingTeam) throw new Error('Player is already on another team');
 
         if (nation.money < player.salary) throw new Error('Insufficient nation funds for player salary');
@@ -618,13 +597,13 @@ class TeamPlayerSystem {
             if (pid === playerId) team.roster.delete(pos);
         }
         for (const [pos, ids] of team.subs) {
-            const idx = ids.indexOf(playerId);
+var idx = ids.indexOf(playerId);
             if (idx !== -1) ids.splice(idx, 1);
         }
 
         if (team.injuries.has(playerId)) {
             team.injuries.delete(playerId);
-            const p = team.players.get(playerId);
+var p = team.players.get(playerId);
             if (p) { p.isInjured = false; p.injuryDaysLeft = 0; }
         }
 
@@ -633,23 +612,22 @@ class TeamPlayerSystem {
     }
 
     setStarter(team, position, playerId) {
-        const posConfig = this.playerPositions[team.sport];
+var posConfig = this.playerPositions[team.sport];
 
         if (team.sport === 'football' && posConfig && posConfig.offense && posConfig.defense) {
-            const allPositions = [...posConfig.offense, ...posConfig.defense];
+var allPositions = [...posConfig.offense, ...posConfig.defense];
             if (!allPositions.includes(position)) throw new Error('Invalid position for this sport');
 
             for (const [pos, pid] of team.roster) {
                 if (pid === playerId) team.roster.delete(pos);
             }
             for (const [pos, ids] of team.subs) {
-                const idx = ids.indexOf(playerId);
+var idx = ids.indexOf(playerId);
                 if (idx !== -1) ids.splice(idx, 1);
             }
 
             if (playerId === null) return;
-
-            const player = team.players.get(playerId);
+var player = team.players.get(playerId);
             if (!player) throw new Error('Player not on team');
             if (!player.footballPosition) throw new Error('Player does not have football position data');
             if (player.footballPosition.offense !== position && player.footballPosition.defense !== position) {
@@ -660,21 +638,19 @@ class TeamPlayerSystem {
             team.roster.set(position, playerId);
             return;
         }
-
-        const positions = posConfig;
+var positions = posConfig;
         if (!positions.includes(position)) throw new Error('Invalid position for this sport');
 
         for (const [pos, pid] of team.roster) {
             if (pid === playerId) team.roster.delete(pos);
         }
         for (const [pos, ids] of team.subs) {
-            const idx = ids.indexOf(playerId);
+var idx = ids.indexOf(playerId);
             if (idx !== -1) ids.splice(idx, 1);
         }
 
         if (playerId === null) return;
-
-        const player = team.players.get(playerId);
+var player = team.players.get(playerId);
         if (!player) throw new Error('Player not on team');
         if (player.position !== position) throw new Error('Player does not play this position');
         if (player.isInjured || player.isRetired) throw new Error('Player is unavailable');
@@ -683,36 +659,35 @@ class TeamPlayerSystem {
     }
 
     setSub(team, position, playerId, add = true) {
-        const posConfig = this.playerPositions[team.sport];
+var posConfig = this.playerPositions[team.sport];
 
         if (team.sport === 'football' && posConfig && posConfig.offense && posConfig.defense) {
-            const allPositions = [...posConfig.offense, ...posConfig.defense];
+var allPositions = [...posConfig.offense, ...posConfig.defense];
             if (!allPositions.includes(position)) throw new Error('Invalid position for this sport');
 
             if (!team.subs.has(position)) team.subs.set(position, []);
 
             if (add) {
-                const ids = team.subs.get(position);
+var ids = team.subs.get(position);
                 if (!ids.includes(playerId)) ids.push(playerId);
             } else {
-                const ids = team.subs.get(position);
-                const idx = ids.indexOf(playerId);
+var ids = team.subs.get(position);
+var idx = ids.indexOf(playerId);
                 if (idx !== -1) ids.splice(idx, 1);
             }
             return;
         }
-
-        const positions = posConfig;
+var positions = posConfig;
         if (!positions.includes(position)) throw new Error('Invalid position for this sport');
 
         if (!team.subs.has(position)) team.subs.set(position, []);
 
         if (add) {
-            const ids = team.subs.get(position);
+var ids = team.subs.get(position);
             if (!ids.includes(playerId)) ids.push(playerId);
         } else {
-            const ids = team.subs.get(position);
-            const idx = ids.indexOf(playerId);
+var ids = team.subs.get(position);
+var idx = ids.indexOf(playerId);
             if (idx !== -1) ids.splice(idx, 1);
         }
     }
@@ -726,43 +701,39 @@ class TeamPlayerSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     calculateInjuryRisk(player, minutesPlayed, playOutcome, opposingTeam) {
-        const consecutiveGames = player.consecutiveGamesPlayed || 0;
-        const endurance = player.attributes.endurance || 50;
-        const stamina = player.attributes.stamina || 50;
-
-        const ageModifiers = {
+var consecutiveGames = player.consecutiveGamesPlayed || 0;
+var endurance = player.attributes.endurance || 50;
+var stamina = player.attributes.stamina || 50;
+var ageModifiers = {
             teen: 0,
             youngAdult: 0.05,
             adult: 0.10,
             middleAged: 0.15,
             older: 0.20,
         };
-        const ageModifier = ageModifiers[player.demographic] || 0.10;
-
-        const outcomeModifiers = {
+var ageModifier = ageModifiers[player.demographic] || 0.10;
+var outcomeModifiers = {
             win: 0,
             loss: 0.10,
             draw: 0.05,
         };
-        const outcomeModifier = outcomeModifiers[playOutcome] || 0;
-
-        const previousInjuryModifier = player.hasPreviousInjury ? 0.15 : 0;
+var outcomeModifier = outcomeModifiers[playOutcome] || 0;
+var previousInjuryModifier = player.hasPreviousInjury ? 0.15 : 0;
 
         // Opponent injury bonuses from opposing team's traits (e.g. Wrecking Ball, Enforcer)
-        let opponentInjuryModifier = 0;
+var opponentInjuryModifier = 0;
         if (opposingTeam && opposingTeam.players) {
             for (const [, oppPlayer] of opposingTeam.players) {
-                const oppTraits = oppPlayer.traits || [];
+var oppTraits = oppPlayer.traits || [];
                 for (const tKey of oppTraits) {
-                    const t = this.traits[tKey];
+var t = this.traits[tKey];
                     if (t && t.opponentInjuryBonus) {
                         opponentInjuryModifier += t.opponentInjuryBonus;
                     }
                 }
             }
         }
-
-        let risk = 0;
+var risk = 0;
         risk += consecutiveGames * 0.02;
         risk += minutesPlayed * 0.01;
         risk -= endurance * 0.01;
@@ -785,29 +756,26 @@ class TeamPlayerSystem {
     }
 
     inflictInjury(team, playerId, minutesPlayed, playOutcome, opposingTeam) {
-        const player = team.players.get(playerId);
+var player = team.players.get(playerId);
         if (!player || player.isInjured || player.isRetired) return false;
-
-        const riskScore = this.calculateInjuryRisk(player, minutesPlayed, playOutcome, opposingTeam);
-        const severityOptions = this.determineInjuryType(riskScore);
+var riskScore = this.calculateInjuryRisk(player, minutesPlayed, playOutcome, opposingTeam);
+var severityOptions = this.determineInjuryType(riskScore);
 
         if (!severityOptions) return false;
 
         // Determine severity level from risk score
-        let severity;
+var severity;
         if (riskScore < 0.40) severity = 1;
         else if (riskScore < 0.55) severity = 2;
         else if (riskScore < 0.75) severity = 3;
         else if (riskScore < 0.90) severity = 4;
         else severity = 5;
-
-        const injuryName = this.generateInjuryName(severity);
-        const medicalLevel = team.stadium.medicalCenter || 0;
-        const techLevel = team.stadium.technologyCenter || 0;
-
-        const gamesOutMap = { 1: 0, 2: 1, 3: 5, 4: null, 5: null };
-        let actualDays = gamesOutMap[severity];
-        let description = severity === 4 ? 'Injured for Season' : (severity === 5 ? 'Career Ending Injury' : injuryName);
+var injuryName = this.generateInjuryName(severity);
+var medicalLevel = team.stadium.medicalCenter || 0;
+var techLevel = team.stadium.technologyCenter || 0;
+var gamesOutMap = { 1: 0, 2: 1, 3: 5, 4: null, 5: null };
+var actualDays = gamesOutMap[severity];
+var description = severity === 4 ? 'Injured for Season' : (severity === 5 ? 'Career Ending Injury' : injuryName);
 
         if (actualDays && actualDays > 0) {
             actualDays = Math.max(1, Math.floor(actualDays * (1 - medicalLevel * 0.1)));
@@ -849,10 +817,10 @@ class TeamPlayerSystem {
         for (const [playerId, injury] of team.injuries) {
             if (injury.daysLeft > 0 && injury.daysLeft !== 999) {
                 injury.daysLeft--;
-                const player = team.players.get(playerId);
+var player = team.players.get(playerId);
                 if (player) player.injuryDaysLeft = Math.max(0, injury.daysLeft);
             }
-            const player = team.players.get(playerId);
+var player = team.players.get(playerId);
             if (injury.daysLeft <= 0 && injury.daysLeft !== 999) {
                 if (player) { player.isInjured = false; player.injuryDaysLeft = 0; }
                 team.injuries.delete(playerId);
@@ -880,7 +848,7 @@ class TeamPlayerSystem {
     }
 
     processSeasonEndContracts(team) {
-        const expired = [];
+var expired = [];
         for (const [playerId, player] of team.players) {
             player.contractSeasonsRemaining--;
             if (player.contractSeasonsRemaining <= 0 && !player.isRetired) {
@@ -892,16 +860,15 @@ class TeamPlayerSystem {
 
     processPlayerDevelopment(player) {
         if (player.isRetired || player.isInjured) return;
-
-        let devChance = 0.02;
+var devChance = 0.02;
         if (player.demographic === 'teen') devChance = 0.05;
         else if (player.demographic === 'youngAdult') devChance = 0.03;
         else if (player.demographic === 'adult') devChance = 0.02;
         else if (player.demographic === 'middleAged') devChance = 0.01;
 
         if (Math.random() < devChance) {
-            const attrs = Object.keys(player.attributes);
-            const attr = attrs[Math.floor(Math.random() * attrs.length)];
+var attrs = Object.keys(player.attributes);
+var attr = attrs[Math.floor(Math.random() * attrs.length)];
             if (player.attributes[attr] < player.potential) {
                 player.attributes[attr] = Math.min(player.potential, player.attributes[attr] + 1);
             }
@@ -910,8 +877,7 @@ class TeamPlayerSystem {
 
     checkRetirement(player) {
         if (player.isRetired) return;
-
-        const retirementChance = {
+var retirementChance = {
             teen: 0,
             youngAdult: 0,
             adult: 0.001,
@@ -933,14 +899,12 @@ class TeamPlayerSystem {
     // ════════════════════════════════════════════════════════════════════
 
     calculatePlayerRating(player) {
-        const values = Object.values(player.attributes);
-        const avg = values.reduce((a, b) => a + b, 0) / values.length;
-
-        let ageFactor = 1.0;
+var values = Object.values(player.attributes);
+var avg = values.reduce((a, b) => a + b, 0) / values.length;
+var ageFactor = 1.0;
         if (player.age < 22) ageFactor = 0.8 + (player.age - 18) * 0.05;
         else if (player.age > 30) ageFactor = 1.0 - (player.age - 30) * 0.03;
-
-        const moraleFactor = player.morale / 100;
+var moraleFactor = player.morale / 100;
         return avg * ageFactor * moraleFactor;
     }
 
@@ -954,3 +918,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.TeamPlayerSystem = TeamPlayerSystem;
 }
+

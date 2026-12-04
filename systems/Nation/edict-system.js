@@ -9,16 +9,15 @@
  * or marriage limits triggers a 30-day, 50% happiness penalty for affected
  * citizens. Players get 1 free pass when first unlocking edicts.
  */
-
-const EDICT_COOLDOWN_DAYS = 30;
+var EDICT_COOLDOWN_DAYS = 30;
 
 // Dangerous edict categories that trigger happiness penalty when changed
-const DANGEROUS_EDICT_CATEGORIES = ['sexualOrientation', 'marriageLimits'];
+var DANGEROUS_EDICT_CATEGORIES = ['sexualOrientation', 'marriageLimits'];
 
 // ── Edict Synergies (50) ──
 // Each synergy: id, name, requires { category: stance }, effects { edictEffects fields }.
 // Hidden until all required edicts are unlocked and stances match. All stack.
-const EDICT_SYNERGIES = [
+var EDICT_SYNERGIES = [
   { id:'G1-1', name:'Cradle of Care', tier:1, dayReq:0, devGate:[], prereq:[], good:true, requires:{ healthcare:'national', education:'public', policeStance:'enforced' }, effects:{ happinessModifier:5, diseaseModifier:-5, literacyBoostToddler:0.05, literacyBoostChild:0.05, infrastructureUpkeepModifier:0.05, birthRateModifier:-0.03 } },
   { id:'G1-2', name:'Green Sprout', tier:1, dayReq:0, devGate:[], prereq:[], good:true, requires:{ environment:'clean', healthcare:'selective', landAcquisition:'balanced' }, effects:{ environmentModifier:5, diseaseModifier:-5, happinessModifier:5, infrastructureUpkeepModifier:0.03, militaryEffectivenessModifier:-0.03 } },
   { id:'G1-3', name:'Open Door', tier:1, dayReq:0, devGate:[], prereq:[], good:true, requires:{ immigration:'open', censorship:'freeSpeech', taxation:'light' }, effects:{ immigrationModifier:0.08, happinessModifier:5, landCostModifier:-0.05, crimeModifier:5, taxRateModifier:-0.05 } },
@@ -70,9 +69,7 @@ const EDICT_SYNERGIES = [
   { id:'B5-4', name:'Iron Casino', tier:5, dayReq:120, devGate:[{attr:'infra',level:5000},{attr:'land',level:5000}], prereq:['B2-2','B4-2'], good:false, requires:{ gambling:'open', policeStance:'lethal', censorship:'highlyCensored', taxation:'heavy', healthcare:'private' }, effects:{ happinessModifier:15, casinoRevenueModifier:0.15, crimeModifier:-12, taxRateModifier:0.10, happinessModifier2:-12, literacyBoostToddler:-0.10, literacyBoostChild:-0.10, diseaseModifier:8, militaryUpkeepModifier:0.04, immigrationModifier:-0.04, crimeModifier2:4 } },
   { id:'B5-5', name:'Iron Slum (Apex)', tier:5, dayReq:120, devGate:[{attr:'tech',level:5000},{attr:'infra',level:5000}], prereq:['B4-2','B4-5'], good:false, requires:{ immigration:'closed', environment:'open', policeStance:'lethal', healthcare:'private', education:'private' }, effects:{ crimeModifier:-15, militaryEffectivenessModifier:0.08, diseaseModifier:18, pollutionModifier:0.18, environmentModifier:-15, happinessModifier:-18, literacyBoostToddler:-0.12, literacyBoostChild:-0.12, immigrationModifier:-0.06 } }
 ];
-
-
-const EDICT_CATEGORIES = {
+var EDICT_CATEGORIES = {
     // ══════════════════════════════════════════════════════════════════════════════════════════════
     // 1. POPULATION SEXUAL ORIENTATION
     // ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -652,7 +649,7 @@ const EDICT_CATEGORIES = {
 };
 
 // Default edicts for a new nation (balanced starting state)
-const DEFAULT_EDICTS = {
+var DEFAULT_EDICTS = {
     sexualOrientation: 'noPreference',
     marriageLimits: 'two',
     policeStance: 'pacifist',
@@ -728,7 +725,7 @@ class EdictSystem {
      * Get the full edict definition (category + stance + effects)
      */
     getEdictDefinition(category, stance) {
-        const cat = EDICT_CATEGORIES[category];
+var cat = EDICT_CATEGORIES[category];
         if (!cat) return null;
         return cat.stances[stance] || null;
     }
@@ -737,11 +734,11 @@ class EdictSystem {
      * Get all current edicts with their full definitions
      */
     getAllEdicts(nation) {
-        const result = {};
+var result = {};
         if (!nation.edicts) return result;
         Object.keys(nation.edicts).forEach(cat => {
-            const stance = nation.edicts[cat];
-            const def = this.getEdictDefinition(cat, stance);
+var stance = nation.edicts[cat];
+var def = this.getEdictDefinition(cat, stance);
             result[cat] = { stance, definition: def };
         });
         return result;
@@ -753,7 +750,7 @@ class EdictSystem {
      */
     canChangeEdict(nation, category, currentDay) {
         if (!nation.edictChangeDates) return true;
-        const lastChange = nation.edictChangeDates[category] || 0;
+var lastChange = nation.edictChangeDates[category] || 0;
         if (lastChange === 0) return true; // Never changed, can change
         // Free pass only bypasses cooldown for dangerous changes
         if (!nation.edictFreePassUsed && DANGEROUS_EDICT_CATEGORIES.includes(category)) return true;
@@ -765,10 +762,10 @@ class EdictSystem {
      */
     getDaysUntilEdictChange(nation, category, currentDay) {
         if (!nation.edictChangeDates) return 0;
-        const lastChange = nation.edictChangeDates[category] || 0;
+var lastChange = nation.edictChangeDates[category] || 0;
         if (lastChange === 0) return 0;
         if (!nation.edictFreePassUsed && DANGEROUS_EDICT_CATEGORIES.includes(category)) return 0;
-        const daysPassed = currentDay - lastChange;
+var daysPassed = currentDay - lastChange;
         return Math.max(0, EDICT_COOLDOWN_DAYS - daysPassed);
     }
 
@@ -782,7 +779,7 @@ class EdictSystem {
         if (nation.edictFreePassUsed === undefined) nation.edictFreePassUsed = false;
 
         // Validate category exists
-        const catDef = EDICT_CATEGORIES[category];
+var catDef = EDICT_CATEGORIES[category];
         if (!catDef) {
             return {
                 success: false,
@@ -791,7 +788,7 @@ class EdictSystem {
         }
 
         // Validate stance exists for this category
-        const stanceDef = catDef.stances[newStance];
+var stanceDef = catDef.stances[newStance];
         if (!stanceDef) {
             return {
                 success: false,
@@ -806,15 +803,14 @@ class EdictSystem {
                 message: `Edict '${category}' is locked. Unlock it before changing stance.`
             };
         }
-
-        const currentStance = nation.edicts[category];
+var currentStance = nation.edicts[category];
         if (currentStance === newStance) {
             return { success: false, message: 'Edict is already set to this stance' };
         }
 
         // Check cooldown
         if (!this.canChangeEdict(nation, category, currentDay)) {
-            const daysLeft = this.getDaysUntilEdictChange(nation, category, currentDay);
+var daysLeft = this.getDaysUntilEdictChange(nation, category, currentDay);
             return {
                 success: false,
                 message: `Edict cooldown active. ${daysLeft} days remaining until change allowed.`
@@ -822,10 +818,9 @@ class EdictSystem {
         }
 
         // Check if this is a "dangerous" change (sexual orientation or marriage limits)
-        const isDangerousChange = DANGEROUS_EDICT_CATEGORIES.includes(category);
-
-        let happinessPenaltyDays = 0;
-        let freePassUsed = nation.edictFreePassUsed;
+var isDangerousChange = DANGEROUS_EDICT_CATEGORIES.includes(category);
+var happinessPenaltyDays = 0;
+var freePassUsed = nation.edictFreePassUsed;
 
         if (isDangerousChange && !freePassUsed) {
             // Use free pass - no penalty
@@ -955,13 +950,11 @@ class EdictSystem {
         Object.keys(nation.edicts).forEach(category => {
             // Skip locked edicts - their effects do not apply until unlocked
             if (!nation.edictUnlocked || !nation.edictUnlocked[category]) return;
-
-            const stance = nation.edicts[category];
-            const def = this.getEdictDefinition(category, stance);
+var stance = nation.edicts[category];
+var def = this.getEdictDefinition(category, stance);
             if (!def || !def.effects) return;
-
-            const e = def.effects;
-            const ed = nation.edictEffects;
+var e = def.effects;
+var ed = nation.edictEffects;
 
             // Accumulate modifiers
             if (e.birthRateModifier !== undefined) ed.birthRateModifier += e.birthRateModifier;
@@ -1000,10 +993,10 @@ class EdictSystem {
         if (!nation.discoveredSynergies) nation.discoveredSynergies = [];
         if (!nation.synergyDays) nation.synergyDays = {};
         nation.edictSynergies = [];
-        const sortedSyns = [...EDICT_SYNERGIES].sort((a,b) => (a.tier||0) - (b.tier||0));
+var sortedSyns = [...EDICT_SYNERGIES].sort((a,b) => (a.tier||0) - (b.tier||0));
         for (const syn of sortedSyns) {
             // all required edicts unlocked and stances match
-            let ok = true;
+var ok = true;
             for (const [cat, stance] of Object.entries(syn.requires)) {
                 if (!nation.edictUnlocked || !nation.edictUnlocked[cat]) { ok = false; break; }
                 if (nation.edicts[cat] !== stance) { ok = false; break; }
@@ -1018,8 +1011,8 @@ class EdictSystem {
             if ((syn.dayReq || 0) > 0 && nation.synergyDays[syn.id] < syn.dayReq) continue;
             // development gate
             for (const g of (syn.devGate || [])) {
-                const attr = g.attr;
-                const level = g.level || 0;
+var attr = g.attr;
+var level = g.level || 0;
                 if ((nation[attr] || 0) < level) { ok = false; break; }
             }
             if (!ok) continue;
@@ -1031,11 +1024,11 @@ class EdictSystem {
             nation.edictSynergies.push(syn.id);
             if (!nation.discoveredSynergies.includes(syn.id)) nation.discoveredSynergies.push(syn.id);
             // normalize aliases
-            const e = { ...syn.effects };
+var e = { ...syn.effects };
             if (e.happinessModifier2 !== undefined) { e.happinessModifier = (e.happinessModifier || 0) + e.happinessModifier2; delete e.happinessModifier2; }
             if (e.crimeModifier2 !== undefined) { e.crimeModifier = (e.crimeModifier || 0) + e.crimeModifier2; delete e.crimeModifier2; }
             if (e.taxRateModifier2 !== undefined) { e.taxRateModifier = (e.taxRateModifier || 0) + e.taxRateModifier2; delete e.taxRateModifier2; }
-            const ed = nation.edictEffects;
+var ed = nation.edictEffects;
             // apply (same accumulation rules as base)
             if (e.birthRateModifier !== undefined) ed.birthRateModifier += e.birthRateModifier;
             if (e.happinessModifier !== undefined) ed.happinessModifier += e.happinessModifier;
@@ -1093,21 +1086,20 @@ class EdictSystem {
      */
     calculateEdictCosts(nation, nationStats, populationBreakdown) {
         if (!nation.edicts) return { totalCost: 0, breakdown: {} };
-
-        const revenue = nation.taxRevenue || nation.money || 0;
-        const MAX_CAP = 0.9999; // 99.99% cap — nation keeps at least 0.01%
-        const breakdown = {};
-        let totalCost = 0;
+var revenue = nation.taxRevenue || nation.money || 0;
+var MAX_CAP = 0.9999; // 99.99% cap — nation keeps at least 0.01%
+var breakdown = {};
+var totalCost = 0;
 
         // ── Criminal Reform cost (capped individually at 99.99% of revenue) ──
-        const crimStance = nation.edicts.criminalReform;
-        const crimDef = this.getEdictDefinition('criminalReform', crimStance);
-        let crimCost = 0;
+var crimStance = nation.edicts.criminalReform;
+var crimDef = this.getEdictDefinition('criminalReform', crimStance);
+var crimCost = 0;
         // Skip cost if edict is locked - no effect is active
         if (!this.isEdictUnlocked(nation, 'criminalReform')) {
             crimCost = 0;
         } else if (crimDef && crimDef.effects.costPerCriminal > 0) {
-            const criminalCount = nationStats?.criminalCount || 0;
+var criminalCount = nationStats?.criminalCount || 0;
             crimCost = revenue * (crimDef.effects.costPerCriminal / 100) * criminalCount;
             crimCost = Math.min(crimCost, revenue * MAX_CAP);
         }
@@ -1115,15 +1107,15 @@ class EdictSystem {
         totalCost += crimCost;
 
         // ── Education cost (capped individually at 99.99% of revenue) ──
-        const eduStance = nation.edicts.education;
-        const eduDef = this.getEdictDefinition('education', eduStance);
-        let eduCost = 0;
+var eduStance = nation.edicts.education;
+var eduDef = this.getEdictDefinition('education', eduStance);
+var eduCost = 0;
         // Skip cost if edict is locked - no effect is active
         if (!this.isEdictUnlocked(nation, 'education')) {
             eduCost = 0;
         } else if (eduDef && eduDef.effects) {
-            const toddlerCount = populationBreakdown?.toddlerCount || 0;
-            const childCount = populationBreakdown?.childCount || 0;
+var toddlerCount = populationBreakdown?.toddlerCount || 0;
+var childCount = populationBreakdown?.childCount || 0;
             eduCost = revenue * (
                 (eduDef.effects.costPerToddler || 0) / 100 * toddlerCount +
                 (eduDef.effects.costPerChild || 0) / 100 * childCount
@@ -1134,23 +1126,23 @@ class EdictSystem {
         totalCost += eduCost;
 
         // ── Healthcare cost (capped individually at 99.99% of revenue) ──
-        const healthStance = nation.edicts.healthcare;
-        const healthDef = this.getEdictDefinition('healthcare', healthStance);
-        let healthCost = 0;
+var healthStance = nation.edicts.healthcare;
+var healthDef = this.getEdictDefinition('healthcare', healthStance);
+var healthCost = 0;
         // Skip cost if edict is locked - no effect is active
         if (!this.isEdictUnlocked(nation, 'healthcare')) {
             healthCost = 0;
         } else if (healthDef && healthDef.effects) {
             if (healthDef.effects.costPerPopulation > 0) {
-                const popCount = nationStats?.population || 0;
+var popCount = nationStats?.population || 0;
                 healthCost += revenue * (healthDef.effects.costPerPopulation / 100) * popCount;
             }
             if (healthDef.effects.costPerNewborn > 0) {
-                const newbornCount = populationBreakdown?.newbornCount || 0;
+var newbornCount = populationBreakdown?.newbornCount || 0;
                 healthCost += revenue * (healthDef.effects.costPerNewborn / 100) * newbornCount;
             }
             if (healthDef.effects.costPerDemographic > 0) {
-                const demographicCount = populationBreakdown?.totalDemographics || 0;
+var demographicCount = populationBreakdown?.totalDemographics || 0;
                 healthCost += revenue * (healthDef.effects.costPerDemographic / 100) * demographicCount;
             }
             healthCost = Math.min(healthCost, revenue * MAX_CAP);
@@ -1159,9 +1151,9 @@ class EdictSystem {
         totalCost += healthCost;
 
         // ── COMBINED CAP: all three edict costs together capped at 99.99% of revenue ──
-        const combinedCap = revenue * MAX_CAP;
+var combinedCap = revenue * MAX_CAP;
         if (totalCost > combinedCap) {
-            const ratio = combinedCap / totalCost;
+var ratio = combinedCap / totalCost;
             breakdown.criminalReform = Math.floor((breakdown.criminalReform || 0) * ratio);
             breakdown.education = Math.floor((breakdown.education || 0) * ratio);
             breakdown.healthcare = Math.floor((breakdown.healthcare || 0) * ratio);
@@ -1185,8 +1177,8 @@ class EdictSystem {
      * Called when sexual orientation or marriage limits change
      */
     applyEdictHappinessPenalty(citizens, penaltyDays = 30) {
-        const now = Date.now();
-        const penaltyEnd = now + (penaltyDays * 24 * 60 * 60 * 1000);
+var now = Date.now();
+var penaltyEnd = now + (penaltyDays * 24 * 60 * 60 * 1000);
 
         for (const citizen of citizens) {
             if (!citizen.isAlive) continue;
@@ -1230,3 +1222,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { EdictSystem, EDICT_CATEGORIES, DEFAULT_EDICTS, DANGEROUS_EDICT_CATEGORIES, EDICT_SYNERGIES };
 }
+
+
+

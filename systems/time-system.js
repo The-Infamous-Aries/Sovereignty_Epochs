@@ -105,13 +105,13 @@ class TimeSystem {
         // ── UTC-based day change ───────────────────────────────────────────
         // Instead of relying on local performance.now() accumulation,
         // check actual UTC time so day change happens at the same moment for all players.
-        const now = Date.now();
+var now = Date.now();
         if (this.lastUtcCheck === 0) {
             this.lastUtcCheck = now;
         }
 
         // Compute the next UTC day-change timestamp
-        const nextDayChange = this._getNextUtcDayChange();
+var nextDayChange = this._getNextUtcDayChange();
         if (now >= nextDayChange) {
             this.accumulator = 0; // reset accumulator to prevent multiple advances
             this._advanceDay();
@@ -128,17 +128,15 @@ class TimeSystem {
         this.statistics.daysElapsed++;
 
         this.currentTime.day++;
-        let monthPassed = false;
-        let yearPassed  = false;
-
-        const daysInMonth = this.getMonthLength(this.currentTime.month);
+var monthPassed = false;
+var yearPassed  = false;
+var daysInMonth = this.getMonthLength(this.currentTime.month);
         if (this.currentTime.day > daysInMonth) {
             this.currentTime.day = 1;
             this.currentTime.month++;
             this.statistics.monthsElapsed++;
             monthPassed = true;
-
-            const monthCount = this.monthNames.length;
+var monthCount = this.monthNames.length;
             if (this.currentTime.month > monthCount) {
                 this.currentTime.month = 1;
                 this.currentTime.year++;
@@ -179,8 +177,8 @@ class TimeSystem {
      * so all players experience day change at the same moment regardless of timezone.
      */
     _getNextUtcDayChange() {
-        const now = new Date();
-        const candidate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), this.utcDayChangeHour, 0, 0, 0));
+var now = new Date();
+var candidate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), this.utcDayChangeHour, 0, 0, 0));
 
         // If the candidate is in the past (already passed today), move to tomorrow
         if (candidate.getTime() <= now.getTime()) {
@@ -200,8 +198,8 @@ class TimeSystem {
     // ── Scheduled events ──────────────────────────────────────────────────
 
     scheduleEvent(callback, daysFromNow, data = null) {
-        const id        = ++this.eventCounter;
-        const targetDay = this.currentTime.totalDays + daysFromNow;
+var id        = ++this.eventCounter;
+var targetDay = this.currentTime.totalDays + daysFromNow;
         this.scheduledEvents.set(id, { id, targetDay, callback, data });
         return id;
     }
@@ -209,7 +207,7 @@ class TimeSystem {
     cancelScheduledEvent(id) { return this.scheduledEvents.delete(id); }
 
     _processScheduledEvents() {
-        const now = this.currentTime.totalDays;
+var now = this.currentTime.totalDays;
         for (const [id, ev] of this.scheduledEvents) {
             if (ev.targetDay <= now) {
                 this.scheduledEvents.delete(id);
@@ -230,7 +228,7 @@ class TimeSystem {
     removeYearCallback(fn)  { this._removeFrom(this.yearCallbacks, fn); }
 
     _removeFrom(arr, fn) {
-        const i = arr.indexOf(fn);
+var i = arr.indexOf(fn);
         if (i !== -1) arr.splice(i, 1);
     }
 
@@ -254,13 +252,13 @@ class TimeSystem {
 
     /** Returns the name of a month (1-indexed), with reform support */
     getMonthName(monthIndex) {
-        const idx = Math.max(1, Math.min(12, monthIndex)) - 1;
+var idx = Math.max(1, Math.min(12, monthIndex)) - 1;
         return this.monthNames[idx] || `Month ${monthIndex}`;
     }
 
     /** Returns the number of days in a month (1-indexed), with reform support */
     getMonthLength(monthIndex) {
-        const idx = Math.max(1, Math.min(12, monthIndex)) - 1;
+var idx = Math.max(1, Math.min(12, monthIndex)) - 1;
         return this.monthLengths[idx] || 30;
     }
 
@@ -280,7 +278,7 @@ class TimeSystem {
 
         // Validate lengths are positive integers
         for (let i = 0; i < 12; i++) {
-            const len = Math.floor(monthLengths[i]);
+var len = Math.floor(monthLengths[i]);
             if (!Number.isFinite(len) || len < 1 || len > 60) {
                 console.warn(`Invalid month length for month ${i + 1}: ${len}`);
                 return false;
@@ -308,13 +306,13 @@ class TimeSystem {
     }
 
     getFormattedTime() {
-        const t = this.getTime();
-        const monthName = this.getMonthName(t.month);
+var t = this.getTime();
+var monthName = this.getMonthName(t.month);
         return `Year ${t.year}  ${monthName}  Day ${t.day}`;
     }
 
     getSeason() {
-        const m = this.currentTime.month;
+var m = this.currentTime.month;
         if (m <= 3)  return 'Spring';
         if (m <= 6)  return 'Summer';
         if (m <= 9)  return 'Autumn';
@@ -322,11 +320,11 @@ class TimeSystem {
     }
 
     getDaysUntilNewMonth()  {
-        const daysInMonth = this.getMonthLength(this.currentTime.month);
+var daysInMonth = this.getMonthLength(this.currentTime.month);
         return daysInMonth - this.currentTime.day;
     }
     getDaysUntilNewYear()   {
-        let days = this.getMonthLength(this.currentTime.month) - this.currentTime.day;
+var days = this.getMonthLength(this.currentTime.month) - this.currentTime.day;
         for (let m = this.currentTime.month + 1; m <= 12; m++) {
             days += this.getMonthLength(m);
         }
@@ -362,7 +360,7 @@ class TimeSystem {
         this.currentTime.day       = day;
 
         // Calculate totalDays using actual month lengths (calendar-reform aware)
-        let totalDays = 0;
+var totalDays = 0;
         for (let y = 1; y < year; y++) {
             totalDays += 365; // Approximation for prior years
         }
@@ -411,3 +409,4 @@ class TimeSystem {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { TimeSystem };
 }
+

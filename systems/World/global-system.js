@@ -101,10 +101,9 @@ class GlobalSystemClass {
      * Returns array of nation objects, deduplicated by id.
      */
     getAllNations() {
-        const nations = [];
-        const seen = new Set();
-
-        const add = (nation) => {
+var nations = [];
+var seen = new Set();
+var add = (nation) => {
             if (!nation || !nation.id) return;
             if (seen.has(nation.id)) return;
             seen.add(nation.id);
@@ -149,13 +148,12 @@ class GlobalSystemClass {
      */
     onDayPassed(data) {
         if (!this.isInitialized || !this.globalWorld) return;
-
-        const currentDay = (window.TimeSystem && window.TimeSystem.currentTime)
+var currentDay = (window.TimeSystem && window.TimeSystem.currentTime)
             ? window.TimeSystem.currentTime.totalDays
             : (data && data.time ? data.time.totalDays : 0);
 
         // STEP 1: Gather all nations
-        const nations = this.getAllNations();
+var nations = this.getAllNations();
         if (nations.length === 0) return;
 
         // Save previous averages for trend tracking
@@ -244,73 +242,67 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computeGlobalAverages(nations) {
-        const gw = this.globalWorld;
-        const count = nations.length;
-
-        let sumHappiness = 0;
-        let sumPollution = 0;
-        let sumDisease = 0;
-        let sumCrime = 0;
-        let sumPopGrowth = 0;
-        let sumEducation = 0;
-        let sumLiteracy = 0;
+var gw = this.globalWorld;
+var count = nations.length;
+var sumHappiness = 0;
+var sumPollution = 0;
+var sumDisease = 0;
+var sumCrime = 0;
+var sumPopGrowth = 0;
+var sumEducation = 0;
+var sumLiteracy = 0;
 
         for (const nation of nations) {
-            const ns = nation.nationStats || {};
+var ns = nation.nationStats || {};
             sumHappiness += ns.happiness !== undefined ? ns.happiness : (nation.happiness || 50);
             sumPollution += ns.pollution !== undefined ? ns.pollution : 0;
             sumDisease += ns.disease !== undefined ? ns.disease : 0;
             sumCrime += ns.crime !== undefined ? ns.crime : 0;
 
             // ── Population Density: people per square mile ──
-            const nationPopulation = nation.population || 0;
-            const nationLand = nation.land || 1; // guard against division by zero
-            const nationDensity = nationLand > 0 ? nationPopulation / nationLand : 0;
+var nationPopulation = nation.population || 0;
+var nationLand = nation.land || 1; // guard against division by zero
+var nationDensity = nationLand > 0 ? nationPopulation / nationLand : 0;
             sumPopGrowth += nationDensity;
 
             // ── LiteracyRate: use nation's final literacy stat ──
-            const nationLiteracy = ns.literacy !== undefined ? ns.literacy : 0;
+var nationLiteracy = ns.literacy !== undefined ? ns.literacy : 0;
             sumLiteracy += nationLiteracy;
 
             // ── Education: compute from tech + education buildings separately ──
-            const techLevel = nation.tech || 0;
-            const techEducation = Math.min(40, (techLevel / 2000) * 40);
-
-            const schoolCount = nation.improvements && nation.improvements.school ? nation.improvements.school : 0;
-            const schoolEducation = Math.min(30, (schoolCount / 5) * 30);
-
-            const hasUniversity = nation.projectEffects && nation.projectEffects.universityLiteracyBonus ? 1 : 0;
-            const universityEducation = hasUniversity * 15;
-
-            const hasEducationWonder = nation.wonderEffects && nation.wonderEffects.universalEducationLiteracyBonus ? 1 : 0;
-            const wonderEducation = hasEducationWonder * 15;
-
-            const nationEducation = Math.min(100, techEducation + schoolEducation + universityEducation + wonderEducation);
+var techLevel = nation.tech || 0;
+var techEducation = Math.min(40, (techLevel / 2000) * 40);
+var schoolCount = nation.improvements && nation.improvements.school ? nation.improvements.school : 0;
+var schoolEducation = Math.min(30, (schoolCount / 5) * 30);
+var hasUniversity = nation.projectEffects && nation.projectEffects.universityLiteracyBonus ? 1 : 0;
+var universityEducation = hasUniversity * 15;
+var hasEducationWonder = nation.wonderEffects && nation.wonderEffects.universalEducationLiteracyBonus ? 1 : 0;
+var wonderEducation = hasEducationWonder * 15;
+var nationEducation = Math.min(100, techEducation + schoolEducation + universityEducation + wonderEducation);
             sumEducation += nationEducation;
         }
 
         // ── STEP A: Raw averages (simple means across nations) ──
-        const rawHappiness = count > 0 ? sumHappiness / count : 50;
-        const rawPollution = count > 0 ? sumPollution / count : 0;
-        const rawDisease = count > 0 ? sumDisease / count : 10;
-        const rawCrime = count > 0 ? sumCrime / count : 15;
-        const rawPopulationDensity = count > 0 ? sumPopGrowth / count : 0;
-        const rawEducation = count > 0 ? sumEducation / count : 50;
-        const rawLiteracy = count > 0 ? sumLiteracy / count : 50;
+var rawHappiness = count > 0 ? sumHappiness / count : 50;
+var rawPollution = count > 0 ? sumPollution / count : 0;
+var rawDisease = count > 0 ? sumDisease / count : 10;
+var rawCrime = count > 0 ? sumCrime / count : 15;
+var rawPopulationDensity = count > 0 ? sumPopGrowth / count : 0;
+var rawEducation = count > 0 ? sumEducation / count : 50;
+var rawLiteracy = count > 0 ? sumLiteracy / count : 50;
 
         // ── STEP B: Cross-modifiers with randomness (real-world interdependencies) ──
         // Use previous environment average as proxy since Environment is computed after this
-        const prevEnv = gw.previousAverages ? gw.previousAverages.environment || 50 : 50;
-        const random = () => (Math.random() * 10) - 5; // ±5 random variation
-        let happinessMod = 0;
+var prevEnv = gw.previousAverages ? gw.previousAverages.environment || 50 : 50;
+var random = () => (Math.random() * 10) - 5; // ±5 random variation
+var happinessMod = 0;
         if (rawCrime > 30) happinessMod -= (rawCrime - 30) * 0.3;
         if (rawDisease > 20) happinessMod -= (rawDisease - 20) * 0.4;
         if (rawPollution > 50) happinessMod -= (rawPollution - 50) * 0.2;
         if (prevEnv < 40) happinessMod -= (40 - prevEnv) * 0.2;
         if (rawLiteracy > 60) happinessMod += (rawLiteracy - 60) * 0.1;
         happinessMod += random();
-
-        let crimeMod = 0;
+var crimeMod = 0;
         if (rawHappiness < 40) crimeMod += (40 - rawHappiness) * 0.4;
         if (rawDisease > 20) crimeMod += (rawDisease - 20) * 0.2;
         if (rawPollution > 50) crimeMod += (rawPollution - 50) * 0.1;
@@ -319,25 +311,21 @@ class GlobalSystemClass {
         if (rawLiteracy < 50) crimeMod += (50 - rawLiteracy) * 0.2;
         if (rawPopulationDensity > 10) crimeMod += (rawPopulationDensity - 10) * 0.2; // high density increases crime
         crimeMod += random();
-
-        let diseaseMod = 0;
+var diseaseMod = 0;
         if (rawPollution > 60) diseaseMod += (rawPollution - 60) * 0.3;
         if (prevEnv < 40) diseaseMod += (40 - prevEnv) * 0.2;
         if (rawHappiness < 40) diseaseMod += (40 - rawHappiness) * 0.15;
         if (rawCrime > 30) diseaseMod += (rawCrime - 30) * 0.1;
         if (rawEducation > 60) diseaseMod -= (rawEducation - 60) * 0.1;
         diseaseMod += random();
-
-        let pollutionMod = 0;
+var pollutionMod = 0;
         if (rawPopulationDensity > 50) pollutionMod += (rawPopulationDensity - 50) * 0.1; // density increases pollution
         if (prevEnv > 70) pollutionMod -= (prevEnv - 70) * 0.1;
         pollutionMod += random();
-
-        let educationMod = 0;
+var educationMod = 0;
         if (rawHappiness > 60) educationMod += (rawHappiness - 60) * 0.1;
         educationMod += random();
-
-        let literacyMod = 0;
+var literacyMod = 0;
         if (rawEducation > 60) literacyMod += (rawEducation - 60) * 0.1;
         literacyMod += random();
 
@@ -363,18 +351,17 @@ class GlobalSystemClass {
      * @param {number} missileCount - successful missiles in strike window (for disease only)
      */
     computeEnvironment(nations, nukeCount, missileCount) {
-        const gw = this.globalWorld;
-
-        const pollutionAvg = gw.globalAverages.pollution;
-        const diseaseAvg = gw.globalAverages.disease;
-        const crimeAvg = gw.globalAverages.crime;
-        const happinessAvg = gw.globalAverages.happiness;
+var gw = this.globalWorld;
+var pollutionAvg = gw.globalAverages.pollution;
+var diseaseAvg = gw.globalAverages.disease;
+var crimeAvg = gw.globalAverages.crime;
+var happinessAvg = gw.globalAverages.happiness;
 
         // Total decayed strike pollution (nukes + missiles, already decayed by applyEnvironmentalDecay)
-        const cumulativeStrikePollution = gw.cumulativeNukePollution + gw.cumulativeMissilePollution;
+var cumulativeStrikePollution = gw.cumulativeNukePollution + gw.cumulativeMissilePollution;
 
         // Base environment from all other averages
-        let baseEnvironment = 100
+var baseEnvironment = 100
             - pollutionAvg
             - (diseaseAvg * 0.2)
             - (crimeAvg * 0.1)
@@ -382,7 +369,7 @@ class GlobalSystemClass {
 
         // Strike pollution penalty: cumulative decayed pollution from nukes and missiles
         // Nukes contribute more and decay slower; missiles less and decay faster
-        const strikePollutionPenalty = cumulativeStrikePollution;
+var strikePollutionPenalty = cumulativeStrikePollution;
 
         gw.globalAverages.environment = Math.max(0, Math.min(100, baseEnvironment - strikePollutionPenalty));
 
@@ -413,32 +400,29 @@ class GlobalSystemClass {
      */
     applyGlobalModifiers(nation) {
         if (!nation || !this.isInitialized || !this.globalWorld) return;
-
-        const gw = this.globalWorld;
-        const strongWeight = gw.config.globalInfluenceWeight;      // 5% for strong factors
-        const minorWeight = gw.config.globalMinorInfluenceWeight;  // 1% for slight factors
-        const ns = nation.nationStats;
+var gw = this.globalWorld;
+var strongWeight = gw.config.globalInfluenceWeight;      // 5% for strong factors
+var minorWeight = gw.config.globalMinorInfluenceWeight;  // 1% for slight factors
+var ns = nation.nationStats;
 
         if (!ns) return;
 
         // Strong factors: disease, pollution, environment (real-world impact)
-        const strongFactors = ['pollution', 'disease', 'environment'];
+var strongFactors = ['pollution', 'disease', 'environment'];
         // Slight factors: happiness, crime, literacyRate (subtle global influence)
         // Note: education global average is used for immigrant effects only,
         // not applied to nationStats (no nationStats.education field exists)
         // Map global average key -> nationStats field key
-        const minorFactorMap = [
+var minorFactorMap = [
             { globalKey: 'happiness', nationKey: 'happiness' },
             { globalKey: 'crime', nationKey: 'crime' },
             { globalKey: 'literacyRate', nationKey: 'literacy' } // globalAverages.literacyRate -> nationStats.literacy
         ];
-
-        const applyFactor = (globalKey, nationKey, weight) => {
-            const globalVal = gw.globalAverages[globalKey];
+var applyFactor = (globalKey, nationKey, weight) => {
+var globalVal = gw.globalAverages[globalKey];
             if (globalVal === undefined) return;
-
-            const currentVal = ns[nationKey] !== undefined ? ns[nationKey] : (nationKey === 'happiness' ? (nation.happiness || 50) : 0);
-            const nudged = currentVal + (globalVal - currentVal) * weight;
+var currentVal = ns[nationKey] !== undefined ? ns[nationKey] : (nationKey === 'happiness' ? (nation.happiness || 50) : 0);
+var nudged = currentVal + (globalVal - currentVal) * weight;
             ns[nationKey] = Math.max(0, Math.min(100, nudged));
         };
 
@@ -448,9 +432,9 @@ class GlobalSystemClass {
         // Education building fill percentage slightly boosts nation literacy rate
         // (more schools/universities globally = slightly more literate populace)
         if (gw.educationBuildings && gw.educationBuildings.fillPercentage) {
-            const eduFillPct = gw.educationBuildings.fillPercentage; // 0-100
-            const eduBuildingBoost = (eduFillPct / 100) * 3; // up to +3 literacy at 100% fill
-            const currentLiteracy = ns.literacy !== undefined ? ns.literacy : 0;
+var eduFillPct = gw.educationBuildings.fillPercentage; // 0-100
+var eduBuildingBoost = (eduFillPct / 100) * 3; // up to +3 literacy at 100% fill
+var currentLiteracy = ns.literacy !== undefined ? ns.literacy : 0;
             ns.literacy = Math.max(0, Math.min(100, currentLiteracy + eduBuildingBoost));
         }
 
@@ -488,18 +472,17 @@ class GlobalSystemClass {
      */
     applyGlobalEffectsToImmigrant(citizen) {
         if (!citizen || !this.isInitialized || !this.globalWorld) return;
-
-        const gw = this.globalWorld;
-        const avg = gw.globalAverages;
+var gw = this.globalWorld;
+var avg = gw.globalAverages;
 
         // ── 1. Happiness ──
         // Immigrant's base happiness = global happiness average ±10 variation
-        const happinessVariation = (Math.random() * 20) - 10;
+var happinessVariation = (Math.random() * 20) - 10;
         citizen.happiness = Math.max(0, Math.min(100, avg.happiness + happinessVariation));
 
         // ── 2. Criminal (Happiness & Crime) ──
         // Base 5% chance, increased by high global crime and low global happiness
-        let criminalChance = 0.05;
+var criminalChance = 0.05;
         if (avg.crime > 30) criminalChance += ((avg.crime - 30) / 100) * 0.25; // up to +17.5% at crime 100
         if (avg.happiness < 40) criminalChance += ((40 - avg.happiness) / 100) * 0.20; // up to +8% at happiness 0
         criminalChance = Math.max(0, Math.min(0.30, criminalChance)); // cap at 30%
@@ -513,23 +496,22 @@ class GlobalSystemClass {
 
         // ── 3. Health (Pollution & Disease) ──
         // Base health 100, reduced by high global pollution and disease
-        let health = 100;
+var health = 100;
         if (avg.pollution > 50) health -= (avg.pollution - 50) * 0.6; // up to -30 at pollution 100
         if (avg.disease > 20) health -= (avg.disease - 20) * 0.6;     // up to -48 at disease 100
-        const healthVariation = (Math.random() * 20) - 10; // ±10
+var healthVariation = (Math.random() * 20) - 10; // ±10
         citizen.health = Math.max(0, Math.min(100, health + healthVariation));
 
         // ── 4. Education (Global Education + Education Buildings) ──
         // Global education level (0-100) determines immigrant education tier
         // Education building fill percentage boosts thresholds (more schools/universities = better educated immigrants)
-        const eduRand = Math.random() * 100;
-        const eduFillPct = gw.educationBuildings ? gw.educationBuildings.fillPercentage || 0 : 0;
+var eduRand = Math.random() * 100;
+var eduFillPct = gw.educationBuildings ? gw.educationBuildings.fillPercentage || 0 : 0;
         // Fill percentage bonus: up to +20 threshold boost at 100% fill
-        const eduFillBoost = (eduFillPct / 100) * 20;
-
-        const eduThresholdPrimary = Math.min(60, (avg.education * 0.6) + eduFillBoost * 0.6);
-        const eduThresholdSecondary = Math.min(30, (avg.education * 0.3) + eduFillBoost * 0.3);
-        const eduThresholdHigher = Math.min(10, (avg.education * 0.1) + eduFillBoost * 0.1);
+var eduFillBoost = (eduFillPct / 100) * 20;
+var eduThresholdPrimary = Math.min(60, (avg.education * 0.6) + eduFillBoost * 0.6);
+var eduThresholdSecondary = Math.min(30, (avg.education * 0.3) + eduFillBoost * 0.3);
+var eduThresholdHigher = Math.min(10, (avg.education * 0.1) + eduFillBoost * 0.1);
 
         if (eduRand < eduThresholdHigher) {
             citizen.education = 'higher';
@@ -544,19 +526,19 @@ class GlobalSystemClass {
         // ── 5. Literacy Score (Global Literacy Rate + Education Buildings) ──
         // Base literacy from global literacy rate ±15 variation
         // Education building fill percentage adds bonus to literacy score
-        const literacyFillBonus = (eduFillPct / 100) * 15; // up to +15 at 100% fill
-        let literacy = avg.literacyRate + literacyFillBonus + ((Math.random() * 30) - 15);
+var literacyFillBonus = (eduFillPct / 100) * 15; // up to +15 at 100% fill
+var literacy = avg.literacyRate + literacyFillBonus + ((Math.random() * 30) - 15);
         if (citizen.isGifted) literacy += 20;
         citizen.literacyScore = Math.max(0, Math.min(100, literacy));
 
         // Sync education level to literacy score baseline if not already set higher
-        const eduBaseLiteracy = {
+var eduBaseLiteracy = {
             'none': 10,
             'primary': 30,
             'secondary': 60,
             'higher': 80
         };
-        const eduBase = eduBaseLiteracy[citizen.education] || 10;
+var eduBase = eduBaseLiteracy[citizen.education] || 10;
         if (citizen.literacyScore < eduBase) {
             citizen.literacyScore = eduBase + (Math.random() * 10);
             citizen.literacyScore = Math.min(100, citizen.literacyScore);
@@ -577,7 +559,7 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computeGovReligionMajority(nations) {
-        const gw = this.globalWorld;
+var gw = this.globalWorld;
 
         // Reset tallies
         gw.governmentTally = {};
@@ -593,7 +575,7 @@ class GlobalSystemClass {
         }
 
         // Find majority government
-        let maxGovCount = 0;
+var maxGovCount = 0;
         gw.majorityGovernment = null;
         for (const [govId, count] of Object.entries(gw.governmentTally)) {
             if (count > maxGovCount) {
@@ -603,7 +585,7 @@ class GlobalSystemClass {
         }
 
         // Find majority religion
-        let maxRelCount = 0;
+var maxRelCount = 0;
         gw.majorityReligion = null;
         for (const [relId, count] of Object.entries(gw.religionTally)) {
             if (count > maxRelCount) {
@@ -654,7 +636,7 @@ class GlobalSystemClass {
      */
     getRandomExcept(excluded, array) {
         if (!array || array.length === 0) return null;
-        const candidates = array.filter(item => item !== excluded);
+var candidates = array.filter(item => item !== excluded);
         if (candidates.length === 0) return null;
         return candidates[Math.floor(Math.random() * candidates.length)];
     }
@@ -688,24 +670,22 @@ class GlobalSystemClass {
      * Looks up target nations from war.sides[targetSide].nations via WarSystem.
      */
     recordStrike(eventData, type) {
-        const gw = this.globalWorld;
-        const warId = eventData.warId;
-        const attacker = eventData.attacker;
-        const targetSide = eventData.targetSide;
-        const damage = eventData.damage || 0;
-
-        const currentDay = (window.TimeSystem && window.TimeSystem.currentTime)
+var gw = this.globalWorld;
+var warId = eventData.warId;
+var attacker = eventData.attacker;
+var targetSide = eventData.targetSide;
+var damage = eventData.damage || 0;
+var currentDay = (window.TimeSystem && window.TimeSystem.currentTime)
             ? window.TimeSystem.currentTime.totalDays
             : 0;
-
-        const attackerId = (attacker && attacker.id) || (attacker && attacker.nationId) || null;
+var attackerId = (attacker && attacker.id) || (attacker && attacker.nationId) || null;
 
         // Determine target nation IDs from the war
-        let targetNationIds = [];
-        const warSystem = window.GameEngine?.systems?.war || window.WarSystem;
+var targetNationIds = [];
+var warSystem = window.GameEngine?.systems?.war || window.WarSystem;
         if (warSystem && warSystem.activeWars && warSystem.activeWars.has(warId)) {
-            const war = warSystem.activeWars.get(warId);
-            const side = war.sides && war.sides[targetSide];
+var war = warSystem.activeWars.get(warId);
+var side = war.sides && war.sides[targetSide];
             if (side && side.nations) {
                 targetNationIds = Array.isArray(side.nations)
                     ? side.nations
@@ -731,7 +711,7 @@ class GlobalSystemClass {
 
             // ── Add pollution from strike (decays over time) ──
             // Nukes add high pollution (25 pts), missiles add low (5 pts)
-            const pollutionAdded = type === 'nuke' ? gw.config.nukeEnvPenalty : gw.config.missileEnvPenalty;
+var pollutionAdded = type === 'nuke' ? gw.config.nukeEnvPenalty : gw.config.missileEnvPenalty;
             if (type === 'nuke') {
                 gw.cumulativeNukePollution += pollutionAdded;
             } else {
@@ -744,9 +724,9 @@ class GlobalSystemClass {
      * Prune strikes older than strikeWindowDays.
      */
     pruneStrikes(currentDay) {
-        const gw = this.globalWorld;
-        const windowDays = gw.config.strikeWindowDays;
-        const cutoff = currentDay - windowDays;
+var gw = this.globalWorld;
+var windowDays = gw.config.strikeWindowDays;
+var cutoff = currentDay - windowDays;
 
         gw.recentStrikes = gw.recentStrikes.filter(s => s.day >= cutoff);
     }
@@ -759,8 +739,8 @@ class GlobalSystemClass {
      * @param {number} currentDay - current game day
      */
     applyEnvironmentalDecay(currentDay) {
-        const gw = this.globalWorld;
-        const config = gw.config;
+var gw = this.globalWorld;
+var config = gw.config;
 
         // Decay cumulative nuke pollution (slow: 0.5% per day)
         gw.cumulativeNukePollution *= (1 - config.nukePollutionDecayRate);
@@ -774,7 +754,7 @@ class GlobalSystemClass {
 
         // Decay base pollution (background pollution healing, slowest)
         // Apply to the running global average so it persists across ticks
-        const baseDecay = config.basePollutionDecayRate;
+var baseDecay = config.basePollutionDecayRate;
         gw.globalAverages.pollution *= (1 - baseDecay);
         gw.globalAverages.pollution = Math.max(0, Math.min(100, gw.globalAverages.pollution));
     }
@@ -784,12 +764,11 @@ class GlobalSystemClass {
      * Still used for disease spawn chance (strikes increase disease risk).
      */
     countStrikesInWindow(currentDay) {
-        const gw = this.globalWorld;
-        const windowDays = gw.config.strikeWindowDays;
-        const cutoff = currentDay - windowDays;
-
-        let nukeCount = 0;
-        let missileCount = 0;
+var gw = this.globalWorld;
+var windowDays = gw.config.strikeWindowDays;
+var cutoff = currentDay - windowDays;
+var nukeCount = 0;
+var missileCount = 0;
 
         for (const s of gw.recentStrikes) {
             if (s.day >= cutoff) {
@@ -816,15 +795,13 @@ class GlobalSystemClass {
      * @returns {Object} { chance, triggered, diseaseId }
      */
     calculateGlobalDiseaseSpawnChance(nations, nukeCount, missileCount) {
-        const gw = this.globalWorld;
-        const config = gw.config;
-
-        let chance = config.diseaseGlobalBaseChance; // 1% base
-
-        const pollutionAvg = gw.globalAverages.pollution;
-        const diseaseAvg = gw.globalAverages.disease;
-        const happinessAvg = gw.globalAverages.happiness;
-        const environmentAvg = gw.globalAverages.environment;
+var gw = this.globalWorld;
+var config = gw.config;
+var chance = config.diseaseGlobalBaseChance; // 1% base
+var pollutionAvg = gw.globalAverages.pollution;
+var diseaseAvg = gw.globalAverages.disease;
+var happinessAvg = gw.globalAverages.happiness;
+var environmentAvg = gw.globalAverages.environment;
 
         // Pollution modifier (global) — mirrors DiseaseSystem: pollution > 60 increases chance
         if (pollutionAvg > 60) {
@@ -849,9 +826,8 @@ class GlobalSystemClass {
         // Strike modifier: recent nukes increase global disease chance (fallout)
         chance *= 1 + (nukeCount * 0.10);   // +10% per recent nuke
         chance *= 1 + (missileCount * 0.02); // +2% per recent missile
-
-        const triggered = Math.random() < chance;
-        let diseaseId = null;
+var triggered = Math.random() < chance;
+var diseaseId = null;
 
         if (triggered) {
             diseaseId = this.pickGlobalDisease();
@@ -875,22 +851,22 @@ class GlobalSystemClass {
      */
     pickGlobalDisease() {
         // Build a weighted pool from object-shaped GLOBAL_DISEASES ({minor, major, severe})
-        let diseasePool = [];
+var diseasePool = [];
 
         if (window.GLOBAL_DISEASES) {
-            const gd = window.GLOBAL_DISEASES;
-            const severities = ['minor', 'major', 'severe'];
+var gd = window.GLOBAL_DISEASES;
+var severities = ['minor', 'major', 'severe'];
 
             // Compute severity weights from global averages
-            const pollutionAvg = this.globalWorld.globalAverages.pollution;
-            const diseaseAvg = this.globalWorld.globalAverages.disease;
-            const happinessAvg = this.globalWorld.globalAverages.happiness;
-            const environmentAvg = this.globalWorld.globalAverages.environment;
+var pollutionAvg = this.globalWorld.globalAverages.pollution;
+var diseaseAvg = this.globalWorld.globalAverages.disease;
+var happinessAvg = this.globalWorld.globalAverages.happiness;
+var environmentAvg = this.globalWorld.globalAverages.environment;
 
             // Base weights: minor is most common, severe is rarest
-            let wMinor = 1.0;
-            let wMajor = 0.3;
-            let wSevere = 0.1;
+var wMinor = 1.0;
+var wMajor = 0.3;
+var wSevere = 0.1;
 
             // Pollution increases severity
             if (pollutionAvg > 60) {
@@ -915,14 +891,13 @@ class GlobalSystemClass {
                 wMajor *= 1 + ((40 - environmentAvg) / 40) * 0.5;
                 wSevere *= 1 + ((40 - environmentAvg) / 40) * 1.0;
             }
-
-            const weights = { minor: wMinor, major: wMajor, severe: wSevere };
+var weights = { minor: wMinor, major: wMajor, severe: wSevere };
 
             for (const severity of severities) {
                 if (gd[severity] && Array.isArray(gd[severity])) {
                     for (const disease of gd[severity]) {
-                        const weight = weights[severity] || 1.0;
-                        const count = Math.max(1, Math.floor(weight * 10));
+var weight = weights[severity] || 1.0;
+var count = Math.max(1, Math.floor(weight * 10));
                         for (let i = 0; i < count; i++) {
                             diseasePool.push(disease);
                         }
@@ -932,14 +907,14 @@ class GlobalSystemClass {
         }
 
         if (diseasePool.length > 0) {
-            const disease = diseasePool[Math.floor(Math.random() * diseasePool.length)];
+var disease = diseasePool[Math.floor(Math.random() * diseasePool.length)];
             return disease.id || disease.name || null;
         }
 
         // Fallback: use DiseaseSystem.getRandomDisease with 'global' scope
         if (window.DiseaseSystem && typeof window.DiseaseSystem.getRandomDisease === 'function') {
             try {
-                const disease = window.DiseaseSystem.getRandomDisease('major', 'global');
+var disease = window.DiseaseSystem.getRandomDisease('major', 'global');
                 return disease ? (disease.id || disease.name) : null;
             } catch (e) {
                 // Fall through
@@ -965,8 +940,8 @@ class GlobalSystemClass {
      * @param {number} currentDay - current game day (for tracking)
      */
     computeSportsGlobalStats(currentDay) {
-        const gw = this.globalWorld;
-        const sportTypes = ['basketball', 'hockey', 'soccer', 'football'];
+var gw = this.globalWorld;
+var sportTypes = ['basketball', 'hockey', 'soccer', 'football'];
 
         // Reset stats
         for (const sport of sportTypes) {
@@ -981,14 +956,14 @@ class GlobalSystemClass {
         }
 
         // Gather all teams from SportsSystem
-        const sportsSystem = window.SportsSystem;
+var sportsSystem = window.SportsSystem;
         if (!sportsSystem || !sportsSystem.teams) {
             gw.globalPlayerSkillStandard = 50;
             return;
         }
 
         // Single pass: collect per-sport accumulators
-        const accumulators = {};
+var accumulators = {};
         for (const sport of sportTypes) {
             accumulators[sport] = {
                 teamCount: 0,
@@ -999,15 +974,13 @@ class GlobalSystemClass {
                 teamSkillSums: [], // per-team avg skill for averaging across teams
             };
         }
-
-        let totalSkillSum = 0;
-        let totalSkillCount = 0;
+var totalSkillSum = 0;
+var totalSkillCount = 0;
 
         for (const [nationId, sports] of sportsSystem.teams) {
             for (const [sport, team] of Object.entries(sports)) {
                 if (!sportTypes.includes(sport)) continue;
-
-                const acc = accumulators[sport];
+var acc = accumulators[sport];
                 acc.teamCount++;
 
                 // Check youth academy and technology center upgrades
@@ -1019,29 +992,27 @@ class GlobalSystemClass {
                 }
 
                 // Count players and compute team skill
-                let teamSkillSum = 0;
-                let teamPlayerCount = 0;
+var teamSkillSum = 0;
+var teamPlayerCount = 0;
 
                 for (const [playerId, player] of team.players) {
                     acc.playerCount++;
                     teamPlayerCount++;
-
-                    const rating = this.calculatePositionWeightedRating(player, sport, sportsSystem);
+var rating = this.calculatePositionWeightedRating(player, sport, sportsSystem);
                     teamSkillSum += rating;
                     acc.playerSkillSum += rating;  // per-sport skill sum
                     totalSkillSum += rating;
                     totalSkillCount++;
                 }
-
-                const teamAvgSkill = teamPlayerCount > 0 ? teamSkillSum / teamPlayerCount : 50;
+var teamAvgSkill = teamPlayerCount > 0 ? teamSkillSum / teamPlayerCount : 50;
                 acc.teamSkillSums.push(teamAvgSkill);
             }
         }
 
         // Compute averages per sport from accumulators (single pass, no second loop)
         for (const sport of sportTypes) {
-            const acc = accumulators[sport];
-            const stats = gw.sportsGlobalStats[sport];
+var acc = accumulators[sport];
+var stats = gw.sportsGlobalStats[sport];
 
             stats.totalTeams = acc.teamCount;
             stats.teamsWithYouthAcademy = acc.youthAcademyCount;
@@ -1083,7 +1054,7 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computeEducationBuildingStats(nations) {
-        const gw = this.globalWorld;
+var gw = this.globalWorld;
 
         // Ensure educationBuildings exists (in case of deserialization from old saves)
         if (!gw.educationBuildings) {
@@ -1096,10 +1067,10 @@ class GlobalSystemClass {
                 totalBuilt: 0, totalMaxSlots: 0, avgBuiltPerNation: 0, fillPercentage: 0, nationCount: 0
             };
         }
-        const eb = gw.educationBuildings;
+var eb = gw.educationBuildings;
 
         // Reset all counters
-        const buildingTypes = ['school', 'nationalUniversity', 'advancedUniversity', 'greatLibrary', 'universalEducationSystem'];
+var buildingTypes = ['school', 'nationalUniversity', 'advancedUniversity', 'greatLibrary', 'universalEducationSystem'];
         for (const type of buildingTypes) {
             eb[type].totalBuilt = 0;
             eb[type].totalMaxSlots = 0;
@@ -1111,31 +1082,31 @@ class GlobalSystemClass {
 
         for (const nation of nations) {
             // ── School (improvement, max 5 per nation) ──
-            const schoolCount = nation.improvements && nation.improvements.school ? nation.improvements.school : 0;
+var schoolCount = nation.improvements && nation.improvements.school ? nation.improvements.school : 0;
             eb.school.totalBuilt += schoolCount;
             eb.school.totalMaxSlots += eb.school.maxPerNation;
             if (schoolCount > 0) eb.school.nationsWithAtLeastOne++;
 
             // ── National University (project, max 3 per nation) ──
-            const uniCount = nation.projects && nation.projects.university ? nation.projects.university : 0;
+var uniCount = nation.projects && nation.projects.university ? nation.projects.university : 0;
             eb.nationalUniversity.totalBuilt += uniCount;
             eb.nationalUniversity.totalMaxSlots += eb.nationalUniversity.maxPerNation;
             if (uniCount > 0) eb.nationalUniversity.nationsWithAtLeastOne++;
 
             // ── Advanced University (project, max 1 per nation) ──
-            const advUniCount = nation.projects && nation.projects.advancedUniversity ? nation.projects.advancedUniversity : 0;
+var advUniCount = nation.projects && nation.projects.advancedUniversity ? nation.projects.advancedUniversity : 0;
             eb.advancedUniversity.totalBuilt += advUniCount;
             eb.advancedUniversity.totalMaxSlots += eb.advancedUniversity.maxPerNation;
             if (advUniCount > 0) eb.advancedUniversity.nationsWithAtLeastOne++;
 
             // ── Great Library (wonder, max 1 per nation) ──
-            const glCount = nation.wonders && nation.wonders.great_library ? nation.wonders.great_library : 0;
+var glCount = nation.wonders && nation.wonders.great_library ? nation.wonders.great_library : 0;
             eb.greatLibrary.totalBuilt += glCount;
             eb.greatLibrary.totalMaxSlots += eb.greatLibrary.maxPerNation;
             if (glCount > 0) eb.greatLibrary.nationsWithAtLeastOne++;
 
             // ── Universal Education System (wonder, max 1 per nation) ──
-            const uesCount = nation.wonders && nation.wonders.universalEducation ? nation.wonders.universalEducation : 0;
+var uesCount = nation.wonders && nation.wonders.universalEducation ? nation.wonders.universalEducation : 0;
             eb.universalEducationSystem.totalBuilt += uesCount;
             eb.universalEducationSystem.totalMaxSlots += eb.universalEducationSystem.maxPerNation;
             if (uesCount > 0) eb.universalEducationSystem.nationsWithAtLeastOne++;
@@ -1143,7 +1114,7 @@ class GlobalSystemClass {
 
         // Compute per-building-type averages and fill percentages
         for (const type of buildingTypes) {
-            const b = eb[type];
+var b = eb[type];
             b.avgBuiltPerNation = eb.nationCount > 0 ? b.totalBuilt / eb.nationCount : 0;
             b.fillPercentage = b.totalMaxSlots > 0 ? (b.totalBuilt / b.totalMaxSlots) * 100 : 0;
         }
@@ -1208,8 +1179,8 @@ class GlobalSystemClass {
      * @param {number} currentDay - current game day
      */
     computeWorldWarStats(nations, currentDay) {
-        const gw = this.globalWorld;
-        const warSystem = window.GameEngine?.systems?.war || window.WarSystem;
+var gw = this.globalWorld;
+var warSystem = window.GameEngine?.systems?.war || window.WarSystem;
 
         // Ensure warStats exists (null-safe for old saves)
         if (!gw.warStats) {
@@ -1226,10 +1197,9 @@ class GlobalSystemClass {
         gw.warStats.lastCalculatedDay = currentDay;
 
         for (const nation of nations) {
-            const nationId = nation.id || nation.nationId;
+var nationId = nation.id || nation.nationId;
             if (!nationId) continue;
-
-            const atWar = warSystem && typeof warSystem.getWarByNationId === 'function'
+var atWar = warSystem && typeof warSystem.getWarByNationId === 'function'
                 ? warSystem.getWarByNationId(nationId) !== null
                 : false;
 
@@ -1262,7 +1232,7 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computeMilitaryUnitStats(nations) {
-        const gw = this.globalWorld;
+var gw = this.globalWorld;
 
         // Ensure militaryUnitStats exists (null-safe for old saves)
         if (!gw.militaryUnitStats) {
@@ -1276,24 +1246,23 @@ class GlobalSystemClass {
                 nukes: { avgPerNation: 0, totalWorld: 0, nationsWithUnits: 0 }
             };
         }
-
-        const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'spies', 'missiles', 'nukes'];
+var unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'spies', 'missiles', 'nukes'];
         for (const type of unitTypes) {
             gw.militaryUnitStats[type].totalWorld = 0;
             gw.militaryUnitStats[type].nationsWithUnits = 0;
         }
 
         for (const nation of nations) {
-            const units = nation.militaryUnits || {};
+var units = nation.militaryUnits || {};
             for (const type of unitTypes) {
-                const count = units[type] || 0;
+var count = units[type] || 0;
                 gw.militaryUnitStats[type].totalWorld += count;
                 if (count > 0) gw.militaryUnitStats[type].nationsWithUnits++;
             }
         }
 
         for (const type of unitTypes) {
-            const s = gw.militaryUnitStats[type];
+var s = gw.militaryUnitStats[type];
             s.avgPerNation = gw.warStats.totalNations > 0 ? s.totalWorld / gw.warStats.totalNations : 0;
         }
     }
@@ -1318,7 +1287,7 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computeCurrencyStats(nations) {
-        const gw = this.globalWorld;
+var gw = this.globalWorld;
 
         // Ensure currencyStats exists (null-safe for old saves)
         if (!gw.currencyStats) {
@@ -1334,7 +1303,7 @@ class GlobalSystemClass {
         }
 
         // Reset counters
-        const currencyKeys = Object.keys(gw.currencyStats).filter(k => k !== 'totalNations');
+var currencyKeys = Object.keys(gw.currencyStats).filter(k => k !== 'totalNations');
         for (const key of currencyKeys) {
             gw.currencyStats[key].nationCount = 0;
             gw.currencyStats[key].totalBalance = 0;
@@ -1344,8 +1313,8 @@ class GlobalSystemClass {
         gw.currencyStats.totalNations = nations.length;
 
         for (const nation of nations) {
-            const primaryCurrency = nation.currency || 'aurel';
-            const balances = nation.currencyBalances || {};
+var primaryCurrency = nation.currency || 'aurel';
+var balances = nation.currencyBalances || {};
 
             // Count which currency this nation primarily uses
             if (gw.currencyStats[primaryCurrency]) {
@@ -1354,14 +1323,14 @@ class GlobalSystemClass {
 
             // Sum up total balances per currency across all nations
             for (const key of currencyKeys) {
-                const balance = balances[key] || 0;
+var balance = balances[key] || 0;
                 gw.currencyStats[key].totalBalance += balance;
             }
         }
 
         // Compute averages and percentages
         for (const key of currencyKeys) {
-            const s = gw.currencyStats[key];
+var s = gw.currencyStats[key];
             s.avgBalance = gw.currencyStats.totalNations > 0 ? s.totalBalance / gw.currencyStats.totalNations : 0;
             s.pctOfNations = gw.currencyStats.totalNations > 0 ? (s.nationCount / gw.currencyStats.totalNations) * 100 : 0;
         }
@@ -1387,8 +1356,8 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computeDiseaseStats(nations) {
-        const gw = this.globalWorld;
-        const diseaseSystem = window.DiseaseSystem;
+var gw = this.globalWorld;
+var diseaseSystem = window.DiseaseSystem;
 
         // Ensure diseaseStats exists (null-safe for old saves)
         if (!gw.diseaseStats) {
@@ -1410,9 +1379,8 @@ class GlobalSystemClass {
             : 0;
 
         if (!diseaseSystem || !diseaseSystem.activeOutbreaks) return;
-
-        const nationsWithMinor = new Set();
-        const nationsWithMajor = new Set();
+var nationsWithMinor = new Set();
+var nationsWithMajor = new Set();
 
         for (const outbreak of diseaseSystem.activeOutbreaks.values()) {
             // Only count national scope diseases (not global ones)
@@ -1459,7 +1427,7 @@ class GlobalSystemClass {
      * @param {Array} nations - all nations
      */
     computePopulationDemographics(nations) {
-        const gw = this.globalWorld;
+var gw = this.globalWorld;
 
         // Ensure populationDemographics exists (null-safe for old saves)
         if (!gw.populationDemographics) {
@@ -1478,11 +1446,10 @@ class GlobalSystemClass {
                 totalPopulation: 0
             };
         }
-
-        const demo = gw.populationDemographics;
+var demo = gw.populationDemographics;
 
         // Reset counters
-        const ageGroups = [
+var ageGroups = [
             'newborn', 'infant', 'toddler', 'child', 'teen', 'youngAdult',
             'adult', 'middleAged', 'older', 'senior', 'elderly'
         ];
@@ -1492,11 +1459,11 @@ class GlobalSystemClass {
         demo.totalPopulation = 0;
 
         for (const nation of nations) {
-            const popSystem = nation.populationSystem || window.PopulationSystem;
+var popSystem = nation.populationSystem || window.PopulationSystem;
             if (!popSystem || !popSystem.ageGroups) continue;
 
             for (const group of ageGroups) {
-                const groupData = popSystem.ageGroups[group];
+var groupData = popSystem.ageGroups[group];
                 if (groupData && groupData.count) {
                     demo[group].totalCount += groupData.count;
                     demo.totalPopulation += groupData.count;
@@ -1517,14 +1484,175 @@ class GlobalSystemClass {
         return this.globalWorld.populationDemographics;
     }
 
+    // ════════════════════════════════════════════════════════════════════════════
+    // SPECIAL OFFERS
+    // ════════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Process special player offers for all sports teams.
+     * During the active season phase, each team has a small chance each day
+     * to receive a special offer for a highly-rated free-agent player.
+     * Chance is boosted by youth academies, technology centers, and high team skill.
+     *
+     * @param {number} currentDay - current game day
+     */
+    processSpecialOffers(currentDay) {
+        var gw = this.globalWorld;
+        var sportsSystem = window.SportsSystem;
+        if (!sportsSystem || !sportsSystem.teams) return;
+
+        var config = gw.config;
+
+        // Expire old pending offers
+        for (const [teamId, offer] of Object.entries(gw.specialOffersPending)) {
+            if (offer.expires <= currentDay) {
+                delete gw.specialOffersPending[teamId];
+            }
+        }
+
+        for (const [nationId, sports] of sportsSystem.teams) {
+            for (const [sport, team] of Object.entries(sports)) {
+                var teamId = team.id || `${nationId}_${sport}`;
+
+                // Skip if on cooldown or already has a pending offer
+                if (gw.specialOfferCooldown[teamId] && currentDay - gw.specialOfferCooldown[teamId] < 30) continue;
+                if (gw.specialOffersPending[teamId]) continue;
+
+                // Calculate offer chance
+                var chance = config.specialOfferBaseChance;
+                if (team.stadium && team.stadium.youthAcademy > 0) {
+                    chance += config.specialOfferYouthAcademyBonus * team.stadium.youthAcademy;
+                }
+                if (team.stadium && team.stadium.technologyCenter > 0) {
+                    chance += config.specialOfferTechCenterBonus * team.stadium.technologyCenter;
+                }
+
+                // Boost if team avg skill is above global standard
+                var sportStats = gw.sportsGlobalStats[sport];
+                if (sportStats && sportStats.avgTeamSkill > gw.globalPlayerSkillStandard) {
+                    chance += config.specialOfferHighSkillBonus;
+                }
+                chance = Math.min(config.specialOfferMaxChance, chance);
+
+                if (Math.random() < chance) {
+                    // Generate a special offer player
+                    var player = this.generateSpecialOfferPlayer(sport, config);
+                    if (player) {
+                        gw.specialOffersPending[teamId] = {
+                            player,
+                            sport,
+                            teamId,
+                            nationId,
+                            expires: currentDay + 7,
+                            createdDay: currentDay
+                        };
+                        gw.specialOfferCooldown[teamId] = currentDay;
+
+                        if (typeof EventBus !== 'undefined') {
+                            EventBus.emit('SPECIAL_OFFER_AVAILABLE', {
+                                teamId, nationId, sport, player, expires: currentDay + 7
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Generate a special-offer player for the given sport.
+     * Returns a minimal player object boosted by specialOfferSkillBoost and
+     * specialOfferPotentialBoost, or null if no player template is available.
+     *
+     * @param {string} sport - sport type
+     * @param {Object} config - GlobalWorld config
+     * @returns {Object|null} player object or null
+     */
+    generateSpecialOfferPlayer(sport, config) {
+        var sportsSystem = window.SportsSystem;
+        if (!sportsSystem || typeof sportsSystem.createPlayer !== 'function') return null;
+
+        try {
+            var player = sportsSystem.createPlayer(sport, { isSpecialOffer: true });
+            if (!player) return null;
+
+            // Apply skill and potential boosts
+            var attrs = player.attributes || player.stats || {};
+            for (const key of Object.keys(attrs)) {
+                if (typeof attrs[key] === 'number') {
+                    attrs[key] = Math.min(100, attrs[key] + config.specialOfferSkillBoost);
+                }
+            }
+            if (player.potential !== undefined) {
+                player.potential = Math.min(100, player.potential + config.specialOfferPotentialBoost);
+            }
+            player.isSpecialOffer = true;
+            return player;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════════════════
+    // SPORTS HELPER: POSITION-WEIGHTED RATING
+    // ════════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Calculate a position-weighted skill rating for a player.
+     * Position-relevant attributes are weighted 2x; all others 1x.
+     * Falls back to SportsSystem.getPlayerRating if available,
+     * otherwise averages all numeric attributes.
+     *
+     * @param {Object} player - player object
+     * @param {string} sport - sport type
+     * @param {Object} sportsSystem - SportsSystem instance
+     * @returns {number} rating 0-100
+     */
+    calculatePositionWeightedRating(player, sport, sportsSystem) {
+        // Prefer SportsSystem's own rating method
+        if (sportsSystem && typeof sportsSystem.getPlayerRating === 'function') {
+            try {
+                var rating = sportsSystem.getPlayerRating(player, sport);
+                if (typeof rating === 'number' && !isNaN(rating)) {
+                    return Math.max(0, Math.min(100, rating));
+                }
+            } catch (e) { /* fall through */ }
+        }
+
+        // Position key maps per sport
+        var positionKeys = {
+            basketball: { PG: ['speed','passing','ballHandling'], SG: ['speed','shooting','ballHandling'], SF: ['speed','shooting','defense'], PF: ['strength','rebounding','defense'], C: ['strength','rebounding','blockShots'] },
+            hockey:     { C: ['skating','passing','shooting'], LW: ['skating','shooting','stickHandling'], RW: ['skating','shooting','stickHandling'], D: ['skating','defense','bodyChecking'], G: ['goalkeeping','reflexes','positioning'] },
+            soccer:     { GK: ['goalkeeping','reflexes','positioning'], CB: ['defense','heading','tackling'], RB: ['speed','defense','crossing'], LB: ['speed','defense','crossing'], CM: ['passing','stamina','ballControl'], CAM: ['passing','shooting','dribbling'], ST: ['shooting','speed','finishing'] },
+            football:   { QB: ['passing','accuracy','decisionMaking'], RB: ['speed','strength','agility'], WR: ['speed','catching','routeRunning'], TE: ['strength','catching','blocking'], OL: ['strength','blocking','endurance'], DL: ['strength','tackling','passRush'], LB: ['speed','tackling','coverage'], CB: ['speed','coverage','interceptions'], S: ['speed','coverage','tackling'], K: ['kicking','accuracy','legStrength'] }
+        };
+
+        var attrs = player.attributes || player.stats || {};
+        var attrKeys = Object.keys(attrs).filter(k => typeof attrs[k] === 'number');
+        if (attrKeys.length === 0) return 50;
+
+        var sportPositions = positionKeys[sport] || {};
+        var relevantKeys = sportPositions[player.position] || [];
+        var relevantSet = new Set(relevantKeys);
+
+        var weightedSum = 0;
+        var weightTotal = 0;
+        for (const key of attrKeys) {
+            var w = relevantSet.has(key) ? 2 : 1;
+            weightedSum += attrs[key] * w;
+            weightTotal += w;
+        }
+
+        return weightTotal > 0 ? Math.max(0, Math.min(100, weightedSum / weightTotal)) : 50;
+    }
+
     // ═════════════════════════════════════════════════════════════════════════════
     // EVENTS + PERSISTENCE
     // ══════════════════════════════════════════════════════════════════════════════
 
     emitEvents() {
         if (typeof EventBus === 'undefined') return;
-
-        const gw = this.globalWorld;
+var gw = this.globalWorld;
 
         EventBus.emit('GLOBAL_AVERAGES_UPDATED', {
             globalAverages: { ...gw.globalAverages },
@@ -1579,63 +1707,6 @@ class GlobalSystemClass {
         });
     }
 
-    // ═════════════════════════════════════════════════════════════════════════════
-    // EVENTS + PERSISTENCE
-    // ═════════════════════════════════════════════════════════════════════════════
-
-    emitEvents() {
-        if (typeof EventBus === 'undefined') return;
-
-        const gw = this.globalWorld;
-
-        EventBus.emit('GLOBAL_AVERAGES_UPDATED', {
-            globalAverages: { ...gw.globalAverages },
-            previousAverages: { ...gw.previousAverages }
-        });
-
-        if (this._lastEnvironmentCalc) {
-            EventBus.emit('GLOBAL_ENVIRONMENT_CALCULATED', { ...this._lastEnvironmentCalc });
-        }
-
-        EventBus.emit('GLOBAL_MAJORITY_SHIFTED', {
-            majorityGovernment: gw.majorityGovernment,
-            majorityReligion: gw.majorityReligion,
-            suggestedGovernment: gw.suggestedGovernment,
-            suggestedReligion: gw.suggestedReligion
-        });
-
-        // Emit sports stats updated event
-        EventBus.emit('GLOBAL_SPORTS_STATS_UPDATED', {
-            sportsGlobalStats: JSON.parse(JSON.stringify(gw.sportsGlobalStats)),
-            globalPlayerSkillStandard: gw.globalPlayerSkillStandard
-        });
-
-        // Emit education building stats updated event
-        EventBus.emit('GLOBAL_EDUCATION_BUILDING_STATS_UPDATED', {
-            educationBuildings: JSON.parse(JSON.stringify(gw.educationBuildings))
-        });
-
-        // Emit world war stats updated event
-        EventBus.emit('GLOBAL_WAR_STATS_UPDATED', {
-            warStats: JSON.parse(JSON.stringify(gw.warStats))
-        });
-
-        // Emit military unit stats updated event
-        EventBus.emit('GLOBAL_MILITARY_UNIT_STATS_UPDATED', {
-            militaryUnitStats: JSON.parse(JSON.stringify(gw.militaryUnitStats))
-        });
-
-        // Emit currency type stats updated event
-        EventBus.emit('GLOBAL_CURRENCY_STATS_UPDATED', {
-            currencyStats: JSON.parse(JSON.stringify(gw.currencyStats))
-        });
-
-        // Emit disease stats updated event
-        EventBus.emit('GLOBAL_DISEASE_STATS_UPDATED', {
-            diseaseStats: JSON.parse(JSON.stringify(gw.diseaseStats))
-        });
-    }
-
     persist() {
         // Save GlobalWorld state to DataManager if available
         if (window.DataManager && typeof window.DataManager.setGlobalState === 'function') {
@@ -1684,7 +1755,7 @@ class GlobalSystemClass {
 }
 
 // Create global singleton instance
-const GlobalSystem = new GlobalSystemClass();
+var GlobalSystem = new GlobalSystemClass();
 
 if (typeof window !== 'undefined') {
     window.GlobalSystem = GlobalSystem;
@@ -1694,3 +1765,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { GlobalSystemClass, GlobalSystem };
 }
+
+
+

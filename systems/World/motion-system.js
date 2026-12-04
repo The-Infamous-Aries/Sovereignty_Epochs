@@ -152,7 +152,7 @@ class MotionSystem {
      * Boost label for name generation
      */
     getBoostLabel(boostId) {
-        const entry = this.getBoostEntry(boostId);
+var entry = this.getBoostEntry(boostId);
         return entry ? entry.label : boostId;
     }
 
@@ -160,7 +160,7 @@ class MotionSystem {
      * Penalty label for name generation
      */
     getPenaltyLabel(penaltyId) {
-        const entry = this.getPenaltyEntry(penaltyId);
+var entry = this.getPenaltyEntry(penaltyId);
         return entry ? entry.label : penaltyId;
     }
 
@@ -168,9 +168,9 @@ class MotionSystem {
      * Validate a boost value against catalog bounds. Returns { valid, value, error }.
      */
     validateBoost(boostId, value) {
-        const entry = this.getBoostEntry(boostId);
+var entry = this.getBoostEntry(boostId);
         if (!entry) return { valid: false, value: null, error: `Unknown boost: ${boostId}` };
-        const num = Number(value);
+var num = Number(value);
         if (!Number.isFinite(num)) return { valid: false, value: null, error: `Invalid boost value for ${boostId}` };
         if (num < entry.min || num > entry.max) {
             return { valid: false, value: null, error: `Boost ${boostId} must be between ${entry.min} and ${entry.max}, got ${num}` };
@@ -182,9 +182,9 @@ class MotionSystem {
      * Validate a penalty value against catalog bounds. Returns { valid, value, error }.
      */
     validatePenalty(penaltyId, value) {
-        const entry = this.getPenaltyEntry(penaltyId);
+var entry = this.getPenaltyEntry(penaltyId);
         if (!entry) return { valid: false, value: null, error: `Unknown penalty: ${penaltyId}` };
-        const num = Number(value);
+var num = Number(value);
         if (!Number.isFinite(num)) return { valid: false, value: null, error: `Invalid penalty value for ${penaltyId}` };
         if (num < entry.min || num > entry.max) {
             return { valid: false, value: null, error: `Penalty ${penaltyId} must be between ${entry.min} and ${entry.max}, got ${num}` };
@@ -199,9 +199,9 @@ class MotionSystem {
      *   - Boost value must equal penalty value (perfect balance).
      */
     validateBoostPenalty(boostId, boostValue, penaltyId, penaltyValue) {
-        const errors = [];
-        const boost = this.validateBoost(boostId, boostValue);
-        const penalty = this.validatePenalty(penaltyId, penaltyValue);
+var errors = [];
+var boost = this.validateBoost(boostId, boostValue);
+var penalty = this.validatePenalty(penaltyId, penaltyValue);
         if (!boost.valid) errors.push(boost.error);
         if (!penalty.valid) errors.push(penalty.error);
 
@@ -228,9 +228,9 @@ class MotionSystem {
      * Example: "Currency Generation with Inflation Act"
      */
     generateMotionName(boostId, penaltyId, scope = 'world') {
-        const boostLabel = this.getBoostLabel(boostId);
-        const penaltyLabel = this.getPenaltyLabel(penaltyId);
-        const scopeWord = scope === 'color' ? 'Faction' : 'World';
+var boostLabel = this.getBoostLabel(boostId);
+var penaltyLabel = this.getPenaltyLabel(penaltyId);
+var scopeWord = scope === 'color' ? 'Faction' : 'World';
         return `${boostLabel} with ${penaltyLabel} Act`;
     }
 
@@ -238,9 +238,9 @@ class MotionSystem {
      * Generate a custom motion description from boost + penalty picks.
      */
     generateMotionDescription(boostId, penaltyId, boostValue, penaltyValue, duration, scope = 'world') {
-        const boostLabel = this.getBoostLabel(boostId);
-        const penaltyLabel = this.getPenaltyLabel(penaltyId);
-        const scopeWord = scope === 'color' ? 'faction' : 'world';
+var boostLabel = this.getBoostLabel(boostId);
+var penaltyLabel = this.getPenaltyLabel(penaltyId);
+var scopeWord = scope === 'color' ? 'faction' : 'world';
         return `A ${scopeWord}-wide measure granting ${boostLabel} (${boostValue}%) at the cost of ${penaltyLabel} (${penaltyValue}%) for ${duration}.`;
     }
 
@@ -844,7 +844,7 @@ class MotionSystem {
      * Check if a motion type is a sanction
      */
     isSanctionMotion(motionType) {
-        const template = this.getPremadeMotionTemplates()[motionType];
+var template = this.getPremadeMotionTemplates()[motionType];
         return !!template?.isSanction;
     }
 
@@ -852,7 +852,7 @@ class MotionSystem {
      * Get sanction blocks for a motion type
      */
     getSanctionBlocks(motionType) {
-        const template = this.getPremadeMotionTemplates()[motionType];
+var template = this.getPremadeMotionTemplates()[motionType];
         return template?.sanctionBlocks || [];
     }
 
@@ -891,20 +891,19 @@ class MotionSystem {
             console.warn('applyMotion called without valid motion');
             return;
         }
-
-        const template = this.getPremadeTemplate(motion.type);
-        const startTime = Date.now();
-        const durationMs = motion.parameters?.duration ? this.parseDurationMs(motion.parameters.duration) : this.parseDurationMs('30 days');
+var template = this.getPremadeTemplate(motion.type);
+var startTime = Date.now();
+var durationMs = motion.parameters?.duration ? this.parseDurationMs(motion.parameters.duration) : this.parseDurationMs('30 days');
 
         // ══ MUTUAL EXCLUSION CHECKS ══
 
         // Government Change Amnesty vs Religion Change Amnesty - mutually exclusive
         if (motion.type === 'GOVERNMENT_CHANGE_AMNESTY' || motion.type === 'RELIGION_CHANGE_AMNESTY') {
-            const otherAmnesty = motion.type === 'GOVERNMENT_CHANGE_AMNESTY' ? 'RELIGION_CHANGE_AMNESTY' : 'GOVERNMENT_CHANGE_AMNESTY';
+var otherAmnesty = motion.type === 'GOVERNMENT_CHANGE_AMNESTY' ? 'RELIGION_CHANGE_AMNESTY' : 'GOVERNMENT_CHANGE_AMNESTY';
             for (const [existingMotionId, existingEffect] of this.activeEffects.entries()) {
                 if (existingEffect.type === otherAmnesty && existingEffect.duration !== null) {
-                    const elapsed = Date.now() - existingEffect.startDate;
-                    const remainingMs = existingEffect.duration - elapsed;
+var elapsed = Date.now() - existingEffect.startDate;
+var remainingMs = existingEffect.duration - elapsed;
                     if (remainingMs > 0) {
                         console.warn(`Cannot propose ${motion.type}: ${otherAmnesty} is active with ${Math.ceil(remainingMs / (24 * 60 * 60 * 1000))} days remaining`);
                         return;
@@ -915,11 +914,11 @@ class MotionSystem {
 
         // Heavy Missile Objective vs Anti-Nuclear/Anti-Missile Launch Bans - mutually exclusive
         if (motion.type === 'HEAVY_MISSILE_OBJECTIVE' || motion.type === 'ANTI_NUCLEAR_LAUNCH_BAN' || motion.type === 'ANTI_MISSILE_LAUNCH_BAN') {
-            const others = motion.type === 'HEAVY_MISSILE_OBJECTIVE' ? ['ANTI_NUCLEAR_LAUNCH_BAN', 'ANTI_MISSILE_LAUNCH_BAN'] : ['HEAVY_MISSILE_OBJECTIVE'];
+var others = motion.type === 'HEAVY_MISSILE_OBJECTIVE' ? ['ANTI_NUCLEAR_LAUNCH_BAN', 'ANTI_MISSILE_LAUNCH_BAN'] : ['HEAVY_MISSILE_OBJECTIVE'];
             for (const [existingMotionId, existingEffect] of this.activeEffects.entries()) {
                 if (others.includes(existingEffect.type) && existingEffect.duration !== null) {
-                    const elapsed = Date.now() - existingEffect.startDate;
-                    const remainingMs = existingEffect.duration - elapsed;
+var elapsed = Date.now() - existingEffect.startDate;
+var remainingMs = existingEffect.duration - elapsed;
                     if (remainingMs > 0) {
                         console.warn(`Cannot propose ${motion.type}: ${existingEffect.type} is active with ${Math.ceil(remainingMs / (24 * 60 * 60 * 1000))} days remaining`);
                         return;
@@ -930,11 +929,11 @@ class MotionSystem {
 
         // Max 2 military supremacy acts active at a time
         if (template?.isMilitarySupremacy) {
-            let activeSupremacyCount = 0;
+var activeSupremacyCount = 0;
             for (const [existingMotionId, existingEffect] of this.activeEffects.entries()) {
                 if (existingEffect.type && existingEffect.type.endsWith('_SUPREMACY') && existingEffect.duration !== null) {
-                    const elapsed = Date.now() - existingEffect.startDate;
-                    const remainingMs = existingEffect.duration - elapsed;
+var elapsed = Date.now() - existingEffect.startDate;
+var remainingMs = existingEffect.duration - elapsed;
                     if (remainingMs > 0) {
                         activeSupremacyCount++;
                     }
@@ -948,7 +947,7 @@ class MotionSystem {
 
         // ══ SANCTIONS (World Forum only; block attack/aid/diplomacy/color) ══
         if (this.isSanctionMotion(motion.type)) {
-            const sanctionId = `sanction_${motion.id}`;
+var sanctionId = `sanction_${motion.id}`;
             this.applySanction(
                 sanctionId,
                 motion.targets?.[0] || motion.proposerFaction,
@@ -982,7 +981,7 @@ class MotionSystem {
 
         // ══ NEUTRAL MOTIONS (no boost/penalty; affect world/game aspects) ══
         if (template?.neutral) {
-            const neutralBaseData = {
+var neutralBaseData = {
                 motionType: motion.type,
                 motionId: motion.id,
                 proposer: motion.proposer,
@@ -1023,10 +1022,10 @@ class MotionSystem {
         }
 
         // ══ PREMADE / LEGACY MOTIONS (processor-based) ══
-        const processor = this.motionProcessors.get(motion.type);
+var processor = this.motionProcessors.get(motion.type);
         if (processor) {
             try {
-                const effect = processor.process(motion);
+var effect = processor.process(motion);
                 if (effect) {
                     effect.originalMinSupport = template?.minSupport;
                     this.addActiveEffect(motion.id, effect, motion);
@@ -1071,7 +1070,7 @@ class MotionSystem {
      * No events reference resources or resource trading.
      */
     emitPremadeMotionEvents(motionType, fixedEffects, motion) {
-        const baseData = {
+var baseData = {
             motionType,
             motionId: motion.id,
             proposer: motion.proposer,
@@ -1474,14 +1473,14 @@ class MotionSystem {
         const { boost, penalty, scope, targets } = motion;
 
         // Validate values before applying
-        const validation = this.validateBoostPenalty(boost.id, boost.value, penalty.id, penalty.value);
+var validation = this.validateBoostPenalty(boost.id, boost.value, penalty.id, penalty.value);
         if (!validation.valid) {
             console.error(`Invalid boost/penalty for motion ${motion.id}:`, validation.errors);
             return;
         }
 
         // Emit boost event
-        const boostEntry = this.getBoostEntry(boost.id);
+var boostEntry = this.getBoostEntry(boost.id);
         if (boostEntry) {
             this.emit(boostEntry.applyEvent, {
                 scope,
@@ -1493,7 +1492,7 @@ class MotionSystem {
         }
 
         // Emit penalty event
-        const penaltyEntry = this.getPenaltyEntry(penalty.id);
+var penaltyEntry = this.getPenaltyEntry(penalty.id);
         if (penaltyEntry) {
             this.emit(penaltyEntry.applyEvent, {
                 scope,
@@ -1527,19 +1526,19 @@ class MotionSystem {
      * @returns { {allowed: boolean, reason?: string, requiresSupport?: number} }
      */
     revokeMotion(motionId, cancelSupport) {
-        const effect = this.activeEffects.get(motionId);
+var effect = this.activeEffects.get(motionId);
         if (!effect) return { allowed: false, reason: 'Motion not found' };
 
         // If it's a sanction, remove via sanction system
         if (effect.isSanction && effect.sanctionId) {
-            const removed = this.removeSanction(effect.sanctionId);
+var removed = this.removeSanction(effect.sanctionId);
             return { allowed: removed, reason: removed ? null : 'Failed to remove sanction' };
         }
 
         // Check minimum active days for amnesty motions
-        const template = this.getPremadeTemplate(effect.type);
+var template = this.getPremadeTemplate(effect.type);
         if (template?.minActiveDays) {
-            const elapsedDays = (Date.now() - effect.startDate) / (24 * 60 * 60 * 1000);
+var elapsedDays = (Date.now() - effect.startDate) / (24 * 60 * 60 * 1000);
             if (elapsedDays < template.minActiveDays) {
                 return {
                     allowed: false,
@@ -1550,7 +1549,7 @@ class MotionSystem {
         }
 
         // Check cancel vote threshold matches original pass threshold
-        const requiredSupport = effect.originalMinSupport || template?.minSupport || 0.5;
+var requiredSupport = effect.originalMinSupport || template?.minSupport || 0.5;
         if (cancelSupport !== undefined && cancelSupport < requiredSupport) {
             return {
                 allowed: false,
@@ -1560,7 +1559,7 @@ class MotionSystem {
         }
 
         // Remove the active effect
-        const removed = this.removeActiveEffect(motionId);
+var removed = this.removeActiveEffect(motionId);
 
         if (removed) {
             this.emit('motion_revoked', { motionId, type: effect.type });
@@ -1574,13 +1573,13 @@ class MotionSystem {
      */
     parseDurationDays(durationStr) {
         if (typeof durationStr === 'number') return durationStr;
-        const str = String(durationStr).trim().toLowerCase();
+var str = String(durationStr).trim().toLowerCase();
         if (str === 'until canceled' || str === 'until cancelled' || str === 'permanent') return null;
         if (str === '1 year' || str === 'year') return 365;
-        const match = str.match(/^(\d+)\s*(day|days|week|weeks|month|months)$/i);
+var match = str.match(/^(\d+)\s*(day|days|week|weeks|month|months)$/i);
         if (!match) return 30;
-        const amount = parseInt(match[1]);
-        const unit = match[2].toLowerCase();
+var amount = parseInt(match[1]);
+var unit = match[2].toLowerCase();
         if (unit.startsWith('week')) return amount * 7;
         if (unit.startsWith('month')) return amount * 30;
         return amount;
@@ -1590,7 +1589,7 @@ class MotionSystem {
      * Parse a duration string to milliseconds
      */
     parseDurationMs(durationStr) {
-        const days = this.parseDurationDays(durationStr);
+var days = this.parseDurationDays(durationStr);
         return days === null ? null : days * 24 * 60 * 60 * 1000;
     }
 
@@ -1604,9 +1603,8 @@ class MotionSystem {
      * Aid is still allowed in the game but sanctions can block it.
      */
     applySanction(sanctionId, targetKey, targetType, sanctionType, severity, durationDays, blockedActions, imposedBy) {
-        const endTime = durationDays ? Date.now() + (durationDays * 24 * 60 * 60 * 1000) : null;
-
-        const sanction = {
+var endTime = durationDays ? Date.now() + (durationDays * 24 * 60 * 60 * 1000) : null;
+var sanction = {
             id: sanctionId,
             targetKey,
             targetType, // 'faction', 'nation', 'alliance', 'color'
@@ -1646,10 +1644,9 @@ class MotionSystem {
      * Remove a sanction
      */
     removeSanction(sanctionId) {
-        const sanction = this.activeSanctions.get(sanctionId);
+var sanction = this.activeSanctions.get(sanctionId);
         if (!sanction) return false;
-
-        const targetSanctions = this.sanctionedTargets.get(sanction.targetKey);
+var targetSanctions = this.sanctionedTargets.get(sanction.targetKey);
         if (targetSanctions) {
             targetSanctions.delete(sanctionId);
             if (targetSanctions.size === 0) {
@@ -1658,7 +1655,7 @@ class MotionSystem {
         }
 
         sanction.isActive = false;
-        const removed = this.activeSanctions.delete(sanctionId);
+var removed = this.activeSanctions.delete(sanctionId);
 
         if (removed) {
             this.emit('sanction_removed', {
@@ -1676,16 +1673,15 @@ class MotionSystem {
      * Returns { isSanctioned: boolean, sanctions: [] }
      */
     isTargetSanctioned(targetKey, action = null) {
-        const sanctionIds = this.sanctionedTargets.get(targetKey);
+var sanctionIds = this.sanctionedTargets.get(targetKey);
         if (!sanctionIds || sanctionIds.size === 0) {
             return { isSanctioned: false, sanctions: [] };
         }
-
-        const currentTime = Date.now();
-        const activeSanctions = [];
+var currentTime = Date.now();
+var activeSanctions = [];
 
         for (const sanctionId of sanctionIds) {
-            const sanction = this.activeSanctions.get(sanctionId);
+var sanction = this.activeSanctions.get(sanctionId);
             if (!sanction || !sanction.isActive) continue;
             if (sanction.endTime && currentTime > sanction.endTime) {
                 sanction.isActive = false;
@@ -1706,9 +1702,9 @@ class MotionSystem {
      * Returns { allowed: boolean, reason: string|null, sanctions: [] }
      */
     canPerformAction(actorKey, targetKey, action) {
-        const sanctionCheck = this.isTargetSanctioned(targetKey, action);
+var sanctionCheck = this.isTargetSanctioned(targetKey, action);
         if (sanctionCheck.isSanctioned) {
-            const reasons = sanctionCheck.sanctions.map(s =>
+var reasons = sanctionCheck.sanctions.map(s =>
                 `${s.targetType} ${s.targetKey} is under ${s.severity} ${s.sanctionType} sanctions`
             ).join('; ');
             return {
@@ -1760,7 +1756,7 @@ class MotionSystem {
      * Remove active effect
      */
     removeActiveEffect(motionId) {
-        const effect = this.activeEffects.get(motionId);
+var effect = this.activeEffects.get(motionId);
         if (effect && effect.onRemove) {
             try {
                 effect.onRemove();
@@ -1768,8 +1764,7 @@ class MotionSystem {
                 console.error(`Error removing effect for motion ${motionId}:`, error);
             }
         }
-
-        const removed = this.activeEffects.delete(motionId);
+var removed = this.activeEffects.delete(motionId);
 
         if (removed) {
             this.emit('motion_effect_removed', { motionId });
@@ -1782,8 +1777,8 @@ class MotionSystem {
      * Handle daily processing of motion effects
      */
     handleDailyEffects(data) {
-        const currentTime = Date.now();
-        const expiredEffects = [];
+var currentTime = Date.now();
+var expiredEffects = [];
 
         for (const [motionId, effect] of this.activeEffects.entries()) {
             if (effect.onDaily) {
@@ -1811,7 +1806,7 @@ class MotionSystem {
     }
 
     getMotionEffect(motionId) {
-        const effect = this.activeEffects.get(motionId);
+var effect = this.activeEffects.get(motionId);
         return effect ? { ...effect } : undefined;
     }
 
@@ -1834,7 +1829,7 @@ class BaseMotionProcessor {
  */
 class MilitaryAllianceProcessor extends BaseMotionProcessor {
     process(motion) {
-        const allianceFactions = motion.targets || [];
+var allianceFactions = motion.targets || [];
 
         return {
             type: 'military_alliance',
@@ -1858,9 +1853,9 @@ class MilitaryAllianceProcessor extends BaseMotionProcessor {
  */
 class TerritoryDisputeProcessor extends BaseMotionProcessor {
     process(motion) {
-        const params = motion.parameters || {};
-        const disputedTerritory = params.territory;
-        const resolution = params.resolution;
+var params = motion.parameters || {};
+var disputedTerritory = params.territory;
+var resolution = params.resolution;
 
         this.resolveTerritoryDispute(disputedTerritory, resolution);
 
@@ -1879,10 +1874,10 @@ class TerritoryDisputeProcessor extends BaseMotionProcessor {
  */
 class FactionSanctionProcessor extends BaseMotionProcessor {
     process(motion) {
-        const targetFaction = (motion.targets || [])[0];
-        const params = motion.parameters || {};
-        const sanctionType = params.type || 'economic';
-        const severity = params.severity || 'moderate';
+var targetFaction = (motion.targets || [])[0];
+var params = motion.parameters || {};
+var sanctionType = params.type || 'economic';
+var severity = params.severity || 'moderate';
 
         return {
             type: 'faction_sanction',
@@ -1917,9 +1912,9 @@ class FactionSanctionProcessor extends BaseMotionProcessor {
  */
 class ResearchSharingProcessor extends BaseMotionProcessor {
     process(motion) {
-        const participatingFactions = motion.targets || [motion.proposerFaction];
-        const params = motion.parameters || {};
-        const researchBonus = params.bonus || 0.2; // 20% research bonus
+var participatingFactions = motion.targets || [motion.proposerFaction];
+var params = motion.parameters || {};
+var researchBonus = params.bonus || 0.2; // 20% research bonus
 
         return {
             type: 'research_sharing',
@@ -1944,9 +1939,9 @@ class ResearchSharingProcessor extends BaseMotionProcessor {
  */
 class WorldTaxProcessor extends BaseMotionProcessor {
     process(motion) {
-        const params = motion.parameters || {};
-        const taxRate = params.rate || 0.05; // 5% tax
-        const purpose = params.purpose || 'infrastructure';
+var params = motion.parameters || {};
+var taxRate = params.rate || 0.05; // 5% tax
+var purpose = params.purpose || 'infrastructure';
 
         return {
             type: 'world_tax',
@@ -1967,7 +1962,7 @@ class WorldTaxProcessor extends BaseMotionProcessor {
 }
 
 // Create global Motion System instance
-const motionSystem = new MotionSystem();
+var motionSystem = new MotionSystem();
 
 // Expose on window for browser access
 if (typeof window !== 'undefined') {
@@ -1987,3 +1982,6 @@ if (typeof module !== 'undefined' && module.exports) {
         WorldTaxProcessor
     };
 }
+
+
+

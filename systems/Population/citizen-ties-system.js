@@ -44,10 +44,9 @@ class CitizenTiesSystem {
     processRelationships(currentDay) {
         if (!window.Nation) return;
         if (!this.pop) return;
-
-        const citizens = Array.from(this.pop.citizens.values());
-        const nation = window.Nation;
-        const ns = nation.nationStats || {};
+var citizens = Array.from(this.pop.citizens.values());
+var nation = window.Nation;
+var ns = nation.nationStats || {};
 
         // ── Step 1: Resolve ethnicity for all citizens ──
         this.resolveCitizenEthnicity(citizens, nation);
@@ -78,8 +77,8 @@ class CitizenTiesSystem {
      * Immigrants: randomly pull a foreign nation's name
      */
     resolveCitizenEthnicity(citizens, nation) {
-        const populationName = nation.getPopulationName ? nation.getPopulationName() : (nation.name + 'ian');
-        const nations = window.GameEngine && window.GameEngine.nations ? window.GameEngine.nations : {};
+var populationName = nation.getPopulationName ? nation.getPopulationName() : (nation.name + 'ian');
+var nations = window.GameEngine && window.GameEngine.nations ? window.GameEngine.nations : {};
 
         for (const citizen of citizens) {
             // If ethnicity is null, resolve from nation
@@ -87,9 +86,9 @@ class CitizenTiesSystem {
                 // Check if citizen is an immigrant (has a different origin nation)
                 if ((citizen.isImmigrant || false) && Object.keys(nations).length > 1) {
                     // Randomly pick a foreign nation for ethnicity
-                    const foreignNations = Object.values(nations).filter(n => n.name !== nation.name);
+var foreignNations = Object.values(nations).filter(n => n.name !== nation.name);
                     if (foreignNations.length > 0) {
-                        const foreign = foreignNations[Math.floor(Math.random() * foreignNations.length)];
+var foreign = foreignNations[Math.floor(Math.random() * foreignNations.length)];
                         citizen.ethnicity = foreign.getPopulationName ? foreign.getPopulationName() : (foreign.name + 'ian');
                     } else {
                         citizen.ethnicity = populationName;
@@ -106,9 +105,9 @@ class CitizenTiesSystem {
      * 50% chance per turn to start dating another eligible citizen.
      */
     spawnTeenRelationships(citizens, nation) {
-        const teens = citizens.filter(c => c.isAlive && c.ageGroup === 'teen' && c.relationshipStatus === 'single');
-        const allEligible = citizens.filter(c => c.isAlive && c.ageGroup === 'teen' && c.relationshipStatus === 'single');
-        const matchedThisTurn = new Set();
+var teens = citizens.filter(c => c.isAlive && c.ageGroup === 'teen' && c.relationshipStatus === 'single');
+var allEligible = citizens.filter(c => c.isAlive && c.ageGroup === 'teen' && c.relationshipStatus === 'single');
+var matchedThisTurn = new Set();
 
         for (const teen of teens) {
             if (matchedThisTurn.has(teen.id)) continue;
@@ -116,13 +115,12 @@ class CitizenTiesSystem {
             if (Math.random() > 0.5) continue;
 
             // Find another eligible teen to date
-            const potentialPartners = allEligible.filter(p => p.id !== teen.id && !matchedThisTurn.has(p.id));
+var potentialPartners = allEligible.filter(p => p.id !== teen.id && !matchedThisTurn.has(p.id));
             if (potentialPartners.length === 0) continue;
-
-            const partner = potentialPartners[Math.floor(Math.random() * potentialPartners.length)];
+var partner = potentialPartners[Math.floor(Math.random() * potentialPartners.length)];
 
             // Determine relationship type based on genders
-            const relationshipType = this.determineRelationshipType(teen.gender, partner.gender, 2);
+var relationshipType = this.determineRelationshipType(teen.gender, partner.gender, 2);
 
             // Create the relationship
             this.createRelationship(teen, partner, 'dating', relationshipType, nation);
@@ -137,28 +135,24 @@ class CitizenTiesSystem {
      * Married young adults: subject to divorce probability.
      */
     processYoungAdultRelationships(citizens, nation, nationStats) {
-        const youngAdults = citizens.filter(c => c.isAlive && c.ageGroup === 'youngAdult' && (c.relationshipStatus === 'dating' || c.relationshipStatus === 'married'));
-
-        const processedForDivorce = new Set();
+var youngAdults = citizens.filter(c => c.isAlive && c.ageGroup === 'youngAdult' && (c.relationshipStatus === 'dating' || c.relationshipStatus === 'married'));
+var processedForDivorce = new Set();
 
         for (const ya of youngAdults) {
             // ── Dating: marry or break up ──
             if (ya.relationshipStatus === 'dating') {
                 // 50% chance for a relationship change
                 if (Math.random() > 0.5) continue;
-
-                const partnerIds = [...(ya.partnerIds || [])];
+var partnerIds = [...(ya.partnerIds || [])];
                 if (partnerIds.length === 0) continue;
 
                 for (const partnerId of partnerIds) {
-                    const partner = citizens.find(c => c.id === partnerId);
+var partner = citizens.find(c => c.id === partnerId);
                     if (!partner || !partner.isAlive) continue;
-
-                    const isStraightCouple = ya.gender !== partner.gender;
-                    const marryProb = this.calculateMarryProbability(ya, partner, nationStats, isStraightCouple);
-                    const breakupProb = this.calculateBreakupProbability(ya, partner, nationStats, isStraightCouple);
-
-                    const roll = Math.random();
+var isStraightCouple = ya.gender !== partner.gender;
+var marryProb = this.calculateMarryProbability(ya, partner, nationStats, isStraightCouple);
+var breakupProb = this.calculateBreakupProbability(ya, partner, nationStats, isStraightCouple);
+var roll = Math.random();
                     if (roll < marryProb) {
                         this.marryCouple(ya, partner, nation);
                     } else if (roll < marryProb + breakupProb) {
@@ -170,13 +164,12 @@ class CitizenTiesSystem {
             // ── Married: divorce (young adults not skipped here) ──
             if (ya.relationshipStatus === 'married') {
                 if (processedForDivorce.has(ya.id)) continue;
-                const spouseIds = [...(ya.spouseIds || [])];
+var spouseIds = [...(ya.spouseIds || [])];
                 for (const spouseId of spouseIds) {
-                    const spouse = citizens.find(c => c.id === spouseId);
+var spouse = citizens.find(c => c.id === spouseId);
                     if (!spouse || !spouse.isAlive) continue;
                     if (processedForDivorce.has(spouseId)) continue;
-
-                    const divorceProb = this.calculateDivorceProbability(ya, spouse, nationStats);
+var divorceProb = this.calculateDivorceProbability(ya, spouse, nationStats);
                     if (Math.random() < divorceProb) {
                         this.divorceCouple(ya, spouse);
                     }
@@ -193,19 +186,17 @@ class CitizenTiesSystem {
      * but older adults also need divorce checks.
      */
     processMarriedCouples(citizens, nation, nationStats, currentDay) {
-        const marriedCitizens = citizens.filter(c => c.isAlive && c.relationshipStatus === 'married');
+var marriedCitizens = citizens.filter(c => c.isAlive && c.relationshipStatus === 'married');
 
         for (const citizen of marriedCitizens) {
             // Only check divorce for non-youngAdult age groups (young adults handled above)
             if (citizen.ageGroup === 'youngAdult') continue;
             if (!citizen.spouseIds) continue;
-
-            const spouseIds = [...citizen.spouseIds];
+var spouseIds = [...citizen.spouseIds];
             for (const spouseId of spouseIds) {
-                const spouse = citizens.find(c => c.id === spouseId);
+var spouse = citizens.find(c => c.id === spouseId);
                 if (!spouse || !spouse.isAlive) continue;
-
-                const divorceProb = this.calculateDivorceProbability(citizen, spouse, nationStats);
+var divorceProb = this.calculateDivorceProbability(citizen, spouse, nationStats);
                 if (Math.random() < divorceProb) {
                     this.divorceCouple(citizen, spouse);
                 }
@@ -221,26 +212,26 @@ class CitizenTiesSystem {
      * None of these negatively weigh breakup.
      */
     calculateMarryProbability(citizen, partner, nationStats, isStraightCouple) {
-        let prob = 0.1; // Base 10%
+var prob = 0.1; // Base 10%
 
         // Age factor: older people more inclined to marry
-        const ageFactor = (citizen.age + partner.age) / 2;
+var ageFactor = (citizen.age + partner.age) / 2;
         prob += ageFactor * 0.002; // +0.2% per year of average age
 
         // Health factor: unhealthy less likely to marry
-        const avgHealth = (citizen.health + partner.health) / 2;
+var avgHealth = (citizen.health + partner.health) / 2;
         prob += (avgHealth - 50) * 0.001; // ±0.1% per health point from 50
 
         // Wealth/Social Class factor: more money = higher marry chance
-        const avgWealth = (citizen.wealth + partner.wealth) / 2;
+var avgWealth = (citizen.wealth + partner.wealth) / 2;
         prob += Math.min(avgWealth / 10000, 0.15); // Up to +15% for wealthy
 
         // Education/Literacy factor: higher score more likely to marry
-        const avgLiteracy = ((citizen.literacyScore || 0) + (partner.literacyScore || 0)) / 2;
+var avgLiteracy = ((citizen.literacyScore || 0) + (partner.literacyScore || 0)) / 2;
         prob += avgLiteracy * 0.002; // +0.2% per literacy point
 
         // Job/Employment factor: unemployed less likely to marry
-        const bothEmployed = citizen.isEmployed && partner.isEmployed;
+var bothEmployed = citizen.isEmployed && partner.isEmployed;
         if (!bothEmployed) {
             prob *= 0.7; // Reduce by 30% if not both employed
         }
@@ -266,10 +257,10 @@ class CitizenTiesSystem {
      * Only negative factors apply; positive ones don't reduce breakup chance.
      */
     calculateBreakupProbability(citizen, partner, nationStats, isStraightCouple) {
-        let prob = 0.05; // Base 5%
+var prob = 0.05; // Base 5%
 
         // Health factor: unhealthy more breakup
-        const avgHealth = (citizen.health + partner.health) / 2;
+var avgHealth = (citizen.health + partner.health) / 2;
         if (avgHealth < 50) {
             prob += (50 - avgHealth) * 0.002; // +0.2% per health point below 50
         }
@@ -298,7 +289,7 @@ class CitizenTiesSystem {
      * Same weighs as breakup but all factors are dampened.
      */
     calculateDivorceProbability(citizen, partner, nationStats) {
-        const breakupProb = this.calculateBreakupProbability(citizen, partner, nationStats, true);
+var breakupProb = this.calculateBreakupProbability(citizen, partner, nationStats, true);
         // Divorce is much harder than breakup - dampen by 80%
         return breakupProb * 0.2;
     }
@@ -307,7 +298,7 @@ class CitizenTiesSystem {
      * Create a dating relationship between two citizens.
      */
     createRelationship(citizenA, citizenB, type, relationshipType, nation) {
-        const now = Date.now();
+var now = Date.now();
 
         // Update citizen A
         citizenA.relationshipStatus = type === 'married' ? 'married' : 'dating';
@@ -356,7 +347,7 @@ class CitizenTiesSystem {
      * Marry two dating citizens.
      */
     marryCouple(citizenA, citizenB, nation) {
-        const now = Date.now();
+var now = Date.now();
 
         // Update both citizens
         citizenA.relationshipStatus = 'married';
@@ -406,7 +397,7 @@ class CitizenTiesSystem {
      * Clears only the dating partner link — Mother/Father/Son/Daughter family roles are preserved.
      */
     breakUpCouple(citizenA, citizenB) {
-        const now = Date.now();
+var now = Date.now();
 
         citizenA.relationshipStatus = 'single';
         citizenB.relationshipStatus = 'single';
@@ -449,7 +440,7 @@ class CitizenTiesSystem {
      * Tracks who they are divorced from.
      */
     divorceCouple(citizenA, citizenB) {
-        const now = Date.now();
+var now = Date.now();
 
         citizenA.relationshipStatus = 'divorced';
         citizenB.relationshipStatus = 'divorced';
@@ -496,9 +487,9 @@ class CitizenTiesSystem {
         if (!this.pop) return;
 
         // ── Handle spouses (widow/widower) ──
-        const spouseIds = [...(deceased.spouseIds || [])];
+var spouseIds = [...(deceased.spouseIds || [])];
         for (const spouseId of spouseIds) {
-            const spouse = this.pop.citizens.get(spouseId);
+var spouse = this.pop.citizens.get(spouseId);
             if (!spouse || !spouse.isAlive) continue;
 
             // Track who they are widowed from
@@ -523,9 +514,9 @@ class CitizenTiesSystem {
         }
 
         // ── Handle dating partners (not married) ──
-        const partnerIds = [...(deceased.partnerIds || [])];
+var partnerIds = [...(deceased.partnerIds || [])];
         for (const partnerId of partnerIds) {
-            const partner = this.pop.citizens.get(partnerId);
+var partner = this.pop.citizens.get(partnerId);
             if (!partner || !partner.isAlive) continue;
 
             // Remove the deceased from survivor's partnerIds
@@ -571,9 +562,9 @@ class CitizenTiesSystem {
      * Determine relationship type based on genders and number of people.
      */
     determineRelationshipType(genderA, genderB, count) {
-        const hasMale = genderA === 'male' || genderB === 'male';
-        const hasFemale = genderA === 'female' || genderB === 'female';
-        const allSameGender = genderA === genderB;
+var hasMale = genderA === 'male' || genderB === 'male';
+var hasFemale = genderA === 'female' || genderB === 'female';
+var allSameGender = genderA === genderB;
 
         if (count === 2) {
             if (allSameGender) return 'Gay Monogamy';
@@ -593,26 +584,25 @@ class CitizenTiesSystem {
         if (!nation) return;
 
         // Find all straight married couples (male + female, both married to each other)
-        const marriedCouples = [];
-        const processedPairs = new Set();
+var marriedCouples = [];
+var processedPairs = new Set();
 
         for (const citizen of citizens) {
             if (!citizen.isAlive || citizen.relationshipStatus !== 'married') continue;
             if (citizen.gender !== 'male' && citizen.gender !== 'female') continue;
 
             for (const spouseId of citizen.spouseIds) {
-                const spouse = citizens.find(c => c.id === spouseId);
+var spouse = citizens.find(c => c.id === spouseId);
                 if (!spouse || !spouse.isAlive || spouse.relationshipStatus !== 'married') continue;
                 if (spouse.gender !== 'male' && spouse.gender !== 'female') continue;
                 if (citizen.gender === spouse.gender) continue; // Same-sex couples don't produce newborns
-
-                const pairKey = [citizen.id, spouse.id].sort().join('-');
+var pairKey = [citizen.id, spouse.id].sort().join('-');
                 if (processedPairs.has(pairKey)) continue;
                 processedPairs.add(pairKey);
 
                 // Check reproductive age (15-45 for female, 15-60 for male)
-                const female = citizen.gender === 'female' ? citizen : spouse;
-                const male = citizen.gender === 'male' ? citizen : spouse;
+var female = citizen.gender === 'female' ? citizen : spouse;
+var male = citizen.gender === 'male' ? citizen : spouse;
 
                 if (female.age < 15 || female.age > 45) continue;
                 if (male.age < 15 || male.age > 60) continue;
@@ -624,23 +614,21 @@ class CitizenTiesSystem {
         if (marriedCouples.length === 0) return;
 
         // Calculate birth rate from nation stats
-        const ns = nationStats || {};
-        const happiness = nation.happiness || 50;
-        const disease = ns.disease || 10;
-        const environment = ns.environment !== undefined ? ns.environment : 50;
-        const pollution = ns.pollution || 0;
+var ns = nationStats || {};
+var happiness = nation.happiness || 50;
+var disease = ns.disease || 10;
+var environment = ns.environment !== undefined ? ns.environment : 50;
+var pollution = ns.pollution || 0;
 
         // Safe access to birth rate - ensure population system is initialized
-        const pop = this.pop;
+var pop = this.pop;
         if (!pop || !pop.vitalRates) return;
-
-        const baseDailyBirthRate = pop.vitalRates.baseBirthRate / 365;
-        const happinessFactor = 0.5 + (happiness / 100);
-        const diseaseFactor = Math.max(0.1, 1 - (disease / 100));
-        const environmentFactor = 0.5 + (environment / 100);
-        const pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
-
-        const dailyBirthRate = baseDailyBirthRate * happinessFactor * diseaseFactor * environmentFactor * pollutionFactor;
+var baseDailyBirthRate = pop.vitalRates.baseBirthRate / 365;
+var happinessFactor = 0.5 + (happiness / 100);
+var diseaseFactor = Math.max(0.1, 1 - (disease / 100));
+var environmentFactor = 0.5 + (environment / 100);
+var pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
+var dailyBirthRate = baseDailyBirthRate * happinessFactor * diseaseFactor * environmentFactor * pollutionFactor;
 
         // Each couple has a chance to have a child based on the rate
         for (const couple of marriedCouples) {
@@ -654,21 +642,22 @@ class CitizenTiesSystem {
      * Create a child from a married couple.
      */
     createChildFromCouple(father, mother, nation) {
-        const isGifted = Math.random() < 0.05;
-        const now = Date.now();
+var isGifted = Math.random() < 0.05;
+var now = Date.now();
 
         // Determine child's gender
-        const gender = Math.random() > 0.5 ? 'male' : 'female';
+var gender = Math.random() > 0.5 ? 'male' : 'female';
 
         // Determine child's ethnicity from parents (same nation)
-        const populationName = nation.getPopulationName ? nation.getPopulationName() : (nation.name + 'ian');
-
-        const child = {
+var populationName = nation.getPopulationName ? nation.getPopulationName() : (nation.name + 'ian');
+var childName = this.generateChildName(gender, populationName);
+var child = new Citizen(nation.id || nation.name, null, {
             id: this.pop.nextCitizenId++,
             birthTime: now,
+            born: now,
             ageGroup: 'newborn',
             employmentStatus: 'not_applicable',
-            educationLevel: 'none',
+            education: 'none',
             literacyScore: 0,
             isGifted: isGifted,
             literacyProgress: 0,
@@ -681,13 +670,9 @@ class CitizenTiesSystem {
             parentIds: [father.id, mother.id],
             childIds: [],
             relationships: new Map(),
-            nationId: nation.id || nation.name,
-            cityId: null,
-            born: now
-        };
-
-        // Set child's name
-        child.name = this.generateChildName(gender, populationName);
+            name: childName
+        });
+        child.age = 0;
 
         // Add child to citizens
         this.pop.citizens.set(child.id, child);
@@ -723,13 +708,12 @@ class CitizenTiesSystem {
         });
 
         // Add sibling relationships between child and existing children of parents
-        const existingSiblings = [...father.childIds, ...mother.childIds].filter(id => id !== child.id);
+var existingSiblings = [...father.childIds, ...mother.childIds].filter(id => id !== child.id);
         for (const siblingId of existingSiblings) {
-            const sibling = this.pop.citizens.get(siblingId);
+var sibling = this.pop.citizens.get(siblingId);
             if (!sibling || !sibling.isAlive) continue;
-
-            const siblingRole = sibling.gender === 'male' ? 'Brother' : 'Sister';
-            const childRole = child.gender === 'male' ? 'Brother' : 'Sister';
+var siblingRole = sibling.gender === 'male' ? 'Brother' : 'Sister';
+var childRole = child.gender === 'male' ? 'Brother' : 'Sister';
 
             child.relationships.set(siblingId, {
                 type: 'family',
@@ -768,13 +752,12 @@ class CitizenTiesSystem {
      * Generate a child name based on gender and ethnicity.
      */
     generateChildName(gender, populationName) {
-        const maleNames = ['James', 'John', 'Robert', 'Michael', 'William', 'David', 'Richard', 'Charles', 'Joseph', 'Thomas'];
-        const femaleNames = ['Mary', 'Patricia', 'Jennifer', 'Linda', 'Elizabeth', 'Barbara', 'Susan', 'Jessica', 'Sarah', 'Karen'];
-        const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'];
-
-        const firstNames = gender === 'male' ? maleNames : femaleNames;
-        const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
-        const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+var maleNames = ['James', 'John', 'Robert', 'Michael', 'William', 'David', 'Richard', 'Charles', 'Joseph', 'Thomas'];
+var femaleNames = ['Mary', 'Patricia', 'Jennifer', 'Linda', 'Elizabeth', 'Barbara', 'Susan', 'Jessica', 'Sarah', 'Karen'];
+var lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'];
+var firstNames = gender === 'male' ? maleNames : femaleNames;
+var firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+var lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
 
         return `${firstName} ${lastName}`;
     }
@@ -805,11 +788,10 @@ class CitizenTiesSystem {
 
             // Assign spouse roles
             for (const spouseId of citizen.spouseIds) {
-                const spouse = citizens.find(c => c.id === spouseId);
+var spouse = citizens.find(c => c.id === spouseId);
                 if (!spouse) continue;
-
-                const role = this.getSpouseRole(citizen.gender, spouse.gender);
-                const rel = citizen.relationships.get(spouseId);
+var role = this.getSpouseRole(citizen.gender, spouse.gender);
+var rel = citizen.relationships.get(spouseId);
                 if (rel) {
                     rel.role = role;
                     rel.type = 'married';
@@ -824,11 +806,10 @@ class CitizenTiesSystem {
 
             // Assign parent roles
             for (const childId of citizen.childIds) {
-                const child = citizens.find(c => c.id === childId);
+var child = citizens.find(c => c.id === childId);
                 if (!child) continue;
-
-                const role = citizen.gender === 'male' ? 'Father' : 'Mother';
-                const rel = citizen.relationships.get(childId);
+var role = citizen.gender === 'male' ? 'Father' : 'Mother';
+var rel = citizen.relationships.get(childId);
                 if (rel) {
                     rel.role = role;
                     rel.type = 'family';
@@ -843,11 +824,10 @@ class CitizenTiesSystem {
 
             // Assign child roles
             for (const parentId of citizen.parentIds) {
-                const parent = citizens.find(c => c.id === parentId);
+var parent = citizens.find(c => c.id === parentId);
                 if (!parent) continue;
-
-                const role = citizen.gender === 'male' ? 'Son' : 'Daughter';
-                const rel = citizen.relationships.get(parentId);
+var role = citizen.gender === 'male' ? 'Son' : 'Daughter';
+var rel = citizen.relationships.get(parentId);
                 if (rel) {
                     rel.role = role;
                     rel.type = 'family';
@@ -861,9 +841,9 @@ class CitizenTiesSystem {
             }
 
             // Assign sibling roles (shared parents)
-            const allSiblings = new Set();
+var allSiblings = new Set();
             for (const parentId of citizen.parentIds) {
-                const parent = citizens.find(c => c.id === parentId);
+var parent = citizens.find(c => c.id === parentId);
                 if (parent) {
                     for (const childId of parent.childIds) {
                         if (childId !== citizen.id) allSiblings.add(childId);
@@ -871,11 +851,10 @@ class CitizenTiesSystem {
                 }
             }
             for (const siblingId of allSiblings) {
-                const sibling = citizens.find(c => c.id === siblingId);
+var sibling = citizens.find(c => c.id === siblingId);
                 if (!sibling) continue;
-
-                const role = citizen.gender === 'male' ? 'Brother' : 'Sister';
-                const rel = citizen.relationships.get(siblingId);
+var role = citizen.gender === 'male' ? 'Brother' : 'Sister';
+var rel = citizen.relationships.get(siblingId);
                 if (rel) {
                     rel.role = role;
                     rel.type = 'family';
@@ -890,15 +869,14 @@ class CitizenTiesSystem {
 
             // Assign grandparent roles
             for (const parentId of citizen.parentIds) {
-                const parent = citizens.find(c => c.id === parentId);
+var parent = citizens.find(c => c.id === parentId);
                 if (!parent) continue;
 
                 for (const grandparentId of parent.parentIds) {
-                    const grandparent = citizens.find(c => c.id === grandparentId);
+var grandparent = citizens.find(c => c.id === grandparentId);
                     if (!grandparent) continue;
-
-                    const role = grandparent.gender === 'male' ? 'Grandfather' : 'Grandmother';
-                    const rel = citizen.relationships.get(grandparentId);
+var role = grandparent.gender === 'male' ? 'Grandfather' : 'Grandmother';
+var rel = citizen.relationships.get(grandparentId);
                     if (rel) {
                         rel.role = role;
                         rel.type = 'family';
@@ -914,15 +892,14 @@ class CitizenTiesSystem {
 
             // Assign grandchild roles
             for (const childId of citizen.childIds) {
-                const child = citizens.find(c => c.id === childId);
+var child = citizens.find(c => c.id === childId);
                 if (!child) continue;
 
                 for (const grandchildId of child.childIds) {
-                    const grandchild = citizens.find(c => c.id === grandchildId);
+var grandchild = citizens.find(c => c.id === grandchildId);
                     if (!grandchild) continue;
-
-                    const role = citizen.gender === 'male' ? 'Grandfather' : 'Grandmother';
-                    const rel = citizen.relationships.get(grandchildId);
+var role = citizen.gender === 'male' ? 'Grandfather' : 'Grandmother';
+var rel = citizen.relationships.get(grandchildId);
                     if (rel) {
                         rel.role = role;
                         rel.type = 'family';
@@ -938,21 +915,20 @@ class CitizenTiesSystem {
 
             // Assign cousin roles (children of parent's siblings)
             for (const parentId of citizen.parentIds) {
-                const parent = citizens.find(c => c.id === parentId);
+var parent = citizens.find(c => c.id === parentId);
                 if (!parent) continue;
 
                 for (const auntUncleId of parent.parentIds.flatMap(pid => {
-                    const p = citizens.find(c => c.id === pid);
+var p = citizens.find(c => c.id === pid);
                     return p ? p.childIds.filter(id => id !== parentId) : [];
                 })) {
-                    const auntUncle = citizens.find(c => c.id === auntUncleId);
+var auntUncle = citizens.find(c => c.id === auntUncleId);
                     if (!auntUncle) continue;
 
                     for (const cousinId of auntUncle.childIds) {
-                        const cousin = citizens.find(c => c.id === cousinId);
+var cousin = citizens.find(c => c.id === cousinId);
                         if (!cousin || cousin.id === citizen.id) continue;
-
-                        const rel = citizen.relationships.get(cousinId);
+var rel = citizen.relationships.get(cousinId);
                         if (rel) {
                             rel.role = 'Cousin';
                             rel.type = 'family';
@@ -993,3 +969,4 @@ if (typeof window !== "undefined") {
 } else {
     module.exports = { CitizenTiesSystem };
 }
+

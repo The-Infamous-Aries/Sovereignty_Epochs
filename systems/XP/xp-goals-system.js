@@ -11,7 +11,7 @@
  */
 
 // Safe global reference for cross-environment compatibility
-const _global = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
+var _global = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
 
 class XPGoalsSystem {
     constructor() {
@@ -308,6 +308,8 @@ class XPGoalsSystem {
                 { id: 'destroy_improvement_monthly',category: 'building',    type: 'destroyImprovement', title: 'Destroy Many Improvements', description: 'Destroy 15-30 improvements.', target: 30, xpReward: 7500,  levelReq: 20 },
                 { id: 'build_project_monthly',      category: 'building',    type: 'buildProject',   title: 'Build Many Projects',     description: 'Build 3-5 projects.', target: 5, xpReward: 15000, levelReq: 25 },
                 { id: 'build_wonder_monthly',       category: 'building',    type: 'buildWonder',    title: 'Build a Wonder',          description: 'Build 1 wonder.', target: 1, xpReward: 20000, levelReq: 30 },
+                { id: 'changeGovernment_monthly',   category: 'national',    type: 'changeGovernment', title: 'Change Government',      description: 'Change your government type.', target: 1, xpReward: 5000, levelReq: 0 },
+                { id: 'changeReligion_monthly',     category: 'national',    type: 'changeReligion',   title: 'Change Religion',        description: 'Change your state religion.', target: 1, xpReward: 5000, levelReq: 0 },
                 { id: 'produce_resource_monthly',   category: 'resource',    type: 'produce',   title: 'Industry Leader',      description: 'Produce 1000 resources.', target: 1000, xpReward: 10000, levelReq: 20 },
                 { id: 'trainSoldiers_monthly',      category: 'military',    type: 'trainSoldiers', title: 'Enlist Soldiers',      description: 'Train 75-100% of soldier cap.', capPercentMin: 75, capPercentMax: 100, xpReward: 10000, levelReq: 0, requiresTech: 0 },
                 { id: 'trainTanks_monthly',         category: 'military',    type: 'trainTanks',    title: 'Train Tanks',          description: 'Train 75-100% of tank cap.', capPercentMin: 75, capPercentMax: 100, xpReward: 15000, levelReq: 0, requiresTech: 150 },
@@ -330,7 +332,6 @@ class XPGoalsSystem {
                 { id: 'draftFootballPlayers_monthly',      category: 'sports',      type: 'draftFootballPlayers',      title: 'Draft Football Players',      description: 'Draft 15-30 football players.', targetMin: 15, targetMax: 30, xpReward: 600,   levelReq: 0 },
                 { id: 'placeSportsBet_monthly',        category: 'sports',      type: 'placeSportsBet',   title: 'Place Sports Bets',         description: 'Place 20-30 sports bets.', targetMin: 20, targetMax: 30, xpReward: 1000,   levelReq: 0 },
                 { id: 'betAmount_monthly',        category: 'sports',     type: 'betAmount',   title: 'Bet Amount',         description: 'Bet 45-60% of currency.', targetMin: 45, targetMax: 60, xpReward: 1000,   levelReq: 0, isPercentage: true },
-                { id: 'buyLotteryTicket_monthly',        category: 'economy',     type: 'buyLotteryTicket',   title: 'Buy Lottery Tickets',         description: 'Buy 50-100 lottery tickets.', targetMin: 50, targetMax: 100, xpReward: 2500, levelReq: 0 },
                 { id: 'buyCurrency_monthly',        category: 'economy',     type: 'buyCurrency',   title: 'Buy Currency',         description: 'Buy 50-100 currency points.', targetMin: 50, targetMax: 100, xpReward: 2500, levelReq: 0 },
                 { id: 'buyResource_monthly',        category: 'economy',     type: 'buyResource',   title: 'Buy Resources',        description: 'Buy 50-100 units of resources.', targetMin: 50, targetMax: 100, xpReward: 2500, levelReq: 0 },
                 { id: 'sellCurrency_monthly',       category: 'economy',     type: 'sellCurrency',  title: 'Sell Currency',        description: 'Sell 50-100 currency points.', targetMin: 50, targetMax: 100, xpReward: 1250, levelReq: 0 },
@@ -365,9 +366,9 @@ class XPGoalsSystem {
         // ── Goal State Tracking ──
         // Per-period refresh counts for cost calculation
         this.refreshCounts = {
-            daily:   0,
-            weekly:  0,
-            monthly: 0,
+            daily:   { count: 0 },
+            weekly:  { count: 0 },
+            monthly: { count: 0 },
         };
         // Completed goals tracking
         this.completedGoals = []; // { goalId, period, completedAt, xpEarned }
@@ -376,6 +377,12 @@ class XPGoalsSystem {
             daily:   new Set(),
             weekly:  new Set(),
             monthly: new Set(),
+        };
+        // Track whether the 7/10 completion bonus has fired this period (prevents re-award on 8/9/10)
+        this.completionBonusAwarded = {
+            daily:   false,
+            weekly:  false,
+            monthly: false,
         };
         // Streak tracking for consecutive completions
         this.dailyStreak = 0;   // Consecutive days with 7/10 daily goals completed
@@ -408,7 +415,7 @@ class XPGoalsSystem {
     // ═══════════════════════════════════════════════════════════════════════════════════
 
     bindEvents() {
-        const EventBus = _global.EventBus;
+var EventBus = _global.EventBus;
         if (!EventBus) return;
 
         // Day passed → reset daily goals
@@ -443,32 +450,31 @@ class XPGoalsSystem {
      * @returns {number} Actual XP awarded
      */
     awardXP(source, multiplier = 1, context = {}) {
-        const sourceDef = this.xpSources[source];
+var sourceDef = this.xpSources[source];
         if (!sourceDef) {
             if (typeof console !== 'undefined') console.warn(`XPGoalsSystem: Unknown XP source '${source}'`);
             return 0;
         }
-
-        const nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
-        const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
         if (!player) return 0;
 
         // Check daily max
-        const today = this._getCurrentDayNumber();
-        const key = `${source}_${today}`;
+var today = this._getCurrentDayNumber();
+var key = `${source}_${today}`;
         this.playerXP.sourceMaxPerDay[key] = (this.playerXP.sourceMaxPerDay[key] || 0) + 1;
         if (this.playerXP.sourceMaxPerDay[key] > sourceDef.maxPerDay) {
             return 0; // Daily max reached
         }
 
         // Calculate base XP with level scaling
-        const playerLevel = player.level || 1;
-        const levelScale = 1 + (playerLevel * sourceDef.levelScaling);
-        const baseXP = Math.floor(sourceDef.baseXP * levelScale * multiplier);
+var playerLevel = player.level || 1;
+var levelScale = 1 + (playerLevel * sourceDef.levelScaling);
+var baseXP = Math.floor(sourceDef.baseXP * levelScale * multiplier);
 
         // Apply diplomacy skill bonus (same as original Player logic)
-        const diplomacyBonus = 1 + (player.getSkillValue('diplomacy') * 0.05);
-        const finalXP = Math.floor(baseXP * diplomacyBonus);
+var diplomacyBonus = 1 + (player.getSkillValue('diplomacy') * 0.05);
+var finalXP = Math.floor(baseXP * diplomacyBonus);
 
         // Award via Player
         player._awardExperience(finalXP, source);
@@ -480,7 +486,7 @@ class XPGoalsSystem {
         this.updateGoalProgress(source, multiplier, context);
 
         // Emit event
-        const EventBus = _global.EventBus;
+var EventBus = _global.EventBus;
         if (EventBus) {
             EventBus.emit('xp_gained', {
                 source,
@@ -526,9 +532,9 @@ class XPGoalsSystem {
         if (!this.treatyCooldowns) this.treatyCooldowns = {};
         // Sort entities so the pair key is consistent regardless of order
         const [e1, e2] = [entityA, entityB].sort();
-        const key = `${e1}:${e2}`;
-        const lastTime = this.treatyCooldowns[key] || 0;
-        const daysSince = (now - lastTime) / (24 * 60 * 60 * 1000);
+var key = `${e1}:${e2}`;
+var lastTime = this.treatyCooldowns[key] || 0;
+var daysSince = (now - lastTime) / (24 * 60 * 60 * 1000);
         return daysSince >= 28;
     }
 
@@ -538,7 +544,7 @@ class XPGoalsSystem {
     recordTreatyXP(entityA, entityB, now) {
         if (!this.treatyCooldowns) this.treatyCooldowns = {};
         const [e1, e2] = [entityA, entityB].sort();
-        const key = `${e1}:${e2}`;
+var key = `${e1}:${e2}`;
         this.treatyCooldowns[key] = now;
     }
 
@@ -547,7 +553,7 @@ class XPGoalsSystem {
      */
     getAllianceMembers(allianceId) {
         if (!_global.AllianceSystem) return [];
-        const alliance = _global.AllianceSystem.getAlliance(allianceId);
+var alliance = _global.AllianceSystem.getAlliance(allianceId);
         if (!alliance || !alliance.members) return [];
         return Object.keys(alliance.members);
     }
@@ -560,6 +566,7 @@ class XPGoalsSystem {
 
     // ── Building XP awarding ──
     awardBuildImprovement(multiplier = 1, context = {}) { return this.awardXP('buildImprovement', multiplier, context); }
+    awardDestroyImprovement(multiplier = 1, context = {}) { return this.awardXP('destroyImprovement', multiplier, context); }
     awardBuildProject(multiplier = 1, context = {}) { return this.awardXP('buildProject', multiplier, context); }
     awardBuildWonder(multiplier = 1, context = {}) { return this.awardXP('buildWonder', multiplier, context); }
 
@@ -594,8 +601,8 @@ class XPGoalsSystem {
     awardSportsTournamentRound(round = 1, totalRounds = 1, context = {}) {
         // Round scaling: round 1 = 1.0x, final round = totalRounds multiplier
         // Each round gives progressively more XP, finals give the most
-        const roundScale = Math.round(totalRounds * 0.5 + round * 0.5); // e.g. 4 rounds: r1=2.5, r2=3, r3=3.5, r4=4
-        const contextMultiplier = Math.max(1, roundScale);
+var roundScale = Math.round(totalRounds * 0.5 + round * 0.5); // e.g. 4 rounds: r1=2.5, r2=3, r3=3.5, r4=4
+var contextMultiplier = Math.max(1, roundScale);
         return this.awardXP('sportsTournamentRound', contextMultiplier, { ...context, round, totalRounds });
     }
 
@@ -671,12 +678,11 @@ class XPGoalsSystem {
      * @returns {object} { xpAwarded, streak, streakDay, dailyXP, streakBonus, weeklyBonus, monthEndBonus }
      */
     awardDailyLogin(multiplier = 1, context = {}) {
-        const now = Date.now();
-        const today = new Date(now);
-        const todayStr = today.toISOString().slice(0, 10); // YYYY-MM-DD
-        const todayYearMonth = todayStr.slice(0, 7); // YYYY-MM
-
-        const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var now = Date.now();
+var today = new Date(now);
+var todayStr = today.toISOString().slice(0, 10); // YYYY-MM-DD
+var todayYearMonth = todayStr.slice(0, 7); // YYYY-MM
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
         if (!player) return { xpAwarded: 0, streak: 0, streakDay: 0, dailyXP: 0, streakBonus: 0, weeklyBonus: 0, monthEndBonus: 0 };
 
         // Detect month change - reset streak at start of each calendar month
@@ -703,9 +709,9 @@ class XPGoalsSystem {
         }
 
         // Determine if consecutive day
-        const yesterday = new Date(now);
+var yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toISOString().slice(0, 10);
+var yesterdayStr = yesterday.toISOString().slice(0, 10);
 
         if (this.loginStreak.lastLoginDate === yesterdayStr) {
             // Consecutive day - increment streak
@@ -729,16 +735,16 @@ class XPGoalsSystem {
         }
 
         // Calculate daily XP: base 50 * (1 + (streakDay - 1) * 0.5)
-        const streakDay = this.loginStreak.count;
-        const baseXP = 50;
-        const streakMultiplier = 1 + (streakDay - 1) * 0.5;
-        const dailyXP = Math.floor(baseXP * streakMultiplier * multiplier);
+var streakDay = this.loginStreak.count;
+var baseXP = 50;
+var streakMultiplier = 1 + (streakDay - 1) * 0.5;
+var dailyXP = Math.floor(baseXP * streakMultiplier * multiplier);
 
         // Apply level scaling and diplomacy bonus (same as awardXP)
-        const playerLevel = player.level || 1;
-        const levelScale = 1 + (playerLevel * 0.01);
-        const diplomacyBonus = 1 + (player.getSkillValue('diplomacy') * 0.05);
-        const finalDailyXP = Math.floor(dailyXP * levelScale * diplomacyBonus);
+var playerLevel = player.level || 1;
+var levelScale = 1 + (playerLevel * 0.01);
+var diplomacyBonus = 1 + (player.getSkillValue('diplomacy') * 0.05);
+var finalDailyXP = Math.floor(dailyXP * levelScale * diplomacyBonus);
 
         // Award the daily login XP
         player._awardExperience(finalDailyXP, 'dailyLogin');
@@ -749,13 +755,13 @@ class XPGoalsSystem {
         this.loginStreak.totalLoginXPEarned += finalDailyXP;
 
         // Weekly streak bonus every 7 days
-        let weeklyBonus = 0;
+var weeklyBonus = 0;
         if (streakDay % 7 === 0) {
             weeklyBonus = 2500 * Math.floor(streakDay / 7);
             if (player) {
                 player._awardExperience(weeklyBonus, `Weekly login streak bonus (${streakDay} days)`);
             }
-            EventBus.emit('login_streak_bonus', {
+var _eb1 = _global.EventBus; if (_eb1) _eb1.emit('login_streak_bonus', {
                 type: 'weekly',
                 streak: streakDay,
                 xpEarned: weeklyBonus,
@@ -763,8 +769,8 @@ class XPGoalsSystem {
         }
 
         // Month-end bonus - check if today is the last day of the month
-        let monthEndBonus = 0;
-        const tomorrow = new Date(today);
+var monthEndBonus = 0;
+var tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
         if (tomorrow.getMonth() !== today.getMonth()) {
             // Today is the last day of the month
@@ -772,14 +778,14 @@ class XPGoalsSystem {
             if (player) {
                 player._awardExperience(monthEndBonus, `Month-end login streak bonus (${streakDay} days)`);
             }
-            EventBus.emit('login_streak_bonus', {
+var _eb2 = _global.EventBus; if (_eb2) _eb2.emit('login_streak_bonus', {
                 type: 'month_end',
                 streak: streakDay,
                 xpEarned: monthEndBonus,
             });
         }
 
-        EventBus.emit('daily_login', {
+        var _eb3 = _global.EventBus; if (_eb3) _eb3.emit('daily_login', {
             streak: streakDay,
             streakDay: streakDay,
             xpEarned: finalDailyXP,
@@ -803,10 +809,10 @@ class XPGoalsSystem {
      * Get current login streak status without awarding XP
      */
     getLoginStreakStatus() {
-        const now = Date.now();
-        const today = new Date(now);
-        const todayStr = today.toISOString().slice(0, 10);
-        const todayYearMonth = todayStr.slice(0, 7);
+var now = Date.now();
+var today = new Date(now);
+var todayStr = today.toISOString().slice(0, 10);
+var todayYearMonth = todayStr.slice(0, 7);
 
         // Check if streak needs reset due to month change
         if (this.loginStreak.loginMonthYear !== todayYearMonth) {
@@ -821,9 +827,8 @@ class XPGoalsSystem {
                 nextDayXP: 50,
             };
         }
-
-        const isLoggedInToday = this.loginStreak.lastLoginDate === todayStr;
-        const nextDayXP = Math.floor(50 * (1 + (this.loginStreak.count) * 0.5));
+var isLoggedInToday = this.loginStreak.lastLoginDate === todayStr;
+var nextDayXP = Math.floor(50 * (1 + (this.loginStreak.count) * 0.5));
 
         return {
             streak: this.loginStreak.count,
@@ -843,21 +848,21 @@ class XPGoalsSystem {
      * Call this on each day pass / game refresh
      */
     checkMonthRollOver() {
-        const now = Date.now();
-        const today = new Date(now);
-        const todayStr = today.toISOString().slice(0, 10);
-        const todayYearMonth = todayStr.slice(0, 7);
+var now = Date.now();
+var today = new Date(now);
+var todayStr = today.toISOString().slice(0, 10);
+var todayYearMonth = todayStr.slice(0, 7);
 
         if (this.loginStreak.loginMonthYear !== todayYearMonth) {
             // New month - reset streak
-            const previousStreak = this.loginStreak.count;
+var previousStreak = this.loginStreak.count;
             this.loginStreak.count = 0;
             this.loginStreak.loginMonthYear = todayYearMonth;
             this.loginStreak.totalLoginsThisMonth = 0;
             this.loginStreak.streakStartDate = todayStr;
             this.loginStreak.lastLoginDate = null;
 
-            EventBus.emit('login_streak_month_reset', {
+            var _eb4 = _global.EventBus; if (_eb4) _eb4.emit('login_streak_month_reset', {
                 previousStreak,
                 newMonth: todayYearMonth,
             });
@@ -870,7 +875,7 @@ class XPGoalsSystem {
 
     // Resource improvement key mappings (mirrors resource-system.js)
     _getProductionImprovementKey(resourceKey) {
-        const map = {
+var map = {
             steel: 'steelMill', bronze: 'bronzeSmelter', lead: 'leadRefinery',
             aluminum: 'aluminumSmelter', copper: 'copperRefinery',
             uranium: 'uraniumEnrichmentPlant', gasoline: 'gasolineRefinery',
@@ -878,7 +883,7 @@ class XPGoalsSystem {
         return map[resourceKey];
     }
     _getTransitionImprovementKey(resourceKey) {
-        const map = {
+var map = {
             steel: 'steelFoundry', bronze: 'bronzeCasting', lead: 'leadCasting',
             aluminum: 'aluminumExtrusion', copper: 'copperDrawing',
             uranium: 'uraniumFuelFabrication', gasoline: 'gasolineBlending',
@@ -905,21 +910,21 @@ class XPGoalsSystem {
     _getExpiryTime(period, now) {
         if (period === 'daily') {
             // End of current UTC day
-            const d = new Date(now);
+var d = new Date(now);
             d.setUTCHours(23, 59, 59, 999);
             return d.getTime();
         }
         if (period === 'weekly') {
             // End of current week (Sunday)
-            const d = new Date(now);
-            const day = d.getUTCDay(); // 0 = Sunday
+var d = new Date(now);
+var day = d.getUTCDay(); // 0 = Sunday
             d.setUTCHours(23, 59, 59, 999);
             d.setUTCDate(d.getUTCDate() + (7 - day));
             return d.getTime();
         }
         if (period === 'monthly') {
             // End of current month
-            const d = new Date(now);
+var d = new Date(now);
             d.setUTCMonth(d.getUTCMonth() + 1, 0);
             d.setUTCHours(23, 59, 59, 999);
             return d.getTime();
@@ -938,11 +943,11 @@ class XPGoalsSystem {
      * Update goal progress based on an action
      */
     updateGoalProgress(source, multiplier = 1, context = {}) {
-        const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
-        const playerLevel = player ? player.level : 1;
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var playerLevel = player ? player.level : 1;
 
         // Map XP sources to goal types
-        const sourceToGoalType = {
+var sourceToGoalType = {
             warAttack: 'attack',
             warDefend: 'defend',
             warWin: 'win',
@@ -1044,6 +1049,7 @@ class XPGoalsSystem {
             produceManufactured_uranium:      'produceManufactured_uranium',
             produceManufactured_gasoline:     'produceManufactured_gasoline',
             // Fortune / Casino activities
+            talkCitizen:            'talkCitizen',
             gainChestsFromBattle:   'gainChestsFromBattle',
             lootKeysInBattles:      'lootKeysInBattles',
             openChests:             'openChests',
@@ -1055,13 +1061,12 @@ class XPGoalsSystem {
             getTarotReading:        'getTarotReading',
             getCatTarotReading:     'getCatTarotReading',
         };
-
-        const goalType = sourceToGoalType[source];
+var goalType = sourceToGoalType[source];
         if (!goalType) return;
 
         // Update all active goals across all periods
         for (const period of ['daily', 'weekly', 'monthly']) {
-            const goals = this.goals[period];
+var goals = this.goals[period];
             if (!goals) continue;
 
             for (const goal of goals) {
@@ -1090,8 +1095,7 @@ class XPGoalsSystem {
      */
     completeGoal(goal, period) {
         goal.completed = true;
-
-        const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
         if (player) {
             player._awardExperience(goal.xpReward, `Goal: ${goal.title}`);
         }
@@ -1110,7 +1114,8 @@ class XPGoalsSystem {
             this.completedGoalIds[period].add(goal.id);
         }
 
-        EventBus.emit('goal_completed', {
+        var _eb5 = _global.EventBus;
+        if (_eb5) _eb5.emit('goal_completed', {
             goal,
             period,
             xpEarned: goal.xpReward,
@@ -1126,22 +1131,25 @@ class XPGoalsSystem {
      * Also awards streak bonuses for consecutive completion streaks
      */
     checkCompletionBonus(period) {
-        const goals = this.goals[period] || [];
-        const completedCount = this.completedGoalIds[period] ? this.completedGoalIds[period].size : 0;
+var goals = this.goals[period] || [];
+var completedCount = this.completedGoalIds[period] ? this.completedGoalIds[period].size : 0;
 
         // Only award bonus when hitting 7+ (to avoid double-awarding)
         if (completedCount < 7) return 0;
-
-        const bonusAmounts = { daily: 500, weekly: 2500, monthly: 10000 };
-        const bonusXP = bonusAmounts[period] || 0;
+        // Guard: only award once per period per reset cycle
+        if (this.completionBonusAwarded[period]) return 0;
+        this.completionBonusAwarded[period] = true;
+var bonusAmounts = { daily: 500, weekly: 2500, monthly: 10000 };
+var bonusXP = bonusAmounts[period] || 0;
 
         if (bonusXP > 0) {
-            const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
             if (player) {
                 player._awardExperience(bonusXP, `Goal completion bonus: ${period}`);
             }
 
-            EventBus.emit('goal_completion_bonus', {
+        var _eb6 = _global.EventBus;
+        if (_eb6) _eb6.emit('goal_completion_bonus', {
                 period,
                 completedCount,
                 xpEarned: bonusXP,
@@ -1153,11 +1161,11 @@ class XPGoalsSystem {
         // Weekly streak: incremented when 7/10 weekly goals completed in a week
         if (period === 'daily') {
             this.dailyStreak += 1;
-            const dailyStreakBonus = 500 * this.dailyStreak; // 500, 1000, 1500, ...
-            const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var dailyStreakBonus = 500 * this.dailyStreak; // 500, 1000, 1500, ...
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
             if (player && dailyStreakBonus > 0) {
                 player._awardExperience(dailyStreakBonus, `Daily streak bonus (streak #${this.dailyStreak})`);
-                EventBus.emit('goal_completion_bonus', {
+                var _eb7 = _global.EventBus; if (_eb7) _eb7.emit('goal_completion_bonus', {
                     period: 'daily',
                     streak: this.dailyStreak,
                     xpEarned: dailyStreakBonus,
@@ -1168,11 +1176,11 @@ class XPGoalsSystem {
             this._grantChestForStreak('daily', 'chest1', this.dailyStreak);
         } else if (period === 'weekly') {
             this.weeklyStreak += 1;
-            const weeklyStreakBonus = 2500 * this.weeklyStreak; // 2500, 5000, 7500, ...
-            const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var weeklyStreakBonus = 2500 * this.weeklyStreak; // 2500, 5000, 7500, ...
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
             if (player && weeklyStreakBonus > 0) {
                 player._awardExperience(weeklyStreakBonus, `Weekly streak bonus (streak #${this.weeklyStreak})`);
-                EventBus.emit('goal_completion_bonus', {
+                var _eb8 = _global.EventBus; if (_eb8) _eb8.emit('goal_completion_bonus', {
                     period: 'weekly',
                     streak: this.weeklyStreak,
                     xpEarned: weeklyStreakBonus,
@@ -1183,11 +1191,11 @@ class XPGoalsSystem {
             this._grantChestForStreak('weekly', 'chest2', this.weeklyStreak);
         } else if (period === 'monthly') {
             this.monthlyStreak += 1;
-            const monthlyStreakBonus = 10000 * this.monthlyStreak;
-            const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var monthlyStreakBonus = 10000 * this.monthlyStreak;
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
             if (player && monthlyStreakBonus > 0) {
                 player._awardExperience(monthlyStreakBonus, `Monthly streak bonus (streak #${this.monthlyStreak})`);
-                EventBus.emit('goal_completion_bonus', {
+                var _eb9 = _global.EventBus; if (_eb9) _eb9.emit('goal_completion_bonus', {
                     period: 'monthly',
                     streak: this.monthlyStreak,
                     xpEarned: monthlyStreakBonus,
@@ -1210,10 +1218,10 @@ class XPGoalsSystem {
      */
     grantDailyGoalChest(nation) {
         if (!this.equipmentSystem || !nation) return { success: false, reason: 'No equipment system or nation' };
-        const completedCount = this.completedGoalIds.daily ? this.completedGoalIds.daily.size : 0;
+var completedCount = this.completedGoalIds.daily ? this.completedGoalIds.daily.size : 0;
         if (completedCount !== 7) return { success: false, reason: 'Daily goals not completed (7/10)' };
-        const count = this.dailyStreak; // streak already incremented in checkCompletionBonus
-        const result = this.equipmentSystem.grantChest(nation, 'chest1');
+var count = this.dailyStreak; // streak already incremented in checkCompletionBonus
+var result = this.equipmentSystem.grantChest(nation, 'chest1');
         if (result.success) {
             // Grant additional chest1s for streak beyond the first
             for (let i = 1; i < count; i++) {
@@ -1231,10 +1239,10 @@ class XPGoalsSystem {
      */
     grantWeeklyGoalChest(nation) {
         if (!this.equipmentSystem || !nation) return { success: false, reason: 'No equipment system or nation' };
-        const completedCount = this.completedGoalIds.weekly ? this.completedGoalIds.weekly.size : 0;
+var completedCount = this.completedGoalIds.weekly ? this.completedGoalIds.weekly.size : 0;
         if (completedCount !== 7) return { success: false, reason: 'Weekly goals not completed (7/10)' };
-        const count = this.weeklyStreak;
-        const result = this.equipmentSystem.grantChest(nation, 'chest2');
+var count = this.weeklyStreak;
+var result = this.equipmentSystem.grantChest(nation, 'chest2');
         if (result.success) {
             for (let i = 1; i < count; i++) {
                 this.equipmentSystem.grantChest(nation, 'chest2');
@@ -1251,12 +1259,12 @@ class XPGoalsSystem {
      */
     grantMonthlyGoalChest(nation) {
         if (!this.equipmentSystem || !nation) return { success: false, reason: 'No equipment system or nation' };
-        const completedCount = this.completedGoalIds.monthly ? this.completedGoalIds.monthly.size : 0;
+var completedCount = this.completedGoalIds.monthly ? this.completedGoalIds.monthly.size : 0;
         if (completedCount !== 7) return { success: false, reason: 'Monthly goals not completed (7/10)' };
 
         // Yearly reset check
-        const now = Date.now();
-        const oneYear = 365 * 86400000;
+var now = Date.now();
+var oneYear = 365 * 86400000;
         if (!this.lastYearlyReset || now - this.lastYearlyReset >= oneYear) {
             this.lastYearlyReset = now;
             if (nation.equipment && nation.equipment.chests) {
@@ -1290,7 +1298,7 @@ class XPGoalsSystem {
      * Check if daily/weekly/monthly goals need to be regenerated
      */
     handleDayPassed() {
-        const today = this._getCurrentDayNumber();
+var today = this._getCurrentDayNumber();
 
         // Reset daily goals every day
         if (!this.lastDailyReset || today !== this.lastDailyReset) {
@@ -1300,10 +1308,11 @@ class XPGoalsSystem {
             this.playerXP.sourceMaxPerDay = {};
             // Reset completed goal tracking for new day
             if (this.completedGoalIds.daily) this.completedGoalIds.daily.clear();
+            this.completionBonusAwarded.daily = false;
         }
 
         // Reset weekly goals every 7 days
-        const now = Date.now();
+var now = Date.now();
         if (!this.lastWeeklyReset || now - this.lastWeeklyReset >= 7 * 86400000) {
             this.lastWeeklyReset = now;
             this.generateGoalsForPeriod('weekly');
@@ -1311,7 +1320,8 @@ class XPGoalsSystem {
             this.dailyStreak = 0;
             // Reset completed goal tracking for new week
             if (this.completedGoalIds.weekly) this.completedGoalIds.weekly.clear();
-            EventBus.emit('daily_streak_reset', {
+            this.completionBonusAwarded.weekly = false;
+            var _eb10 = _global.EventBus; if (_eb10) _eb10.emit('daily_streak_reset', {
                 streak: 0,
                 reason: 'weekly_reset',
             });
@@ -1319,7 +1329,7 @@ class XPGoalsSystem {
     }
 
     handleMonthPassed() {
-        const now = Date.now();
+var now = Date.now();
         if (!this.lastMonthlyReset || now - this.lastMonthlyReset >= 30 * 86400000) {
             this.lastMonthlyReset = now;
             this.generateGoalsForPeriod('monthly');
@@ -1327,7 +1337,8 @@ class XPGoalsSystem {
             this.weeklyStreak = 0;
             // Reset completed goal tracking for new month
             if (this.completedGoalIds.monthly) this.completedGoalIds.monthly.clear();
-            EventBus.emit('weekly_streak_reset', {
+            this.completionBonusAwarded.monthly = false;
+            var _eb11 = _global.EventBus; if (_eb11) _eb11.emit('weekly_streak_reset', {
                 streak: 0,
                 reason: 'monthly_reset',
             });
@@ -1346,21 +1357,20 @@ class XPGoalsSystem {
      * @returns {object} { success: boolean, cost: number, reason?: string }
      */
     refreshGoals(period) {
-        const periodData = this.refreshCounts[period];
+var periodData = this.refreshCounts[period];
         if (periodData === undefined) return { success: false, reason: 'Invalid period' };
-
-        const nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
+var nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
         if (!nation) return { success: false, reason: 'No nation found' };
 
         // Base costs per period
-        const baseCosts = { daily: 50000, weekly: 250000, monthly: 1000000 };
-        const baseCost = baseCosts[period] || 0;
+var baseCosts = { daily: 50000, weekly: 250000, monthly: 1000000 };
+var baseCost = baseCosts[period] || 0;
 
         // Calculate cost: baseCost * 2^(refreshCount)
-        const cost = Math.floor(baseCost * Math.pow(2, periodData.count));
+var cost = Math.floor(baseCost * Math.pow(2, periodData.count));
 
         // Check affordability
-        const nationMoney = nation.money || 0;
+var nationMoney = nation.money || 0;
         if (nationMoney < cost) {
             return { success: false, reason: `Insufficient funds. Cost: $${cost.toLocaleString()}, Have: $${nationMoney.toLocaleString()}` };
         }
@@ -1374,7 +1384,7 @@ class XPGoalsSystem {
         // Increment refresh count
         this.refreshCounts[period] = periodData.count + 1;
 
-        EventBus.emit('goals_refreshed', {
+        var _eb12 = _global.EventBus; if (_eb12) _eb12.emit('goals_refreshed', {
             period,
             cost,
             newCount: this.refreshCounts[period],
@@ -1387,9 +1397,9 @@ class XPGoalsSystem {
      * Get refresh cost for a period without actually refreshing
      */
     getRefreshCost(period) {
-        const periodData = this.refreshCounts[period];
+var periodData = this.refreshCounts[period];
         if (periodData === undefined) return 0;
-        const baseCosts = { daily: 50000, weekly: 250000, monthly: 1000000 };
+var baseCosts = { daily: 50000, weekly: 250000, monthly: 1000000 };
         return Math.floor(baseCosts[period] * Math.pow(2, periodData.count));
     }
 
@@ -1407,34 +1417,32 @@ class XPGoalsSystem {
      * Remaining slots filled with random selection from eligible templates.
      */
     generateGoalsForPeriod(period) {
-        const templates = this.goalTemplates[period];
+var templates = this.goalTemplates[period];
         if (!templates) return;
-
-        const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
-        const playerLevel = player ? player.level : 1;
-        const nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var playerLevel = player ? player.level : 1;
+var nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
 
         // Filter templates by level requirement
-        let eligible = templates.filter(t => t.levelReq <= playerLevel);
+var eligible = templates.filter(t => t.levelReq <= playerLevel);
 
         // Filter based on nation availability
         if (nation) {
-            const rel = nation.diplomaticRelations || {};
-            const maxFriends = rel.maxFriends || 0;
-            const maxFoes = rel.maxFoes || 0;
-            const currentFriends = rel.friends ? rel.friends.length : 0;
-            const currentFoes = rel.foes ? rel.foes.length : 0;
-            const hasBestFriend = !!rel.bestFriend;
-            const hasNemesis = !!rel.nemesis;
-            const inAlliance = !!nation.allianceId;
+var rel = nation.diplomaticRelations || {};
+var maxFriends = rel.maxFriends || 0;
+var maxFoes = rel.maxFoes || 0;
+var currentFriends = rel.friends ? rel.friends.length : 0;
+var currentFoes = rel.foes ? rel.foes.length : 0;
+var hasBestFriend = !!rel.bestFriend;
+var hasNemesis = !!rel.nemesis;
+var inAlliance = !!nation.allianceId;
 
             // Check alliance ability (through project or wonder or easter egg)
-            const canMakeAlliance = nation.projects?.officeOfRelationships ||
+var canMakeAlliance = nation.projects?.officeOfRelationships ||
                 nation.wonders?.allianceHeadquarters ||
                 nation.motionModifiers?.allianceEasterEgg ||
                 false;
-
-            const filtered = eligible.filter(t => {
+var filtered = eligible.filter(t => {
                 // Relationship goals: only if empty slot available
                 if (t.category === 'relationship') {
                     if (t.type === 'friend' && currentFriends >= maxFriends) return false;
@@ -1453,35 +1461,35 @@ class XPGoalsSystem {
                 }
                 // Resource production goals: only if nation has the required improvement
                 if (t.category === 'resource') {
-                    const resourceKey = t.resourceKey;
+var resourceKey = t.resourceKey;
                     if (!resourceKey) return false;
-                    const nationImprovements = nation.improvements || {};
-                    const productionMap = {
+var nationImprovements = nation.improvements || {};
+var productionMap = {
                         steel: 'steelMill', bronze: 'bronzeSmelter', lead: 'leadRefinery',
                         aluminum: 'aluminumSmelter', copper: 'copperRefinery',
                         uranium: 'uraniumEnrichmentPlant', gasoline: 'gasolineRefinery',
                     };
-                    const transitionMap = {
+var transitionMap = {
                         steel: 'steelFoundry', bronze: 'bronzeCasting', lead: 'leadCasting',
                         aluminum: 'aluminumExtrusion', copper: 'copperDrawing',
                         uranium: 'uraniumFuelFabrication', gasoline: 'gasolineBlending',
                     };
                     if (t.type.startsWith('produceRaw_')) {
-                        const prodKey = productionMap[resourceKey];
+var prodKey = productionMap[resourceKey];
                         if (!nationImprovements[prodKey]) return false;
                     }
                     if (t.type.startsWith('produceManufactured_')) {
-                        const transKey = transitionMap[resourceKey];
+var transKey = transitionMap[resourceKey];
                         if (!nationImprovements[transKey]) return false;
                     }
                 }
                 // Sports goals: require at least 1 team; draft goals only for sports owned
                 if (t.category === 'sports') {
-                    const nationTeams = nation.sportsTeams || {};
-                    const teamCount = Object.keys(nationTeams).length;
+var nationTeams = nation.sportsTeams || {};
+var teamCount = Object.keys(nationTeams).length;
                     if (teamCount === 0) return false; // No teams at all
                     if (t.type.startsWith('draft')) {
-                        const sport = t.type.replace('draft', '').toLowerCase();
+var sport = t.type.replace('draft', '').toLowerCase();
                         if (!nationTeams[sport]) return false; // Don't have this team type
                     }
                 }
@@ -1494,16 +1502,15 @@ class XPGoalsSystem {
 
         if (period === 'daily' && nation) {
             // ── Daily: Auto-select 2 relationship goals if slots available ──
-            const rel = nation.diplomaticRelations || {};
-            const maxFriends = rel.maxFriends || 0;
-            const maxFoes = rel.maxFoes || 0;
-            const currentFriends = rel.friends ? rel.friends.length : 0;
-            const currentFoes = rel.foes ? rel.foes.length : 0;
-            const hasBestFriend = !!rel.bestFriend;
-            const hasNemesis = !!rel.nemesis;
-
-            const relationshipTypes = ['friend', 'foe', 'bestFriend', 'nemesis'];
-            const availableTypes = [];
+var rel = nation.diplomaticRelations || {};
+var maxFriends = rel.maxFriends || 0;
+var maxFoes = rel.maxFoes || 0;
+var currentFriends = rel.friends ? rel.friends.length : 0;
+var currentFoes = rel.foes ? rel.foes.length : 0;
+var hasBestFriend = !!rel.bestFriend;
+var hasNemesis = !!rel.nemesis;
+var relationshipTypes = ['friend', 'foe', 'bestFriend', 'nemesis'];
+var availableTypes = [];
 
             if (currentFriends < maxFriends) availableTypes.push('friend');
             if (currentFoes < maxFoes) availableTypes.push('foe');
@@ -1511,33 +1518,32 @@ class XPGoalsSystem {
             if (!hasNemesis) availableTypes.push('nemesis');
 
             // Select exactly 2 relationship types (or fewer if fewer available)
-            const selectedTypes = availableTypes.slice(0, 2);
+var selectedTypes = availableTypes.slice(0, 2);
 
             // Filter eligible to only include selected relationship types for daily
-            const relationshipEligible = eligible.filter(t =>
+var relationshipEligible = eligible.filter(t =>
                 t.category === 'relationship' && selectedTypes.includes(t.type)
             );
-            const nonRelationshipEligible = eligible.filter(t => t.category !== 'relationship');
+var nonRelationshipEligible = eligible.filter(t => t.category !== 'relationship');
 
             // Take up to 2 relationship goals
-            const relationshipGoals = relationshipEligible.slice(0, 2);
-            const remainingSlots = 10 - relationshipGoals.length;
+var relationshipGoals = relationshipEligible.slice(0, 2);
+var remainingSlots = 10 - relationshipGoals.length;
 
             // Fill remaining slots with non-relationship types
-            const shuffledNonRel = [...nonRelationshipEligible].sort(() => Math.random() - 0.5);
-            const selectedNonRel = shuffledNonRel.slice(0, remainingSlots);
-
-            const selected = [...relationshipGoals, ...selectedNonRel];
-            const goals = [];
-            const now = Date.now();
-            const expiry = this._getExpiryTime(period, now);
+var shuffledNonRel = [...nonRelationshipEligible].sort(() => Math.random() - 0.5);
+var selectedNonRel = shuffledNonRel.slice(0, remainingSlots);
+var selected = [...relationshipGoals, ...selectedNonRel];
+var goals = [];
+var now = Date.now();
+var expiry = this._getExpiryTime(period, now);
 
             for (let i = 0; i < selected.length; i++) {
-                const t = selected[i];
-                let targetValue;
+var t = selected[i];
+var targetValue;
                 if (t.targetMin !== undefined && t.targetMax !== undefined) {
                     if (t.isPercentage) {
-                        const percent = Math.random() * (t.targetMax - t.targetMin) + t.targetMin;
+var percent = Math.random() * (t.targetMax - t.targetMin) + t.targetMin;
                         targetValue = Math.floor(nation.money * (percent / 100));
                     } else {
                         targetValue = Math.floor(Math.random() * (t.targetMax - t.targetMin + 1)) + t.targetMin;
@@ -1570,37 +1576,34 @@ class XPGoalsSystem {
 
         if (period === 'monthly' && nation) {
             // ── Monthly: Always include build_wonder, changeGovernment, changeReligion ──
-            const autoSelectTypes = ['buildWonder', 'changeGovernment', 'changeReligion'];
-            const autoSelectEligible = eligible.filter(t =>
-                t.category === 'building' && t.type === 'buildWonder' ||
-                t.category === 'government' && t.type === 'changeGovernment' ||
-                t.category === 'religion' && t.type === 'changeReligion'
+var autoSelectTypes = ['buildWonder', 'changeGovernment', 'changeReligion'];
+var autoSelectEligible = eligible.filter(t =>
+                (t.category === 'building' && t.type === 'buildWonder') ||
+                (t.category === 'national' && t.type === 'changeGovernment') ||
+                (t.category === 'national' && t.type === 'changeReligion')
             );
-
-            const nonAutoEligible = eligible.filter(t =>
+var nonAutoEligible = eligible.filter(t =>
                 !(t.category === 'building' && t.type === 'buildWonder') &&
-                !(t.category === 'government' && t.type === 'changeGovernment') &&
-                !(t.category === 'religion' && t.type === 'changeReligion')
+                !(t.category === 'national' && t.type === 'changeGovernment') &&
+                !(t.category === 'national' && t.type === 'changeReligion')
             );
-
-            const autoSelected = autoSelectEligible.slice(0, 3);
-            const remainingSlots = 10 - autoSelected.length;
+var autoSelected = autoSelectEligible.slice(0, 3);
+var remainingSlots = 10 - autoSelected.length;
 
             // Fill remaining slots with random selection from remaining eligible
-            const shuffledNonAuto = [...nonAutoEligible].sort(() => Math.random() - 0.5);
-            const selectedNonAuto = shuffledNonAuto.slice(0, remainingSlots);
-
-            const selected = [...autoSelected, ...selectedNonAuto];
-            const goals = [];
-            const now = Date.now();
-            const expiry = this._getExpiryTime(period, now);
+var shuffledNonAuto = [...nonAutoEligible].sort(() => Math.random() - 0.5);
+var selectedNonAuto = shuffledNonAuto.slice(0, remainingSlots);
+var selected = [...autoSelected, ...selectedNonAuto];
+var goals = [];
+var now = Date.now();
+var expiry = this._getExpiryTime(period, now);
 
             for (let i = 0; i < selected.length; i++) {
-                const t = selected[i];
-                let targetValue;
+var t = selected[i];
+var targetValue;
                 if (t.targetMin !== undefined && t.targetMax !== undefined) {
                     if (t.isPercentage) {
-                        const percent = Math.random() * (t.targetMax - t.targetMin) + t.targetMin;
+var percent = Math.random() * (t.targetMax - t.targetMin) + t.targetMin;
                         targetValue = Math.floor(nation.money * (percent / 100));
                     } else {
                         targetValue = Math.floor(Math.random() * (t.targetMax - t.targetMin + 1)) + t.targetMin;
@@ -1632,19 +1635,18 @@ class XPGoalsSystem {
         }
 
         // ── Other periods: Random selection from eligible templates ──
-        const shuffled = [...eligible].sort(() => Math.random() - 0.5);
-        const count = Math.min(10, shuffled.length);
-
-        const goals = [];
-        const now = Date.now();
-        const expiry = this._getExpiryTime(period, now);
+var shuffled = [...eligible].sort(() => Math.random() - 0.5);
+var count = Math.min(10, shuffled.length);
+var goals = [];
+var now = Date.now();
+var expiry = this._getExpiryTime(period, now);
 
         for (let i = 0; i < count; i++) {
-            const t = shuffled[i];
-            let targetValue;
+var t = shuffled[i];
+var targetValue;
             if (t.targetMin !== undefined && t.targetMax !== undefined) {
                 if (t.isPercentage) {
-                    const percent = Math.random() * (t.targetMax - t.targetMin) + t.targetMin;
+var percent = Math.random() * (t.targetMax - t.targetMin) + t.targetMin;
                     targetValue = Math.floor(nation.money * (percent / 100));
                 } else {
                     targetValue = Math.floor(Math.random() * (t.targetMax - t.targetMin + 1)) + t.targetMin;
@@ -1700,13 +1702,72 @@ class XPGoalsSystem {
      * Check if a goal type is locked for the player
      */
     isGoalLocked(templateId) {
-        const template = [...this.goalTemplates.daily, ...this.goalTemplates.weekly, ...this.goalTemplates.monthly]
+var template = [...this.goalTemplates.daily, ...this.goalTemplates.weekly, ...this.goalTemplates.monthly]
             .find(t => t.id === templateId);
         if (!template) return false;
-
-        const player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
-        const playerLevel = player ? player.level : 1;
+var player = _global.Player || (typeof globalThis !== 'undefined' ? globalThis.Player : undefined);
+var playerLevel = player ? player.level : 1;
         return template.levelReq > playerLevel;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════════
+    // CHEST GRANTING HELPERS (called from checkCompletionBonus)
+    // ═══════════════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Grant chestCount chests of chestKey to the current nation via equipmentSystem.
+     * Falls back to direct nation.equipment mutation if equipmentSystem unavailable.
+     */
+    _grantChestForStreak(period, chestKey, streakCount) {
+        if (streakCount <= 0) return;
+var nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
+        if (!nation) return;
+var count = Math.max(1, streakCount);
+        if (this.equipmentSystem) {
+            for (let i = 0; i < count; i++) {
+                this.equipmentSystem.grantChest(nation, chestKey);
+            }
+        } else {
+            // Fallback: mutate directly
+            nation.equipment = nation.equipment || {};
+            nation.equipment.chests = nation.equipment.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 };
+            nation.equipment.chests[chestKey] = (nation.equipment.chests[chestKey] || 0) + count;
+        }
+    }
+
+    /**
+     * Grant 1 chest3 for monthly streak completion with stacking logic:
+     * 4 chest3s → 1 chest4; cap at 4 chest4s; full reset yearly.
+     */
+    _grantMonthlyChestStack() {
+var nation = _global.Nation || (typeof globalThis !== 'undefined' ? globalThis.Nation : undefined);
+        if (!nation) return;
+
+        // Yearly reset
+var now = Date.now();
+var oneYear = 365 * 86400000;
+        if (!this.lastYearlyReset || now - this.lastYearlyReset >= oneYear) {
+            this.lastYearlyReset = now;
+            this.chestStacks.chest3 = 0;
+            this.chestStacks.chest4 = 0;
+            if (nation.equipment && nation.equipment.chests) {
+                nation.equipment.chests.chest3 = 0;
+                nation.equipment.chests.chest4 = 0;
+            }
+        }
+
+        this.chestStacks.chest3 = (this.chestStacks.chest3 || 0) + 1;
+        nation.equipment = nation.equipment || {};
+        nation.equipment.chests = nation.equipment.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 };
+        nation.equipment.chests.chest3 = (nation.equipment.chests.chest3 || 0) + 1;
+
+        // Convert 4 chest3s → 1 chest4
+        if (this.chestStacks.chest3 >= 4) {
+            this.chestStacks.chest3 -= 4;
+            this.chestStacks.chest4 = (this.chestStacks.chest4 || 0) + 1;
+            nation.equipment.chests.chest3 = Math.max(0, (nation.equipment.chests.chest3 || 0) - 4);
+            nation.equipment.chests.chest4 = Math.min(4, (nation.equipment.chests.chest4 || 0) + 1);
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
@@ -1726,15 +1787,20 @@ class XPGoalsSystem {
             refreshCounts: this.refreshCounts,
             dailyStreak: this.dailyStreak,
             weeklyStreak: this.weeklyStreak,
+            monthlyStreak: this.monthlyStreak,
             loginStreak: this.loginStreak,
             lastDailyReset: this.lastDailyReset,
             lastWeeklyReset: this.lastWeeklyReset,
             lastMonthlyReset: this.lastMonthlyReset,
+            completionBonusAwarded: this.completionBonusAwarded,
+            chestStacks: this.chestStacks,
+            lastYearlyReset: this.lastYearlyReset,
+            treatyCooldowns: this.treatyCooldowns || {},
         };
     }
 
     static deserialize(data) {
-        const system = new XPGoalsSystem();
+var system = new XPGoalsSystem();
         if (data.playerXP) system.playerXP = data.playerXP;
         if (data.goals) system.goals = data.goals;
         if (data.completedGoals) system.completedGoals = data.completedGoals;
@@ -1748,10 +1814,15 @@ class XPGoalsSystem {
         if (data.refreshCounts) system.refreshCounts = data.refreshCounts;
         if (data.dailyStreak !== undefined) system.dailyStreak = data.dailyStreak;
         if (data.weeklyStreak !== undefined) system.weeklyStreak = data.weeklyStreak;
+        if (data.monthlyStreak !== undefined) system.monthlyStreak = data.monthlyStreak;
         if (data.loginStreak) system.loginStreak = data.loginStreak;
         if (data.lastDailyReset) system.lastDailyReset = data.lastDailyReset;
         if (data.lastWeeklyReset) system.lastWeeklyReset = data.lastWeeklyReset;
         if (data.lastMonthlyReset) system.lastMonthlyReset = data.lastMonthlyReset;
+        if (data.completionBonusAwarded) system.completionBonusAwarded = data.completionBonusAwarded;
+        if (data.chestStacks) system.chestStacks = data.chestStacks;
+        if (data.lastYearlyReset) system.lastYearlyReset = data.lastYearlyReset;
+        if (data.treatyCooldowns) system.treatyCooldowns = data.treatyCooldowns;
         return system;
     }
 }

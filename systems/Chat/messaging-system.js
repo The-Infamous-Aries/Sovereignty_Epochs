@@ -126,10 +126,10 @@ class MessagingSystem {
     setupPersistence() {
         // Sync local state across browser tabs (multi-tab support)
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-            const onStorage = (event) => {
+var onStorage = (event) => {
                 if (event.key === 'empire-messaging-sync') {
                     try {
-                        const payload = JSON.parse(event.newValue || '{}');
+var payload = JSON.parse(event.newValue || '{}');
                         if (payload.type === 'message_sent' && payload.senderId !== this._getCurrentUserId()) {
                             this._applyRemoteMessage(payload);
                         }
@@ -162,8 +162,8 @@ class MessagingSystem {
         if (this._persistedRoomIds.size > 1000) {
             this._persistedRoomIds.clear();
         }
-        const newMessages = [];
-        const newRooms = [];
+var newMessages = [];
+var newRooms = [];
         for (const [id, message] of this.messages.entries()) {
             if (!this._persistedMessageIds.has(id)) {
                 newMessages.push(this._messageForPersistence(message));
@@ -211,11 +211,11 @@ class MessagingSystem {
         // Restore readBy as a Set after JSON round-trip
         this._ensureReadBy(message);
         this.messages.set(message.id, message);
-        let conversation = this.conversations.get(conversationId);
+var conversation = this.conversations.get(conversationId);
         if (!conversation) {
-            const participants = new Set();
+var participants = new Set();
             if (message.senderId) participants.add(message.senderId);
-            const currentUserId = this._getCurrentUserId();
+var currentUserId = this._getCurrentUserId();
             if (currentUserId) participants.add(currentUserId);
             conversation = {
                 id: conversationId,
@@ -276,8 +276,8 @@ class MessagingSystem {
             ]);
 
             if (convResp.ok) {
-                const convData = await convResp.json();
-                const conversations = convData.conversations || [];
+var convData = await convResp.json();
+var conversations = convData.conversations || [];
                 for (const conv of conversations) {
                     if (conv.lastMessage) {
                         this._ensureReadBy(conv.lastMessage);
@@ -294,8 +294,8 @@ class MessagingSystem {
             }
 
             if (roomResp.ok) {
-                const roomData = await roomResp.json();
-                const rooms = roomData.rooms || [];
+var roomData = await roomResp.json();
+var rooms = roomData.rooms || [];
                 for (const room of rooms) {
                     if (room.lastMessage) {
                         this._ensureReadBy(room.lastMessage);
@@ -313,9 +313,9 @@ class MessagingSystem {
             // Load persisted messages from localStorage sync key if present
             if (typeof window !== 'undefined') {
                 try {
-                    const stored = localStorage.getItem('empire-messaging-sync');
+var stored = localStorage.getItem('empire-messaging-sync');
                     if (stored) {
-                        const payload = JSON.parse(stored);
+var payload = JSON.parse(stored);
                         if (payload.type === 'message_sent' && payload.message) {
                             this._applyRemoteMessage(payload);
                         }
@@ -407,15 +407,14 @@ class MessagingSystem {
                 throw new Error('Attachment must be 10MB or less');
             }
         }
-
-        let targetConversationId = conversationId;
+var targetConversationId = conversationId;
 
         // Handle different message targets
         if (channelId) {
             targetConversationId = channelId;
 
             if (channelId === 'alliance') {
-                const senderNation = this.getNation(senderId);
+var senderNation = this.getNation(senderId);
                 if (!senderNation || !senderNation.alliance) {
                     throw new Error('You must be in an alliance to use alliance chat');
                 }
@@ -434,7 +433,7 @@ class MessagingSystem {
         }
 
         // Validate access to the target conversation
-        const conversation = this.conversations.get(targetConversationId);
+var conversation = this.conversations.get(targetConversationId);
         if (conversation && conversation.type !== 'public' && conversation.type !== 'alliance') {
             // System messages bypass participant checks
             if (senderId !== 'system' && (!conversation.participants || !conversation.participants.includes(senderId))) {
@@ -445,11 +444,9 @@ class MessagingSystem {
         if (conversationId && !channelId && !recipientId && !this.conversations.has(conversationId)) {
             throw new Error('Conversation not found');
         }
-
-        const messageId = this.generateId('msg');
-        const now = Date.now();
-
-        const message = {
+var messageId = this.generateId('msg');
+var now = Date.now();
+var message = {
             id: messageId,
             conversationId: targetConversationId,
             senderId,
@@ -468,8 +465,7 @@ class MessagingSystem {
         }
 
         this.messages.set(messageId, message);
-
-        let targetConv = this.conversations.get(targetConversationId);
+var targetConv = this.conversations.get(targetConversationId);
         if (!targetConv && channelId) {
             targetConv = this.createChannelConversation(channelId);
         }
@@ -480,9 +476,9 @@ class MessagingSystem {
             targetConv.lastActivity = now;
 
             // Trim message history per conversation type
-            const maxHistory = this.maxHistoryByType[targetConv.type] || 1000;
+var maxHistory = this.maxHistoryByType[targetConv.type] || 1000;
             if (targetConv.messages.length > maxHistory) {
-                const oldMessageId = targetConv.messages.shift();
+var oldMessageId = targetConv.messages.shift();
                 this.messages.delete(oldMessageId);
             }
         }
@@ -512,8 +508,7 @@ class MessagingSystem {
     // Edit a message (only by sender)
     editMessage(data) {
         const { messageId, userId, newContent } = data;
-
-        const message = this.messages.get(messageId);
+var message = this.messages.get(messageId);
         if (!message) {
             throw new Error('Message not found');
         }
@@ -529,8 +524,7 @@ class MessagingSystem {
         if (newContent.length > 2000) {
             throw new Error('Message must be 2000 characters or less');
         }
-
-        const fifteenMinutes = 15 * 60 * 1000;
+var fifteenMinutes = 15 * 60 * 1000;
         if (Date.now() - message.timestamp > fifteenMinutes) {
             throw new Error('Messages can only be edited within 15 minutes');
         }
@@ -547,8 +541,7 @@ class MessagingSystem {
     // Delete a message (only by sender)
     deleteMessage(data) {
         const { messageId, userId } = data;
-
-        const message = this.messages.get(messageId);
+var message = this.messages.get(messageId);
         if (!message) {
             throw new Error('Message not found');
         }
@@ -556,20 +549,19 @@ class MessagingSystem {
         if (message.senderId !== userId) {
             throw new Error('Only the sender can delete this message');
         }
-
-        const conversation = this.conversations.get(message.conversationId);
+var conversation = this.conversations.get(message.conversationId);
         if (conversation) {
-            const index = conversation.messages.indexOf(messageId);
+var index = conversation.messages.indexOf(messageId);
             if (index !== -1) {
                 conversation.messages.splice(index, 1);
             }
             // Update lastMessage if the deleted message was the last one
             if (conversation.lastMessage === messageId) {
-                const remaining = conversation.messages;
+var remaining = conversation.messages;
                 if (remaining.length > 0) {
-                    const lastMsgId = remaining[remaining.length - 1];
+var lastMsgId = remaining[remaining.length - 1];
                     conversation.lastMessage = lastMsgId;
-                    const lastMsg = this.messages.get(lastMsgId);
+var lastMsg = this.messages.get(lastMsgId);
                     conversation.lastActivity = lastMsg ? lastMsg.timestamp : Date.now();
                 } else {
                     conversation.lastMessage = null;
@@ -587,10 +579,10 @@ class MessagingSystem {
 
     // Get or create a private conversation between two users
     getOrCreatePrivateConversation(user1Id, user2Id) {
-        const conversationId = [user1Id, user2Id].sort().join('_');
+var conversationId = [user1Id, user2Id].sort().join('_');
 
         if (!this.conversations.has(conversationId)) {
-            const conversation = {
+var conversation = {
                 id: conversationId,
                 type: 'private',
                 participants: [user1Id, user2Id],
@@ -614,9 +606,8 @@ class MessagingSystem {
         if (this.conversations.has(channelId)) {
             return this.conversations.get(channelId);
         }
-
-        const channel = this.channels[channelId];
-        const conversation = {
+var channel = this.channels[channelId];
+var conversation = {
             id: channelId,
             type: channel.type,
             name: channel.name,
@@ -654,12 +645,10 @@ class MessagingSystem {
         if (!Array.isArray(participantIds)) {
             throw new Error('Participant IDs must be an array');
         }
-
-        const roomId = this.generateId('room');
-        const now = Date.now();
-        const participants = new Set([creatorId, ...participantIds]);
-
-        const room = {
+var roomId = this.generateId('room');
+var now = Date.now();
+var participants = new Set([creatorId, ...participantIds]);
+var room = {
             id: roomId,
             type: 'group',
             name: name.trim(),
@@ -689,7 +678,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     inviteToRoom(roomId, userId, inviterId) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -719,7 +708,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     leaveRoom(roomId, userId) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -757,7 +746,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     removeFromRoom(roomId, targetId, actorId) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -788,7 +777,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     deleteRoom(roomId, userId) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -816,7 +805,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     renameRoom(roomId, newName, userId) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -844,7 +833,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     archiveRoom(roomId, userId, archived = true) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -865,7 +854,7 @@ class MessagingSystem {
      * @returns {boolean}
      */
     muteRoom(roomId, userId, muted = true) {
-        const room = this.conversations.get(roomId);
+var room = this.conversations.get(roomId);
         if (!room) {
             throw new Error('Room not found');
         }
@@ -883,14 +872,14 @@ class MessagingSystem {
 
     getUserRooms(userId, options = {}) {
         const { includeArchived = false } = options;
-        const rooms = [];
+var rooms = [];
         for (const conversation of this.conversations.values()) {
             if (conversation.type !== 'group') continue;
             if (!conversation.participants.includes(userId)) continue;
             if (conversation.isArchived && !includeArchived) continue;
-            const lastMessage = conversation.lastMessage ?
+var lastMessage = conversation.lastMessage ?
                 this.messages.get(conversation.lastMessage) : null;
-            const unreadCount = conversation.messages
+var unreadCount = conversation.messages
                 .map(msgId => this.messages.get(msgId))
                 .filter(msg => {
                     this._ensureReadBy(msg);
@@ -908,19 +897,18 @@ class MessagingSystem {
 
     // Get conversation with messages
     getConversation(conversationId, options = {}) {
-        const conversation = this.conversations.get(conversationId);
+var conversation = this.conversations.get(conversationId);
         if (!conversation) {
             return null;
         }
 
         const { limit = 50, offset = 0, markAsRead = false, userId = null } = options;
-
-        const total = conversation.messages.length;
+var total = conversation.messages.length;
         // Start from the newest messages (end of array), going back `limit + offset`
-        const start = Math.max(0, total - limit - offset);
-        const end = total - offset;
-        const messageIds = end > start ? conversation.messages.slice(start, end) : [];
-        const messages = messageIds.map(id => this.messages.get(id)).filter(Boolean);
+var start = Math.max(0, total - limit - offset);
+var end = total - offset;
+var messageIds = end > start ? conversation.messages.slice(start, end) : [];
+var messages = messageIds.map(id => this.messages.get(id)).filter(Boolean);
 
         if (markAsRead && userId) {
             for (const message of messages) {
@@ -938,26 +926,26 @@ class MessagingSystem {
 
     // Get user's conversations (private + public + alliance + non-archived group)
     getUserConversations(userId) {
-        const userConversations = [];
+var userConversations = [];
 
         for (const conversation of this.conversations.values()) {
-            let hasAccess = false;
+var hasAccess = false;
 
             if (conversation.type === 'private') {
                 hasAccess = conversation.participants.includes(userId);
             } else if (conversation.type === 'public') {
                 hasAccess = true;
             } else if (conversation.type === 'alliance') {
-                const nation = this.getNation(userId);
+var nation = this.getNation(userId);
                 hasAccess = nation && nation.alliance;
             } else if (conversation.type === 'group') {
                 hasAccess = conversation.participants.includes(userId) && !conversation.isArchived;
             }
 
             if (hasAccess) {
-                const lastMessage = conversation.lastMessage ?
+var lastMessage = conversation.lastMessage ?
                     this.messages.get(conversation.lastMessage) : null;
-                const unreadCount = conversation.messages
+var unreadCount = conversation.messages
                     .map(msgId => this.messages.get(msgId))
                     .filter(msg => {
                         this._ensureReadBy(msg);
@@ -977,10 +965,9 @@ class MessagingSystem {
 
     // Get recent messages for a conversation/channel
     getRecentMessages(conversationId, limit = 50) {
-        const conversation = this.conversations.get(conversationId);
+var conversation = this.conversations.get(conversationId);
         if (!conversation) return [];
-
-        const messageIds = conversation.messages.slice(-limit);
+var messageIds = conversation.messages.slice(-limit);
         return messageIds
             .map(id => this.messages.get(id))
             .filter(Boolean)
@@ -992,13 +979,12 @@ class MessagingSystem {
 
     // Mark messages as read
     markAsRead(conversationId, userId, messageIds = null) {
-        const conversation = this.conversations.get(conversationId);
+var conversation = this.conversations.get(conversationId);
         if (!conversation) return 0;
-
-        const ids = messageIds || conversation.messages;
-        let count = 0;
+var ids = messageIds || conversation.messages;
+var count = 0;
         for (const id of ids) {
-            const message = this.messages.get(id);
+var message = this.messages.get(id);
             this._ensureReadBy(message);
             if (message && !message.readBy.has(userId)) {
                 message.readBy.add(userId);
@@ -1013,7 +999,7 @@ class MessagingSystem {
 
     // Get unread count for a conversation
     getUnreadCount(conversationId, userId) {
-        const conversation = this.conversations.get(conversationId);
+var conversation = this.conversations.get(conversationId);
         if (!conversation) return 0;
         return conversation.messages
             .map(msgId => this.messages.get(msgId))
@@ -1046,8 +1032,7 @@ class MessagingSystem {
         if (this.typingTimeouts.has(userId)) {
             clearTimeout(this.typingTimeouts.get(userId).timeout);
         }
-
-        const timeout = setTimeout(() => {
+var timeout = setTimeout(() => {
             this.stopTyping(userId);
         }, 10000);
 
@@ -1058,7 +1043,7 @@ class MessagingSystem {
 
     stopTyping(userId) {
         if (this.typingTimeouts.has(userId)) {
-            const entry = this.typingTimeouts.get(userId);
+var entry = this.typingTimeouts.get(userId);
             clearTimeout(entry.timeout);
             this.typingTimeouts.delete(userId);
         }
@@ -1080,8 +1065,8 @@ class MessagingSystem {
     }
 
     cleanupTypingIndicators() {
-        const now = Date.now();
-        const maxAge = 15000;
+var now = Date.now();
+var maxAge = 15000;
 
         for (const [userId, entry] of this.typingTimeouts.entries()) {
             if (now - entry.startedAt > maxAge) {
@@ -1093,8 +1078,7 @@ class MessagingSystem {
     // Add reaction to message
     addMessageReaction(data) {
         const { messageId, userId, emoji } = data;
-
-        const message = this.messages.get(messageId);
+var message = this.messages.get(messageId);
         if (!message) {
             throw new Error('Message not found');
         }
@@ -1108,7 +1092,7 @@ class MessagingSystem {
         }
 
         for (const [reactionEmoji, userList] of Object.entries(message.reactions)) {
-            const index = userList.indexOf(userId);
+var index = userList.indexOf(userId);
             if (index !== -1) {
                 userList.splice(index, 1);
                 if (userList.length === 0) {
@@ -1139,13 +1123,13 @@ class MessagingSystem {
     sanitizeHtml(content) {
         if (typeof content !== 'string') return content;
         if (typeof document === 'undefined') return content;
-        const div = document.createElement('div');
+var div = document.createElement('div');
         div.textContent = content;
         return div.innerHTML;
     }
 
     convertEmojiCodes(content) {
-        const emojiMap = {
+var emojiMap = {
             ':smile:': '😀',
             ':laugh:': '😂',
             ':heart:': '❤️',
@@ -1170,7 +1154,7 @@ class MessagingSystem {
     }
 
     validateEmoji(emoji) {
-        const allEmojis = Object.values(this.emojiSets).flat();
+var allEmojis = Object.values(this.emojiSets).flat();
         if (allEmojis.includes(emoji)) {
             return emoji;
         }
@@ -1178,7 +1162,7 @@ class MessagingSystem {
     }
 
     isValidEmoji(emoji) {
-        const allEmojis = Object.values(this.emojiSets).flat();
+var allEmojis = Object.values(this.emojiSets).flat();
         return allEmojis.includes(emoji) || /\p{Emoji}/u.test(emoji);
     }
 
@@ -1189,13 +1173,11 @@ class MessagingSystem {
         if (amount < 1) {
             throw new Error('Tip amount must be at least $1');
         }
-
-        const fromNation = this.getNation(fromUserId);
+var fromNation = this.getNation(fromUserId);
         if (!fromNation || fromNation.money < amount) {
             throw new Error('Insufficient funds for tip');
         }
-
-        const toNation = this.getNation(toUserId);
+var toNation = this.getNation(toUserId);
         if (!toNation) {
             throw new Error('Recipient not found');
         }
@@ -1206,9 +1188,8 @@ class MessagingSystem {
 
         fromNation.money -= amount;
         toNation.money += amount;
-
-        const conversationId = this.getOrCreatePrivateConversation(fromUserId, toUserId);
-        const tipMessage = `💰 ${this.getNationName(fromUserId)} sent you $${amount}${message ? `: "${message}"` : ''}`;
+var conversationId = this.getOrCreatePrivateConversation(fromUserId, toUserId);
+var tipMessage = `💰 ${this.getNationName(fromUserId)} sent you $${amount}${message ? `: "${message}"` : ''}`;
 
         this.sendMessage({
             senderId: 'system',
@@ -1229,19 +1210,17 @@ class MessagingSystem {
 
     getNation(userId) {
         if (typeof window === 'undefined') return null;
-
-        const playerId = window.Player?.playerId || window.Nation?.playerId || window.Nation?.id;
+var playerId = window.Player?.playerId || window.Nation?.playerId || window.Nation?.id;
         if (userId && userId === playerId && window.Nation) {
             return window.Nation;
         }
-
-        const economy = window.GameEngine?.systems?.economy;
+var economy = window.GameEngine?.systems?.economy;
         if (economy && typeof economy.getNation === 'function') {
             return economy.getNation(userId);
         }
 
         if (window.DataManager && window.DataManager.currentPlayer) {
-            const nations = window.DataManager.currentPlayer.nations || [];
+var nations = window.DataManager.currentPlayer.nations || [];
             return nations.find(n => n.id === userId || n.userId === userId) || null;
         }
 
@@ -1250,7 +1229,7 @@ class MessagingSystem {
 
     getNationName(userId) {
         if (userId === 'system') return 'System';
-        const nation = this.getNation(userId);
+var nation = this.getNation(userId);
         return nation ? nation.name : `Nation ${userId}`;
     }
 
@@ -1285,17 +1264,16 @@ class MessagingSystem {
 
     // Get messaging statistics
     getMessagingStats() {
-        const messages = Array.from(this.messages.values());
-        const conversations = Array.from(this.conversations.values());
-
-        const worldMessages = messages.filter(m => m.conversationId === 'world').length;
-        const allianceMessages = messages.filter(m => m.conversationId === 'alliance').length;
-        const privateMessages = messages.filter(m => {
-            const conv = this.conversations.get(m.conversationId);
+var messages = Array.from(this.messages.values());
+var conversations = Array.from(this.conversations.values());
+var worldMessages = messages.filter(m => m.conversationId === 'world').length;
+var allianceMessages = messages.filter(m => m.conversationId === 'alliance').length;
+var privateMessages = messages.filter(m => {
+var conv = this.conversations.get(m.conversationId);
             return conv && conv.type === 'private';
         }).length;
-        const groupMessages = messages.filter(m => {
-            const conv = this.conversations.get(m.conversationId);
+var groupMessages = messages.filter(m => {
+var conv = this.conversations.get(m.conversationId);
             return conv && conv.type === 'group';
         }).length;
 
@@ -1370,3 +1348,4 @@ if (typeof module !== 'undefined' && module.exports) {
 if (typeof window !== 'undefined') {
     window.MessagingSystem = MessagingSystem;
 }
+

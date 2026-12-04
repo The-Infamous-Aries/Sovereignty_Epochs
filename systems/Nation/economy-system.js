@@ -6,7 +6,7 @@
 
 // 6 Currency types (defined in world-bank-system.js)
 // aurel (₳, 100), velt (✦, 90), krona (₭, 110), drachma (ð, 95), sovereign (ꜱ, 105), talon (₮, 85)
-const CURRENCY_KEYS = ['aurel', 'velt', 'krona', 'drachma', 'sovereign', 'talon'];
+var CURRENCY_KEYS = ['aurel', 'velt', 'krona', 'drachma', 'sovereign', 'talon'];
 
 class EconomySystem {
     constructor() {
@@ -91,7 +91,7 @@ class EconomySystem {
      * Initialize currency system with 6 currencies
      */
     initializeCurrencies() {
-        const baseRates = {
+var baseRates = {
             aurel: 100,
             velt: 100,
             krona: 100,
@@ -99,8 +99,7 @@ class EconomySystem {
             sovereign: 100,
             talon: 100
         };
-
-        const currencySymbols = {
+var currencySymbols = {
             aurel: 'assets/images/Currency/aurel.png',
             velt: 'assets/images/Currency/velt.png',
             krona: 'assets/images/Currency/krona.png',
@@ -108,8 +107,7 @@ class EconomySystem {
             sovereign: 'assets/images/Currency/sovereign.png',
             talon: 'assets/images/Currency/talon.png'
         };
-
-        const currencyAbbrevs = {
+var currencyAbbrevs = {
             aurel: 'AUR',
             velt: 'VLT',
             krona: 'KRN',
@@ -157,7 +155,7 @@ class EconomySystem {
      */
     initializeMarkets() {
         // Goods markets (manufactured items)
-        const goodsPrices = {
+var goodsPrices = {
             consumer_goods: 5.0,
             industrial_equipment: 25.0,
             military_equipment: 50.0,
@@ -178,7 +176,7 @@ class EconomySystem {
         });
 
         // Services markets
-        const servicesPrices = {
+var servicesPrices = {
             transportation: 8.0,
             communications: 12.0,
             education: 20.0,
@@ -203,7 +201,7 @@ class EconomySystem {
      * Initialize industries
      */
     initializeIndustries() {
-        const industries = [
+var industries = [
             { id: 'agriculture', name: 'Agriculture', produces: ['food'], requires: [], efficiency: 1.0, employment: 0, capacity: 100 },
             { id: 'manufacturing', name: 'Manufacturing', produces: ['consumer_goods', 'industrial_equipment'], requires: [], efficiency: 1.0, employment: 0, capacity: 100 },
             { id: 'technology', name: 'Technology', produces: ['technology'], requires: [], efficiency: 1.0, employment: 0, capacity: 50 },
@@ -220,10 +218,9 @@ class EconomySystem {
      */
     bindEvents() {
         if (typeof EventBus === 'undefined') return;
-
-        const dayEvent = typeof GameEvents !== 'undefined' ? GameEvents.DAY_PASSED : 'day_passed';
-        const monthEvent = typeof GameEvents !== 'undefined' ? GameEvents.MONTH_PASSED : 'month_passed';
-        const yearEvent = typeof GameEvents !== 'undefined' ? GameEvents.YEAR_PASSED : 'year_passed';
+var dayEvent = typeof GameEvents !== 'undefined' ? GameEvents.DAY_PASSED : 'day_passed';
+var monthEvent = typeof GameEvents !== 'undefined' ? GameEvents.MONTH_PASSED : 'month_passed';
+var yearEvent = typeof GameEvents !== 'undefined' ? GameEvents.YEAR_PASSED : 'year_passed';
 
         EventBus.on(dayEvent, this.handleDayPassed, this);
         EventBus.on(monthEvent, this.handleMonthPassed, this);
@@ -236,14 +233,14 @@ class EconomySystem {
      */
     processEdictCosts(currentDay) {
         if (!window.Nation) return;
-        const nation = window.Nation;
+var nation = window.Nation;
         if (!nation.edicts) return;
-        let costResult = null;
+var costResult = null;
         if (window.CitizenJobSystem && typeof window.CitizenJobSystem.calculateEdictCosts === 'function') {
             // Build population breakdown if possible
-            let popBreakdown = null;
+var popBreakdown = null;
             if (window.PopulationSystem) {
-                const ps = window.PopulationSystem;
+var ps = window.PopulationSystem;
                 popBreakdown = {
                     newbornCount: ps.ageGroups?.newborn?.count || 0,
                     toddlerCount: ps.ageGroups?.toddler?.count || 0,
@@ -253,9 +250,9 @@ class EconomySystem {
             }
             costResult = window.CitizenJobSystem.calculateEdictCosts(nation, nation.nationStats || {}, popBreakdown);
         } else if (window.EdictSystem && typeof window.EdictSystem.calculateEdictCosts === 'function') {
-            let popBreakdown = null;
+var popBreakdown = null;
             if (window.PopulationSystem) {
-                const ps = window.PopulationSystem;
+var ps = window.PopulationSystem;
                 popBreakdown = {
                     newbornCount: ps.ageGroups?.newborn?.count || 0,
                     toddlerCount: ps.ageGroups?.toddler?.count || 0,
@@ -270,10 +267,10 @@ class EconomySystem {
             nation.edictTotalCost = 0;
             return;
         }
-        const totalCost = Math.floor(costResult.totalCost);
+var totalCost = Math.floor(costResult.totalCost);
         // Deduct from primary currency/money
         if (nation.currencyBalances) {
-            const currency = nation.currency || 'aurel';
+var currency = nation.currency || 'aurel';
             nation.currencyBalances[currency] = Math.max(0, (nation.currencyBalances[currency] || 0) - totalCost);
         } else {
             nation.money = Math.max(0, (nation.money || 0) - totalCost);
@@ -281,7 +278,7 @@ class EconomySystem {
         nation.edictCosts = costResult.breakdown || {};
         nation.edictTotalCost = totalCost;
         if (window.EconomySystem && typeof window.EconomySystem.recordCurrencySpending === 'function') {
-            const currency = nation.currency || 'aurel';
+var currency = nation.currency || 'aurel';
             window.EconomySystem.recordCurrencySpending(currency, totalCost);
         }
     }
@@ -305,8 +302,8 @@ class EconomySystem {
         for (const [offerId, cancellation] of this.pendingCancellations.entries()) {
             if (currentDay >= cancellation.returnDate) {
                 if (window.Nation && window.Player && cancellation.playerId === window.Player.playerId) {
-                    const currencyKey = cancellation.currencyKey || 'aurel';
-                    const amount = cancellation.amount || 0;
+var currencyKey = cancellation.currencyKey || 'aurel';
+var amount = cancellation.amount || 0;
                     if (window.Nation.currencyBalances) {
                         window.Nation.currencyBalances[currencyKey] = (window.Nation.currencyBalances[currencyKey] || 0) + amount;
                     } else if (currencyKey === 'aurel') {
@@ -336,18 +333,16 @@ class EconomySystem {
         if (!CURRENCY_KEYS.includes(currencyKey)) {
             throw new Error('Invalid currency');
         }
-
-        const totalCost = amount * pricePerUnit;
-        const paymentCurrency = 'aurel';
-        const balances = window.Nation.currencyBalances || {};
-        const currentBalance = balances[paymentCurrency] || (window.Nation.money || 0);
+var totalCost = amount * pricePerUnit;
+var paymentCurrency = 'aurel';
+var balances = window.Nation.currencyBalances || {};
+var currentBalance = balances[paymentCurrency] || (window.Nation.money || 0);
 
         if (currentBalance < totalCost) {
             throw new Error('Insufficient currency for buy offer');
         }
-
-        const offerId = this.nextOfferId++;
-        const offer = {
+var offerId = this.nextOfferId++;
+var offer = {
             id: offerId,
             playerId,
             type: 'buy',
@@ -369,7 +364,7 @@ class EconomySystem {
         if (!this.marketOffers.escrow.has(playerId)) {
             this.marketOffers.escrow.set(playerId, {});
         }
-        const escrowData = this.marketOffers.escrow.get(playerId);
+var escrowData = this.marketOffers.escrow.get(playerId);
         escrowData[paymentCurrency] = (escrowData[paymentCurrency] || 0) + totalCost;
 
         this.marketOffers.buyOffers.set(offerId, offer);
@@ -391,15 +386,13 @@ class EconomySystem {
         if (!CURRENCY_KEYS.includes(currencyKey)) {
             throw new Error('Invalid currency');
         }
-
-        const balances = window.Nation.currencyBalances || {};
-        const currentAmount = balances[currencyKey] || (currencyKey === 'aurel' ? (window.Nation.money || 0) : 0);
+var balances = window.Nation.currencyBalances || {};
+var currentAmount = balances[currencyKey] || (currencyKey === 'aurel' ? (window.Nation.money || 0) : 0);
         if (currentAmount < amount) {
             throw new Error('Insufficient currency for sell offer');
         }
-
-        const offerId = this.nextOfferId++;
-        const offer = {
+var offerId = this.nextOfferId++;
+var offer = {
             id: offerId,
             playerId,
             type: 'sell',
@@ -419,7 +412,7 @@ class EconomySystem {
         if (!this.marketOffers.escrow.has(playerId)) {
             this.marketOffers.escrow.set(playerId, {});
         }
-        const escrowData = this.marketOffers.escrow.get(playerId);
+var escrowData = this.marketOffers.escrow.get(playerId);
         escrowData[currencyKey] = (escrowData[currencyKey] || 0) + amount;
 
         this.marketOffers.sellOffers.set(offerId, offer);
@@ -437,15 +430,13 @@ class EconomySystem {
         if (!window.Nation || !window.Player || window.Player.playerId !== sellerId) {
             throw new Error('Invalid seller');
         }
-
-        const offer = this.marketOffers.buyOffers.get(offerId);
+var offer = this.marketOffers.buyOffers.get(offerId);
         if (!offer) {
             throw new Error('Buy offer not found');
         }
-
-        const paymentCurrency = offer.paymentCurrency || 'aurel';
-        const balances = window.Nation.currencyBalances || {};
-        const currentAmount = balances[offer.currencyKey] || (offer.currencyKey === 'aurel' ? (window.Nation.money || 0) : 0);
+var paymentCurrency = offer.paymentCurrency || 'aurel';
+var balances = window.Nation.currencyBalances || {};
+var currentAmount = balances[offer.currencyKey] || (offer.currencyKey === 'aurel' ? (window.Nation.money || 0) : 0);
         if (currentAmount < offer.amount) {
             throw new Error('Insufficient currency to fulfill buy offer');
         }
@@ -476,15 +467,13 @@ class EconomySystem {
         if (!window.Nation || !window.Player || window.Player.playerId !== buyerId) {
             throw new Error('Invalid buyer');
         }
-
-        const offer = this.marketOffers.sellOffers.get(offerId);
+var offer = this.marketOffers.sellOffers.get(offerId);
         if (!offer) {
             throw new Error('Sell offer not found');
         }
-
-        const buyerBalances = window.Nation.currencyBalances || {};
-        const paymentCurrency = offer.paymentCurrency || 'aurel';
-        const buyerBalance = buyerBalances[paymentCurrency] || (window.Nation.money || 0);
+var buyerBalances = window.Nation.currencyBalances || {};
+var paymentCurrency = offer.paymentCurrency || 'aurel';
+var buyerBalance = buyerBalances[paymentCurrency] || (window.Nation.money || 0);
         if (buyerBalance < offer.totalValue) {
             throw new Error('Insufficient currency to accept sell offer');
         }
@@ -514,8 +503,7 @@ class EconomySystem {
         if (!window.Player || window.Player.playerId !== playerId) {
             throw new Error('Invalid player');
         }
-
-        let offer = this.marketOffers.buyOffers.get(offerId) ||
+var offer = this.marketOffers.buyOffers.get(offerId) ||
             this.marketOffers.sellOffers.get(offerId);
 
         if (!offer || offer.playerId !== playerId) {
@@ -524,12 +512,10 @@ class EconomySystem {
 
         this.marketOffers.buyOffers.delete(offerId);
         this.marketOffers.sellOffers.delete(offerId);
-
-        const currentDay = window.TimeSystem ? window.TimeSystem.currentDay : 1;
-        const returnDate = currentDay + 12;
-
-        let currencyKey = offer.currencyKey || 'aurel';
-        let amount = offer.type === 'buy' ? offer.totalValue : offer.amount;
+var currentDay = window.TimeSystem ? window.TimeSystem.currentDay : 1;
+var returnDate = currentDay + 12;
+var currencyKey = offer.currencyKey || 'aurel';
+var amount = offer.type === 'buy' ? offer.totalValue : offer.amount;
 
         this.pendingCancellations.set(offerId, { playerId, currencyKey, amount, returnDate });
 
@@ -554,8 +540,8 @@ class EconomySystem {
      * Get player's active offers
      */
     getPlayerOffers(playerId) {
-        const buyOffers = Array.from(this.marketOffers.buyOffers.values()).filter(offer => offer.playerId === playerId);
-        const sellOffers = Array.from(this.marketOffers.sellOffers.values()).filter(offer => offer.playerId === playerId);
+var buyOffers = Array.from(this.marketOffers.buyOffers.values()).filter(offer => offer.playerId === playerId);
+var sellOffers = Array.from(this.marketOffers.sellOffers.values()).filter(offer => offer.playerId === playerId);
         return { buyOffers, sellOffers };
     }
 
@@ -571,7 +557,7 @@ class EconomySystem {
      * Get currency configuration for all 6 currencies
      */
     getCurrencyConfig() {
-        const config = {};
+var config = {};
         for (const [key, currency] of this.currencies.entries()) {
             config[key] = { ...currency };
         }
@@ -583,7 +569,7 @@ class EconomySystem {
      * Applied when converting this currency to another.
      */
     getCurrencyTransferRate(currencyKey) {
-        const currency = this.currencies.get(currencyKey);
+var currency = this.currencies.get(currencyKey);
         return currency ? currency.transferRate : 0;
     }
 
@@ -592,7 +578,7 @@ class EconomySystem {
      * Applied to holdings of this currency.
      */
     getCurrencyInterestRate(currencyKey) {
-        const currency = this.currencies.get(currencyKey);
+var currency = this.currencies.get(currencyKey);
         return currency ? currency.interestRate : 0;
     }
 
@@ -600,7 +586,7 @@ class EconomySystem {
      * Get all currency rates (exchange, transfer, interest) for UI display.
      */
     getAllCurrencyRates() {
-        const rates = {};
+var rates = {};
         for (const [key, currency] of this.currencies.entries()) {
             rates[key] = {
                 exchangeRate: currency.rate,
@@ -616,7 +602,7 @@ class EconomySystem {
      */
     getCurrencyBalance(currencyKey) {
         if (!window.Nation) return 0;
-        const balances = window.Nation.currencyBalances || {};
+var balances = window.Nation.currencyBalances || {};
         if (balances[currencyKey] !== undefined) {
             return balances[currencyKey];
         }
@@ -640,17 +626,16 @@ class EconomySystem {
      */
     convertCurrency(amount, fromCurrency, toCurrency) {
         if (fromCurrency === toCurrency) return amount;
-
-        const from = this.currencies.get(fromCurrency);
-        const to = this.currencies.get(toCurrency);
+var from = this.currencies.get(fromCurrency);
+var to = this.currencies.get(toCurrency);
         if (!from || !to) return amount;
 
         // Exchange rate: how much of toCurrency per 1 unit of fromCurrency
-        const rate = to.rate / from.rate;
-        let converted = amount * rate;
+var rate = to.rate / from.rate;
+var converted = amount * rate;
 
         // Apply transfer rate fee from source currency (fluctuating)
-        const transferFee = converted * (from.transferRate / 100);
+var transferFee = converted * (from.transferRate / 100);
         converted -= transferFee;
 
         return Math.floor(Math.max(0, converted));
@@ -666,9 +651,8 @@ class EconomySystem {
         if (!CURRENCY_KEYS.includes(fromCurrency) || !CURRENCY_KEYS.includes(toCurrency)) {
             return { ok: false, reason: 'Invalid currency' };
         }
-
-        const fromBalances = fromNation.currencyBalances || {};
-        const fromBalance = fromBalances[fromCurrency] || (fromCurrency === 'aurel' ? (fromNation.money || 0) : 0);
+var fromBalances = fromNation.currencyBalances || {};
+var fromBalance = fromBalances[fromCurrency] || (fromCurrency === 'aurel' ? (fromNation.money || 0) : 0);
         if (fromBalance < amount) {
             return { ok: false, reason: 'Insufficient currency' };
         }
@@ -681,7 +665,7 @@ class EconomySystem {
         }
 
         // Convert to receiver's currency
-        let receivedAmount;
+var receivedAmount;
         if (fromCurrency === toCurrency) {
             receivedAmount = amount;
         } else {
@@ -696,7 +680,7 @@ class EconomySystem {
         }
 
         // Track spending for currency rate dynamics
-        const currency = this.currencies.get(fromCurrency);
+var currency = this.currencies.get(fromCurrency);
         if (currency) {
             currency.spentRecently += amount;
         }
@@ -730,8 +714,7 @@ class EconomySystem {
      */
     updateCurrencyRates() {
         if (!window.Nation) return;
-
-        const nationList = [];
+var nationList = [];
         if (window.Nation) nationList.push(window.Nation);
         if (window.GameEngine && window.GameEngine.nations) {
             for (const n of Object.values(window.GameEngine.nations)) {
@@ -741,11 +724,11 @@ class EconomySystem {
 
         for (const [key, currency] of this.currencies.entries()) {
             // Count how many nations use this currency as their primary
-            let usageCount = 0;
-            let totalCirculation = 0;
+var usageCount = 0;
+var totalCirculation = 0;
             for (const n of nationList) {
                 if (n.currency === key) usageCount++;
-                const bal = (n.currencyBalances && n.currencyBalances[key]) || (key === 'aurel' ? (n.money || 0) : 0);
+var bal = (n.currencyBalances && n.currencyBalances[key]) || (key === 'aurel' ? (n.money || 0) : 0);
                 totalCirculation += bal;
             }
 
@@ -757,31 +740,31 @@ class EconomySystem {
 
             // Calculate dynamic rate factors
             // Usage factor: more users = more stable/valuable (0.5 to 1.5)
-            const usageFactor = Math.max(0.5, Math.min(1.5, 1 + (usageCount - 5) * 0.05));
+var usageFactor = Math.max(0.5, Math.min(1.5, 1 + (usageCount - 5) * 0.05));
 
             // Circulation factor: high circulation relative to base = more velocity
-            const circulationFactor = Math.max(0.5, Math.min(1.5, 1 + Math.log10(Math.max(totalCirculation, 1)) * 0.02));
+var circulationFactor = Math.max(0.5, Math.min(1.5, 1 + Math.log10(Math.max(totalCirculation, 1)) * 0.02));
 
             // Spending factor: recently spent currency loses value slightly (inflationary pressure)
-            const spendingFactor = Math.max(0.5, Math.min(1.5, 1 - (currency.spentRecently / 1000000) * 0.1));
+var spendingFactor = Math.max(0.5, Math.min(1.5, 1 - (currency.spentRecently / 1000000) * 0.1));
 
             // Random fluctuation (±5%)
-            const randomFactor = 0.95 + Math.random() * 0.1;
+var randomFactor = 0.95 + Math.random() * 0.1;
 
             // Combine factors
-            const newRate = Math.floor(currency.baseRate * usageFactor * circulationFactor * spendingFactor * randomFactor);
+var newRate = Math.floor(currency.baseRate * usageFactor * circulationFactor * spendingFactor * randomFactor);
             currency.rate = Math.max(1, newRate);
 
             // Fluctuate transfer rate (0.1% to 5.0%)
             // Higher economic instability = higher transfer fees
-            const transferVolatility = 0.85 + Math.random() * 0.3; // ±7.5%
-            const inflationPressure = this.indicators.inflationRate || 0.02;
+var transferVolatility = 0.85 + Math.random() * 0.3; // ±7.5%
+var inflationPressure = this.indicators.inflationRate || 0.02;
             currency.transferRate = Math.max(0.1, Math.min(5.0, currency.transferRate * transferVolatility * (1 + inflationPressure)));
 
             // Fluctuate interest rate (0.1% to 3.0%)
             // Tied to GDP growth and inflation
-            const gdpFactor = 1 + (this.indicators.gdpGrowthRate || 0.02);
-            const interestVolatility = 0.9 + Math.random() * 0.2; // ±10%
+var gdpFactor = 1 + (this.indicators.gdpGrowthRate || 0.02);
+var interestVolatility = 0.9 + Math.random() * 0.2; // ±10%
             currency.interestRate = Math.max(0.1, Math.min(3.0, currency.interestRate * interestVolatility * gdpFactor));
 
             // Record history
@@ -790,7 +773,7 @@ class EconomySystem {
         }
 
         // Update the primary exchange rate indicator
-        const aurel = this.currencies.get('aurel');
+var aurel = this.currencies.get('aurel');
         this.indicators.exchangeRate = aurel ? aurel.rate / aurel.baseRate : 1.0;
     }
 
@@ -798,7 +781,7 @@ class EconomySystem {
      * Record spending for currency rate dynamics (called when money/currency is spent)
      */
     recordCurrencySpending(currencyKey, amount) {
-        const currency = this.currencies.get(currencyKey);
+var currency = this.currencies.get(currencyKey);
         if (currency) {
             currency.spentRecently += amount;
         }
@@ -820,11 +803,11 @@ class EconomySystem {
      * Update individual market price
      */
     updateMarketPrice(market) {
-        const supplyDemandRatio = market.supply / Math.max(market.demand, 1);
-        const baseChange = (1 - supplyDemandRatio) * 0.02;
-        const volatilityChange = (Math.random() - 0.5) * market.volatility;
-        const trendChange = market.trend * 0.01;
-        const totalChange = baseChange + volatilityChange + trendChange;
+var supplyDemandRatio = market.supply / Math.max(market.demand, 1);
+var baseChange = (1 - supplyDemandRatio) * 0.02;
+var volatilityChange = (Math.random() - 0.5) * market.volatility;
+var trendChange = market.trend * 0.01;
+var totalChange = baseChange + volatilityChange + trendChange;
 
         market.currentPrice *= (1 + totalChange);
         market.currentPrice = Math.max(
@@ -844,12 +827,12 @@ class EconomySystem {
         if (!window.Nation) return;
 
         for (const [industryId, industry] of this.industries.entries()) {
-            const productionRate = industry.employment * industry.efficiency;
+var productionRate = industry.employment * industry.efficiency;
 
             // Produce output (adds to national stockpile / goods market)
             if (productionRate > 0) {
                 industry.produces.forEach(resource => {
-                    const market = this.getMarket(resource);
+var market = this.getMarket(resource);
                     if (market) {
                         market.supply += productionRate;
                     }
@@ -874,8 +857,7 @@ class EconomySystem {
      */
     updateGDPGrowth() {
         if (!window.Nation) return;
-
-        const previousGDP = this.history.gdp.length > 0
+var previousGDP = this.history.gdp.length > 0
             ? this.history.gdp[this.history.gdp.length - 1]
             : window.Nation.gdp;
 
@@ -891,8 +873,8 @@ class EconomySystem {
      * Update inflation rate (goods and services markets only)
      */
     updateInflation() {
-        let totalPriceChange = 0;
-        let marketCount = 0;
+var totalPriceChange = 0;
+var marketCount = 0;
 
         for (const market of this.markets.goods.values()) {
             totalPriceChange += (market.currentPrice - market.basePrice) / market.basePrice;
@@ -918,10 +900,10 @@ class EconomySystem {
         if (!window.Nation) return;
 
         if (window.CitizenJobSystem && window.PopulationSystem) {
-            const citizens = Array.from(window.PopulationSystem.citizens.values());
-            const employed = window.CitizenJobSystem.getEmployedCount(citizens);
-            const unemployed = window.CitizenJobSystem.getUnemployedCount(citizens);
-            const workforce = employed + unemployed;
+var citizens = Array.from(window.PopulationSystem.citizens.values());
+var employed = window.CitizenJobSystem.getEmployedCount(citizens);
+var unemployed = window.CitizenJobSystem.getUnemployedCount(citizens);
+var workforce = employed + unemployed;
             if (workforce > 0) {
                 this.indicators.unemploymentRate = unemployed / workforce;
             } else {
@@ -929,13 +911,12 @@ class EconomySystem {
             }
         } else {
             // Fallback: industry-based calculation
-            let totalEmployment = 0;
+var totalEmployment = 0;
             for (const industry of this.industries.values()) {
                 totalEmployment += industry.employment;
             }
-
-            const population = window.Nation.population || 0;
-            const workforceSize = population * 0.6;
+var population = window.Nation.population || 0;
+var workforceSize = population * 0.6;
 
             if (workforceSize > 0) {
                 this.indicators.unemploymentRate = Math.max(0, (workforceSize - totalEmployment) / workforceSize);
@@ -953,11 +934,10 @@ class EconomySystem {
      * Update overall economic index
      */
     updateEconomicIndex() {
-        let index = 100;
+var index = 100;
         index += this.indicators.gdpGrowthRate * 1000;
-
-        const optimalInflation = 0.02;
-        const inflationDeviation = Math.abs(this.indicators.inflationRate - optimalInflation);
+var optimalInflation = 0.02;
+var inflationDeviation = Math.abs(this.indicators.inflationRate - optimalInflation);
         index -= inflationDeviation * 500;
 
         index -= this.indicators.unemploymentRate * 200;
@@ -971,7 +951,7 @@ class EconomySystem {
      */
     processEconomicEvents() {
         for (let i = this.activeEvents.length - 1; i >= 0; i--) {
-            const event = this.activeEvents[i];
+var event = this.activeEvents[i];
             event.duration--;
 
             if (event.duration <= 0) {
@@ -988,16 +968,15 @@ class EconomySystem {
      */
     applyEventEffects(event) {
         if (!event.effects) return;
-
-        const eventId = event.id || `${event.name}_${Date.now()}`;
-        const reversal = {};
+var eventId = event.id || `${event.name}_${Date.now()}`;
+var reversal = {};
 
         Object.entries(event.effects).forEach(([indicator, change]) => {
             if (this.indicators[indicator] !== undefined) {
                 if (!this._appliedEventEffects.has(eventId)) {
                     this._appliedEventEffects.set(eventId, {});
                 }
-                const eventEffects = this._appliedEventEffects.get(eventId);
+var eventEffects = this._appliedEventEffects.get(eventId);
                 if (eventEffects[indicator] === undefined) {
                     eventEffects[indicator] = this.indicators[indicator];
                 }
@@ -1015,8 +994,8 @@ class EconomySystem {
      * Remove economic event effects (reverse previously applied changes)
      */
     removeEventEffects(event) {
-        const eventId = event.id || `${event.name}_${Date.now()}`;
-        const eventEffects = this._appliedEventEffects.get(eventId);
+var eventId = event.id || `${event.name}_${Date.now()}`;
+var eventEffects = this._appliedEventEffects.get(eventId);
 
         if (eventEffects && eventEffects.reversal) {
             Object.entries(eventEffects.reversal).forEach(([indicator, originalValue]) => {
@@ -1057,12 +1036,12 @@ class EconomySystem {
      * Calculate monthly statistics
      */
     calculateMonthlyStatistics() {
-        const monthLength = 30;
+var monthLength = 30;
 
         if (this.history.gdp.length >= monthLength) {
-            const recentGDP = this.history.gdp.slice(-monthLength);
-            let avgGrowth = 0;
-            let count = 0;
+var recentGDP = this.history.gdp.slice(-monthLength);
+var avgGrowth = 0;
+var count = 0;
             for (let index = 1; index < recentGDP.length; index++) {
                 avgGrowth += (recentGDP[index] - recentGDP[index - 1]) / recentGDP[index - 1];
                 count++;
@@ -1091,7 +1070,7 @@ class EconomySystem {
      * Set tax rate
      */
     setTaxRate(rate) {
-        const oldValue = this.policies.taxRate;
+var oldValue = this.policies.taxRate;
         this.policies.taxRate = Math.max(0, Math.min(100, rate));
 
         if (typeof EventBus !== 'undefined') {
@@ -1103,7 +1082,7 @@ class EconomySystem {
      * Get economic overview
      */
     getEconomicOverview() {
-        const currencies = {};
+var currencies = {};
         for (const [key, currency] of this.currencies.entries()) {
             currencies[key] = {
                 rate: currency.rate,
@@ -1243,7 +1222,7 @@ class EconomySystem {
      * Generate annual economic report
      */
     generateAnnualReport() {
-        const report = {
+var report = {
             year: new Date().getFullYear(),
             indicators: { ...this.indicators },
             performance: {
@@ -1306,9 +1285,9 @@ class EconomySystem {
      */
     destroy() {
         if (typeof EventBus !== 'undefined') {
-            const dayEvent = typeof GameEvents !== 'undefined' ? GameEvents.DAY_PASSED : 'day_passed';
-            const monthEvent = typeof GameEvents !== 'undefined' ? GameEvents.MONTH_PASSED : 'month_passed';
-            const yearEvent = typeof GameEvents !== 'undefined' ? GameEvents.YEAR_PASSED : 'year_passed';
+var dayEvent = typeof GameEvents !== 'undefined' ? GameEvents.DAY_PASSED : 'day_passed';
+var monthEvent = typeof GameEvents !== 'undefined' ? GameEvents.MONTH_PASSED : 'month_passed';
+var yearEvent = typeof GameEvents !== 'undefined' ? GameEvents.YEAR_PASSED : 'year_passed';
 
             EventBus.off(dayEvent, this.handleDayPassed, this);
             EventBus.off(monthEvent, this.handleMonthPassed, this);
@@ -1326,3 +1305,6 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.EconomySystem = EconomySystem;
 }
+
+
+

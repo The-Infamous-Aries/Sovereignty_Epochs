@@ -6,12 +6,54 @@
  */
 
 // ── Dependency: WarTermsSystem (casus belli, peace mechanics, loot/destruction formulas) ──
-let _warTermsSys = null;
+var _warTermsSys = null;
 if (typeof require !== 'undefined') {
     try { _warTermsSys = require('./war-terms-system.js'); } catch(e) {}
 }
 if (!_warTermsSys && typeof window !== 'undefined') {
     _warTermsSys = window.WarTermsSystem;
+}
+
+// ── Counter-Mode pre-roll (mirrors server/world-war.js resolveCounterMode) ──
+// Properties:
+// - R is always in [0, 1]
+// - reducedDamage is in [0, incomingDamage]
+// - pool values never go below 0
+// - consumed quantity equals floor(pool[type] * R) for each type
+// - attackerWeight = 0: returns incomingDamage unchanged (missiles/nukes-only attack)
+function resolveCounterMode(w, defenderNationIds, incomingDamage, sentUnits) {
+    const attackerWeight = (sentUnits.soldiers || 0) * 0.01
+        + (sentUnits.tanks || 0) * 0.1
+        + (sentUnits.aircraft || 0) * 0.3
+        + (sentUnits.ships || 0) * 0.5;
+
+    if (attackerWeight === 0) return incomingDamage; // weapons-only attack; counter pool does not engage
+
+    let counterWeight = 0;
+    for (const nationId of defenderNationIds) {
+        const pool = (w.counterUnits && w.counterUnits[nationId]) || {};
+        counterWeight += (pool.soldiers || 0) * 0.01
+            + (pool.tanks || 0) * 0.1
+            + (pool.aircraft || 0) * 0.3
+            + (pool.ships || 0) * 0.5;
+    }
+
+    if (counterWeight === 0) return incomingDamage; // no counter units; pass through
+
+    const R = Math.min(1.0, counterWeight / attackerWeight);
+    const reducedDamage = Math.floor(incomingDamage * (1 - R));
+
+    // Consume counter units proportionally
+    for (const nationId of defenderNationIds) {
+        const pool = w.counterUnits && w.counterUnits[nationId];
+        if (!pool) continue;
+        for (const type of ['soldiers', 'tanks', 'aircraft', 'ships']) {
+            const consumed = Math.floor((pool[type] || 0) * R);
+            pool[type] = Math.max(0, (pool[type] || 0) - consumed);
+        }
+    }
+
+    return reducedDamage;
 }
 
 class WarSystem {
@@ -156,7 +198,7 @@ class WarSystem {
         } = data;
 
         // Validate war type
-        const validWarTypes = ['solo_nation', 'nation', 'solo_alliance', 'alliance'];
+var validWarTypes = ['solo_nation', 'nation', 'solo_alliance', 'alliance'];
         if (!validWarTypes.includes(warType)) {
             throw new Error(`Invalid war type: ${warType}. Must be one of: ${validWarTypes.join(', ')}`);
         }
@@ -176,9 +218,8 @@ class WarSystem {
         if (attackerNationId === defenderNationId) {
             throw new Error('Cannot declare war on yourself');
         }
-
-        const attackerNation = this.getNationById(attackerNationId);
-        const defenderNation = this.getNationById(defenderNationId);
+var attackerNation = this.getNationById(attackerNationId);
+var defenderNation = this.getNationById(defenderNationId);
 
         if (!attackerNation || !defenderNation) {
             throw new Error('One or both nations not found');
@@ -213,7 +254,7 @@ class WarSystem {
 
         // Diplomacy system peace pact / alliance peace treaty check
         if (window.DiplomacySystem && typeof window.DiplomacySystem.canDeclareWar === 'function') {
-            const warCheck = window.DiplomacySystem.canDeclareWar(attackerNationId, defenderNationId);
+var warCheck = window.DiplomacySystem.canDeclareWar(attackerNationId, defenderNationId);
             if (!warCheck.allowed) {
                 throw new Error(`Cannot declare war: ${warCheck.reason}`);
             }
@@ -226,11 +267,11 @@ class WarSystem {
 
         // Relic: Relic Liberation — defender must hold ≥1 relic, attacker must hold <2
         if (casusBelliId === 'relic_liberation') {
-            const defenderRelics = defenderNation.relics || [];
+var defenderRelics = defenderNation.relics || [];
             if (defenderRelics.length === 0) {
                 throw new Error('Cannot declare Relic Liberation: target nation holds no relics');
             }
-            const attackerRelics = attackerNation.relics || [];
+var attackerRelics = attackerNation.relics || [];
             if (attackerRelics.length >= 2) {
                 throw new Error('Cannot declare Relic Liberation: attacker already holds 2 relics');
             }
@@ -238,33 +279,32 @@ class WarSystem {
 
         // Sanction check - neither attacker nor defender can be under attack sanctions
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const attackerCheck = window.motionSystem.canPerformAction(attackerNationId, defenderNationId, 'attack');
+var attackerCheck = window.motionSystem.canPerformAction(attackerNationId, defenderNationId, 'attack');
             if (!attackerCheck.allowed) {
                 throw new Error(`Cannot declare war: ${attackerCheck.reason}`);
             }
-            const defenderCheck = window.motionSystem.canPerformAction(defenderNationId, attackerNationId, 'attack');
+var defenderCheck = window.motionSystem.canPerformAction(defenderNationId, attackerNationId, 'attack');
             if (!defenderCheck.allowed) {
                 throw new Error(`Cannot declare war: target nation is under sanctions: ${defenderCheck.reason}`);
             }
         }
 
         // Create new war
-        const warId = `war_${this.warCounter++}`;
-        const startTime = Date.now() + (this.PREPARATION_MINUTES * 60 * 1000);
+var warId = `war_${this.warCounter++}`;
+var startTime = Date.now() + (this.PREPARATION_MINUTES * 60 * 1000);
 
         // Track wars fought for award system
         attackerNation.statistics.warsFought = (attackerNation.statistics.warsFought || 0) + 1;
         defenderNation.statistics.warsFought = (defenderNation.statistics.warsFought || 0) + 1;
 
         // Get MilitaryUnit entities for each nation (truth source for units)
-        const attackerMilitaryUnits = this.getMilitaryUnitEntities(attackerNation);
-        const defenderMilitaryUnits = this.getMilitaryUnitEntities(defenderNation);
+var attackerMilitaryUnits = this.getMilitaryUnitEntities(attackerNation);
+var defenderMilitaryUnits = this.getMilitaryUnitEntities(defenderNation);
 
         // Get war type and casus belli modifiers
-        const warTypeMod = this.warTermsSystem.getWarTypeModifier(warType);
-        const cbMod = this.warTermsSystem.getCasusBelli(casusBelliId);
-
-        const war = {
+var warTypeMod = this.warTermsSystem.getWarTypeModifier(warType);
+var cbMod = this.warTermsSystem.getCasusBelli(casusBelliId);
+var war = {
             id: warId,
             warType: warType,
             casusBelliId: casusBelliId,
@@ -332,7 +372,8 @@ class WarSystem {
             sabotageStrikes: { attacker: { missiles: 0, nukes: 0 }, defender: { missiles: 0, nukes: 0 } },
             lossOfFaith: { attacker: { consecutiveMisses: 0, consecutiveHits: 0, interceptionBonus: 0 }, defender: { consecutiveMisses: 0, consecutiveHits: 0, interceptionBonus: 0 } },
             nextRoundAttrition: null,
-            nextRoundFortification: false
+            nextRoundFortification: false,
+            counterUnits: {}
         };
 
         // Initialize participant stats for starting nations (joinWar handles joiners)
@@ -391,7 +432,7 @@ class WarSystem {
         this.activeWars.set(warId, war);
 
         // Schedule round start
-        const roundStartTimeout = setTimeout(() => {
+var roundStartTimeout = setTimeout(() => {
             this.startWarRound(warId);
             this.roundTimeouts.delete(warId);
         }, this.PREPARATION_MINUTES * 60 * 1000);
@@ -414,16 +455,16 @@ class WarSystem {
      * Get MilitaryUnit entities for a nation (truth source for units)
      */
     getMilitaryUnitEntities(nation) {
-        const entities = new Map();
-        const units = nation.militaryUnits || {};
-        const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'spies', 'missiles', 'nukes'];
+var entities = new Map();
+var units = nation.militaryUnits || {};
+var unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'spies', 'missiles', 'nukes'];
 
         unitTypes.forEach(type => {
-            const count = units[type] || 0;
+var count = units[type] || 0;
             if (count > 0) {
                 // Create MilitaryUnit entity as the truth source for these units
                 // skipNationUpdate: true because Nation.militaryUnits already has these counted
-                const militaryUnit = new MilitaryUnit(type, count, nation.id, { skipNationUpdate: true });
+var militaryUnit = new MilitaryUnit(type, count, nation.id, { skipNationUpdate: true });
                 entities.set(type, militaryUnit);
             }
         });
@@ -450,7 +491,7 @@ class WarSystem {
      * Get total military-eligible population from Population System (truth source for population)
      */
     getMilitaryEligiblePopulation(nationId) {
-        const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
         if (!nation || !window.PopulationSystem) return 0;
         return window.PopulationSystem.getMilitaryEligiblePopulation();
     }
@@ -463,23 +504,21 @@ class WarSystem {
      * Returns { ground, air, sea } where ground = soldiers+tanks, air = aircraft, sea = ships.
      */
     nationEffectiveWeight(nationId, warSide) {
-        const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
         if (!nation) return { ground: 0, air: 0, sea: 0 };
-
-        const unitEntities = warSide?.militaryUnitEntities || new Map();
-        const improvements = nation.improvementEffects || {};
-        const player = this.getPlayerByNationId(nationId);
-        const attackBonus = player ? player.getSkillValue('attack') || 0 : 0;
-        const defenseBonus = player ? player.getSkillValue('defense') || 0 : 0;
-        const govBonus = nation.governmentType?.militaryBonus || 1;
-        const morale = nation.nationStats?.militaryMorale || 100;
-
-        let ground = 0, air = 0, sea = 0;
+var unitEntities = warSide?.militaryUnitEntities || new Map();
+var improvements = nation.improvementEffects || {};
+var player = this.getPlayerByNationId(nationId);
+var attackBonus = player ? player.getSkillValue('attack') || 0 : 0;
+var defenseBonus = player ? player.getSkillValue('defense') || 0 : 0;
+var govBonus = nation.governmentType?.militaryBonus || 1;
+var morale = nation.nationStats?.militaryMorale || 100;
+var ground = 0, air = 0, sea = 0;
 
         // Soldiers
-        const su = unitEntities.get('soldiers');
+var su = unitEntities.get('soldiers');
         if (su && su.quantity > 0) {
-            let str = su.quantity * 0.01;
+var str = su.quantity * 0.01;
             str *= (su.condition / 100);
             str *= (1 + Math.min(0.5, su.experience / 1000));
             str *= (morale / 100);
@@ -489,9 +528,9 @@ class WarSystem {
         }
 
         // Tanks
-        const tu = unitEntities.get('tanks');
+var tu = unitEntities.get('tanks');
         if (tu && tu.quantity > 0) {
-            let str = tu.quantity * 0.1;
+var str = tu.quantity * 0.1;
             str *= (tu.condition / 100);
             str *= (1 + Math.min(0.5, tu.experience / 1000));
             str *= (morale / 100);
@@ -501,9 +540,9 @@ class WarSystem {
         }
 
         // Aircraft
-        const au = unitEntities.get('aircraft');
+var au = unitEntities.get('aircraft');
         if (au && au.quantity > 0) {
-            let str = au.quantity * 0.3;
+var str = au.quantity * 0.3;
             str *= (au.condition / 100);
             str *= (1 + Math.min(0.5, au.experience / 1000));
             str *= (morale / 100);
@@ -513,9 +552,9 @@ class WarSystem {
         }
 
         // Ships
-        const cu = unitEntities.get('ships');
+var cu = unitEntities.get('ships');
         if (cu && cu.quantity > 0) {
-            let str = cu.quantity * 0.5;
+var str = cu.quantity * 0.5;
             str *= (cu.condition / 100);
             str *= (1 + Math.min(0.5, cu.experience / 1000));
             str *= (morale / 100);
@@ -532,9 +571,9 @@ class WarSystem {
      */
     sideEffectiveWeight(warSide) {
         if (!warSide) return { ground: 0, air: 0, sea: 0 };
-        let ground = 0, air = 0, sea = 0;
+var ground = 0, air = 0, sea = 0;
         for (const nationId of warSide.nations) {
-            const w = this.nationEffectiveWeight(nationId, warSide);
+var w = this.nationEffectiveWeight(nationId, warSide);
             ground += w.ground;
             air += w.air;
             sea += w.sea;
@@ -543,10 +582,69 @@ class WarSystem {
     }
 
     /**
+     * Compute effective weight for a set of *sent* units (no MilitaryUnit entity condition/experience modifiers).
+     * Uses the same base formula as nationEffectiveWeight but reads quantities from the units object.
+     * Returns { ground, air, sea }.
+     */
+    sentUnitEffectiveWeightFromUnits(units, nation, player) {
+        if (!nation || !player) return { ground: 0, air: 0, sea: 0 };
+        const improvements = nation.improvementEffects || {};
+        const attackBonus = player.getSkillValue('attack') || 0;
+        const defenseBonus = player.getSkillValue('defense') || 0;
+        const govBonus = nation.governmentType?.militaryBonus || 1;
+        const morale = (nation.nationStats?.militaryMorale || 100) / 100;
+
+        let ground = 0, air = 0, sea = 0;
+
+        const soldiers = units.soldiers || 0;
+        if (soldiers > 0) {
+            let str = soldiers * 0.01 * morale * (1 + (improvements.soldierEffectiveness || 0));
+            str += (attackBonus + defenseBonus) * soldiers * govBonus;
+            ground += str;
+        }
+        const tanks = units.tanks || 0;
+        if (tanks > 0) {
+            let str = tanks * 0.1 * morale * (1 + (improvements.tankEffectiveness || 0));
+            str += (attackBonus + defenseBonus) * tanks * govBonus;
+            ground += str;
+        }
+        const aircraft = units.aircraft || 0;
+        if (aircraft > 0) {
+            let str = aircraft * 0.3 * morale * (1 + (improvements.aircraftEffectiveness || 0));
+            str += (attackBonus + defenseBonus) * aircraft * govBonus;
+            air += str;
+        }
+        const ships = units.ships || 0;
+        if (ships > 0) {
+            let str = ships * 0.5 * morale * (1 + (improvements.shipEffectiveness || 0));
+            str += (attackBonus + defenseBonus) * ships * govBonus;
+            sea += str;
+        }
+        return { ground, air, sea };
+    }
+
+    /**
+     * Compute simplified weight of the counter pool for one side across all its nations.
+     * No MilitaryUnit entity modifiers — counter pool units are pre-committed and use base weights.
+     * domain: 'ground' | 'air' | 'sea'
+     */
+    counterPoolWeight(war, side, domain) {
+        if (!war || !war.sides?.[side]) return 0;
+        let total = 0;
+        for (const nationId of war.sides[side].nations) {
+            const pool = (war.counterUnits && war.counterUnits[nationId]) || {};
+            if (domain === 'ground') total += (pool.soldiers || 0) * 0.01 + (pool.tanks || 0) * 0.1;
+            else if (domain === 'air') total += (pool.aircraft || 0) * 0.3;
+            else if (domain === 'sea') total += (pool.ships || 0) * 0.5;
+        }
+        return total;
+    }
+
+    /**
      * Get total population from Population System (truth source for population)
      */
     getTotalPopulation(nationId) {
-        const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
         if (!nation || !window.PopulationSystem) return 0;
         return window.PopulationSystem.getTotalPopulation();
     }
@@ -556,8 +654,7 @@ class WarSystem {
      */
     joinWar(data) {
         const { warId, nationId, side } = data; // side: 'attacker' or 'defender'
-
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) {
             throw new Error('War not found');
         }
@@ -570,8 +667,7 @@ class WarSystem {
         if (war.status !== 'preparing' && war.status !== 'active') {
             throw new Error('Cannot join ended war');
         }
-
-        const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
         if (!nation) {
             throw new Error('Nation not found');
         }
@@ -582,14 +678,14 @@ class WarSystem {
         }
 
         // Enforce max participants per side based on war type modifier
-        const warTypeMod = this.warTermsSystem.getWarTypeModifier(war.warType);
+var warTypeMod = this.warTermsSystem.getWarTypeModifier(war.warType);
         if (warTypeMod && warTypeMod.maxParticipantsPerSide) {
-            const maxPerSide = warTypeMod.maxParticipantsPerSide;
-            const sideData = war.sides[side];
+var maxPerSide = warTypeMod.maxParticipantsPerSide;
+var sideData = war.sides[side];
             if (war.warType === 'solo_alliance' || war.warType === 'alliance') {
                 // Limit is on whole alliances; multiple nations from same alliance count as one
-                const willAddNewAlliance = nation.allianceId && !sideData.alliances.has(nation.allianceId);
-                const prospectiveAlliances = sideData.alliances.size + (willAddNewAlliance ? 1 : 0);
+var willAddNewAlliance = nation.allianceId && !sideData.alliances.has(nation.allianceId);
+var prospectiveAlliances = sideData.alliances.size + (willAddNewAlliance ? 1 : 0);
                 if (prospectiveAlliances > maxPerSide) {
                     throw new Error(
                         `This side already has the maximum of ${maxPerSide} alliances. Cannot join.`
@@ -628,6 +724,12 @@ class WarSystem {
         // Add nation to war
         war.sides[side].nations.push(nationId);
 
+        // Initialize Counter Mode pool for the joining nation
+        war.counterUnits ||= {};
+        if (!war.counterUnits[nationId]) {
+            war.counterUnits[nationId] = { soldiers: 0, tanks: 0, aircraft: 0, ships: 0 };
+        }
+
         // Track wars fought for award system
         nation.statistics.warsFought = (nation.statistics.warsFought || 0) + 1;
 
@@ -637,11 +739,11 @@ class WarSystem {
         }
 
         // Add nation's military unit entities
-        const nationUnitEntities = this.getMilitaryUnitEntities(nation);
+var nationUnitEntities = this.getMilitaryUnitEntities(nation);
         this.addUnitEntitiesToSide(war.sides[side], nationUnitEntities);
 
         // Add nation's military units summary
-        const nationUnits = this.getNationMilitaryUnitsSummary(nation);
+var nationUnits = this.getNationMilitaryUnitsSummary(nation);
         this.addUnitsToSide(war.sides[side], nationUnits);
 
         // Initialize damage rankings
@@ -679,10 +781,10 @@ class WarSystem {
         });
 
         // Grant Full Reserves if nation enters with max energy
-        const nationPlayer = this.getPlayerByNationId(nationId);
-        const maxEnergy = nationPlayer ? (nationPlayer.getMaxEnergy ? nationPlayer.getMaxEnergy() : nationPlayer.maxEnergy || this.MAX_ENERGY) : 0;
+var nationPlayer = this.getPlayerByNationId(nationId);
+var maxEnergy = nationPlayer ? (nationPlayer.getMaxEnergy ? nationPlayer.getMaxEnergy() : nationPlayer.maxEnergy || this.MAX_ENERGY) : 0;
         if (nationPlayer && nationPlayer.getCurrentEnergy() >= maxEnergy) {
-            const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
             if (stats) {
                 stats.userStatuses.fullReserves = true;
                 stats.userStatuses.fullReservesAttacksRemaining = 5;
@@ -690,9 +792,9 @@ class WarSystem {
         }
 
         // Grant Intuition Ready if nation enters with max intuition
-        const maxIntuition = nationPlayer ? (nationPlayer.getMaxIntuition ? nationPlayer.getMaxIntuition() : 100) : 0;
+var maxIntuition = nationPlayer ? (nationPlayer.getMaxIntuition ? nationPlayer.getMaxIntuition() : 100) : 0;
         if (nationPlayer && nationPlayer.getCurrentIntuition() >= maxIntuition) {
-            const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
             if (stats) {
                 stats.userStatuses.intuitionReady = true;
             }
@@ -710,135 +812,223 @@ class WarSystem {
     }
 
     /**
+     * Assign units to or clear the Counter Mode pool for the calling nation.
+     *
+     * Counter Mode invariant:
+     *   nation.militaryUnits[type] + war.counterUnits[nationId][type]
+     *   === pre-assignment value for each eligible type
+     *   (holds after assignment, after consumption, and after war end)
+     *
+     * **Validates: Counter Mode pre-assignment conservation property**
+     *
+     * @param {object} data
+     * @param {string} data.warId
+     * @param {string} data.nationId
+     * @param {boolean} [data.clear]      - true to return pool to nation (preparing only)
+     * @param {object}  [data.units]      - { soldiers, tanks, aircraft, ships } to assign
+     */
+    setCounter(data) {
+        const { warId, nationId } = data;
+        const war = this.activeWars.get(warId);
+        const nation = this.getNationById(nationId);
+        if (!war || !nation) throw new Error('War not found');
+
+        // Check participant and not ended
+        const inWar =
+            war.sides.attacker.nations.includes(nationId) ||
+            war.sides.defender.nations.includes(nationId);
+        if (!inWar || war.status === 'ended') throw new Error('War not found');
+
+        // Ensure counterUnits exists (back-fill for existing wars)
+        war.counterUnits = war.counterUnits || {};
+
+        if (data.clear === true) {
+            if (war.status !== 'preparing') {
+                throw new Error('Can only clear counter pool during preparation');
+            }
+            const pool = war.counterUnits[nationId];
+            for (const type of ['soldiers', 'tanks', 'aircraft', 'ships']) {
+                nation.militaryUnits[type] =
+                    (nation.militaryUnits[type] || 0) + (pool ? (pool[type] || 0) : 0);
+            }
+            war.counterUnits[nationId] = { soldiers: 0, tanks: 0, aircraft: 0, ships: 0 };
+            return;
+        }
+
+        // Assignment path
+        if (war.status !== 'active' && war.status !== 'preparing') {
+            throw new Error('War not found');
+        }
+        const units = data.units || {};
+        for (const forbidden of ['missiles', 'nukes', 'spies']) {
+            if (units[forbidden] !== undefined) {
+                throw new Error('Only soldiers/tanks/aircraft/ships eligible for Counter Mode');
+            }
+        }
+        const eligibleTypes = ['soldiers', 'tanks', 'aircraft', 'ships'];
+        for (const type of eligibleTypes) {
+            const qty = units[type] || 0;
+            if (!Number.isSafeInteger(qty) || qty < 0) {
+                throw new Error(`Invalid quantity for ${type}`);
+            }
+            if (qty > (nation.militaryUnits[type] || 0)) {
+                throw new Error(`Insufficient ${type}`);
+            }
+        }
+        if (eligibleTypes.reduce((s, t) => s + (units[t] || 0), 0) < 1) {
+            throw new Error('At least 1 unit must be assigned to Counter Mode');
+        }
+        war.counterUnits[nationId] = war.counterUnits[nationId] ||
+            { soldiers: 0, tanks: 0, aircraft: 0, ships: 0 };
+        for (const type of eligibleTypes) {
+            nation.militaryUnits[type] -= units[type] || 0;
+            war.counterUnits[nationId][type] += units[type] || 0;
+        }
+    }
+
+    /**
      * Execute attack in war with full skill integration
      */
     executeAttack(data) {
         const { warId, attackerNationId, targetSide } = data;
-
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war || war.status !== 'active') {
             throw new Error('War not active or not found');
         }
-
-        let attackerNation = this.getNationById(attackerNationId);
+var attackerNation = this.getNationById(attackerNationId);
         if (!attackerNation) {
             throw new Error('Attacker nation not found');
         }
 
         // Check energy requirement - use player's actual current energy
-        const attackerPlayer = this.getPlayerByNationId(attackerNationId);
+var attackerPlayer = this.getPlayerByNationId(attackerNationId);
         if (!attackerPlayer) {
             throw new Error('Attacker player not found');
         }
 
-        const currentEnergy = attackerPlayer.getCurrentEnergy();
-        if (currentEnergy < this.ENERGY_PER_ATTACK) {
-            throw new Error(`Insufficient energy: need ${this.ENERGY_PER_ATTACK}, have ${currentEnergy}`);
+        // Property: any payload with sum < 1, negative values, or quantities
+        // exceeding stock is rejected with zero state changes.
+        if (data.units != null) {
+            const units = data.units;
+            const types = ['soldiers', 'tanks', 'aircraft', 'ships', 'missiles', 'nukes'];
+            let total = 0;
+            for (const type of types) {
+                const qty = units[type] || 0;
+                if (!Number.isSafeInteger(qty) || qty < 0)
+                    throw new Error(`Invalid quantity for ${type}`);
+                if (qty > (attackerNation.militaryUnits[type] || 0))
+                    throw new Error(`Insufficient ${type}`);
+                total += qty;
+            }
+            if (total < 1) throw new Error('At least 1 unit must be sent');
         }
-
-        // Consume energy from player
-        attackerPlayer.consumeEnergy(this.ENERGY_PER_ATTACK);
 
         // Sanction check - attacker cannot attack if sanctioned against target side nations
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const targetNations = war.sides[targetSide].nations || [];
+var targetNations = war.sides[targetSide].nations || [];
             for (const targetNationId of targetNations) {
-                const attackCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
+var attackCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
                 if (!attackCheck.allowed) {
                     throw new Error(`Cannot attack: ${attackCheck.reason}`);
                 }
             }
         }
 
-        // Calculate base attack damage
-        const baseDamage = this.calculateBaseDamage(attackerNation, attackerPlayer, war);
-        let finalDamage = baseDamage;
+        // Calculate base attack damage (uses sent units when provided by the
+        // in-war unit-selection payload; falls back to full nation units)
+var baseDamage = this.calculateBaseDamage(attackerNation, attackerPlayer, war, data.units);
+var finalDamage = baseDamage;
 
         // Check for critical hit
-        const isCritical = this.rollCriticalHit(attackerPlayer, attackerNationId, war);
+var isCritical = this.rollCriticalHit(attackerPlayer, attackerNationId, war);
         if (isCritical) {
-            const critDamage = this.calculateCriticalDamage(baseDamage, attackerPlayer, attackerNationId, war);
+var critDamage = this.calculateCriticalDamage(baseDamage, attackerPlayer, attackerNationId, war);
             finalDamage += critDamage;
         }
 
         // Apply all bonuses (including treaties)
-        const attackerSide = this.getAttackerSide(war, attackerNationId);
+var attackerSide = this.getAttackerSide(war, attackerNationId);
         finalDamage = this.applyAttackBonuses(finalDamage, attackerNation, attackerPlayer, war, attackerSide);
 
         // --- War Advantages: streak tracking and grant/removal ---
-        const actingSide = attackerSide;
-        const opposingSide = actingSide === 'attacker' ? 'defender' : 'attacker';
-        const actingSideData = war.sides[actingSide];
-        const opposingSideData = war.sides[opposingSide];
+        // Property: for any attack where sentUnits.soldiers === 0 AND sentUnits.tanks === 0,
+        // war.attackStreaks[nationId].ground is identical before and after the attack.
+        // Reworked: acting weight comes from SENT units (sentUnitEffectiveWeightFromUnits),
+        // opposing weight comes from the opposing side's COUNTER POOL (counterPoolWeight).
+        // Each domain is gated on the corresponding unit type being sent; if none are sent,
+        // that domain's streak is left unchanged.
+        const sentUnits = data.units || {};
+        const actingSideData = war.sides[attackerSide];
+        const opposingSideKey = attackerSide === 'attacker' ? 'defender' : 'attacker';
+        const oppAdv = war.advantages[opposingSideKey];
 
-        // Get effective weights for acting nation vs opposing side
-        const actingWeight = this.nationEffectiveWeight(attackerNationId, actingSideData);
-        const opposingWeight = this.sideEffectiveWeight(opposingSideData);
-
-        // Initialize streak for this nation if not present
         if (!war.attackStreaks[attackerNationId]) {
             war.attackStreaks[attackerNationId] = { ground: 0, air: 0, sea: 0 };
         }
         const streak = war.attackStreaks[attackerNationId];
 
-        // --- Grant Ground/Air/Sea (3 consecutive attacks, >25% weight dominance) ---
-        const gw = actingWeight.ground;
-        const egw = opposingWeight.ground;
-        if (gw > egw * 1.25) {
-            streak.ground++;
-            if (streak.ground === 3) {
-                war.advantages[actingSide].ground = { grantedBy: attackerNationId, grantedAtAction: war.totalAttacks };
+        const sentWeight = this.sentUnitEffectiveWeightFromUnits(sentUnits, attackerNation, attackerPlayer);
+
+        // GROUND — only if soldiers or tanks sent
+        if ((sentUnits.soldiers || 0) + (sentUnits.tanks || 0) > 0) {
+            const actingW = sentWeight.ground;
+            const opposingW = this.counterPoolWeight(war, opposingSideKey, 'ground');
+            if (actingW > opposingW * 1.25) {
+                streak.ground++;
+                if (streak.ground === 3) {
+                    war.advantages[attackerSide].ground = { grantedBy: attackerNationId, grantedAtAction: war.totalAttacks };
+                }
+            } else {
+                streak.ground = 0;
             }
-        } else {
-            streak.ground = 0;
-        }
-
-        const aw = actingWeight.air;
-        const eaw = opposingWeight.air;
-        if (aw > eaw * 1.25) {
-            streak.air++;
-            if (streak.air === 3) {
-                war.advantages[actingSide].air = { grantedBy: attackerNationId, grantedAtAction: war.totalAttacks };
+            if (oppAdv.ground && actingW >= opposingW * 0.66) {
+                oppAdv.ground = null;
             }
-        } else {
-            streak.air = 0;
-        }
+        } // else: no ground units — streak.ground unchanged
 
-        const sw = actingWeight.sea;
-        const esw = opposingWeight.sea;
-        if (sw > esw * 1.25) {
-            streak.sea++;
-            if (streak.sea === 3) {
-                war.advantages[actingSide].sea = { grantedBy: attackerNationId, grantedAtAction: war.totalAttacks };
+        // AIR — only if aircraft sent
+        if ((sentUnits.aircraft || 0) > 0) {
+            const actingW = sentWeight.air;
+            const opposingW = this.counterPoolWeight(war, opposingSideKey, 'air');
+            if (actingW > opposingW * 1.25) {
+                streak.air++;
+                if (streak.air === 3) {
+                    war.advantages[attackerSide].air = { grantedBy: attackerNationId, grantedAtAction: war.totalAttacks };
+                }
+            } else {
+                streak.air = 0;
             }
-        } else {
-            streak.sea = 0;
+            if (oppAdv.air && actingW >= opposingW * 0.66) {
+                oppAdv.air = null;
+            }
         }
 
-        // --- Grant Naval Blockade (1 attack, >33% ship weight) ---
-        if (sw > esw * 1.33 && !war.advantages[actingSide].blockade) {
-            war.advantages[actingSide].blockade = { grantedBy: attackerNationId, blockaderSide: actingSide, blockadeWeight: sw };
-        }
-
-        // --- Remove Ground/Air/Sea (disadvantaged side attacks with ≥66% weight) ---
-        const oppAdv = war.advantages[opposingSide];
-        if (oppAdv.ground && gw >= egw * 0.66) {
-            oppAdv.ground = null;
-        }
-        if (oppAdv.air && aw >= eaw * 0.66) {
-            oppAdv.air = null;
-        }
-        if (oppAdv.sea && sw >= esw * 0.66) {
-            oppAdv.sea = null;
-        }
-
-        // --- Break Naval Blockade (blockaded side attacks with ≥50% ship weight) ---
-        if (oppAdv.blockade && sw >= oppAdv.blockadeWeight * 0.5) {
-            oppAdv.blockade = null;
+        // SEA + BLOCKADE — only if ships sent
+        if ((sentUnits.ships || 0) > 0) {
+            const actingW = sentWeight.sea;
+            const opposingW = this.counterPoolWeight(war, opposingSideKey, 'sea');
+            if (actingW > opposingW * 1.25) {
+                streak.sea++;
+                if (streak.sea === 3) {
+                    war.advantages[attackerSide].sea = { grantedBy: attackerNationId, grantedAtAction: war.totalAttacks };
+                }
+            } else {
+                streak.sea = 0;
+            }
+            // Naval Blockade: 1 attack, >1.33x ship weight
+            if (actingW > opposingW * 1.33 && !war.advantages[attackerSide].blockade) {
+                war.advantages[attackerSide].blockade = { grantedBy: attackerNationId, blockaderSide: attackerSide, blockadeWeight: actingW };
+            }
+            if (oppAdv.blockade && actingW >= (oppAdv.blockadeWeight || 0) * 0.5) {
+                oppAdv.blockade = null;
+            }
+            if (oppAdv.sea && actingW >= opposingW * 0.66) {
+                oppAdv.sea = null;
+            }
         }
 
         // --- Decrement Full Reserves on conventional attack ---
-        const attStats = war.participantStats.get(attackerNationId);
+var attStats = war.participantStats.get(attackerNationId);
         if (attStats && attStats.userStatuses && attStats.userStatuses.fullReserves && attStats.userStatuses.fullReservesAttacksRemaining > 0) {
             attStats.userStatuses.fullReservesAttacksRemaining--;
             if (attStats.userStatuses.fullReservesAttacksRemaining <= 0) {
@@ -849,16 +1039,23 @@ class WarSystem {
 
 
         // Process defense for all defending nations
-        const defendingSide = war.sides[targetSide];
-        let totalDefenseDamage = 0;
+var defendingSide = war.sides[targetSide];
+var totalDefenseDamage = 0;
+
+        // 5.3 — Counter-mode pre-roll: reduce conventional damage before defense rolls.
+        // Use the defender side's nations as the counter pool source.
+        // Missiles/nukes in data.units do NOT contribute to attackerWeight.
+        const counterSentUnits = data.units || {};
+        const counterDefenderNationIds = (war.sides[targetSide] && war.sides[targetSide].nations) || [];
+        finalDamage = resolveCounterMode(war, counterDefenderNationIds, finalDamage, counterSentUnits);
 
         defendingSide.nations.forEach(defenderNationId => {
-            const defenseResult = this.processDefense(defenderNationId, finalDamage, war);
+var defenseResult = this.processDefense(defenderNationId, finalDamage, war);
             totalDefenseDamage += defenseResult.counterDamage;
         });
 
         // Apply damage to war round
-        const currentRound = war.rounds[war.currentRound - 1];
+var currentRound = war.rounds[war.currentRound - 1];
         if (!currentRound) {
             throw new Error('No active war round found');
         }
@@ -867,7 +1064,7 @@ class WarSystem {
         currentRound.damage[targetSide] += totalDefenseDamage;
 
         // Track per-round damage for Damage Leader evaluation
-        const attStatsRound = war.participantStats.get(attackerNationId);
+var attStatsRound = war.participantStats.get(attackerNationId);
         if (attStatsRound) {
             attStatsRound.roundDamage += finalDamage;
         }
@@ -880,14 +1077,14 @@ class WarSystem {
         } catch(e) {}
 
         // Track damage received for defending nations (distribute counter damage among defenders)
-        const defenderCount = defendingSide.nations.length;
-        const damagePerDefender = defenderCount > 0 ? Math.floor(totalDefenseDamage / defenderCount) : 0;
-        let remainingDamage = totalDefenseDamage;
+var defenderCount = defendingSide.nations.length;
+var damagePerDefender = defenderCount > 0 ? Math.floor(totalDefenseDamage / defenderCount) : 0;
+var remainingDamage = totalDefenseDamage;
 
         defendingSide.nations.forEach((defenderNationId, index) => {
-            const stats = war.participantStats.get(defenderNationId);
+var stats = war.participantStats.get(defenderNationId);
             // Last defender gets any remainder from integer division
-            const defenderDamage = index === defenderCount - 1 ? remainingDamage : damagePerDefender;
+var defenderDamage = index === defenderCount - 1 ? remainingDamage : damagePerDefender;
             remainingDamage -= defenderDamage;
             if (stats) {
                 stats.damageReceived += defenderDamage;
@@ -909,26 +1106,26 @@ class WarSystem {
         this.updateDamageRankings(war, attackerNationId, finalDamage, attackerSide);
         if (totalDefenseDamage > 0) {
             // Distribute defense damage among defenders for ranking
-            const defensePerDefender = Math.floor(totalDefenseDamage / defendingSide.nations.length);
+var defensePerDefender = Math.floor(totalDefenseDamage / defendingSide.nations.length);
             defendingSide.nations.forEach(defenderNationId => {
                 this.updateDamageRankings(war, defenderNationId, defensePerDefender, targetSide);
             });
         }
 
         // Track damage received for attacker (from counter-damage)
-        const attackerStats = war.participantStats.get(attackerNationId);
+var attackerStats = war.participantStats.get(attackerNationId);
         if (attackerStats) {
             attackerStats.damageReceived += totalDefenseDamage;
         }
 
         // Calculate loot and destruction from this attack using WarTermsSystem
-        const cbId = war.casusBelliId || 'general_dispute';
-        const wtId = war.warType || 'nation';
+var cbId = war.casusBelliId || 'general_dispute';
+var wtId = war.warType || 'nation';
 
         // Get attacker tech and skills
         attackerNation = this.getNationById(attackerNationId);
-        const attackerTech = attackerNation?.tech || 0;
-        const attackerSkills = attackerPlayer ? {
+var attackerTech = attackerNation?.tech || 0;
+var attackerSkills = attackerPlayer ? {
             aim: attackerPlayer.getSkillValue('aim') || 0,
             luck: attackerPlayer.getSkillValue('luck') || 0,
             criticalChance: attackerPlayer.getSkillValue('criticalChance') || 0,
@@ -940,11 +1137,11 @@ class WarSystem {
         } : {};
 
         // Get defender tech and skills (primary defender on target side)
-        const defenderNationId = defendingSide.nations[0];
-        const defenderPlayer = defenderNationId ? this.getPlayerByNationId(defenderNationId) : null;
-        const defenderNation = defenderNationId ? this.getNationById(defenderNationId) : null;
-        const defenderTech = defenderNation?.tech || 0;
-        const defenderSkills = defenderPlayer ? {
+var defenderNationId = defendingSide.nations[0];
+var defenderPlayer = defenderNationId ? this.getPlayerByNationId(defenderNationId) : null;
+var defenderNation = defenderNationId ? this.getNationById(defenderNationId) : null;
+var defenderTech = defenderNation?.tech || 0;
+var defenderSkills = defenderPlayer ? {
             aim: defenderPlayer.getSkillValue('aim') || 0,
             luck: defenderPlayer.getSkillValue('luck') || 0,
             criticalChance: defenderPlayer.getSkillValue('criticalChance') || 0,
@@ -956,13 +1153,13 @@ class WarSystem {
         } : {};
 
         // Random integer for loot variance (0-100)
-        const randomInt = Math.floor(Math.random() * 101);
+var randomInt = Math.floor(Math.random() * 101);
 
         // Estimate unit mix from total damage
-        const estimatedUnitMix = this.warTermsSystem.estimateUnitMixFromDamage(finalDamage + totalDefenseDamage);
+var estimatedUnitMix = this.warTermsSystem.estimateUnitMixFromDamage(finalDamage + totalDefenseDamage);
 
         // Calculate loot for attacker (damage they dealt) using new damage-based formula
-        const attackerLoot = this.warTermsSystem.calculateAttackLoot(
+var attackerLoot = this.warTermsSystem.calculateAttackLoot(
             finalDamage,
             estimatedUnitMix,
             attackerTech,
@@ -973,7 +1170,7 @@ class WarSystem {
         );
 
         // Calculate units destroyed/lost for both sides
-        const unitLoss = this.warTermsSystem.calculateUnitsDestroyed(
+var unitLoss = this.warTermsSystem.calculateUnitsDestroyed(
             finalDamage,
             totalDefenseDamage,
             attackerSkills,
@@ -985,7 +1182,7 @@ class WarSystem {
         );
 
         // Calculate infra destruction from damage dealt (no unit-based infra)
-        const destruction = this.warTermsSystem.calculateInfraDestruction(
+var destruction = this.warTermsSystem.calculateInfraDestruction(
             finalDamage + totalDefenseDamage,
             cbId,
             wtId
@@ -995,15 +1192,14 @@ class WarSystem {
         if (attackerLoot.cash > 0) {
             war.sides[attackerSide].totalLootGained = (war.sides[attackerSide].totalLootGained || 0) + attackerLoot.cash;
             war.sides[targetSide].totalLootLost = (war.sides[targetSide].totalLootLost || 0) + attackerLoot.cash;
-
-            const attackerStats = war.participantStats.get(attackerNationId);
+var attackerStats = war.participantStats.get(attackerNationId);
             if (attackerStats) {
                 attackerStats.lootGained = (attackerStats.lootGained || 0) + attackerLoot.cash;
                 attackerStats.roundLootGained = (attackerStats.roundLootGained || 0) + attackerLoot.cash;
             }
 
             defendingSide.nations.forEach(defenderNationId => {
-                const defenderStats = war.participantStats.get(defenderNationId);
+var defenderStats = war.participantStats.get(defenderNationId);
                 if (defenderStats) {
                     defenderStats.lootLost = (defenderStats.lootLost || 0) + Math.floor(attackerLoot.cash / defendingSide.nations.length);
                 }
@@ -1012,7 +1208,7 @@ class WarSystem {
 
         // Track infra destruction
         defendingSide.nations.forEach(defenderNationId => {
-            const defenderStats = war.participantStats.get(defenderNationId);
+var defenderStats = war.participantStats.get(defenderNationId);
             if (defenderStats) {
                 defenderStats.infraReceived = (defenderStats.infraReceived || 0) + Math.floor(destruction.totalInfra / defendingSide.nations.length);
             }
@@ -1040,7 +1236,7 @@ class WarSystem {
         });
 
         // Track relationship combat stats for leaderboards
-        const attackerSideForTracking = this.getAttackerSide(war, attackerNationId);
+var attackerSideForTracking = this.getAttackerSide(war, attackerNationId);
         if (attackerSideForTracking) {
             this.trackRelationshipCombat(attackerNationId, war, attackerSideForTracking);
         }
@@ -1057,22 +1253,20 @@ class WarSystem {
      */
     launchMissile(data) {
         const { warId, attackerNationId, targetSide } = data;
-
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war || war.status !== 'active') {
             throw new Error('War not active or not found');
         }
-
-        const attackerNation = this.getNationById(attackerNationId);
+var attackerNation = this.getNationById(attackerNationId);
         if (!attackerNation) {
             throw new Error('Attacker nation not found');
         }
 
         // Sanction check - attacker cannot launch missiles if sanctioned against target side
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const targetNations = war.sides[targetSide].nations || [];
+var targetNations = war.sides[targetSide].nations || [];
             for (const targetNationId of targetNations) {
-                const attackCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
+var attackCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
                 if (!attackCheck.allowed) {
                     throw new Error(`Cannot launch missile: ${attackCheck.reason}`);
                 }
@@ -1080,7 +1274,7 @@ class WarSystem {
         }
 
         // Check if attacker is in this war
-        const attackerSide = this.getAttackerSide(war, attackerNationId);
+var attackerSide = this.getAttackerSide(war, attackerNationId);
         if (!attackerSide) {
             throw new Error('Nation not participating in this war');
         }
@@ -1091,12 +1285,11 @@ class WarSystem {
         }
 
         // Check Intuition requirement - use player's actual current intuition
-        const attackerPlayer = this.getPlayerByNationId(attackerNationId);
+var attackerPlayer = this.getPlayerByNationId(attackerNationId);
         if (!attackerPlayer) {
             throw new Error('Attacker player not found');
         }
-
-        const currentIntuition = attackerPlayer.getCurrentIntuition();
+var currentIntuition = attackerPlayer.getCurrentIntuition();
         if (currentIntuition < this.MISSILE_INTUITION_COST) {
             throw new Error(`Insufficient Intuition: need ${this.MISSILE_INTUITION_COST}, have ${currentIntuition}`);
         }
@@ -1104,13 +1297,13 @@ class WarSystem {
         // Consume resources
         attackerNation.militaryUnits.missiles--;
         // Update MilitaryUnit entity truth source
-        const missileUnit = war.sides[attackerSide].militaryUnitEntities?.get('missiles');
+var missileUnit = war.sides[attackerSide].militaryUnitEntities?.get('missiles');
         if (missileUnit && missileUnit.quantity > 0) {
             missileUnit.quantity--;
         }
         // Evade skill: chance to skip intuition cost on missile launch
-        const missileEvadeChance = attackerPlayer.getSkillValue('evade');
-        let missileEvaded = false;
+var missileEvadeChance = attackerPlayer.getSkillValue('evade');
+var missileEvaded = false;
         if (missileEvadeChance > 0 && Math.random() < missileEvadeChance) {
             missileEvaded = true;
         } else {
@@ -1118,7 +1311,7 @@ class WarSystem {
         }
 
         // Calculate if missile is intercepted
-        const isIntercepted = this.calculateInterception(war.sides[targetSide], 'missile', attackerNationId, war);
+var isIntercepted = this.calculateInterception(war.sides[targetSide], 'missile', attackerNationId, war);
 
         if (isIntercepted) {
             // Missile blocked - attacker gets happiness penalty, defenders get boost
@@ -1126,7 +1319,7 @@ class WarSystem {
             attackerNation.statistics.missileLaunches = (attackerNation.statistics.missileLaunches || 0) + 1;
 
             // --- Loss of Faith: attacking side missed ---
-            const lofAtt = war.lossOfFaith[attackerSide];
+var lofAtt = war.lossOfFaith[attackerSide];
             lofAtt.consecutiveMisses++;
             lofAtt.consecutiveHits = 0;
             if (lofAtt.consecutiveMisses >= 2) {
@@ -1147,7 +1340,7 @@ class WarSystem {
             return { intercepted: true, damage: 0 };
         } else {
             // Missile hits - calculate damage
-            const damage = this.calculateMissileDamage(attackerNation, attackerPlayer, attackerNationId, war);
+var damage = this.calculateMissileDamage(attackerNation, attackerPlayer, attackerNationId, war);
 
             // Track missile hit for award system
             attackerNation.statistics.missileHits = (attackerNation.statistics.missileHits || 0) + 1;
@@ -1157,7 +1350,7 @@ class WarSystem {
             war.advantages[attackerSide].missileStack = Math.min(5, war.advantages[attackerSide].missileStack + 1);
 
             // --- Loss of Faith: attacking side hit successfully ---
-            const lofAtt2 = war.lossOfFaith[attackerSide];
+var lofAtt2 = war.lossOfFaith[attackerSide];
             lofAtt2.consecutiveHits++;
             lofAtt2.consecutiveMisses = 0;
             if (lofAtt2.consecutiveHits >= 3) {
@@ -1168,10 +1361,10 @@ class WarSystem {
 
             // --- Economic Sabotage: count strike if target is blockaded ---
             if (war.advantages[targetSide].blockade) {
-                const ss = war.sabotageStrikes[attackerSide];
+var ss = war.sabotageStrikes[attackerSide];
                 ss.missiles++;
                 // Check for completed sets (4 missiles, or 1 nuke + 2 missiles, or 2 nukes)
-                let sabotageApplied = false;
+var sabotageApplied = false;
                 if (ss.nukes >= 2) {
                     ss.nukes -= 2;
                     sabotageApplied = true;
@@ -1189,7 +1382,7 @@ class WarSystem {
             }
 
             // --- Intuition Ready: consume on successful hit ---
-            const attStats = war.participantStats.get(attackerNationId);
+var attStats = war.participantStats.get(attackerNationId);
             if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
                 attStats.userStatuses.intuitionReady = false;
             }
@@ -1223,22 +1416,20 @@ class WarSystem {
      */
     launchNuke(data) {
         const { warId, attackerNationId, targetSide } = data;
-
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war || war.status !== 'active') {
             throw new Error('War not active or not found');
         }
-
-        const attackerNation = this.getNationById(attackerNationId);
+var attackerNation = this.getNationById(attackerNationId);
         if (!attackerNation) {
             throw new Error('Attacker nation not found');
         }
 
         // Sanction check - attacker cannot launch nukes if sanctioned against target side
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const targetNations = war.sides[targetSide].nations || [];
+var targetNations = war.sides[targetSide].nations || [];
             for (const targetNationId of targetNations) {
-                const attackCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
+var attackCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
                 if (!attackCheck.allowed) {
                     throw new Error(`Cannot launch nuke: ${attackCheck.reason}`);
                 }
@@ -1246,7 +1437,7 @@ class WarSystem {
         }
 
         // Check if attacker is in this war
-        const attackerSide = this.getAttackerSide(war, attackerNationId);
+var attackerSide = this.getAttackerSide(war, attackerNationId);
         if (!attackerSide) {
             throw new Error('Nation not participating in this war');
         }
@@ -1257,12 +1448,11 @@ class WarSystem {
         }
 
         // Check Intuition requirement - use player's actual current intuition
-        const attackerPlayer = this.getPlayerByNationId(attackerNationId);
+var attackerPlayer = this.getPlayerByNationId(attackerNationId);
         if (!attackerPlayer) {
             throw new Error('Attacker player not found');
         }
-
-        const currentIntuition = attackerPlayer.getCurrentIntuition();
+var currentIntuition = attackerPlayer.getCurrentIntuition();
         if (currentIntuition < this.NUKE_INTUITION_COST) {
             throw new Error(`Insufficient Intuition: need ${this.NUKE_INTUITION_COST}, have ${currentIntuition}`);
         }
@@ -1270,13 +1460,13 @@ class WarSystem {
         // Consume resources
         attackerNation.militaryUnits.nukes--;
         // Update MilitaryUnit entity truth source
-        const nukeUnit = war.sides[attackerSide].militaryUnitEntities?.get('nukes');
+var nukeUnit = war.sides[attackerSide].militaryUnitEntities?.get('nukes');
         if (nukeUnit && nukeUnit.quantity > 0) {
             nukeUnit.quantity--;
         }
         // Evade skill: chance to skip intuition cost on nuke launch
-        const nukeEvadeChance = attackerPlayer.getSkillValue('evade');
-        let nukeEvaded = false;
+var nukeEvadeChance = attackerPlayer.getSkillValue('evade');
+var nukeEvaded = false;
         if (nukeEvadeChance > 0 && Math.random() < nukeEvadeChance) {
             nukeEvaded = true;
         } else {
@@ -1284,7 +1474,7 @@ class WarSystem {
         }
 
         // Calculate if nuke is intercepted
-        const isIntercepted = this.calculateInterception(war.sides[targetSide], 'nuke', attackerNationId, war);
+var isIntercepted = this.calculateInterception(war.sides[targetSide], 'nuke', attackerNationId, war);
 
         if (isIntercepted) {
             // Nuke blocked - attacker gets happiness penalty, defenders get boost
@@ -1292,7 +1482,7 @@ class WarSystem {
             attackerNation.statistics.nukeLaunches = (attackerNation.statistics.nukeLaunches || 0) + 1;
 
             // --- Loss of Faith: attacking side missed ---
-            const lofAtt = war.lossOfFaith[attackerSide];
+var lofAtt = war.lossOfFaith[attackerSide];
             lofAtt.consecutiveMisses++;
             lofAtt.consecutiveHits = 0;
             if (lofAtt.consecutiveMisses >= 2) {
@@ -1313,7 +1503,7 @@ class WarSystem {
             return { intercepted: true, damage: 0 };
         } else {
             // Nuke hits - massive damage
-            const damage = this.calculateNukeDamage(attackerNation, attackerPlayer, attackerNationId, war);
+var damage = this.calculateNukeDamage(attackerNation, attackerPlayer, attackerNationId, war);
 
             // Track nuke hit for award system
             attackerNation.statistics.nukeHits = (attackerNation.statistics.nukeHits || 0) + 1;
@@ -1323,7 +1513,7 @@ class WarSystem {
             war.advantages[attackerSide].nukeStack = Math.min(5, war.advantages[attackerSide].nukeStack + 1);
 
             // --- Loss of Faith: attacking side hit successfully ---
-            const lofAtt2 = war.lossOfFaith[attackerSide];
+var lofAtt2 = war.lossOfFaith[attackerSide];
             lofAtt2.consecutiveHits++;
             lofAtt2.consecutiveMisses = 0;
             if (lofAtt2.consecutiveHits >= 3) {
@@ -1334,10 +1524,10 @@ class WarSystem {
 
             // --- Economic Sabotage: count strike if target is blockaded ---
             if (war.advantages[targetSide].blockade) {
-                const ss = war.sabotageStrikes[attackerSide];
+var ss = war.sabotageStrikes[attackerSide];
                 ss.nukes++;
                 // Check for completed sets (2 nukes, or 1 nuke + 2 missiles, or 4 missiles)
-                let sabotageApplied = false;
+var sabotageApplied = false;
                 if (ss.nukes >= 2) {
                     ss.nukes -= 2;
                     sabotageApplied = true;
@@ -1355,7 +1545,7 @@ class WarSystem {
             }
 
             // --- Intuition Ready: consume on successful hit ---
-            const attStats = war.participantStats.get(attackerNationId);
+var attStats = war.participantStats.get(attackerNationId);
             if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
                 attStats.userStatuses.intuitionReady = false;
             }
@@ -1389,34 +1579,32 @@ class WarSystem {
      */
     launchSpyOperation(data) {
         const { warId, attackerNationId, targetNationId, operation } = data;
-
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war || war.status !== 'active') {
             throw new Error('War not active or not found');
         }
-
-        const attackerNation = this.getNationById(attackerNationId);
-        const targetNation = this.getNationById(targetNationId);
+var attackerNation = this.getNationById(attackerNationId);
+var targetNation = this.getNationById(targetNationId);
 
         if (!attackerNation || !targetNation) {
             throw new Error('One or both nations not found');
         }
 
         // Check if attacker is in this war
-        const attackerSide = this.getAttackerSide(war, attackerNationId);
+var attackerSide = this.getAttackerSide(war, attackerNationId);
         if (!attackerSide) {
             throw new Error('Nation not participating in this war');
         }
 
         // Check if target is on the opposite side
-        const targetSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
+var targetSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
         if (!war.sides[targetSide].nations.includes(targetNationId)) {
             throw new Error('Target nation is not on the opposing side');
         }
 
         // Intelligence pact check: partners cannot spy on each other
         if (window.DiplomacySystem && typeof window.DiplomacySystem.canSpyOn === 'function') {
-            const spyCheck = window.DiplomacySystem.canSpyOn(attackerNationId, targetNationId);
+var spyCheck = window.DiplomacySystem.canSpyOn(attackerNationId, targetNationId);
             if (!spyCheck.allowed) {
                 throw new Error(`Cannot spy: ${spyCheck.reason}`);
             }
@@ -1424,7 +1612,7 @@ class WarSystem {
 
         // Sanction check - attacker cannot spy if sanctioned against target
         if (window.motionSystem && typeof window.motionSystem.canPerformAction === 'function') {
-            const spyCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
+var spyCheck = window.motionSystem.canPerformAction(attackerNationId, targetNationId, 'attack');
             if (!spyCheck.allowed) {
                 throw new Error(`Cannot spy: ${spyCheck.reason}`);
             }
@@ -1436,26 +1624,25 @@ class WarSystem {
         }
 
         // Check operation type
-        const operationCost = this.SPY_OPERATION_COSTS[operation];
+var operationCost = this.SPY_OPERATION_COSTS[operation];
         if (!operationCost) {
             throw new Error('Invalid spy operation type');
         }
 
         // Check Intuition requirement - use player's actual current intuition
-        const attackerPlayer = this.getPlayerByNationId(attackerNationId);
+var attackerPlayer = this.getPlayerByNationId(attackerNationId);
         if (!attackerPlayer) {
             throw new Error('Attacker player not found');
         }
-
-        const currentIntuition = attackerPlayer.getCurrentIntuition();
+var currentIntuition = attackerPlayer.getCurrentIntuition();
         if (currentIntuition < operationCost) {
             throw new Error(`Insufficient Intuition: need ${operationCost}, have ${currentIntuition}`);
         }
 
         // Consume resources
         // Evade skill: chance to skip intuition cost on spy operation
-        const spyEvadeChance = attackerPlayer.getSkillValue('evade');
-        let spyEvaded = false;
+var spyEvadeChance = attackerPlayer.getSkillValue('evade');
+var spyEvaded = false;
         if (spyEvadeChance > 0 && Math.random() < spyEvadeChance) {
             spyEvaded = true;
         } else {
@@ -1464,13 +1651,13 @@ class WarSystem {
         // Deduct one spy from attacker for the operation
         attackerNation.militaryUnits.spies--;
         // Update MilitaryUnit entity truth source
-        const spyUnit = war.sides[attackerSide].militaryUnitEntities?.get('spies');
+var spyUnit = war.sides[attackerSide].militaryUnitEntities?.get('spies');
         if (spyUnit && spyUnit.quantity > 0) {
             spyUnit.quantity--;
         }
 
         // Execute spy operation
-        const result = this.executeSpyOperation(
+var result = this.executeSpyOperation(
             attackerNation,
             targetNation,
             attackerPlayer,
@@ -1499,7 +1686,7 @@ class WarSystem {
 
         // Intelligence pact: share gather intel results with all partners
         if (operation === 'gatherIntel' && window.DiplomacySystem) {
-            const partners = window.DiplomacySystem.getIntelligencePartners(attackerNationId);
+var partners = window.DiplomacySystem.getIntelligencePartners(attackerNationId);
             for (const partnerId of partners) {
                 this.safeEmit('intel_shared_with_partner', {
                     warId: warId,
@@ -1520,19 +1707,19 @@ class WarSystem {
      */
     calculateMissileDamage(attackerNation, attackerPlayer, attackerNationId, war = null) {
         // Base damage range: 500-1000
-        let damage = 500 + Math.floor(Math.random() * 500);
+var damage = 500 + Math.floor(Math.random() * 500);
 
         // Apply aim skill bonus (each aim level adds ~2% damage)
-        const aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
+var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
         damage *= (1 + aimSkill * 0.02);
 
         // Apply luck skill bonus (each luck level adds ~1% damage)
-        const luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
+var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
         damage *= (1 + luckSkill * 0.01);
 
         // Intuition Ready: +5% damage on next successful missile strike
         if (war && attackerNationId) {
-            const attStats = war.participantStats.get(attackerNationId);
+var attStats = war.participantStats.get(attackerNationId);
             if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
                 damage *= 1.05;
             }
@@ -1551,19 +1738,19 @@ class WarSystem {
      */
     calculateNukeDamage(attackerNation, attackerPlayer, attackerNationId, war = null) {
         // Base damage range: 2000-5000
-        let damage = 2000 + Math.floor(Math.random() * 3000);
+var damage = 2000 + Math.floor(Math.random() * 3000);
 
         // Apply aim skill bonus (each aim level adds ~2% damage)
-        const aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
+var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
         damage *= (1 + aimSkill * 0.02);
 
         // Apply luck skill bonus (each luck level adds ~1% damage)
-        const luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
+var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
         damage *= (1 + luckSkill * 0.01);
 
         // Intuition Ready: +5% damage on next successful nuke strike
         if (war && attackerNationId) {
-            const attStats = war.participantStats.get(attackerNationId);
+var attStats = war.participantStats.get(attackerNationId);
             if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
                 damage *= 1.05;
             }
@@ -1582,7 +1769,7 @@ class WarSystem {
      */
     applyMissileInterceptionEffects(war, attackerNationId, targetSide) {
         // Attacker gets happiness penalty
-        const attackerNation = this.getNationById(attackerNationId);
+var attackerNation = this.getNationById(attackerNationId);
         if (attackerNation && attackerNation.temporaryEffects) {
             attackerNation.temporaryEffects.push({
                 type: 'happinessReduction',
@@ -1594,7 +1781,7 @@ class WarSystem {
 
         // Defenders get happiness boost
         war.sides[targetSide].nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (nation) {
                 nation.statistics.missilesBlocked = (nation.statistics.missilesBlocked || 0) + 1;
                 if (nation.temporaryEffects) {
@@ -1614,7 +1801,7 @@ class WarSystem {
      */
     applyNukeInterceptionEffects(war, attackerNationId, targetSide) {
         // Attacker gets larger happiness penalty
-        const attackerNation = this.getNationById(attackerNationId);
+var attackerNation = this.getNationById(attackerNationId);
         if (attackerNation && attackerNation.temporaryEffects) {
             attackerNation.temporaryEffects.push({
                 type: 'happinessReduction',
@@ -1626,7 +1813,7 @@ class WarSystem {
 
         // Defenders get larger happiness boost
         war.sides[targetSide].nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (nation) {
                 nation.statistics.missilesBlocked = (nation.statistics.missilesBlocked || 0) + 1;
                 if (nation.temporaryEffects) {
@@ -1646,28 +1833,25 @@ class WarSystem {
      * Infra damage (low), unit kills (soldiers, tanks, aircraft, ships)
      */
     applyMissileHitEffects(war, targetSide, damage, attackerNationId) {
-        const cbId = war.casusBelliId || 'general_dispute';
-        const wtId = war.warType || 'nation';
-
-        const infraResult = this.warTermsSystem.calculateInfraDestruction(damage, cbId, wtId);
-        const infraMultiplier = infraResult.totalInfra > 0 ? infraResult.totalInfra / damage : 1.0;
-
-        const attackerNation = this.getNationById(attackerNationId);
-        const attackerPlayer = attackerNation ? this.getPlayerByNationId(attackerNationId) : null;
-        const aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
-        const luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
-        const critSkill = attackerPlayer ? attackerPlayer.getSkillValue('criticalChance') || 0 : 0;
-
-        const targetNations = war.sides[targetSide].nations;
+var cbId = war.casusBelliId || 'general_dispute';
+var wtId = war.warType || 'nation';
+var infraResult = this.warTermsSystem.calculateInfraDestruction(damage, cbId, wtId);
+var infraMultiplier = infraResult.totalInfra > 0 ? infraResult.totalInfra / damage : 1.0;
+var attackerNation = this.getNationById(attackerNationId);
+var attackerPlayer = attackerNation ? this.getPlayerByNationId(attackerNationId) : null;
+var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
+var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
+var critSkill = attackerPlayer ? attackerPlayer.getSkillValue('criticalChance') || 0 : 0;
+var targetNations = war.sides[targetSide].nations;
 
         targetNations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation) return;
 
             // Infra damage (low for missiles: 5-15%)
-            const damagePercent = 0.05 + (Math.random() * 0.10);
-            const currentInfra = nation.infra || 0;
-            let infraLoss = Math.floor(currentInfra * damagePercent * infraMultiplier);
+var damagePercent = 0.05 + (Math.random() * 0.10);
+var currentInfra = nation.infra || 0;
+var infraLoss = Math.floor(currentInfra * damagePercent * infraMultiplier);
             if (currentInfra < 5) {
                 infraLoss = currentInfra;
             } else {
@@ -1676,31 +1860,28 @@ class WarSystem {
             nation.infra = Math.max(0, currentInfra - infraLoss);
 
             // Unit kills (missiles only: soldiers, tanks, aircraft, ships)
-            const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships'];
+var unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships'];
             unitTypes.forEach(unitType => {
-                const currentUnits = nation.militaryUnits?.[unitType] || 0;
+var currentUnits = nation.militaryUnits?.[unitType] || 0;
                 if (currentUnits === 0) return;
-
-                const baseKillRate = {
+var baseKillRate = {
                     soldiers: 0.002,
                     tanks: 0.005,
                     aircraft: 0.003,
                     ships: 0.004
                 }[unitType] || 0;
-
-                const skillMultiplier = 1 + (aimSkill * 0.005) + (luckSkill * 0.002) + (critSkill * 0.001);
-                const randomFactor = 0.5 + Math.random() * 1.0; // 0.5x to 1.5x
-
-                let unitKill = Math.floor(currentUnits * baseKillRate * skillMultiplier * randomFactor * infraMultiplier);
+var skillMultiplier = 1 + (aimSkill * 0.005) + (luckSkill * 0.002) + (critSkill * 0.001);
+var randomFactor = 0.5 + Math.random() * 1.0; // 0.5x to 1.5x
+var unitKill = Math.floor(currentUnits * baseKillRate * skillMultiplier * randomFactor * infraMultiplier);
                 unitKill = Math.min(unitKill, currentUnits);
 
                 if (unitKill > 0) {
                     nation.militaryUnits[unitType] = Math.max(0, currentUnits - unitKill);
 
                     // Update MilitaryUnit entity truth source
-                    const warObj = this.getWarByNationId(nationId);
+var warObj = this.getWarByNationId(nationId);
                     if (warObj) {
-                        const unitEntity = warObj.sides[targetSide]?.militaryUnitEntities?.get(unitType);
+var unitEntity = warObj.sides[targetSide]?.militaryUnitEntities?.get(unitType);
                         if (unitEntity) {
                             unitEntity.takeCasualties(unitKill);
                         }
@@ -1712,14 +1893,14 @@ class WarSystem {
                     }
 
                     // Track units killed by attacker
-                    const attackerStats = war.participantStats.get(attackerNationId);
+var attackerStats = war.participantStats.get(attackerNationId);
                     if (attackerStats) {
                         if (!attackerStats.unitsKilled[unitType]) attackerStats.unitsKilled[unitType] = 0;
                         attackerStats.unitsKilled[unitType] += unitKill;
                     }
 
                     // Track units lost by defender
-                    const defenderStats = war.participantStats.get(nationId);
+var defenderStats = war.participantStats.get(nationId);
                     if (defenderStats) {
                         if (!defenderStats.unitsLost[unitType]) defenderStats.unitsLost[unitType] = 0;
                         defenderStats.unitsLost[unitType] += unitKill;
@@ -1728,11 +1909,11 @@ class WarSystem {
             });
 
             // Track infra destroyed/received
-            const attackerStats = war.participantStats.get(attackerNationId);
+var attackerStats = war.participantStats.get(attackerNationId);
             if (attackerStats) {
                 attackerStats.infraDestroyed = (attackerStats.infraDestroyed || 0) + infraLoss;
             }
-            const defenderStats = war.participantStats.get(nationId);
+var defenderStats = war.participantStats.get(nationId);
             if (defenderStats) {
                 defenderStats.infraReceived = (defenderStats.infraReceived || 0) + infraLoss;
             }
@@ -1758,28 +1939,25 @@ class WarSystem {
      * Infra damage (high: 20-65%), tech damage (nukes only)
      */
     applyNukeHitEffects(war, targetSide, damage, attackerNationId) {
-        const cbId = war.casusBelliId || 'general_dispute';
-        const wtId = war.warType || 'nation';
-
-        const infraResult = this.warTermsSystem.calculateInfraDestruction(damage, cbId, wtId);
-        const infraMultiplier = infraResult.totalInfra > 0 ? infraResult.totalInfra / damage : 1.0;
-
-        const attackerNation = this.getNationById(attackerNationId);
-        const attackerPlayer = attackerNation ? this.getPlayerByNationId(attackerNationId) : null;
-        const aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
-        const luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
-        const techSkill = attackerPlayer ? attackerPlayer.getSkillValue('technology') || 0 : 0;
-
-        const targetNations = war.sides[targetSide].nations;
+var cbId = war.casusBelliId || 'general_dispute';
+var wtId = war.warType || 'nation';
+var infraResult = this.warTermsSystem.calculateInfraDestruction(damage, cbId, wtId);
+var infraMultiplier = infraResult.totalInfra > 0 ? infraResult.totalInfra / damage : 1.0;
+var attackerNation = this.getNationById(attackerNationId);
+var attackerPlayer = attackerNation ? this.getPlayerByNationId(attackerNationId) : null;
+var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
+var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
+var techSkill = attackerPlayer ? attackerPlayer.getSkillValue('technology') || 0 : 0;
+var targetNations = war.sides[targetSide].nations;
 
         targetNations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation) return;
 
             // Infra damage (high for nukes: 20-65%)
-            const damagePercent = 0.20 + (Math.random() * 0.45);
-            const currentInfra = nation.infra || 0;
-            let infraLoss = Math.floor(currentInfra * damagePercent * infraMultiplier);
+var damagePercent = 0.20 + (Math.random() * 0.45);
+var currentInfra = nation.infra || 0;
+var infraLoss = Math.floor(currentInfra * damagePercent * infraMultiplier);
             if (currentInfra < 100) {
                 infraLoss = currentInfra;
             } else {
@@ -1788,24 +1966,22 @@ class WarSystem {
             nation.infra = Math.max(0, currentInfra - infraLoss);
 
             // Tech damage (nukes only: 2-8% of enemy tech)
-            const currentTech = nation.tech || 0;
+var currentTech = nation.tech || 0;
             if (currentTech > 0) {
-                const baseTechDamageRate = 0.02 + (Math.random() * 0.06);
-                const skillMultiplier = 1 + (aimSkill * 0.003) + (luckSkill * 0.002) + (techSkill * 0.005);
-                const randomFactor = 0.5 + Math.random() * 1.0;
-
-                let techDamage = Math.floor(currentTech * baseTechDamageRate * skillMultiplier * randomFactor * infraMultiplier);
+var baseTechDamageRate = 0.02 + (Math.random() * 0.06);
+var skillMultiplier = 1 + (aimSkill * 0.003) + (luckSkill * 0.002) + (techSkill * 0.005);
+var randomFactor = 0.5 + Math.random() * 1.0;
+var techDamage = Math.floor(currentTech * baseTechDamageRate * skillMultiplier * randomFactor * infraMultiplier);
                 techDamage = Math.min(techDamage, currentTech);
 
                 if (techDamage > 0) {
                     nation.tech = Math.max(0, currentTech - techDamage);
-
-                    const attackerStats = war.participantStats.get(attackerNationId);
+var attackerStats = war.participantStats.get(attackerNationId);
                     if (attackerStats) {
                         if (!attackerStats.techDestroyed) attackerStats.techDestroyed = 0;
                         attackerStats.techDestroyed += techDamage;
                     }
-                    const defenderStats = war.participantStats.get(nationId);
+var defenderStats = war.participantStats.get(nationId);
                     if (defenderStats) {
                         if (!defenderStats.techReceived) defenderStats.techReceived = 0;
                         defenderStats.techReceived += techDamage;
@@ -1814,17 +1990,17 @@ class WarSystem {
             }
 
             // Track infra destroyed/received
-            const attackerStats = war.participantStats.get(attackerNationId);
+var attackerStats = war.participantStats.get(attackerNationId);
             if (attackerStats) {
                 attackerStats.infraDestroyed = (attackerStats.infraDestroyed || 0) + infraLoss;
             }
-            const defenderStats = war.participantStats.get(nationId);
+var defenderStats = war.participantStats.get(nationId);
             if (defenderStats) {
                 defenderStats.infraReceived = (defenderStats.infraReceived || 0) + infraLoss;
             }
 
             // Record combat deaths from nuclear strike in Population System
-            const nukeUnitKill = Math.max(1, Math.floor((nation.militaryUnits?.soldiers || 0) * 0.05 +
+var nukeUnitKill = Math.max(1, Math.floor((nation.militaryUnits?.soldiers || 0) * 0.05 +
                 (nation.militaryUnits?.tanks || 0) * 0.1 +
                 (nation.militaryUnits?.aircraft || 0) * 0.1 +
                 (nation.militaryUnits?.ships || 0) * 0.05));
@@ -1859,15 +2035,15 @@ class WarSystem {
      * Persists past war end via nation.economicSabotageEndsAt
      */
     applyEconomicSabotage(war, targetSide) {
-        const now = Date.now();
-        const oneDayMs = 24 * 60 * 60 * 1000;
+var now = Date.now();
+var oneDayMs = 24 * 60 * 60 * 1000;
 
         war.sides[targetSide].nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation) return;
-            const currentEnd = nation.economicSabotageEndsAt || 0;
+var currentEnd = nation.economicSabotageEndsAt || 0;
             // Extend from current time if already expired, or from existing end time
-            const newEnd = Math.max(now, currentEnd) + oneDayMs;
+var newEnd = Math.max(now, currentEnd) + oneDayMs;
             nation.economicSabotageEndsAt = newEnd;
         });
 
@@ -1879,11 +2055,10 @@ class WarSystem {
      */
     executeSpyOperation(attackerNation, targetNation, attackerPlayer, operation, war = null) {
         // Calculate success chance based on spy counts and player skills
-        const offensiveSpies = attackerNation.militaryUnits?.spies || 0;
-        const defensiveSpies = targetNation.militaryUnits?.spies || 0;
-
-        const aimSkill = attackerPlayer.getSkillValue('aim') || 0;
-        const luckSkill = attackerPlayer.getSkillValue('luck') || 0;
+var offensiveSpies = attackerNation.militaryUnits?.spies || 0;
+var defensiveSpies = targetNation.militaryUnits?.spies || 0;
+var aimSkill = attackerPlayer.getSkillValue('aim') || 0;
+var luckSkill = attackerPlayer.getSkillValue('luck') || 0;
 
         // Special handling for Deploy Virus
         if (operation === 'deployVirus') {
@@ -1891,7 +2066,7 @@ class WarSystem {
         }
 
         // Base success chance: 50% + spy advantage + skills + random
-        let successChance = 0.5;
+var successChance = 0.5;
         successChance += Math.min(0.3, (offensiveSpies - defensiveSpies) * 0.02); // Spy advantage
         successChance += aimSkill * 0.003; // Aim bonus
         successChance += luckSkill * 0.002; // Luck bonus
@@ -1899,14 +2074,13 @@ class WarSystem {
 
         // Cap between 10% and 90%
         successChance = Math.max(0.1, Math.min(0.9, successChance));
-
-        const isSuccess = Math.random() < successChance;
+var isSuccess = Math.random() < successChance;
 
         if (!isSuccess) {
             // Operation failed - potential spy loss
             if (Math.random() < 0.3 && attackerNation.militaryUnits.spies > 0) {
                 attackerNation.militaryUnits.spies--;
-                const spyUnit = war?.sides[this.getAttackerSide(war, attackerNation.id)]?.militaryUnitEntities?.get('spies');
+var spyUnit = war?.sides[this.getAttackerSide(war, attackerNation.id)]?.militaryUnitEntities?.get('spies');
                 if (spyUnit && spyUnit.quantity > 0) {
                     spyUnit.quantity--;
                 }
@@ -1923,7 +2097,7 @@ class WarSystem {
         }
 
         // Operation succeeded - execute effects with randomized scaling
-        const result = {
+var result = {
             success: true,
             message: '',
             data: {}
@@ -1943,9 +2117,9 @@ class WarSystem {
 
             case 'disruptHappiness':
                 // Base 5% to 25% happiness disruption, min 2 points
-                const happinessPercent = 0.05 + (Math.random() * 0.20);
-                const baseHappiness = targetNation.happiness || 50;
-                let happinessDamage = Math.floor(baseHappiness * happinessPercent);
+var happinessPercent = 0.05 + (Math.random() * 0.20);
+var baseHappiness = targetNation.happiness || 50;
+var happinessDamage = Math.floor(baseHappiness * happinessPercent);
                 happinessDamage = Math.max(2, happinessDamage); // Minimum 2 points
 
                 if (targetNation.temporaryEffects) {
@@ -1962,9 +2136,9 @@ class WarSystem {
 
             case 'targetInfra':
                 // Base 5% to 15% infra damage, min 1 point
-                const infraPercent = 0.05 + (Math.random() * 0.10);
-                const currentInfra = targetNation.infra || 0;
-                let infraDamage = Math.floor(currentInfra * infraPercent);
+var infraPercent = 0.05 + (Math.random() * 0.10);
+var currentInfra = targetNation.infra || 0;
+var infraDamage = Math.floor(currentInfra * infraPercent);
                 infraDamage = Math.max(1, infraDamage); // Minimum 1 point
 
                 targetNation.infra = Math.max(0, currentInfra - infraDamage);
@@ -1974,9 +2148,9 @@ class WarSystem {
 
             case 'targetTech':
                 // Base 5% to 20% tech disruption, min 5 points
-                const techPercent = 0.05 + (Math.random() * 0.15);
-                const currentTech = targetNation.tech || 0;
-                let techDamage = Math.floor(currentTech * techPercent);
+var techPercent = 0.05 + (Math.random() * 0.15);
+var currentTech = targetNation.tech || 0;
+var techDamage = Math.floor(currentTech * techPercent);
                 techDamage = Math.max(5, techDamage); // Minimum 5 points
 
                 targetNation.tech = Math.max(0, currentTech - techDamage);
@@ -2025,18 +2199,18 @@ class WarSystem {
      * Apply unit casualties to target nation via MilitaryUnit entity and Population System
      */
     applyUnitCasualty(targetNation, attackerNation, unitType, minPercent, maxPercent, minUnits, result, verb, statKey, war = null) {
-        const percent = minPercent + (Math.random() * (maxPercent - minPercent));
-        const currentUnits = targetNation.militaryUnits[unitType] || 0;
-        let unitLoss = Math.floor(currentUnits * percent);
+var percent = minPercent + (Math.random() * (maxPercent - minPercent));
+var currentUnits = targetNation.militaryUnits[unitType] || 0;
+var unitLoss = Math.floor(currentUnits * percent);
         unitLoss = Math.max(minUnits, unitLoss); // Minimum units
         unitLoss = Math.min(unitLoss, currentUnits); // Can't exceed available
 
         // Update MilitaryUnit entity (truth source for units) if war context is available
         // takeCasualties() also updates Nation.militaryUnits and Nation.militaryStrength
         if (war && window.MilitaryUnit) {
-            const attackerSide = this.getAttackerSide(war, targetNation.id);
+var attackerSide = this.getAttackerSide(war, targetNation.id);
             if (attackerSide) {
-                const unitEntity = war.sides[attackerSide]?.militaryUnitEntities?.get(unitType);
+var unitEntity = war.sides[attackerSide]?.militaryUnitEntities?.get(unitType);
                 if (unitEntity) {
                     unitEntity.takeCasualties(unitLoss);
                 }
@@ -2056,9 +2230,9 @@ class WarSystem {
 
         // Track units killed by attacker (spy operation)
         if (war) {
-            const attackerSide = this.getAttackerSide(war, attackerNation.id);
+var attackerSide = this.getAttackerSide(war, attackerNation.id);
             if (attackerSide) {
-                const attackerStats = war.participantStats.get(attackerNation.id);
+var attackerStats = war.participantStats.get(attackerNation.id);
                 if (attackerStats) {
                     if (!attackerStats.unitsKilled[unitType]) {
                         attackerStats.unitsKilled[unitType] = 0;
@@ -2077,11 +2251,10 @@ class WarSystem {
      * Complex formula based on spy operation success rate, attacking spies, and defending spies
      */
     executeDeployVirus(attackerNation, targetNation, attackerPlayer, war = null) {
-        const offensiveSpies = attackerNation.militaryUnits?.spies || 0;
-        const defensiveSpies = targetNation.militaryUnits?.spies || 0;
-
-        const aimSkill = attackerPlayer.getSkillValue('aim') || 0;
-        const luckSkill = attackerPlayer.getSkillValue('luck') || 0;
+var offensiveSpies = attackerNation.militaryUnits?.spies || 0;
+var defensiveSpies = targetNation.militaryUnits?.spies || 0;
+var aimSkill = attackerPlayer.getSkillValue('aim') || 0;
+var luckSkill = attackerPlayer.getSkillValue('luck') || 0;
 
         // Complex success rate formula:
         // Base: 30%
@@ -2091,23 +2264,22 @@ class WarSystem {
         // - Defense penalty: defensiveSpies * 0.4% (capped at 30%)
         // + Random factor: ±10%
         // Max: 100%, Min: 5%
-
-        let successRate = this.VIRUS_BASE_INFECTION_RATE; // 10%
+var successRate = this.VIRUS_BASE_INFECTION_RATE; // 10%
 
         // Spy advantage bonus
-        const spyAdvantage = Math.min(0.40, (offensiveSpies - defensiveSpies) * this.VIRUS_SPY_BONUS_PER_SPY);
+var spyAdvantage = Math.min(0.40, (offensiveSpies - defensiveSpies) * this.VIRUS_SPY_BONUS_PER_SPY);
         successRate += spyAdvantage;
 
         // Aim skill bonus
-        const aimBonus = Math.min(0.20, aimSkill * 0.002);
+var aimBonus = Math.min(0.20, aimSkill * 0.002);
         successRate += aimBonus;
 
         // Luck skill bonus
-        const luckBonus = Math.min(0.10, luckSkill * 0.001);
+var luckBonus = Math.min(0.10, luckSkill * 0.001);
         successRate += luckBonus;
 
         // Defense penalty from defending spies
-        const defensePenalty = Math.min(0.30, defensiveSpies * this.VIRUS_DEFENSE_PENALTY_PER_DEF_SPY);
+var defensePenalty = Math.min(0.30, defensiveSpies * this.VIRUS_DEFENSE_PENALTY_PER_DEF_SPY);
         successRate -= defensePenalty;
 
         // Random factor
@@ -2115,14 +2287,13 @@ class WarSystem {
 
         // Cap at 100% max, 5% min
         successRate = Math.max(0.05, Math.min(this.VIRUS_MAX_INFECTION_RATE, successRate));
-
-        const isSuccess = Math.random() < successRate;
+var isSuccess = Math.random() < successRate;
 
         if (!isSuccess) {
             // Operation failed - potential spy loss
             if (Math.random() < 0.3 && attackerNation.militaryUnits.spies > 0) {
                 attackerNation.militaryUnits.spies--;
-                const spyUnit = war?.sides[this.getAttackerSide(war, attackerNation.id)]?.militaryUnitEntities?.get('spies');
+var spyUnit = war?.sides[this.getAttackerSide(war, attackerNation.id)]?.militaryUnitEntities?.get('spies');
                 if (spyUnit && spyUnit.quantity > 0) {
                     spyUnit.quantity--;
                 }
@@ -2141,7 +2312,7 @@ class WarSystem {
         }
 
         // Virus successfully deployed - spawn Minor Disease on defending nation next turn
-        const diseaseDuration = Math.floor(
+var diseaseDuration = Math.floor(
             this.VIRUS_MIN_DISEASE_DURATION +
             Math.random() * (this.VIRUS_MAX_DISEASE_DURATION - this.VIRUS_MIN_DISEASE_DURATION + 1)
         );
@@ -2158,7 +2329,7 @@ class WarSystem {
         }
 
         // Also apply happiness penalty from disease fear
-        const happinessPenalty = Math.floor(5 + Math.random() * 10); // 5-15 points
+var happinessPenalty = Math.floor(5 + Math.random() * 10); // 5-15 points
         if (targetNation.temporaryEffects) {
             targetNation.temporaryEffects.push({
                 type: 'happinessReduction',
@@ -2185,29 +2356,32 @@ class WarSystem {
     /**
      * Calculate base attack damage
      */
-    calculateBaseDamage(attackerNation, attackerPlayer, war) {
+    calculateBaseDamage(attackerNation, attackerPlayer, war, sentUnits) {
         // Base attack from player skills
-        let baseDamage = attackerPlayer.getSkillValue('attack') || 0;
+var baseDamage = attackerPlayer.getSkillValue('attack') || 0;
 
-        // Add military unit contributions using MilitaryUnit entities (truth source)
-        const units = attackerNation.militaryUnits || {};
-        const unitDamage = {
+        // Add military unit contributions using MilitaryUnit entities (truth source).
+        // When sentUnits is provided (in-war unit-selection attacks), compute the
+        // unit contribution from the sent units ONLY. Missiles and nukes never
+        // contribute to conventional damage when a sentUnits payload is given.
+var units = sentUnits != null ? sentUnits : (attackerNation.militaryUnits || {});
+var unitDamage = {
             soldiers: (units.soldiers || 0) * 0.01,
             tanks: (units.tanks || 0) * 0.1,
             aircraft: (units.aircraft || 0) * 0.3,
             ships: (units.ships || 0) * 0.5,
-            missiles: (units.missiles || 0) * 5,
-            nukes: (units.nukes || 0) * 15
+            missiles: sentUnits != null ? 0 : (units.missiles || 0) * 5,
+            nukes: sentUnits != null ? 0 : (units.nukes || 0) * 15
         };
 
         // Determine attacker's side and opposing side for advantage checks
-        const attackerSide = war ? this.getAttackerSide(war, attackerNation.id) : null;
-        const opposingSide = attackerSide ? (attackerSide === 'attacker' ? 'defender' : 'attacker') : null;
-        const opposingAdv = war && opposingSide ? war.advantages[opposingSide] : null;
+var attackerSide = war ? this.getAttackerSide(war, attackerNation.id) : null;
+var opposingSide = attackerSide ? (attackerSide === 'attacker' ? 'defender' : 'attacker') : null;
+var opposingAdv = war && opposingSide ? war.advantages[opposingSide] : null;
 
         // Apply unit effectiveness bonuses from improvements
         if (attackerNation.improvementEffects) {
-            const effects = attackerNation.improvementEffects;
+var effects = attackerNation.improvementEffects;
             if (effects.soldierEffectiveness) {
                 unitDamage.soldiers *= (1 + effects.soldierEffectiveness);
             }
@@ -2239,10 +2413,10 @@ class WarSystem {
         }
 
         // Sum all unit damage
-        const totalUnitDamage = Object.values(unitDamage).reduce((sum, damage) => sum + damage, 0);
+var totalUnitDamage = Object.values(unitDamage).reduce((sum, damage) => sum + damage, 0);
 
         // Apply military morale
-        let militaryMorale = 1.0;
+var militaryMorale = 1.0;
         if (attackerNation.nationStats?.militaryMorale) {
             militaryMorale = attackerNation.nationStats.militaryMorale;
         }
@@ -2256,20 +2430,20 @@ class WarSystem {
      * Roll for critical hit based on player's critical chance
      */
     rollCriticalHit(player, attackerNationId, war = null) {
-        const critChance = player.getSkillValue('criticalChance') || 0;
+var critChance = player.getSkillValue('criticalChance') || 0;
 
         // Air Advantage: holding side gets ×1.5 critical chance (applied before the 50% hard cap)
-        let effectiveCritChance = critChance;
+var effectiveCritChance = critChance;
         if (war && attackerNationId) {
-            const attackerSide = this.getAttackerSide(war, attackerNationId);
-            const attackingSideAdv = war && attackerSide ? war.advantages[attackerSide] : null;
+var attackerSide = this.getAttackerSide(war, attackerNationId);
+var attackingSideAdv = war && attackerSide ? war.advantages[attackerSide] : null;
             if (attackingSideAdv && attackingSideAdv.air) {
                 effectiveCritChance *= 1.5;
             }
         }
 
         // Hard cap at 50% (level 10 = 50%, legendary points beyond provide no additional crit chance)
-        const totalChance = Math.min(0.50, effectiveCritChance);
+var totalChance = Math.min(0.50, effectiveCritChance);
 
         return Math.random() < totalChance;
     }
@@ -2280,20 +2454,20 @@ class WarSystem {
      * Level 10 = max 400% bonus → roll range 1x to 5x total
      */
     calculateCriticalDamage(baseDamage, player, attackerNationId, war = null) {
-        const critDamageMax = player.getSkillValue('criticalDamage') || 0;
+var critDamageMax = player.getSkillValue('criticalDamage') || 0;
 
         // Sea Advantage: holding side gets ×1.5 critical damage
-        let critDamageMultiplier = critDamageMax;
+var critDamageMultiplier = critDamageMax;
         if (war && attackerNationId) {
-            const attackerSide = this.getAttackerSide(war, attackerNationId);
-            const attackingSideAdv = war && attackerSide ? war.advantages[attackerSide] : null;
+var attackerSide = this.getAttackerSide(war, attackerNationId);
+var attackingSideAdv = war && attackerSide ? war.advantages[attackerSide] : null;
             if (attackingSideAdv && attackingSideAdv.sea) {
                 critDamageMultiplier *= 1.5;
             }
         }
 
         // Roll between 1.0 and (1 + critDamageMultiplier) total multiplier
-        const rollMultiplier = 1 + (Math.random() * critDamageMultiplier);
+var rollMultiplier = 1 + (Math.random() * critDamageMultiplier);
 
         return Math.floor(baseDamage * rollMultiplier);
     }
@@ -2302,30 +2476,30 @@ class WarSystem {
      * Apply all attack bonuses (diplomatic, friend/foe, treaties, etc.)
      */
     applyAttackBonuses(damage, attackerNation, attackerPlayer, war, warSide) {
-        let bonusMultiplier = 1.0;
+var bonusMultiplier = 1.0;
 
         // Apply diplomatic combat bonuses
         if (window.ImprovementsSystem) {
-            const warParticipants = [
+var warParticipants = [
                 ...war.sides.attacker.nations,
                 ...war.sides.defender.nations
             ];
-            const diplomaticBonus = window.ImprovementsSystem.calculateDiplomaticCombatBonus(
+var diplomaticBonus = window.ImprovementsSystem.calculateDiplomaticCombatBonus(
                 attackerNation, null, warParticipants
             );
             bonusMultiplier += diplomaticBonus;
         }
 
         // Apply treaty damage bonuses
-        const treatyBonus = this.calculateTreatyDamageBonus(attackerNation, war, warSide);
+var treatyBonus = this.calculateTreatyDamageBonus(attackerNation, war, warSide);
         bonusMultiplier *= treatyBonus;
 
         // Apply Friend/Foe/BestFriend/Nemesis relationship bonuses
-        const relationshipBonus = this.calculateRelationshipDamageBonus(attackerNation.id, war, warSide);
+var relationshipBonus = this.calculateRelationshipDamageBonus(attackerNation.id, war, warSide);
         bonusMultiplier += relationshipBonus;
 
         // Apply Table Turner user status: ×1.25 attack modifier
-        const attStats = war.participantStats.get(attackerNation.id);
+var attStats = war.participantStats.get(attackerNation.id);
         if (attStats && attStats.userStatuses && attStats.userStatuses.tableTurner) {
             bonusMultiplier *= 1.25;
         }
@@ -2346,17 +2520,17 @@ class WarSystem {
      * Nemesis: +10% when attacking a nemesis
      */
     calculateRelationshipDamageBonus(attackerNationId, war, attackerSide) {
-        let relationshipBonus = 0;
-        const opposingSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
+var relationshipBonus = 0;
+var opposingSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
 
         // Get DiplomacySystem for relationship lookups
-        const diplomacySystem = window.DiplomacySystem;
+var diplomacySystem = window.DiplomacySystem;
         if (!diplomacySystem) return 0;
 
         // Check same-side friends/bestFriends (fighting alongside them)
         war.sides[attackerSide].nations.forEach(nationId => {
             if (nationId === attackerNationId) return;
-            const rel = diplomacySystem.getRelationship(attackerNationId, nationId);
+var rel = diplomacySystem.getRelationship(attackerNationId, nationId);
             if (rel === 'bestFriend') {
                 relationshipBonus += 0.10; // +10%
             } else if (rel === 'friend') {
@@ -2366,7 +2540,7 @@ class WarSystem {
 
         // Check opposing-side foes/nemesis (fighting against them)
         war.sides[opposingSide].nations.forEach(nationId => {
-            const rel = diplomacySystem.getRelationship(attackerNationId, nationId);
+var rel = diplomacySystem.getRelationship(attackerNationId, nationId);
             if (rel === 'nemesis') {
                 relationshipBonus += 0.10; // +10%
             } else if (rel === 'foe') {
@@ -2382,10 +2556,9 @@ class WarSystem {
      * Call after each attack execution.
      */
     trackRelationshipCombat(attackerNationId, war, attackerSide) {
-        const diplomacySystem = window.DiplomacySystem;
+var diplomacySystem = window.DiplomacySystem;
         if (!diplomacySystem) return;
-
-        const opposingSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
+var opposingSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
 
         // Initialize tracking for attacker if needed
         if (!this.relationshipCombatStats.has(attackerNationId)) {
@@ -2394,23 +2567,23 @@ class WarSystem {
                 vsFoes: new Map()
             });
         }
-        const stats = this.relationshipCombatStats.get(attackerNationId);
+var stats = this.relationshipCombatStats.get(attackerNationId);
 
         // Track same-side friends/bestFriends
         war.sides[attackerSide].nations.forEach(nationId => {
             if (nationId === attackerNationId) return;
-            const rel = diplomacySystem.getRelationship(attackerNationId, nationId);
+var rel = diplomacySystem.getRelationship(attackerNationId, nationId);
             if (rel === 'friend' || rel === 'bestFriend') {
-                const count = stats.sameSideFriends.get(nationId) || 0;
+var count = stats.sameSideFriends.get(nationId) || 0;
                 stats.sameSideFriends.set(nationId, count + 1);
             }
         });
 
         // Track vs foes/nemesis on opposing side
         war.sides[opposingSide].nations.forEach(nationId => {
-            const rel = diplomacySystem.getRelationship(attackerNationId, nationId);
+var rel = diplomacySystem.getRelationship(attackerNationId, nationId);
             if (rel === 'foe' || rel === 'nemesis') {
-                const count = stats.vsFoes.get(nationId) || 0;
+var count = stats.vsFoes.get(nationId) || 0;
                 stats.vsFoes.set(nationId, count + 1);
             }
         });
@@ -2430,7 +2603,7 @@ class WarSystem {
      * Get all relationship combat stats for leaderboard display
      */
     getAllRelationshipCombatStats() {
-        const allStats = {};
+var allStats = {};
         this.relationshipCombatStats.forEach((stats, nationId) => {
             allStats[nationId] = {
                 sameSideFriendCount: Array.from(stats.sameSideFriends.entries()).reduce((sum, [, c]) => sum + c, 0),
@@ -2446,31 +2619,30 @@ class WarSystem {
      * Process defense for a defending nation
      */
     processDefense(defenderNationId, incomingDamage, war) {
-        const defenderNation = this.getNationById(defenderNationId);
-        const defenderPlayer = this.getPlayerByNationId(defenderNationId);
+var defenderNation = this.getNationById(defenderNationId);
+var defenderPlayer = this.getPlayerByNationId(defenderNationId);
 
         if (!defenderNation || !defenderPlayer) {
             return { damage: incomingDamage, counterDamage: 0 };
         }
-
-        let finalDamage = incomingDamage;
-        let counterDamage = 0;
+var finalDamage = incomingDamage;
+var counterDamage = 0;
 
         // Check for block (damage reduction) — Parry folded into Block
-        const blockLevel = defenderPlayer.skills.block ? defenderPlayer.skills.block.level : 0;
-        const blockVal = defenderPlayer.getSkillValue('block') || 0;
-        const defenseValue = defenderPlayer.getSkillValue('defense') || 0;
-        const luck = defenderPlayer.getSkillValue('luck') || 0;
+var blockLevel = defenderPlayer.skills.block ? defenderPlayer.skills.block.level : 0;
+var blockVal = defenderPlayer.getSkillValue('block') || 0;
+var defenseValue = defenderPlayer.getSkillValue('defense') || 0;
+var luck = defenderPlayer.getSkillValue('luck') || 0;
 
         // Block chance: base 20% + 3% per block level + small luck modifier
-        const blockChance = Math.min(0.80, 0.20 + (blockLevel * 0.03) + (luck * 0.005));
-        const blockRoll = Math.random();
+var blockChance = Math.min(0.80, 0.20 + (blockLevel * 0.03) + (luck * 0.005));
+var blockRoll = Math.random();
 
         // Ground Advantage: defender's side gets ×1.5 block reduction
-        let blockMultiplier = 1.0;
+var blockMultiplier = 1.0;
         if (war) {
-            const defenderSide = this.getAttackerSide(war, defenderNationId);
-            const defenderSideAdv = war && defenderSide ? war.advantages[defenderSide] : null;
+var defenderSide = this.getAttackerSide(war, defenderNationId);
+var defenderSideAdv = war && defenderSide ? war.advantages[defenderSide] : null;
             if (defenderSideAdv && defenderSideAdv.ground) {
                 blockMultiplier = 1.5;
             }
@@ -2478,11 +2650,11 @@ class WarSystem {
 
         if (blockRoll < blockChance) {
             // Successful block - reduce damage by block value + defense
-            const totalReduction = (blockVal + defenseValue) * blockMultiplier;
+var totalReduction = (blockVal + defenseValue) * blockMultiplier;
             finalDamage = Math.max(0, finalDamage - totalReduction);
 
             // Update stats
-            const stats = war.participantStats.get(defenderNationId);
+var stats = war.participantStats.get(defenderNationId);
             if (stats) {
                 stats.blocks++;
             }
@@ -2501,7 +2673,7 @@ class WarSystem {
      * Start a new war round
      */
     startWarRound(warId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) return;
 
         war.currentRound++;
@@ -2518,15 +2690,15 @@ class WarSystem {
                 stats.roundLootGained = 0; // Reset per-round loot tracking
             }
             // Grant Full Reserves if nation enters with max energy
-            const nation = this.getNationById(nationId);
-            const player = this.getPlayerByNationId(nationId);
+var nation = this.getNationById(nationId);
+var player = this.getPlayerByNationId(nationId);
             if (player && stats.userStatuses) {
-                const maxEnergy = player.getMaxEnergy ? player.getMaxEnergy() : player.maxEnergy || this.MAX_ENERGY;
+var maxEnergy = player.getMaxEnergy ? player.getMaxEnergy() : player.maxEnergy || this.MAX_ENERGY;
                 if (!stats.userStatuses.fullReserves && player.getCurrentEnergy() >= maxEnergy) {
                     stats.userStatuses.fullReserves = true;
                     stats.userStatuses.fullReservesAttacksRemaining = 5;
                 }
-                const maxIntuition = player.getMaxIntuition ? player.getMaxIntuition() : 100;
+var maxIntuition = player.getMaxIntuition ? player.getMaxIntuition() : 100;
                 if (!stats.userStatuses.intuitionReady && player.getCurrentIntuition() >= maxIntuition) {
                     stats.userStatuses.intuitionReady = true;
                 }
@@ -2534,7 +2706,7 @@ class WarSystem {
         }
 
         // Initialize round data
-        const round = {
+var round = {
             number: war.currentRound,
             startTime: Date.now(),
             endTime: Date.now() + (this.ROUND_DURATION_HOURS * 60 * 60 * 1000),
@@ -2549,7 +2721,7 @@ class WarSystem {
         war.rounds.push(round);
 
         // Schedule round end
-        const roundEndTimeout = setTimeout(() => {
+var roundEndTimeout = setTimeout(() => {
             this.endWarRound(warId);
             this.roundTimeouts.delete(warId);
         }, this.ROUND_DURATION_HOURS * 60 * 60 * 1000);
@@ -2568,7 +2740,7 @@ class WarSystem {
      * Process round timer event - ends the current war round
      */
     processRoundEnd(data) {
-        const warId = data && data.warId ? data.warId : null;
+var warId = data && data.warId ? data.warId : null;
         if (!warId) {
             console.error('processRoundEnd called without warId');
             return;
@@ -2580,10 +2752,9 @@ class WarSystem {
      * End current war round and determine winner
      */
     endWarRound(warId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war || war.currentRound === 0) return;
-
-        const currentRound = war.rounds[war.currentRound - 1];
+var currentRound = war.rounds[war.currentRound - 1];
 
         // Determine round winner
         if (currentRound.damage.attacker > currentRound.damage.defender) {
@@ -2600,11 +2771,11 @@ class WarSystem {
 
         // --- Fortification Advantage: evaluate BEFORE casualties ---
         // If round damage is within 1% window, halve both sides' casualties this round
-        const attDmg = currentRound.damage.attacker || 0;
-        const defDmg = currentRound.damage.defender || 0;
+var attDmg = currentRound.damage.attacker || 0;
+var defDmg = currentRound.damage.defender || 0;
         if (attDmg > 0 && defDmg > 0) {
-            const higher = Math.max(attDmg, defDmg);
-            const lower = Math.min(attDmg, defDmg);
+var higher = Math.max(attDmg, defDmg);
+var lower = Math.min(attDmg, defDmg);
             if (lower >= higher * 0.99) {
                 war.nextRoundFortification = true;
             } else {
@@ -2623,7 +2794,7 @@ class WarSystem {
 
         // --- Attrition Advantage: grant for NEXT round if >3× damage this round ---
         // Round 2 attrition only applies if war proceeds to round 3 (1-1)
-        const warWillContinue = !(war.sides.attacker.roundsWon >= 2 || war.sides.defender.roundsWon >= 2 || war.currentRound >= 3);
+var warWillContinue = !(war.sides.attacker.roundsWon >= 2 || war.sides.defender.roundsWon >= 2 || war.currentRound >= 3);
         if (war.currentRound === 1 || (war.currentRound === 2 && warWillContinue)) {
             if (attDmg > defDmg * 3) {
                 war.nextRoundAttrition = 'defender'; // defender took >3× damage
@@ -2644,7 +2815,7 @@ class WarSystem {
             this.endWar(warId);
         } else {
             // Start next round after a brief pause
-            const nextRoundTimeout = setTimeout(() => {
+var nextRoundTimeout = setTimeout(() => {
                 this.startWarRound(warId);
                 this.roundTimeouts.delete(warId);
             }, 60000); // 1 minute break between rounds
@@ -2663,20 +2834,20 @@ class WarSystem {
      */
     processUnitCasualties(war, round) {
         // Calculate casualty percentage based on damage ratio
-        const totalDamage = round.damage.attacker + round.damage.defender;
+var totalDamage = round.damage.attacker + round.damage.defender;
         if (totalDamage === 0) return;
 
         // Determine casualty multipliers from advantages
-        const attritionVictim = war.nextRoundAttrition; // 'attacker' | 'defender' | null
-        const fortificationActive = war.nextRoundFortification === true;
+var attritionVictim = war.nextRoundAttrition; // 'attacker' | 'defender' | null
+var fortificationActive = war.nextRoundFortification === true;
 
         // Process attacker casualties - per-nation based on damage received
         war.sides.attacker.nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation || !nation.militaryUnits) return;
-            const stats = war.participantStats.get(nationId);
-            const damageReceived = stats ? stats.damageReceived : 0;
-            let casualtyPercent = Math.min(0.25, damageReceived / totalDamage * 0.5);
+var stats = war.participantStats.get(nationId);
+var damageReceived = stats ? stats.damageReceived : 0;
+var casualtyPercent = Math.min(0.25, damageReceived / totalDamage * 0.5);
 
             // Attrition: ×2 casualties for victim side
             if (attritionVictim === 'attacker') {
@@ -2692,11 +2863,11 @@ class WarSystem {
 
         // Process defender casualties - per-nation based on damage received
         war.sides.defender.nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation || !nation.militaryUnits) return;
-            const stats = war.participantStats.get(nationId);
-            const damageReceived = stats ? stats.damageReceived : 0;
-            let casualtyPercent = Math.min(0.25, damageReceived / totalDamage * 0.5);
+var stats = war.participantStats.get(nationId);
+var damageReceived = stats ? stats.damageReceived : 0;
+var casualtyPercent = Math.min(0.25, damageReceived / totalDamage * 0.5);
 
             // Attrition: ×2 casualties for victim side
             if (attritionVictim === 'defender') {
@@ -2718,28 +2889,27 @@ class WarSystem {
      * Scavenger: most loot gained on side
      */
     evaluateUserStatuses(war, currentRound) {
-        const attDmg = currentRound.damage.attacker || 0;
-        const defDmg = currentRound.damage.defender || 0;
+var attDmg = currentRound.damage.attacker || 0;
+var defDmg = currentRound.damage.defender || 0;
 
         // --- Table Turner: side went from losing to winning ---
         // Determine if each side was losing at start of round vs winning at end
         // We track this via roundsWon: a side that was behind in roundsWon before this round
         // but ahead after this round has "turned the tables"
-        const prevAttackerRounds = war.sides.attacker.roundsWon - (currentRound.winner === 'attacker' ? 1 : 0);
-        const prevDefenderRounds = war.sides.defender.roundsWon - (currentRound.winner === 'defender' ? 1 : 0);
+var prevAttackerRounds = war.sides.attacker.roundsWon - (currentRound.winner === 'attacker' ? 1 : 0);
+var prevDefenderRounds = war.sides.defender.roundsWon - (currentRound.winner === 'defender' ? 1 : 0);
 
         // Attacker side was losing before this round if prevAttackerRounds < prevDefenderRounds
-        const attackerWasLosing = prevAttackerRounds < prevDefenderRounds;
+var attackerWasLosing = prevAttackerRounds < prevDefenderRounds;
         // Attacker is winning after this round if they have more roundsWon
-        const attackerIsWinning = war.sides.attacker.roundsWon > war.sides.defender.roundsWon;
-
-        const defenderWasLosing = prevDefenderRounds < prevAttackerRounds;
-        const defenderIsWinning = war.sides.defender.roundsWon > war.sides.attacker.roundsWon;
+var attackerIsWinning = war.sides.attacker.roundsWon > war.sides.defender.roundsWon;
+var defenderWasLosing = prevDefenderRounds < prevAttackerRounds;
+var defenderIsWinning = war.sides.defender.roundsWon > war.sides.attacker.roundsWon;
 
         // Grant Table Turner to nations on the side that turned the tables
         if (attackerWasLosing && attackerIsWinning) {
             war.sides.attacker.nations.forEach(nationId => {
-                const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
                 if (stats && stats.roundDamage > 0) {
                     stats.userStatuses.tableTurner = true;
                 }
@@ -2747,7 +2917,7 @@ class WarSystem {
         }
         if (defenderWasLosing && defenderIsWinning) {
             war.sides.defender.nations.forEach(nationId => {
-                const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
                 if (stats && stats.roundDamage > 0) {
                     stats.userStatuses.tableTurner = true;
                 }
@@ -2764,13 +2934,13 @@ class WarSystem {
     }
 
     evaluateDamageLeader(war, side) {
-        const sideData = war.sides[side];
-        let maxDamage = -1;
-        let maxNationId = null;
-        let tie = false;
+var sideData = war.sides[side];
+var maxDamage = -1;
+var maxNationId = null;
+var tie = false;
 
         sideData.nations.forEach(nationId => {
-            const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
             if (!stats) return;
             if (stats.roundDamage > maxDamage) {
                 maxDamage = stats.roundDamage;
@@ -2783,7 +2953,7 @@ class WarSystem {
 
         // Reset all damageLeader on this side first
         sideData.nations.forEach(nationId => {
-            const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
             if (stats && stats.userStatuses) {
                 stats.userStatuses.damageLeader = false;
             }
@@ -2791,7 +2961,7 @@ class WarSystem {
 
         // Grant to sole leader (no tie)
         if (maxNationId !== null && !tie) {
-            const stats = war.participantStats.get(maxNationId);
+var stats = war.participantStats.get(maxNationId);
             if (stats && stats.userStatuses) {
                 stats.userStatuses.damageLeader = true;
             }
@@ -2799,13 +2969,13 @@ class WarSystem {
     }
 
     evaluateScavenger(war, side) {
-        const sideData = war.sides[side];
-        let maxLoot = -1;
-        let maxNationId = null;
-        let tie = false;
+var sideData = war.sides[side];
+var maxLoot = -1;
+var maxNationId = null;
+var tie = false;
 
         sideData.nations.forEach(nationId => {
-            const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
             if (!stats) return;
             if (stats.roundLootGained > maxLoot) {
                 maxLoot = stats.roundLootGained;
@@ -2818,7 +2988,7 @@ class WarSystem {
 
         // Reset all scavenger on this side first
         sideData.nations.forEach(nationId => {
-            const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
             if (stats && stats.userStatuses) {
                 stats.userStatuses.scavenger = false;
             }
@@ -2826,7 +2996,7 @@ class WarSystem {
 
         // Grant to sole leader (no tie)
         if (maxNationId !== null && !tie) {
-            const stats = war.participantStats.get(maxNationId);
+var stats = war.participantStats.get(maxNationId);
             if (stats && stats.userStatuses) {
                 stats.userStatuses.scavenger = true;
             }
@@ -2837,28 +3007,26 @@ class WarSystem {
      * Apply casualties to a single nation via MilitaryUnit entity and Population System
      */
     applyCasualtiesToNation(war, nationId, casualtyPercent) {
-        const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
         if (!nation || !nation.militaryUnits) return;
-
-        const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'missiles', 'nukes'];
-        const sideKey = this.getAttackerSide(war, nationId) || 'attacker';
-        const side = war.sides[sideKey];
+var unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'missiles', 'nukes'];
+var sideKey = this.getAttackerSide(war, nationId) || 'attacker';
+var side = war.sides[sideKey];
 
         unitTypes.forEach(unitType => {
-            const currentUnits = nation.militaryUnits[unitType] || 0;
+var currentUnits = nation.militaryUnits[unitType] || 0;
             if (currentUnits === 0) return;
-
-            const casualties = Math.floor(currentUnits * casualtyPercent);
+var casualties = Math.floor(currentUnits * casualtyPercent);
             if (casualties > 0) {
                 // Apply soldier loss reduction from Military Recovery wonder
-                let actualCasualties = casualties;
+var actualCasualties = casualties;
                 if (unitType === 'soldiers' && nation.wonderEffects?.soldierLossReduction) {
                     actualCasualties = Math.floor(casualties * (1 - nation.wonderEffects.soldierLossReduction));
                     console.log(`Soldier casualties reduced from ${casualties} to ${actualCasualties} by Military Recovery wonder`);
                 }
 
                 // Update MilitaryUnit entity (truth source for units)
-                const unitEntity = side?.militaryUnitEntities?.get(unitType);
+var unitEntity = side?.militaryUnitEntities?.get(unitType);
                 if (unitEntity) {
                     unitEntity.takeCasualties(actualCasualties);
                 }
@@ -2869,7 +3037,7 @@ class WarSystem {
                 }
 
                 // Update war statistics
-                const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
                 if (stats) {
                     if (!stats.unitsLost[unitType]) {
                         stats.unitsLost[unitType] = 0;
@@ -2899,28 +3067,27 @@ class WarSystem {
      * Apply casualties to a war side via MilitaryUnit entities and Population System
      */
     applyCasualties(war, side, casualtyPercent) {
-        const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'missiles', 'nukes'];
+var unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'missiles', 'nukes'];
 
         side.nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation || !nation.militaryUnits) return;
 
             unitTypes.forEach(unitType => {
-                const currentUnits = nation.militaryUnits[unitType] || 0;
+var currentUnits = nation.militaryUnits[unitType] || 0;
                 if (currentUnits === 0) return;
-
-                const casualties = Math.floor(currentUnits * casualtyPercent);
+var casualties = Math.floor(currentUnits * casualtyPercent);
                 if (casualties > 0) {
                     // Apply soldier loss reduction from Military Recovery wonder
-                    let actualCasualties = casualties;
+var actualCasualties = casualties;
                     if (unitType === 'soldiers' && nation.wonderEffects?.soldierLossReduction) {
                         actualCasualties = Math.floor(casualties * (1 - nation.wonderEffects.soldierLossReduction));
                         console.log(`Soldier casualties reduced from ${casualties} to ${actualCasualties} by Military Recovery wonder`);
                     }
 
                     // Update MilitaryUnit entity (truth source for units)
-                    const sideKey = side === war.sides.attacker ? 'attacker' : 'defender';
-                    const unitEntity = war.sides[sideKey]?.militaryUnitEntities?.get(unitType);
+var sideKey = side === war.sides.attacker ? 'attacker' : 'defender';
+var unitEntity = war.sides[sideKey]?.militaryUnitEntities?.get(unitType);
                     if (unitEntity) {
                         unitEntity.takeCasualties(actualCasualties);
                     }
@@ -2931,9 +3098,9 @@ class WarSystem {
                     }
 
                     // Track units killed by the opposing side (whoever is applying these casualties)
-                    const opposingSide = side === war.sides.attacker ? 'defender' : 'attacker';
-                    opposingSide.nations.forEach(opposingNationId => {
-                        const opposingStats = war.participantStats.get(opposingNationId);
+var opposingSideKey = side === war.sides.attacker ? 'defender' : 'attacker';
+                    war.sides[opposingSideKey].nations.forEach(opposingNationId => {
+var opposingStats = war.participantStats.get(opposingNationId);
                         if (opposingStats) {
                             if (!opposingStats.unitsKilled[unitType]) {
                                 opposingStats.unitsKilled[unitType] = 0;
@@ -2948,7 +3115,7 @@ class WarSystem {
                     }
 
                     // Update war statistics
-                    const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
                     if (stats) {
                         if (!stats.unitsLost[unitType]) {
                             stats.unitsLost[unitType] = 0;
@@ -2975,11 +3142,11 @@ class WarSystem {
      */
     processResourceRecovery(nation, unitType, destroyedCount) {
         // Check if nation has Military Salvage projects
-        const salvageProjects = nation.projects?.militarySalvage || 0;
+var salvageProjects = nation.projects?.militarySalvage || 0;
         if (salvageProjects === 0) return;
 
         // Base recovery rate from Military Salvage projects (9% per project)
-        let recoveryRate = nation.projectEffects?.militarySalvageRate || 0;
+var recoveryRate = nation.projectEffects?.militarySalvageRate || 0;
 
         // Check if Military Recovery wonder doubles the rate
         if (nation.wonderEffects?.militaryRecoveryEnabled && nation.wonderEffects?.enhancedSalvageRate) {
@@ -2996,14 +3163,28 @@ class WarSystem {
      * End war and determine overall winner
      */
     endWar(warId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) return;
 
         war.status = 'ended';
         war.endTime = Date.now();
 
+        // Zero all counter pool entries on war end (units are destroyed, not returned)
+        war.counterUnits = war.counterUnits || {};
+        const allParticipants = new Set([
+            ...(war.sides.attacker.nations || []),
+            ...(war.sides.defender.nations || [])
+        ]);
+        for (const nationId of allParticipants) {
+            if (war.counterUnits[nationId]) {
+                for (const type of ['soldiers', 'tanks', 'aircraft', 'ships']) {
+                    war.counterUnits[nationId][type] = 0;
+                }
+            }
+        }
+
         // Determine war winner
-        let warWinner = null;
+var warWinner = null;
         if (war.sides.attacker.roundsWon > war.sides.defender.roundsWon) {
             warWinner = 'attacker';
         } else if (war.sides.defender.roundsWon > war.sides.attacker.roundsWon) {
@@ -3016,24 +3197,24 @@ class WarSystem {
 
         // Relic: Relic Liberation — winner takes a relic from loser
         if (war.casusBelliId === 'relic_liberation' && warWinner !== 'draw') {
-            const winnerSide = warWinner;
-            const winnerNations = war.sides[winnerSide].nations;
-            const loserNations = war.sides[winnerSide === 'attacker' ? 'defender' : 'attacker'].nations;
-            const winnerNation = winnerNations[0] && this.getNationById(winnerNations[0]);
-            const loserNation = loserNations[0] && this.getNationById(loserNations[0]);
+var winnerSide = warWinner;
+var winnerNations = war.sides[winnerSide].nations;
+var loserNations = war.sides[winnerSide === 'attacker' ? 'defender' : 'attacker'].nations;
+var winnerNation = winnerNations[0] && this.getNationById(winnerNations[0]);
+var loserNation = loserNations[0] && this.getNationById(loserNations[0]);
 
             if (winnerNation && loserNation && window.relicSystem) {
                 // Determine which relic to take: named in war.reason, or random from loser
-                let targetRelicId = null;
+var targetRelicId = null;
                 if (war.reason) {
-                    const heldRelic = loserNation.relics?.find(r => {
-                        const def = window.RelicSystem?.getRelic?.(r.relicId);
+var heldRelic = loserNation.relics?.find(r => {
+var def = window.RelicSystem?.getRelic?.(r.relicId);
                         return def && def.name.toLowerCase().includes(war.reason.toLowerCase());
                     });
                     if (heldRelic) targetRelicId = heldRelic.relicId;
                 }
                 if (!targetRelicId && loserNation.relics && loserNation.relics.length > 0) {
-                    const random = loserNation.relics[Math.floor(Math.random() * loserNation.relics.length)];
+var random = loserNation.relics[Math.floor(Math.random() * loserNation.relics.length)];
                     targetRelicId = random.relicId;
                 }
 
@@ -3047,9 +3228,9 @@ class WarSystem {
         this.enforceTreatyObligations(war);
 
         // Calculate war reparations using WarTermsSystem formulas
-        const cbId = war.casusBelliId || 'general_dispute';
-        const wtId = war.warType || 'nation';
-        const reparations = this.calculateWarReparations(war, warWinner, cbId, wtId);
+var cbId = war.casusBelliId || 'general_dispute';
+var wtId = war.warType || 'nation';
+var reparations = this.calculateWarReparations(war, warWinner, cbId, wtId);
 
         // Process war rewards and penalties (reparations already applied via peace terms or here)
         this.processWarOutcome(war, reparations);
@@ -3064,7 +3245,7 @@ class WarSystem {
         }
 
         // Remove war from active wars after a delay (for viewing results)
-        const cleanupTimeout = setTimeout(() => {
+var cleanupTimeout = setTimeout(() => {
             this.activeWars.delete(warId);
             this.roundTimeouts.delete(warId);
         }, 24 * 60 * 60 * 1000); // Keep for 24 hours
@@ -3085,32 +3266,31 @@ class WarSystem {
      * Penalties: relationship damage with treaty partner, cash penalty based on treaty type.
      */
     enforceTreatyObligations(war) {
-        const diplomacySystem = window.DiplomacySystem;
+var diplomacySystem = window.DiplomacySystem;
         if (!diplomacySystem) return;
 
         war.treatyObligations.forEach((obligation, obligatedAllianceId) => {
             if (obligation.fulfilled) return;
-
-            const obligationAlliance = this.getAllianceById(obligatedAllianceId);
+var obligationAlliance = this.getAllianceById(obligatedAllianceId);
             if (!obligationAlliance) return;
 
             // Determine which side the obligated alliance was on
-            const obligatedSide = obligation.side; // 'attacker' or 'defender'
+var obligatedSide = obligation.side; // 'attacker' or 'defender'
 
             // Get all nations from the obligated alliance that were in the war
-            const allianceNationsInWar = war.sides[obligatedSide]?.nations.filter(nationId => {
-                const nation = this.getNationById(nationId);
+var allianceNationsInWar = war.sides[obligatedSide]?.nations.filter(nationId => {
+var nation = this.getNationById(nationId);
                 return nation && nation.allianceId === obligatedAllianceId;
             }) || [];
 
             // Apply penalty to each member nation of the obligated alliance
             allianceNationsInWar.forEach(nationId => {
-                const nation = this.getNationById(nationId);
-                const player = this.getPlayerByNationId(nationId);
+var nation = this.getNationById(nationId);
+var player = this.getPlayerByNationId(nationId);
                 if (!nation || !player) return;
 
                 // Cash penalty based on treaty type
-                let cashPenalty = 0;
+var cashPenalty = 0;
                 switch (obligation.type) {
                     case 'protectorate':
                     case 'extension':
@@ -3144,17 +3324,17 @@ class WarSystem {
                 }
 
             // Damage relationship with treaty partner alliance members
-            const partnerAllianceId = obligation.partnerAllianceId;
-            const partnerAlliance = this.getAllianceById(partnerAllianceId);
+var partnerAllianceId = obligation.partnerAllianceId;
+var partnerAlliance = this.getAllianceById(partnerAllianceId);
             if (partnerAlliance && partnerAlliance.members) {
                 partnerAlliance.members.forEach(partnerNationId => {
                     if (partnerNationId === nationId) return;
                     // Damage relationship: friend -> neutral, foe/nemesis stays
-                    const diplomacy = diplomacySystem?.nationDiplomacy?.get(nationId);
+var diplomacy = diplomacySystem?.nationDiplomacy?.get(nationId);
                     if (diplomacy && diplomacy.relationships) {
-                        const rel = diplomacySystem.getRelationship(nationId, partnerNationId);
+var rel = diplomacySystem.getRelationship(nationId, partnerNationId);
                         if (rel === 'friend') {
-                            const idx = diplomacy.relationships.friends.indexOf(partnerNationId);
+var idx = diplomacy.relationships.friends.indexOf(partnerNationId);
                             if (idx >= 0) diplomacy.relationships.friends.splice(idx, 1);
                         } else if (rel === 'bestFriend') {
                             diplomacy.relationships.bestFriend = null;
@@ -3174,17 +3354,16 @@ class WarSystem {
      */
     calculateWarReparations(war, warWinner, casusBelliId, warTypeId) {
         if (!warWinner || warWinner === 'draw') return null;
-
-        const winners = war.sides[warWinner].nations;
-        const losers = war.sides[warWinner === 'attacker' ? 'defender' : 'attacker'].nations;
+var winners = war.sides[warWinner].nations;
+var losers = war.sides[warWinner === 'attacker' ? 'defender' : 'attacker'].nations;
 
         // Calculate total damage dealt by winners and damage received by losers
-        let totalWinnerDamage = 0;
-        let totalLoserInfraLost = 0;
-        let totalLoserUnitsLost = 0;
+var totalWinnerDamage = 0;
+var totalLoserInfraLost = 0;
+var totalLoserUnitsLost = 0;
 
         losers.forEach(loserId => {
-            const loserStats = war.participantStats.get(loserId);
+var loserStats = war.participantStats.get(loserId);
             if (loserStats) {
                 totalLoserInfraLost += loserStats.infraReceived || 0;
                 Object.values(loserStats.unitsLost || {}).forEach(count => {
@@ -3194,21 +3373,21 @@ class WarSystem {
         });
 
         winners.forEach(winnerId => {
-            const winnerStats = war.participantStats.get(winnerId);
+var winnerStats = war.participantStats.get(winnerId);
             if (winnerStats) {
                 totalWinnerDamage += winnerStats.damage || 0;
             }
         });
 
         // Use WarTermsSystem for cash reparation calculation
-        const cashReparation = this.warTermsSystem.calculateCashReparations(
+var cashReparation = this.warTermsSystem.calculateCashReparations(
             totalWinnerDamage,
             casusBelliId,
             warTypeId
         );
 
         // Build reparations object
-        const reparations = {
+var reparations = {
             warWinner: warWinner,
             winnerNations: winners,
             loserNations: losers,
@@ -3221,9 +3400,9 @@ class WarSystem {
 
         // Split among winners proportionally to damage dealt
         winners.forEach(winnerId => {
-            const winnerStats = war.participantStats.get(winnerId);
-            const winnerDamage = winnerStats ? winnerStats.damage : 0;
-            const winnerShare = totalWinnerDamage > 0
+var winnerStats = war.participantStats.get(winnerId);
+var winnerDamage = winnerStats ? winnerStats.damage : 0;
+var winnerShare = totalWinnerDamage > 0
                 ? Math.floor(cashReparation * (winnerDamage / totalWinnerDamage))
                 : 0;
 
@@ -3235,9 +3414,9 @@ class WarSystem {
 
         // Split among losers proportionally to damage received
         losers.forEach(loserId => {
-            const loserStats = war.participantStats.get(loserId);
-            const loserDamage = loserStats ? loserStats.damageReceived : 0;
-            const loserShare = totalLoserUnitsLost > 0
+var loserStats = war.participantStats.get(loserId);
+var loserDamage = loserStats ? loserStats.damageReceived : 0;
+var loserShare = totalLoserUnitsLost > 0
                 ? Math.floor(cashReparation * (loserDamage / totalLoserUnitsLost))
                 : 0;
 
@@ -3254,7 +3433,7 @@ class WarSystem {
      * Archive a completed war to historicalWars for permanent record
      */
     archiveWar(war) {
-        const archiveEntry = {
+var archiveEntry = {
             id: war.id,
             warType: war.warType,
             solo: war.solo,
@@ -3331,7 +3510,7 @@ class WarSystem {
      * Update cumulative per-nation war statistics from an archived war
      */
     updateCumulativeNationWarStats(archivedWar) {
-        const allNationIds = [
+var allNationIds = [
             ...archivedWar.sides.attacker.nations,
             ...archivedWar.sides.defender.nations
         ];
@@ -3354,10 +3533,9 @@ class WarSystem {
                     totalBattles: 0
                 });
             }
-
-            const nationStats = this.nationWarStats.get(nationId);
-            const stats = archivedWar.participantStats[nationId];
-            const isAttacker = archivedWar.sides.attacker.nations.includes(nationId);
+var nationStats = this.nationWarStats.get(nationId);
+var stats = archivedWar.participantStats[nationId];
+var isAttacker = archivedWar.sides.attacker.nations.includes(nationId);
 
             nationStats.totalBattles++;
 
@@ -3390,16 +3568,15 @@ class WarSystem {
      * Process war outcome rewards and penalties (with reparations)
      */
     processWarOutcome(war, reparations) {
-        const winnerSide = war.winner;
+var winnerSide = war.winner;
         if (!winnerSide || winnerSide === 'draw') return;
-
-        const winners = war.sides[winnerSide].nations;
-        const losers = war.sides[winnerSide === 'attacker' ? 'defender' : 'attacker'].nations;
+var winners = war.sides[winnerSide].nations;
+var losers = war.sides[winnerSide === 'attacker' ? 'defender' : 'attacker'].nations;
 
         // Process winners
         winners.forEach(nationId => {
-            const nation = this.getNationById(nationId);
-            const player = this.getPlayerByNationId(nationId);
+var nation = this.getNationById(nationId);
+var player = this.getPlayerByNationId(nationId);
 
             if (nation && player) {
                 // Award experience for winning via XP Goals System
@@ -3421,14 +3598,14 @@ class WarSystem {
 
                 // Apply reparations loot
                 if (reparations && reparations.perWinner[nationId]) {
-                    const loot = reparations.perWinner[nationId].reparationAmount;
+var loot = reparations.perWinner[nationId].reparationAmount;
                     if (loot > 0) {
                         if (nation.currencyBalances) {
                             nation.currencyBalances.aurel = (nation.currencyBalances.aurel || 0) + loot;
                         } else {
                             nation.money = (nation.money || 0) + loot;
                         }
-                        const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
                         if (stats) {
                             stats.lootGained += loot;
                         }
@@ -3451,8 +3628,8 @@ class WarSystem {
 
         // Process losers
         losers.forEach(nationId => {
-            const nation = this.getNationById(nationId);
-            const player = this.getPlayerByNationId(nationId);
+var nation = this.getNationById(nationId);
+var player = this.getPlayerByNationId(nationId);
 
             if (nation && player) {
                 // Award lesser experience for participation via XP Goals System
@@ -3474,18 +3651,18 @@ class WarSystem {
 
                 // Pay reparations
                 if (reparations && reparations.perLoser[nationId]) {
-                    const loot = reparations.perLoser[nationId].reparationAmount;
+var loot = reparations.perLoser[nationId].reparationAmount;
                     if (loot > 0) {
                         if (nation.currencyBalances) {
                             nation.currencyBalances.aurel = Math.max(0, (nation.currencyBalances.aurel || 0) - loot);
                         } else {
                             nation.money = Math.max(0, (nation.money || 0) - loot);
                         }
-                        const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
                         if (stats) {
                             stats.lootLost += loot;
                         }
-                        const loserSide = winnerSide === 'attacker' ? 'defender' : 'attacker';
+var loserSide = winnerSide === 'attacker' ? 'defender' : 'attacker';
                         war.sides[loserSide].totalLootLost =
                             (war.sides[loserSide].totalLootLost || 0) + loot;
                     }
@@ -3509,27 +3686,25 @@ class WarSystem {
      * Uses WarTermsSystem for casus belli compatibility validation
      */
     sueForPeace(warId, suingNationId, terms) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) {
             throw new Error('War not found');
         }
         if (war.status !== 'active') {
             throw new Error('Cannot sue for peace in a non-active war');
         }
-
-        const suingNation = this.getNationById(suingNationId);
+var suingNation = this.getNationById(suingNationId);
         if (!suingNation) {
             throw new Error('Suing nation not found');
         }
-
-        const suingSide = this.getAttackerSide(war, suingNationId);
+var suingSide = this.getAttackerSide(war, suingNationId);
         if (!suingSide) {
             throw new Error('Nation is not participating in this war');
         }
 
         // Validate peace terms via WarTermsSystem
         if (terms && terms.termTypeId) {
-            const validation = this.warTermsSystem.validatePeaceTerm(
+var validation = this.warTermsSystem.validatePeaceTerm(
                 war,
                 suingNationId,
                 terms.termTypeId,
@@ -3577,27 +3752,25 @@ class WarSystem {
      * Uses WarTermsSystem for validation
      */
     offerPeaceTerms(warId, offeringNationId, terms) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) {
             throw new Error('War not found');
         }
         if (war.status !== 'active') {
             throw new Error('Cannot offer terms in a non-active war');
         }
-
-        const offeringNation = this.getNationById(offeringNationId);
+var offeringNation = this.getNationById(offeringNationId);
         if (!offeringNation) {
             throw new Error('Offering nation not found');
         }
-
-        const offeringSide = this.getAttackerSide(war, offeringNationId);
+var offeringSide = this.getAttackerSide(war, offeringNationId);
         if (!offeringSide) {
             throw new Error('Nation is not participating in this war');
         }
 
         // Validate peace terms via WarTermsSystem
         if (terms && terms.termTypeId) {
-            const validation = this.warTermsSystem.validatePeaceTerm(
+var validation = this.warTermsSystem.validatePeaceTerm(
                 war,
                 offeringNationId,
                 terms.termTypeId,
@@ -3632,17 +3805,15 @@ class WarSystem {
      * Uses WarTermsSystem to apply terms (cash, tech, land, peace length)
      */
     acceptPeaceTerms(warId, acceptingNationId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) {
             throw new Error('War not found');
         }
-
-        const acceptingNation = this.getNationById(acceptingNationId);
+var acceptingNation = this.getNationById(acceptingNationId);
         if (!acceptingNation) {
             throw new Error('Accepting nation not found');
         }
-
-        const acceptingSide = this.getAttackerSide(war, acceptingNationId);
+var acceptingSide = this.getAttackerSide(war, acceptingNationId);
         if (!acceptingSide) {
             throw new Error('Nation is not participating in this war');
         }
@@ -3652,8 +3823,8 @@ class WarSystem {
         }
 
         // Apply terms via WarTermsSystem (truth source for peace mechanics)
-        const economySystem = window.EconomySystem;
-        const applyResult = this.warTermsSystem.applyPeaceTerms(
+var economySystem = window.EconomySystem;
+var applyResult = this.warTermsSystem.applyPeaceTerms(
             war,
             war.peaceNegotiation.terms,
             economySystem
@@ -3690,17 +3861,15 @@ class WarSystem {
      * Reject peace terms
      */
     rejectPeaceTerms(warId, rejectingNationId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) {
             throw new Error('War not found');
         }
-
-        const rejectingNation = this.getNationById(rejectingNationId);
+var rejectingNation = this.getNationById(rejectingNationId);
         if (!rejectingNation) {
             throw new Error('Rejecting nation not found');
         }
-
-        const rejectingSide = this.getAttackerSide(war, rejectingNationId);
+var rejectingSide = this.getAttackerSide(war, rejectingNationId);
         if (!rejectingSide) {
             throw new Error('Nation is not participating in this war');
         }
@@ -3751,8 +3920,8 @@ class WarSystem {
      * Get war history for a specific nation (both active and historical)
      */
     getNationWarHistory(nationId) {
-        const activeWars = this.getWarsForNation(nationId);
-        const historicalWars = Array.from(this.historicalWars.values()).filter(war =>
+var activeWars = this.getWarsForNation(nationId);
+var historicalWars = Array.from(this.historicalWars.values()).filter(war =>
             war.sides.attacker.nations.includes(nationId) ||
             war.sides.defender.nations.includes(nationId)
         );
@@ -3789,10 +3958,9 @@ class WarSystem {
      * Get comprehensive war summary for a war
      */
     getWarSummary(warId) {
-        const war = this.activeWars.get(warId) || this.historicalWars.get(warId);
+var war = this.activeWars.get(warId) || this.historicalWars.get(warId);
         if (!war) return null;
-
-        const summary = {
+var summary = {
             id: war.id,
             warType: war.warType,
             solo: war.solo,
@@ -3862,18 +4030,18 @@ class WarSystem {
 
         // Regenerate energy for global Player (single player)
         if (window.Player) {
-            const currentEnergy = window.Player.energy || 0;
-            const maxEnergy = window.Player.maxEnergy || this.MAX_ENERGY;
-            const regenAmount = Math.floor(maxEnergy * (this.ENERGY_REGEN_PERCENT / 100));
+var currentEnergy = window.Player.energy || 0;
+var maxEnergy = window.Player.maxEnergy || this.MAX_ENERGY;
+var regenAmount = Math.floor(maxEnergy * (this.ENERGY_REGEN_PERCENT / 100));
             window.Player.energy = Math.min(maxEnergy, currentEnergy + regenAmount);
         }
 
         // Regenerate energy for all players via DataManager (multiplayer)
         if (window.DataManager && window.DataManager.players) {
             window.DataManager.players.forEach(player => {
-                const currentEnergy = player.energy || 0;
-                const maxEnergy = player.maxEnergy || this.MAX_ENERGY;
-                const regenAmount = Math.floor(maxEnergy * (this.ENERGY_REGEN_PERCENT / 100));
+var currentEnergy = player.energy || 0;
+var maxEnergy = player.maxEnergy || this.MAX_ENERGY;
+var regenAmount = Math.floor(maxEnergy * (this.ENERGY_REGEN_PERCENT / 100));
                 player.energy = Math.min(maxEnergy, currentEnergy + regenAmount);
             });
         }
@@ -3890,14 +4058,14 @@ class WarSystem {
 
         // Try DataManager currentPlayer nations (multi-nation support)
         if (window.DataManager && window.DataManager.currentPlayer) {
-            const nations = window.DataManager.currentPlayer.nations || [];
-            const found = nations.find(n => n.id === nationId);
+var nations = window.DataManager.currentPlayer.nations || [];
+var found = nations.find(n => n.id === nationId);
             if (found) return found;
         }
 
         // Try DataManager directly
         if (window.DataManager && window.DataManager.nations) {
-            const found = window.DataManager.nations.find(n => n.id === nationId);
+var found = window.DataManager.nations.find(n => n.id === nationId);
             if (found) return found;
         }
 
@@ -3908,7 +4076,7 @@ class WarSystem {
 
         // Try GameEngine nations map
         if (window.GameEngine && window.GameEngine.nations) {
-            const found = window.GameEngine.nations[nationId];
+var found = window.GameEngine.nations[nationId];
             if (found) return found;
         }
 
@@ -3923,7 +4091,7 @@ class WarSystem {
 
         // Multiplayer: look up player by nation ID via DataManager
         if (window.DataManager && window.DataManager.currentPlayer) {
-            const player = window.DataManager.currentPlayer;
+var player = window.DataManager.currentPlayer;
             if (player.id === nationId || (player.nationId === nationId)) {
                 return player;
             }
@@ -3931,7 +4099,7 @@ class WarSystem {
 
         // Try GameEngine players map
         if (window.GameEngine && window.GameEngine.players) {
-            const player = window.GameEngine.players[nationId] || window.GameEngine.players.find(p => p.nationId === nationId);
+var player = window.GameEngine.players[nationId] || window.GameEngine.players.find(p => p.nationId === nationId);
             if (player) return player;
         }
 
@@ -3969,7 +4137,7 @@ class WarSystem {
         }
 
         unitEntities.forEach((entity, type) => {
-            const existing = side.militaryUnitEntities.get(type);
+var existing = side.militaryUnitEntities.get(type);
             if (existing) {
                 existing.quantity += entity.quantity;
             } else {
@@ -3979,7 +4147,7 @@ class WarSystem {
     }
 
     hasAvailableOffensiveSlots(nation) {
-        let maxOffensiveWars = 2; // Base capacity
+var maxOffensiveWars = 2; // Base capacity
 
         // Command Centers increase war capacity
         if (nation.projectEffects?.offensiveWarSlots) {
@@ -3987,7 +4155,7 @@ class WarSystem {
         }
 
         // Count current offensive wars (wars where this nation is attacking)
-        let currentOffensiveWars = 0;
+var currentOffensiveWars = 0;
         this.activeWars.forEach(war => {
             if (war.status === 'active' && war.sides.attacker.nations.includes(nation.id)) {
                 currentOffensiveWars++;
@@ -3998,7 +4166,7 @@ class WarSystem {
     }
 
     hasAvailableDefensiveSlots(nation) {
-        let maxDefensiveWars = 2; // Base capacity
+var maxDefensiveWars = 2; // Base capacity
 
         // Command Centers increase war capacity
         if (nation.projectEffects?.defensiveWarSlots) {
@@ -4006,7 +4174,7 @@ class WarSystem {
         }
 
         // Count current defensive wars (wars where this nation is defending)
-        let currentDefensiveWars = 0;
+var currentDefensiveWars = 0;
         this.activeWars.forEach(war => {
             if (war.status === 'active' && war.sides.defender.nations.includes(nation.id)) {
                 currentDefensiveWars++;
@@ -4023,10 +4191,10 @@ class WarSystem {
 
     areNationsAtWar(nationId1, nationId2) {
         for (let war of this.activeWars.values()) {
-            const attackerHasNation1 = war.sides.attacker.nations.includes(nationId1);
-            const attackerHasNation2 = war.sides.attacker.nations.includes(nationId2);
-            const defenderHasNation1 = war.sides.defender.nations.includes(nationId1);
-            const defenderHasNation2 = war.sides.defender.nations.includes(nationId2);
+var attackerHasNation1 = war.sides.attacker.nations.includes(nationId1);
+var attackerHasNation2 = war.sides.attacker.nations.includes(nationId2);
+var defenderHasNation1 = war.sides.defender.nations.includes(nationId1);
+var defenderHasNation2 = war.sides.defender.nations.includes(nationId2);
 
             // Check if they're on opposite sides
             if ((attackerHasNation1 && defenderHasNation2) ||
@@ -4057,7 +4225,7 @@ class WarSystem {
     }
 
     updateWarStatistics(war, nationId, attackData) {
-        const stats = war.participantStats.get(nationId);
+var stats = war.participantStats.get(nationId);
         if (stats) {
             stats.attacks++;
             stats.damage += attackData.damage;
@@ -4111,7 +4279,7 @@ class WarSystem {
      * Get war statistics for a nation (active wars + cumulative historical)
      */
     getWarStats(nationId) {
-        const activeStats = {
+var activeStats = {
             totalWars: 0,
             activeWars: 0,
             totalAttacks: 0,
@@ -4123,7 +4291,7 @@ class WarSystem {
         };
 
         this.activeWars.forEach(war => {
-            const participantStats = war.participantStats.get(nationId);
+var participantStats = war.participantStats.get(nationId);
             if (participantStats) {
                 activeStats.totalWars++;
                 if (war.status === 'active') {
@@ -4145,7 +4313,7 @@ class WarSystem {
         });
 
         // Merge with cumulative historical stats
-        const cumulative = this.getCumulativeNationWarStats(nationId);
+var cumulative = this.getCumulativeNationWarStats(nationId);
 
         return {
             activeWars: activeStats.activeWars,
@@ -4267,15 +4435,14 @@ class WarSystem {
      * Factors in defender aim/luck (boosts interception) and attacker aim/luck (reduces interception)
      */
     calculateInterception(targetSide, weaponType, attackerPlayerId = null, war = null) {
-        let totalInterceptionChance = 0;
-        let defenderAimTotal = 0;
-        let defenderLuckTotal = 0;
+var totalInterceptionChance = 0;
+var defenderAimTotal = 0;
+var defenderLuckTotal = 0;
 
         targetSide.nations.forEach(nationId => {
-            const nation = this.getNationById(nationId);
+var nation = this.getNationById(nationId);
             if (!nation) return;
-
-            const player = this.getPlayerByNationId(nationId);
+var player = this.getPlayerByNationId(nationId);
             if (player) {
                 defenderAimTotal += player.getSkillValue('aim') || 0;
                 defenderLuckTotal += player.getSkillValue('luck') || 0;
@@ -4311,10 +4478,10 @@ class WarSystem {
 
         // Attacker aim/luck reduces interception chance (-0.5% per aim, -0.25% per luck)
         if (attackerPlayerId) {
-            const attackerPlayer = this.getPlayerByNationId(attackerPlayerId);
+var attackerPlayer = this.getPlayerByNationId(attackerPlayerId);
             if (attackerPlayer) {
-                const attackerAim = attackerPlayer.getSkillValue('aim') || 0;
-                const attackerLuck = attackerPlayer.getSkillValue('luck') || 0;
+var attackerAim = attackerPlayer.getSkillValue('aim') || 0;
+var attackerLuck = attackerPlayer.getSkillValue('luck') || 0;
                 totalInterceptionChance -= attackerAim * 0.005;
                 totalInterceptionChance -= attackerLuck * 0.0025;
             }
@@ -4322,8 +4489,8 @@ class WarSystem {
 
         // Loss of Faith: interception bonus against the attacking side
         if (war && attackerPlayerId) {
-            const attackerSide = this.getAttackerSide(war, attackerPlayerId);
-            const lof = war && attackerSide ? war.lossOfFaith[attackerSide] : null;
+var attackerSide = this.getAttackerSide(war, attackerPlayerId);
+var lof = war && attackerSide ? war.lossOfFaith[attackerSide] : null;
             if (lof && lof.interceptionBonus > 0) {
                 totalInterceptionChance += lof.interceptionBonus;
             }
@@ -4501,16 +4668,16 @@ class WarSystem {
      * Check alliance treaties and set up obligations
      */
     checkAllianceTreaties(war, allianceId, warSide, warType) {
-        const alliance = this.getAllianceById(allianceId);
+var alliance = this.getAllianceById(allianceId);
         if (!alliance || !alliance.treaties) return;
 
         alliance.treaties.forEach(treaty => {
-            const treatyType = treaty.type;
-            const partnerAllianceId = treaty.partnerId;
+var treatyType = treaty.type;
+var partnerAllianceId = treaty.partnerId;
 
             // Determine if this treaty creates war obligations
-            let isObligated = false;
-            let requiredParticipationPercent = 0;
+var isObligated = false;
+var requiredParticipationPercent = 0;
 
             switch (treatyType) {
                 case 'protectorate':
@@ -4560,7 +4727,7 @@ class WarSystem {
             }
 
             if (isObligated) {
-                const partnerAlliance = this.getAllianceById(partnerAllianceId);
+var partnerAlliance = this.getAllianceById(partnerAllianceId);
                 if (partnerAlliance) {
                     war.treatyObligations.set(partnerAllianceId, {
                         type: treatyType,
@@ -4590,19 +4757,18 @@ class WarSystem {
      * Calculate treaty damage bonuses
      */
     calculateTreatyDamageBonus(attackerNation, war, warSide) {
-        let bonusMultiplier = 1.0;
+var bonusMultiplier = 1.0;
 
         if (!attackerNation.allianceId) return bonusMultiplier;
-
-        const alliance = this.getAllianceById(attackerNation.allianceId);
+var alliance = this.getAllianceById(attackerNation.allianceId);
         if (!alliance || !alliance.treaties) return bonusMultiplier;
 
         // Determine war type for the attacker
-        const isAttackerSide = warSide === 'attacker';
-        const isOriginalAttacker = war.originalAttacker === attackerNation.id;
+var isAttackerSide = warSide === 'attacker';
+var isOriginalAttacker = war.originalAttacker === attackerNation.id;
 
         // War type from attacker's perspective
-        let attackerWarType;
+var attackerWarType;
         if (isAttackerSide) {
             attackerWarType = isOriginalAttacker ? 'offensive' : 'offensive'; // Joining attacker side = offensive
         } else {
@@ -4610,8 +4776,8 @@ class WarSystem {
         }
 
         alliance.treaties.forEach(treaty => {
-            const treatyType = treaty.type;
-            let treatyBonus = 0;
+var treatyType = treaty.type;
+var treatyBonus = 0;
 
             switch (treatyType) {
                 case 'protectorate':
@@ -4648,13 +4814,13 @@ class WarSystem {
             }
 
             // Check if treaty partner alliance is also participating in the war
-            const partnerAllianceId = treaty.partnerId;
-            const partnerAlliance = this.getAllianceById(partnerAllianceId);
+var partnerAllianceId = treaty.partnerId;
+var partnerAlliance = this.getAllianceById(partnerAllianceId);
 
             if (partnerAlliance && treatyBonus > 0) {
                 // Check if any partner alliance members are fighting on the same side
-                const partnerMembersInWar = war.sides[warSide].nations.filter(nationId => {
-                    const nation = this.getNationById(nationId);
+var partnerMembersInWar = war.sides[warSide].nations.filter(nationId => {
+var nation = this.getNationById(nationId);
                     return nation && nation.allianceId === partnerAllianceId;
                 });
 
@@ -4672,17 +4838,17 @@ class WarSystem {
      * Update damage rankings in real-time
      */
     updateDamageRankings(war, attackerNationId, damage, side) {
-        const warSide = war.sides[side];
-        const attackerNation = this.getNationById(attackerNationId);
+var warSide = war.sides[side];
+var attackerNation = this.getNationById(attackerNationId);
 
         // Update individual nation damage ranking
-        const currentDamage = warSide.damageRankings.get(attackerNationId) || 0;
+var currentDamage = warSide.damageRankings.get(attackerNationId) || 0;
         warSide.damageRankings.set(attackerNationId, currentDamage + damage);
 
         // Update alliance damage ranking
         if (attackerNation && attackerNation.allianceId) {
-            const allianceId = attackerNation.allianceId;
-            const currentAllianceDamage = warSide.allianceRankings.get(allianceId) || 0;
+var allianceId = attackerNation.allianceId;
+var currentAllianceDamage = warSide.allianceRankings.get(allianceId) || 0;
             warSide.allianceRankings.set(allianceId, currentAllianceDamage + damage);
 
             // Track alliance participation for treaty obligations
@@ -4731,7 +4897,7 @@ class WarSystem {
      */
     sortDamageRankings(war) {
         ['attacker', 'defender'].forEach(side => {
-            const warSide = war.sides[side];
+var warSide = war.sides[side];
 
             // Convert Maps to sorted arrays for UI display
             warSide.nationRankingsSorted = Array.from(warSide.damageRankings.entries())
@@ -4758,16 +4924,16 @@ class WarSystem {
      * Check if nation can declare war (not violating peace treaties)
      */
     canDeclareWar(attackerNationId, defenderNationId) {
-        const attackerNation = this.getNationById(attackerNationId);
-        const defenderNation = this.getNationById(defenderNationId);
+var attackerNation = this.getNationById(attackerNationId);
+var defenderNation = this.getNationById(defenderNationId);
 
         if (!attackerNation || !defenderNation) return false;
 
         // Check for peace treaties between alliances
         if (attackerNation.allianceId && defenderNation.allianceId) {
-            const attackerAlliance = this.getAllianceById(attackerNation.allianceId);
+var attackerAlliance = this.getAllianceById(attackerNation.allianceId);
             if (attackerAlliance && attackerAlliance.treaties) {
-                const peaceTreaty = attackerAlliance.treaties.find(treaty =>
+var peaceTreaty = attackerAlliance.treaties.find(treaty =>
                     treaty.partnerId === defenderNation.allianceId &&
                     treaty.type === 'peace_treaty'
                 );
@@ -4801,12 +4967,11 @@ class WarSystem {
      * Get treaty obligations status for a war
      */
     getTreatyObligationsStatus(warId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) return [];
-
-        const obligations = [];
+var obligations = [];
         war.treatyObligations.forEach((obligation, allianceId) => {
-            const alliance = this.getAllianceById(allianceId);
+var alliance = this.getAllianceById(allianceId);
             obligations.push({
                 allianceId: allianceId,
                 allianceName: alliance?.name || allianceId,
@@ -4837,7 +5002,7 @@ class WarSystem {
      * Get damage rankings for a war
      */
     getDamageRankings(warId) {
-        const war = this.activeWars.get(warId);
+var war = this.activeWars.get(warId);
         if (!war) return null;
 
         return {
@@ -4893,3 +5058,6 @@ class WarSystem {
 
 // Export the system
 window.WarSystem = WarSystem;
+
+
+

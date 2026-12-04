@@ -84,11 +84,11 @@ class WorldForumSystem {
      * Initialize color names for factions from the canonical GAME_COLORS list.
      */
     initializeColorNames() {
-        const src = (typeof GAME_COLORS !== 'undefined') ? GAME_COLORS
+var src = (typeof GAME_COLORS !== 'undefined') ? GAME_COLORS
             : (typeof window !== 'undefined' && window.GridMap ? window.GridMap.FACTION_COLORS : {});
 
         for (const [key, def] of Object.entries(src)) {
-            const name = def.name || def.key || key;
+var name = def.name || def.key || key;
             if (!this.colorNames.has(key)) {
                 this.colorNames.set(key, name);
             }
@@ -149,17 +149,16 @@ class WorldForumSystem {
      */
     startCongressionalElections() {
         if (typeof window === 'undefined' || !window.GridMap) return;
-        
-        const factionInfo = window.GridMap.getFactionInfo();
-        const currentTime = Date.now();
+var factionInfo = window.GridMap.getFactionInfo();
+var currentTime = Date.now();
         
         Object.keys(factionInfo).forEach(factionKey => {
-            const faction = factionInfo[factionKey];
-            const seatCount = this.congressSeats.get(factionKey) || 0;
+var faction = factionInfo[factionKey];
+var seatCount = this.congressSeats.get(factionKey) || 0;
             
             if (seatCount > 0) {
                 // Get eligible candidates (players with Broadcasting Network)
-                const eligibleCandidates = [];
+var eligibleCandidates = [];
                 if (faction.membersList) {
                     faction.membersList.forEach(member => {
                         if (member.projectEffects?.worldForumAccess) {
@@ -173,7 +172,7 @@ class WorldForumSystem {
                 }
                 
                 if (eligibleCandidates.length > 0) {
-                    const election = {
+var election = {
                         factionKey: factionKey,
                         candidates: eligibleCandidates,
                         seatsToFill: seatCount,
@@ -203,9 +202,8 @@ class WorldForumSystem {
         if (!this.activeElections || !this.activeElections.has(factionKey)) {
             throw new Error('No active election for this faction');
         }
-        
-        const election = this.activeElections.get(factionKey);
-        const voter = this.getPlayerById(voterId);
+var election = this.activeElections.get(factionKey);
+var voter = this.getPlayerById(voterId);
         
         if (!voter || voter.factionKey !== factionKey) {
             throw new Error('Voter must be member of the faction');
@@ -230,7 +228,7 @@ class WorldForumSystem {
         
         // Add votes to candidates
         candidateIds.forEach(candidateId => {
-            const candidate = election.candidates.find(c => c.playerId === candidateId);
+var candidate = election.candidates.find(c => c.playerId === candidateId);
             if (candidate) {
                 candidate.votes++;
             }
@@ -253,15 +251,14 @@ class WorldForumSystem {
      */
     finalizeCongressionalElection(factionKey) {
         if (!this.activeElections || !this.activeElections.has(factionKey)) return;
-        
-        const election = this.activeElections.get(factionKey);
+var election = this.activeElections.get(factionKey);
         
         // Sort candidates by votes (descending)
         election.candidates.sort((a, b) => b.votes - a.votes);
         
         // Select top candidates for available seats
-        const winners = election.candidates.slice(0, election.seatsToFill);
-        const winnerIds = winners.map(w => w.playerId);
+var winners = election.candidates.slice(0, election.seatsToFill);
+var winnerIds = winners.map(w => w.playerId);
         
         // Update congress members
         this.congressMembers.set(factionKey, winnerIds);
@@ -285,9 +282,8 @@ class WorldForumSystem {
         if (!proposedNames || proposedNames.length < 2) {
             throw new Error('At least 2 name options required');
         }
-        
-        const currentTime = Date.now();
-        const nameVote = {
+var currentTime = Date.now();
+var nameVote = {
             factionKey: factionKey,
             options: proposedNames.map(name => ({ name: name, votes: 0 })),
             startTime: currentTime,
@@ -313,9 +309,8 @@ class WorldForumSystem {
         if (!this.activeColorNameVotes.has(factionKey)) {
             throw new Error('No active color name vote for this faction');
         }
-        
-        const nameVote = this.activeColorNameVotes.get(factionKey);
-        const voter = this.getPlayerById(voterId);
+var nameVote = this.activeColorNameVotes.get(factionKey);
+var voter = this.getPlayerById(voterId);
         
         if (!voter || voter.factionKey !== factionKey) {
             throw new Error('Voter must be member of the faction');
@@ -330,7 +325,7 @@ class WorldForumSystem {
         }
         
         // Find and increment vote for selected name
-        const option = nameVote.options.find(opt => opt.name === selectedName);
+var option = nameVote.options.find(opt => opt.name === selectedName);
         if (!option) {
             throw new Error('Invalid name selection');
         }
@@ -352,11 +347,10 @@ class WorldForumSystem {
      */
     finalizeColorNameVote(factionKey) {
         if (!this.activeColorNameVotes.has(factionKey)) return;
-        
-        const nameVote = this.activeColorNameVotes.get(factionKey);
+var nameVote = this.activeColorNameVotes.get(factionKey);
         
         // Find winning name
-        let winningOption = nameVote.options[0];
+var winningOption = nameVote.options[0];
         nameVote.options.forEach(option => {
             if (option.votes > winningOption.votes) {
                 winningOption = option;
@@ -364,7 +358,7 @@ class WorldForumSystem {
         });
         
         // Update color name
-        const oldName = this.colorNames.get(factionKey);
+var oldName = this.colorNames.get(factionKey);
         this.colorNames.set(factionKey, winningOption.name);
         
         // Add to history
@@ -462,16 +456,15 @@ class WorldForumSystem {
      */
     updateCongressComposition() {
         if (typeof window === 'undefined' || !window.GridMap) return;
-        
-        const factionInfo = window.GridMap.getFactionInfo();
+var factionInfo = window.GridMap.getFactionInfo();
         
         // Count only members with Broadcasting Network for Congress eligibility
-        const eligibleMembersByFaction = {};
-        let totalEligibleMembers = 0;
+var eligibleMembersByFaction = {};
+var totalEligibleMembers = 0;
         
         Object.keys(factionInfo).forEach(factionKey => {
-            const faction = factionInfo[factionKey];
-            let eligibleCount = 0;
+var faction = factionInfo[factionKey];
+var eligibleCount = 0;
             
             // Count faction members who have Broadcasting Network
             if (faction.membersList) {
@@ -491,14 +484,14 @@ class WorldForumSystem {
         
         // Calculate seats for each faction (only for factions with eligible members)
         Object.keys(factionInfo).forEach(factionKey => {
-            const eligibleMembers = eligibleMembersByFaction[factionKey];
+var eligibleMembers = eligibleMembersByFaction[factionKey];
             
             if (eligibleMembers > 0) {
-                let seats = 1; // Minimum 1 seat per faction with Broadcasting networks
+var seats = 1; // Minimum 1 seat per faction with Broadcasting networks
                 
                 if (totalEligibleMembers > 0) {
                     // Additional seats based on 5% representation of Broadcasting-enabled nations
-                    const additionalSeats = Math.floor((eligibleMembers / totalEligibleMembers) * 20); // 20 total additional seats
+var additionalSeats = Math.floor((eligibleMembers / totalEligibleMembers) * 20); // 20 total additional seats
                     seats += additionalSeats;
                 }
                 
@@ -533,12 +526,11 @@ class WorldForumSystem {
      * Propose a new motion
      */
     proposeMotion(proposerId, motionType, motionData) {
-        const motionTypeInfo = this.getMotionTypeInfo(motionType);
+var motionTypeInfo = this.getMotionTypeInfo(motionType);
         if (!motionTypeInfo) {
             throw new Error('Invalid motion type');
         }
-        
-        const proposer = this.getPlayerById(proposerId);
+var proposer = this.getPlayerById(proposerId);
         if (!proposer) {
             throw new Error('Proposer not found');
         }
@@ -547,10 +539,8 @@ class WorldForumSystem {
         if (!this.canPlayerProposeMotion(proposer, motionType)) {
             throw new Error('Player cannot propose this motion type');
         }
-        
-        const motionId = this.motionIdCounter++;
-        
-        const motion = {
+var motionId = this.motionIdCounter++;
+var motion = {
             id: motionId,
             type: motionType,
             proposer: proposerId,
@@ -602,8 +592,7 @@ class WorldForumSystem {
      */
     canPlayerProposeMotion(player, motionType) {
         if (!player.factionKey) return false;
-        
-        const motionTypeInfo = this.getMotionTypeInfo(motionType);
+var motionTypeInfo = this.getMotionTypeInfo(motionType);
         if (!motionTypeInfo) return false;
         
         // Check project/wonder requirements
@@ -619,8 +608,7 @@ class WorldForumSystem {
         if (motionTypeInfo.scope === 'world' && !player.wonderEffects?.globalVotingEnabled) {
             return false;
         }
-        
-        const allowedProposers = motionTypeInfo.canPropose;
+var allowedProposers = motionTypeInfo.canPropose;
         
         if (allowedProposers.includes('all')) return true;
         if (allowedProposers.includes('faction_members') && player.factionKey) return true;
@@ -635,8 +623,7 @@ class WorldForumSystem {
      */
     isPlayerRepresentative(player) {
         if (!player.factionKey) return false;
-        
-        const representatives = this.congressMembers.get(player.factionKey) || [];
+var representatives = this.congressMembers.get(player.factionKey) || [];
         return representatives.includes(player.playerId);
     }
     
@@ -644,12 +631,11 @@ class WorldForumSystem {
      * Vote on a motion
      */
     voteOnMotion(motionId, playerId, vote, justification = '') {
-        const motion = this.activeMotions.get(motionId);
+var motion = this.activeMotions.get(motionId);
         if (!motion) {
             throw new Error('Motion not found');
         }
-        
-        const player = this.getPlayerById(playerId);
+var player = this.getPlayerById(playerId);
         if (!player || !player.factionKey) {
             throw new Error('Player not found or not in faction');
         }
@@ -684,7 +670,7 @@ class WorldForumSystem {
         }
         
         // Record faction vote
-        const factionVotes = motion.votes.faction.get(player.factionKey);
+var factionVotes = motion.votes.faction.get(player.factionKey);
         if (factionVotes) {
             // Check if player already voted (track individual votes)
             if (!motion.individualVotes) {
@@ -718,7 +704,7 @@ class WorldForumSystem {
      * Process daily updates for motions and effects
      */
     handleDailyUpdate(data) {
-        const currentTime = Date.now();
+var currentTime = Date.now();
         
         // Process active motions
         for (const [motionId, motion] of this.activeMotions.entries()) {
@@ -751,8 +737,7 @@ class WorldForumSystem {
      */
     expireMotionEffect(motionId) {
         if (!this.activeEffects?.has(motionId)) return;
-        
-        const effect = this.activeEffects.get(motionId);
+var effect = this.activeEffects.get(motionId);
         effect.isActive = false;
         
         // Emit expiration events based on motion type
@@ -785,10 +770,9 @@ class WorldForumSystem {
      * Get voting summary for UI
      */
     getVotingSummary(playerId) {
-        const player = this.getPlayerById(playerId);
+var player = this.getPlayerById(playerId);
         if (!player) return null;
-        
-        const summary = {
+var summary = {
             player: {
                 factionKey: player.factionKey,
                 canVoteColor: !!player.projectEffects?.worldForumAccess,
@@ -826,13 +810,12 @@ class WorldForumSystem {
      * Get motion templates for proposal creation
      */
     getMotionTemplates(playerId) {
-        const player = this.getPlayerById(playerId);
+var player = this.getPlayerById(playerId);
         if (!player) return [];
-        
-        const templates = [];
+var templates = [];
         
         // Motion type info is delegated to motion-system.js (truth source)
-        const allTemplates = typeof window !== 'undefined' && window.motionSystem
+var allTemplates = typeof window !== 'undefined' && window.motionSystem
             ? window.motionSystem.getPremadeMotionTemplates()
             : {};
         
@@ -857,12 +840,12 @@ class WorldForumSystem {
      * Process end of faction voting period
      */
     processFactionVotingEnd(motionId) {
-        const motion = this.activeMotions.get(motionId);
+var motion = this.activeMotions.get(motionId);
         if (!motion) return;
         
         // Determine faction positions
         for (const [factionKey, votes] of motion.votes.faction.entries()) {
-            const totalVotes = votes.for + votes.against + votes.abstain;
+var totalVotes = votes.for + votes.against + votes.abstain;
             
             if (totalVotes === 0) {
                 motion.factionResults.set(factionKey, 'abstain');
@@ -898,16 +881,15 @@ class WorldForumSystem {
      * Process color motion results
      */
     processColorMotion(motionId) {
-        const motion = this.activeMotions.get(motionId);
+var motion = this.activeMotions.get(motionId);
         if (!motion) return;
-        
-        const proposerFaction = motion.proposerFaction;
-        const factionResult = motion.factionResults.get(proposerFaction);
+var proposerFaction = motion.proposerFaction;
+var factionResult = motion.factionResults.get(proposerFaction);
         
         // Calculate support percentage
-        const factionVotes = motion.votes.faction.get(proposerFaction);
-        const totalVotes = factionVotes.for + factionVotes.against + factionVotes.abstain;
-        const supportPercentage = totalVotes > 0 ? factionVotes.for / totalVotes : 0;
+var factionVotes = motion.votes.faction.get(proposerFaction);
+var totalVotes = factionVotes.for + factionVotes.against + factionVotes.abstain;
+var supportPercentage = totalVotes > 0 ? factionVotes.for / totalVotes : 0;
         
         if (supportPercentage >= motion.minSupport) {
             motion.status = 'passed';
@@ -926,23 +908,22 @@ class WorldForumSystem {
      * Process end of world voting period
      */
     processWorldVotingEnd(motionId) {
-        const motion = this.activeMotions.get(motionId);
+var motion = this.activeMotions.get(motionId);
         if (!motion) return;
         
         // Calculate weighted votes based on seats
-        let totalSeats = 0;
-        let supportSeats = 0;
+var totalSeats = 0;
+var supportSeats = 0;
         
         for (const [factionKey, position] of motion.votes.world.entries()) {
-            const seats = this.congressSeats.get(factionKey) || 0;
+var seats = this.congressSeats.get(factionKey) || 0;
             totalSeats += seats;
             
             if (position === 'for') {
                 supportSeats += seats;
             }
         }
-        
-        const supportPercentage = totalSeats > 0 ? supportSeats / totalSeats : 0;
+var supportPercentage = totalSeats > 0 ? supportSeats / totalSeats : 0;
         
         if (supportPercentage >= motion.minSupport) {
             motion.status = 'passed';
@@ -976,10 +957,9 @@ class WorldForumSystem {
         if (!this.activeEffects) {
             this.activeEffects = new Map();
         }
-
-        let endTime = null;
+var endTime = null;
         if (motion.parameters?.duration) {
-            const days = typeof window !== 'undefined' && window.motionSystem
+var days = typeof window !== 'undefined' && window.motionSystem
                 ? window.motionSystem.parseDurationDays(motion.parameters.duration)
                 : null;
             if (days !== null) {
@@ -1007,7 +987,7 @@ class WorldForumSystem {
      * Complete motion and move to history
      */
     completeMotion(motionId) {
-        const motion = this.activeMotions.get(motionId);
+var motion = this.activeMotions.get(motionId);
         if (!motion) return;
         
         // Move to history
@@ -1124,7 +1104,7 @@ class WorldForumSystem {
         if (data.activeMotions) {
             this.activeMotions.clear();
             data.activeMotions.forEach(motionData => {
-                const motion = this.deserializeMotion(motionData);
+var motion = this.deserializeMotion(motionData);
                 this.activeMotions.set(motion.id, motion);
             });
         }
@@ -1172,4 +1152,6 @@ class WorldForumSystem {
 }
 
 // Create global World Forum instance
-const WorldForum = new WorldForumSystem();
+var WorldForum = new WorldForumSystem();
+
+

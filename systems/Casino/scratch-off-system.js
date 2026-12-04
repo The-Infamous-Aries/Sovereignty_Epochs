@@ -76,7 +76,7 @@ function resourceIconPath(mineral, stage) {
 }
 
 // Pets: 103 pet icons
-const PET_ICONS = [
+var PET_ICONS = [
     'Axolotl','Anteater','Ant','Alligator','Badger','Bat','Beaver','Bee','Beetle','Bison',
     'BlueTang','Camel','Cardinal','Cat','Centipede','Cheetah','Chicken','Clownfish','Cow','Crab',
     'Crow','Deer','Dog','Dolphin','Duck','Eagle','Elephant','Emu','Firefly','Fox',

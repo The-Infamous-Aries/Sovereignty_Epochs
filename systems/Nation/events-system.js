@@ -29,6 +29,32 @@
  *   - Total slots:  5 per nation (all types combined, pending included)
  */
 
+// Attribute names per sport — used by sports event stat effects.
+// Must match the attribute keys used in SportsSystem player objects.
+var SPORT_ATTRIBUTES = {
+    football:   ['speed', 'strength', 'agility', 'stamina', 'passing', 'catching', 'blocking', 'tackling'],
+    basketball: ['speed', 'agility', 'stamina', 'shooting', 'passing', 'rebounding', 'defense', 'dribbling'],
+    baseball:   ['speed', 'strength', 'agility', 'stamina', 'batting', 'pitching', 'fielding', 'throwing'],
+    soccer:     ['speed', 'agility', 'stamina', 'shooting', 'passing', 'dribbling', 'defense', 'positioning'],
+    hockey:     ['speed', 'strength', 'agility', 'stamina', 'shooting', 'passing', 'skating', 'defense'],
+    tennis:     ['speed', 'agility', 'stamina', 'serving', 'forehand', 'backhand', 'volleying', 'footwork'],
+    golf:       ['strength', 'accuracy', 'putting', 'chipping', 'driving', 'stamina', 'focus', 'recovery'],
+    boxing:     ['speed', 'strength', 'agility', 'stamina', 'punching', 'defense', 'footwork', 'endurance'],
+    wrestling:  ['strength', 'agility', 'stamina', 'grappling', 'striking', 'endurance', 'technique', 'speed'],
+    // Fallback for unknown sports
+    default:    ['speed', 'strength', 'agility', 'stamina', 'skill', 'technique', 'endurance', 'focus']
+};
+
+// Make SPORT_ATTRIBUTES return default array for unknown sports
+var _SPORT_ATTRIBUTES_HANDLER = new Proxy(SPORT_ATTRIBUTES, {
+    get(target, key) {
+        return target[key] || target['default'];
+    }
+});
+// Use the proxy version
+// (Proxy only works in environments that support it; fallback below handles older envs)
+var SPORT_ATTRIBUTES_SAFE = typeof Proxy !== 'undefined' ? _SPORT_ATTRIBUTES_HANDLER : SPORT_ATTRIBUTES;
+
 class EventsSystem {
     constructor() {
         this.isInitialized = false;
@@ -141,7 +167,7 @@ class EventsSystem {
         this.bindEvents();
 
         // Detect nation creation turn for turn-based spawning
-        const nation = window.Nation;
+var nation = window.Nation;
         if (nation) {
             this.nationCreationTurn = nation.turnCount || 0;
             this.lastSpawnCheckTurn = this.nationCreationTurn;
@@ -152,8 +178,26 @@ class EventsSystem {
         this.isInitialized = true;
         this.log('info', `EventsSystem initialized: ${this.economicDefinitionCount} economic, ${this.sportsDefinitionCount} sports, ${this.disasterDefinitionCount} disaster, ${this.miracleDefinitionCount} miracle, ${this.populationSituationCount} population, ${this.nationSituationCount} nation, ${this.militarySituationCount} military definitions`);
     }
+
+    loadEconomicDefinitions() {
+        var data = null;
+        if (typeof require !== 'undefined' && typeof module !== 'undefined') {
+            try { data = require('../assets/data/events/economic-events.js'); } catch (e) { }
+        }
+        if (!data && typeof window !== 'undefined' && window.EconomicEvents) data = window.EconomicEvents;
+        this.economicDefinitions = {}; this.economicDefinitionCount = 0;
+        if (data && typeof data === 'object') {
+            Object.entries(data).forEach(([category, events]) => {
+                if (!Array.isArray(events)) return;
+                this.economicDefinitions[category] = events;
+                events.forEach(ev => { ev.category = ev.category || category; ev.type = 'economic'; this.economicDefinitionCount++; });
+            });
+        }
+        this.log('debug', `Loaded ${this.economicDefinitionCount} economic event definitions across ${Object.keys(this.economicDefinitions).length} categories`);
+    }
+
     loadSportsDefinitions() {
-        let data = null;
+        var data = null;
         if (typeof require !== 'undefined' && typeof module !== 'undefined') {
             try { data = require('../assets/data/events/sports-events.js'); } catch (e) { }
         }
@@ -170,7 +214,7 @@ class EventsSystem {
     }
 
     loadDisasterDefinitions() {
-        let data = null;
+var data = null;
         if (typeof require !== 'undefined' && typeof module !== 'undefined') {
             try { data = require('../assets/data/events/disaster-events.js'); } catch (e) { }
         }
@@ -187,7 +231,7 @@ class EventsSystem {
     }
 
     loadMiracleDefinitions() {
-        let data = null;
+var data = null;
         if (typeof require !== 'undefined' && typeof module !== 'undefined') {
             try { data = require('../assets/data/events/miracle-events.js'); } catch (e) { }
         }
@@ -203,7 +247,7 @@ class EventsSystem {
         this.log('debug', `Loaded ${this.miracleDefinitionCount} miracle event definitions across ${Object.keys(this.miracleDefinitions).length} categories`);
     }
     loadPopulationSituations() {
-        let data = null;
+var data = null;
         if (typeof require !== 'undefined' && typeof module !== 'undefined') {
             try { data = require('../assets/data/events/population-situations.js'); } catch (e) { }
         }
@@ -220,7 +264,7 @@ class EventsSystem {
     }
 
     loadNationSituations() {
-        let data = null;
+var data = null;
         if (typeof require !== 'undefined' && typeof module !== 'undefined') {
             try { data = require('../assets/data/events/nation-situations.js'); } catch (e) { }
         }
@@ -237,7 +281,7 @@ class EventsSystem {
     }
 
     loadMilitarySituations() {
-        let data = null;
+var data = null;
         if (typeof require !== 'undefined' && typeof module !== 'undefined') {
             try { data = require('../assets/data/events/military-situations.js'); } catch (e) { }
         }
@@ -284,26 +328,26 @@ class EventsSystem {
         // Always maintain exactly 1 active economic event
         if (this.activeEconomicEvents.length === 0) {
             // Spawn one immediately if none active (e.g. on world start)
-            const event = this.pickRandomEconomicEvent();
+var event = this.pickRandomEconomicEvent();
             if (event) this.spawnEconomicEvent(event);
             return;
         }
 
         // Random chance to replace the current economic event with a new random one
         if (Math.random() < this.spawnChancePerDay) {
-            const current = this.activeEconomicEvents[0];
+var current = this.activeEconomicEvents[0];
             if (current) {
                 this.removeEconomicEvent(current);
                 this.activeEconomicEvents.splice(0, 1);
             }
-            const event = this.pickRandomEconomicEvent();
+var event = this.pickRandomEconomicEvent();
             if (event) this.spawnEconomicEvent(event);
         }
     }
 
     ensureMinimumActiveEvents() {
         if (this.activeEconomicEvents.length === 0) {
-            const event = this.pickRandomEconomicEvent();
+var event = this.pickRandomEconomicEvent();
             if (event) {
                 this.spawnEconomicEvent(event);
                 this.log('info', 'EventsSystem: guaranteed minimum economic event spawned');
@@ -312,9 +356,9 @@ class EventsSystem {
     }
 
     pickRandomEconomicEvent() {
-        const categories = Object.values(this.economicDefinitions);
+var categories = Object.values(this.economicDefinitions);
         if (categories.length === 0) return null;
-        const pool = [];
+var pool = [];
         categories.forEach(category => {
             category.forEach(ev => pool.push(ev));
         });
@@ -325,35 +369,35 @@ class EventsSystem {
     spawnEconomicEvent(definition) {
         // Resolve random currency effects at spawn time:
         // pick a random currency type and random value for currency-affecting events
-        const resolvedEffects = JSON.parse(JSON.stringify(definition.effects || {}));
-        const currencies = ['aurel', 'velt', 'krona', 'drachma', 'sovereign', 'talon'];
+var resolvedEffects = JSON.parse(JSON.stringify(definition.effects || {}));
+var currencies = ['aurel', 'velt', 'krona', 'drachma', 'sovereign', 'talon'];
 
         if (resolvedEffects.currencies) {
-            const randomCurrency = currencies[Math.floor(Math.random() * currencies.length)];
-            const original = resolvedEffects.currencies;
-            const newCurrencies = {};
+var randomCurrency = currencies[Math.floor(Math.random() * currencies.length)];
+var original = resolvedEffects.currencies;
+var newCurrencies = {};
 
             // Pick one random currency from the event's currency effects
-            const keys = Object.keys(original);
+var keys = Object.keys(original);
             if (keys.length > 0) {
-                const randomKey = keys[Math.floor(Math.random() * keys.length)];
-                const origChanges = original[randomKey];
-                const newChanges = {};
+var randomKey = keys[Math.floor(Math.random() * keys.length)];
+var origChanges = original[randomKey];
+var newChanges = {};
 
                 // Randomize each change value within +/-50% of original (min 0.01)
                 if (origChanges.rate !== undefined) {
-                    const base = Math.abs(origChanges.rate);
-                    const variance = base * 0.5;
+var base = Math.abs(origChanges.rate);
+var variance = base * 0.5;
                     newChanges.rate = origChanges.rate + (Math.random() * variance * 2 - variance);
                 }
                 if (origChanges.transferRate !== undefined) {
-                    const base = Math.abs(origChanges.transferRate);
-                    const variance = base * 0.5;
+var base = Math.abs(origChanges.transferRate);
+var variance = base * 0.5;
                     newChanges.transferRate = origChanges.transferRate + (Math.random() * variance * 2 - variance);
                 }
                 if (origChanges.interestRate !== undefined) {
-                    const base = Math.abs(origChanges.interestRate);
-                    const variance = base * 0.5;
+var base = Math.abs(origChanges.interestRate);
+var variance = base * 0.5;
                     newChanges.interestRate = origChanges.interestRate + (Math.random() * variance * 2 - variance);
                 }
 
@@ -361,8 +405,7 @@ class EventsSystem {
             }
             resolvedEffects.currencies = newCurrencies;
         }
-
-        const instance = {
+var instance = {
             id: `econ_${definition.id}_${Date.now()}_${this._instanceCounter++}`,
             definition,
             startedAt: Date.now(),
@@ -428,7 +471,7 @@ class EventsSystem {
     // ── Turn Tracking ───────────────────────────────────────────────
 
     getCurrentTurn() {
-        const nation = window.Nation;
+var nation = window.Nation;
         if (nation && nation.turnCount !== undefined) return nation.turnCount;
         if (window.GameTime) return GameTime.getTime().totalDays;
         return 0;
@@ -448,10 +491,9 @@ class EventsSystem {
     // ── Complex Weighted Spawn Formula ──────────────────────────────
 
     handleSituationTurnCheck(data) {
-        const nation = window.Nation;
+var nation = window.Nation;
         if (!nation) return;
-
-        const currentTurn = this.getCurrentTurn();
+var currentTurn = this.getCurrentTurn();
 
         // Only check on nation creation turn or every 6 turns after
         if (!this.shouldSpawnOnTurn(currentTurn)) return;
@@ -465,24 +507,24 @@ class EventsSystem {
         }
 
         // Determine if teams are unlocked
-        const teamsUnlocked = this.areTeamsUnlocked(nation);
+var teamsUnlocked = this.areTeamsUnlocked(nation);
 
         // Determine war/peace state
-        const atWar = nation.wars && nation.wars.length > 0;
+var atWar = nation.wars && nation.wars.length > 0;
 
         // Determine nation stability (happiness, disease, crime, pollution, environment)
-        const stability = this.calculateNationStability(nation);
+var stability = this.calculateNationStability(nation);
 
         // Determine sports season/tournament state
-        const sportsContext = this.getSportsContext(nation);
+var sportsContext = this.getSportsContext(nation);
 
         // Build weighted pool
-        const weights = this.calculateSpawnWeights(atWar, teamsUnlocked, stability, sportsContext);
+var weights = this.calculateSpawnWeights(atWar, teamsUnlocked, stability, sportsContext);
 
         // Roll to see if anything spawns at all (base spawn chance 10-20% modified)
-        const spawnRoll = Math.random();
-        const totalWeight = Object.values(weights).reduce((sum, w) => sum + w, 0);
-        const spawnChance = this.calculateBaseSpawnChance(teamsUnlocked, stability, sportsContext);
+var spawnRoll = Math.random();
+var totalWeight = Object.values(weights).reduce((sum, w) => sum + w, 0);
+var spawnChance = this.calculateBaseSpawnChance(teamsUnlocked, stability, sportsContext);
 
         if (spawnRoll > spawnChance) {
             this.log('debug', `EventsSystem: no situation spawned this turn (roll=${spawnRoll.toFixed(3)} > chance=${spawnChance.toFixed(3)})`);
@@ -490,9 +532,9 @@ class EventsSystem {
         }
 
         // Pick a type based on weighted distribution
-        const roll = Math.random() * totalWeight;
-        let cumulative = 0;
-        let selectedType = null;
+var roll = Math.random() * totalWeight;
+var cumulative = 0;
+var selectedType = null;
 
         for (const [type, weight] of Object.entries(weights)) {
             cumulative += weight;
@@ -516,21 +558,21 @@ class EventsSystem {
     areTeamsUnlocked(nation) {
         // Teams unlocked if SportsSystem exists and nation has teams
         if (!window.SportsSystem || !window.SportsSystem.teams) return false;
-        const teams = window.SportsSystem.teams.get(nation.id);
+var teams = window.SportsSystem.teams.get(nation.id);
         return teams && teams.size > 0;
     }
 
     calculateNationStability(nation) {
-        const stats = nation.nationStats || {};
-        const happiness = stats.happiness || 50;
-        const disease = stats.disease || 10;
-        const crime = stats.crime || 15;
-        const pollution = stats.pollution || 0;
-        const environment = stats.environment || 50;
+var stats = nation.nationStats || {};
+var happiness = stats.happiness || 50;
+var disease = stats.disease || 10;
+var crime = stats.crime || 15;
+var pollution = stats.pollution || 0;
+var environment = stats.environment || 50;
 
         // Stability score: 0 = very poor, 1 = very good
         // Good: high happiness, environment; low disease, crime, pollution
-        let score = 0;
+var score = 0;
         score += happiness / 100;           // 0-1
         score += (100 - disease) / 100;     // 0-1
         score += (100 - crime) / 100;       // 0-1
@@ -541,8 +583,7 @@ class EventsSystem {
 
     getSportsContext(nation) {
         if (!window.SportsSystem) return { inSeason: true, inTournament: false, inWorldTournament: false };
-
-        const sportsState = window.SportsSystem.getSportsState ? window.SportsSystem.getSportsState(nation.id) : null;
+var sportsState = window.SportsSystem.getSportsState ? window.SportsSystem.getSportsState(nation.id) : null;
         if (!sportsState) return { inSeason: true, inTournament: false, inWorldTournament: false };
 
         return {
@@ -553,7 +594,7 @@ class EventsSystem {
     }
 
     calculateSpawnWeights(atWar, teamsUnlocked, stability, sportsContext) {
-        const w = {};
+var w = {};
 
         if (teamsUnlocked) {
             w.nation = this.postTeamChanceNation;
@@ -583,7 +624,7 @@ class EventsSystem {
         // Stability modifiers for disasters and miracles
         // Poor stability (high disease/crime/pollution, low happiness/environment) -> higher disaster chance
         // Good stability -> higher miracle chance
-        const instability = 1 - stability;
+var instability = 1 - stability;
         w.disaster *= (1 + instability * this.badStabilityDisasterModifier);
         w.miracle *= (1 + stability * this.goodStabilityMiracleModifier);
 
@@ -602,7 +643,7 @@ class EventsSystem {
 
     calculateBaseSpawnChance(teamsUnlocked, stability, sportsContext) {
         // Base spawn chance 10-20%
-        let chance = 0.15;
+var chance = 0.15;
 
         // Modify based on stability - unstable nations have more events
         chance += (1 - stability) * 0.05;
@@ -628,9 +669,9 @@ class EventsSystem {
     // ── Situation Spawning (population, nation, military) ───────────
 
     pickRandomSituation(definitions) {
-        const categories = Object.values(definitions);
+var categories = Object.values(definitions);
         if (categories.length === 0) return null;
-        const pool = [];
+var pool = [];
         categories.forEach(category => {
             category.forEach(ev => pool.push(ev));
         });
@@ -639,29 +680,29 @@ class EventsSystem {
     }
 
     spawnNationSituation(nation) {
-        const situation = this.pickRandomSituation(this.nationSituations);
+var situation = this.pickRandomSituation(this.nationSituations);
         if (!situation) return null;
         return this.createSituationInstance(situation, 'nation', nation);
     }
 
     spawnPopulationSituation(nation) {
-        const situation = this.pickRandomSituation(this.populationSituations);
+var situation = this.pickRandomSituation(this.populationSituations);
         if (!situation) return null;
         return this.createSituationInstance(situation, 'population', nation);
     }
 
     spawnMilitarySituation(nation) {
         // Filter military situations by war/peace state
-        const atWar = nation.wars && nation.wars.length > 0;
-        const allSituations = Object.values(this.militarySituations).flat();
-        const filtered = allSituations.filter(s => s.war_peace === (atWar ? 'war' : 'peace'));
+var atWar = nation.wars && nation.wars.length > 0;
+var allSituations = Object.values(this.militarySituations).flat();
+var filtered = allSituations.filter(s => s.war_peace === (atWar ? 'war' : 'peace'));
         if (filtered.length === 0) return null;
-        const situation = filtered[Math.floor(Math.random() * filtered.length)];
+var situation = filtered[Math.floor(Math.random() * filtered.length)];
         return this.createSituationInstance(situation, 'military', nation);
     }
 
     createSituationInstance(definition, type, nation) {
-        const instance = {
+var instance = {
             id: `${type}_situation_${definition.id}_${Date.now()}_${this._instanceCounter++}`,
             definition,
             type,
@@ -694,9 +735,9 @@ class EventsSystem {
     }
 
     applyPendingSituationPenalty(instance, apply) {
-        const nation = window.Nation;
+var nation = window.Nation;
         if (!nation) return;
-        const stats = nation.nationStats || {};
+var stats = nation.nationStats || {};
 
         if (apply && !instance.happinessPenaltyApplied) {
             stats.happiness = Math.max(0, (stats.happiness || 50) - 10);
@@ -714,14 +755,13 @@ class EventsSystem {
     // ── Resolve a situation (player makes a choice) ─────────────────
 
     resolveSituation(instance, choiceIndex) {
-        const definition = instance.definition;
+var definition = instance.definition;
         if (!definition.choices || !definition.choices[choiceIndex]) {
             this.log('warn', `Situation ${instance.id}: invalid choice index ${choiceIndex}`);
             return false;
         }
-
-        const choice = definition.choices[choiceIndex];
-        const nation = window.Nation;
+var choice = definition.choices[choiceIndex];
+var nation = window.Nation;
         if (!nation) return false;
 
         // Remove pending happiness penalty
@@ -746,8 +786,7 @@ class EventsSystem {
 
     applySituationChoiceEffects(effects, type, nation) {
         if (!effects) return;
-
-        const stats = nation.nationStats || {};
+var stats = nation.nationStats || {};
 
         // Population effects
         if (effects.population) {
@@ -798,10 +837,10 @@ class EventsSystem {
         // Bigger absolute amounts → bigger percentages (5% min, 20% max)
         if (effects.money !== undefined) {
             if (effects.money < 0) {
-                const abs = Math.abs(effects.money);
+var abs = Math.abs(effects.money);
                 // Map abs value 1000 → 5%, 15000 → 20% (clamped)
-                const pct = Math.min(20, Math.max(5, 5 + (abs - 1000) * 15 / 14000));
-                const amount = Math.floor((nation.money || 0) * pct / 100);
+var pct = Math.min(20, Math.max(5, 5 + (abs - 1000) * 15 / 14000));
+var amount = Math.floor((nation.money || 0) * pct / 100);
                 nation.money = Math.max(0, (nation.money || 0) - amount);
                 this.log('info', `Situation: money cost -${pct.toFixed(1)}% ($${amount})`);
             } else {
@@ -834,8 +873,8 @@ class EventsSystem {
         }
 
         // Military upkeep/cost multipliers (temporary)
-        const unitUpkeepKeys = ['soldier_upkeep', 'tank_upkeep', 'aircraft_upkeep', 'ship_upkeep', 'spy_upkeep', 'missile_upkeep', 'nuke_upkeep'];
-        const unitCostKeys = ['soldier_cost', 'tank_cost', 'aircraft_cost', 'ship_cost', 'spy_cost', 'missile_cost', 'nuke_cost'];
+var unitUpkeepKeys = ['soldier_upkeep', 'tank_upkeep', 'aircraft_upkeep', 'ship_upkeep', 'spy_upkeep', 'missile_upkeep', 'nuke_upkeep'];
+var unitCostKeys = ['soldier_cost', 'tank_cost', 'aircraft_cost', 'ship_cost', 'spy_cost', 'missile_cost', 'nuke_cost'];
         unitUpkeepKeys.forEach(key => {
             if (effects[key] !== undefined) {
                 nation.tempMilitaryUpkeep = nation.tempMilitaryUpkeep || {};
@@ -857,7 +896,7 @@ class EventsSystem {
         }
 
         // Unit combat efficiency multipliers (temporary, war situations)
-        const unitEffKeys = ['soldier_eff', 'tank_eff', 'aircraft_eff', 'ship_eff'];
+var unitEffKeys = ['soldier_eff', 'tank_eff', 'aircraft_eff', 'ship_eff'];
         unitEffKeys.forEach(key => {
             if (effects[key] !== undefined) {
                 nation.tempMilitaryEfficiency = nation.tempMilitaryEfficiency || {};
@@ -894,14 +933,13 @@ class EventsSystem {
     }
 
     spawnSportsEventInternal() {
-        const nation = window.Nation;
+var nation = window.Nation;
         if (!nation) return null;
-
-        const event = this.pickRandomSportsEvent();
+var event = this.pickRandomSportsEvent();
         if (!event) return null;
 
         // Apply sports event to a random team
-        const instance = this.applySportsEventToTeam(event, nation);
+var instance = this.applySportsEventToTeam(event, nation);
         if (!instance) return null;
 
         this.activeSportsEvents.push(instance);
@@ -914,35 +952,33 @@ class EventsSystem {
     }
 
     pickRandomSportsEvent() {
-        const categories = Object.values(this.sportsDefinitions);
+var categories = Object.values(this.sportsDefinitions);
         if (categories.length === 0) return null;
-        const pool = [];
+var pool = [];
         categories.forEach(category => { category.forEach(ev => pool.push(ev)); });
         if (pool.length === 0) return null;
         return pool[Math.floor(Math.random() * pool.length)];
     }
 
     applySportsEventToTeam(definition, nation) {
-        const effType = definition.effectType;
-        const eventSport = definition.sport;
+var effType = definition.effectType;
+var eventSport = definition.sport;
 
         // Get eligible teams of this nation
-        const allTeams = this.getEligibleTeamsForNation(nation.id);
+var allTeams = this.getEligibleTeamsForNation(nation.id);
         if (allTeams.length === 0) {
             this.log('debug', `Sports event ${definition.name}: no eligible teams for nation ${nation.id}`);
             return null;
         }
 
         // Filter by sport if specified
-        const teams = eventSport ? allTeams.filter(t => t.sport === eventSport) : allTeams;
+var teams = eventSport ? allTeams.filter(t => t.sport === eventSport) : allTeams;
         if (teams.length === 0) {
             this.log('debug', `Sports event ${definition.name}: no teams of sport ${eventSport}`);
             return null;
         }
-
-        const team = teams[Math.floor(Math.random() * teams.length)];
-
-        const instance = {
+var team = teams[Math.floor(Math.random() * teams.length)];
+var instance = {
             id: `sport_${definition.id}_${Date.now()}_${this._instanceCounter++}`,
             definition,
             type: 'sports',
@@ -962,8 +998,8 @@ class EventsSystem {
 
     getEligibleTeamsForNation(nationId) {
         if (!window.SportsSystem || !window.SportsSystem.teams) return [];
-        const teams = [];
-        const sportMap = window.SportsSystem.teams.get(nationId);
+var teams = [];
+var sportMap = window.SportsSystem.teams.get(nationId);
         if (sportMap && typeof sportMap === 'object') {
             for (const [sportId, team] of Object.entries(sportMap)) {
                 if (team && team.id) teams.push(team);
@@ -973,7 +1009,7 @@ class EventsSystem {
     }
 
     applySportsEffect(instance, team, def) {
-        const effType = def.effectType;
+var effType = def.effectType;
         switch (effType) {
             case 'fansGainedPercent': this.applySportsFans(team, def); break;
             case 'fansLostPercent': this.applySportsFans(team, def); break;
@@ -1000,18 +1036,17 @@ class EventsSystem {
     }
 
     spawnDisasterEventInternal() {
-        const nation = window.Nation;
+var nation = window.Nation;
         if (!nation) return null;
 
         // War-only check
-        const event = this.pickRandomDisasterEvent();
+var event = this.pickRandomDisasterEvent();
         if (!event) return null;
         if (event.warOnly && (!nation.wars || nation.wars.length === 0)) {
             this.log('debug', `Disaster ${event.name}: war-only but nation not at war`);
             return null;
         }
-
-        const instance = {
+var instance = {
             id: `disaster_${event.id}_${Date.now()}_${this._instanceCounter++}`,
             definition: event,
             type: 'disaster',
@@ -1022,8 +1057,7 @@ class EventsSystem {
             targetNationId: nation.id,
             applied: false
         };
-
-        const applied = this.applyDisasterEvent(instance);
+var applied = this.applyDisasterEvent(instance);
         if (!applied) return null;
 
         this.activeDisasterEvents.push(instance);
@@ -1035,9 +1069,9 @@ class EventsSystem {
     }
 
     pickRandomDisasterEvent() {
-        const categories = Object.values(this.disasterDefinitions);
+var categories = Object.values(this.disasterDefinitions);
         if (categories.length === 0) return null;
-        const pool = [];
+var pool = [];
         categories.forEach(category => { category.forEach(ev => pool.push(ev)); });
         if (pool.length === 0) return null;
         return pool[Math.floor(Math.random() * pool.length)];
@@ -1049,13 +1083,11 @@ class EventsSystem {
     }
 
     spawnMiracleEventInternal() {
-        const nation = window.Nation;
+var nation = window.Nation;
         if (!nation) return null;
-
-        const event = this.pickRandomMiracleEvent();
+var event = this.pickRandomMiracleEvent();
         if (!event) return null;
-
-        const instance = {
+var instance = {
             id: `miracle_${event.id}_${Date.now()}_${this._instanceCounter++}`,
             definition: event,
             type: 'miracle',
@@ -1066,8 +1098,7 @@ class EventsSystem {
             targetNationId: nation.id,
             applied: false
         };
-
-        const applied = this.applyMiracleEvent(instance);
+var applied = this.applyMiracleEvent(instance);
         if (!applied) return null;
 
         this.activeMiracleEvents.push(instance);
@@ -1079,9 +1110,9 @@ class EventsSystem {
     }
 
     pickRandomMiracleEvent() {
-        const categories = Object.values(this.miracleDefinitions);
+var categories = Object.values(this.miracleDefinitions);
         if (categories.length === 0) return null;
-        const pool = [];
+var pool = [];
         categories.forEach(category => { category.forEach(ev => pool.push(ev)); });
         if (pool.length === 0) return null;
         return pool[Math.floor(Math.random() * pool.length)];
@@ -1090,7 +1121,7 @@ class EventsSystem {
 
     getEligibleTeams() {
         if (!window.SportsSystem || !window.SportsSystem.teams) return [];
-        const teams = [];
+var teams = [];
         for (const [nationId, sportMap] of window.SportsSystem.teams.entries()) {
             if (sportMap && typeof sportMap === 'object') {
                 for (const [sportId, team] of Object.entries(sportMap)) {
@@ -1108,13 +1139,13 @@ class EventsSystem {
 
     getRandomPlayer(team) {
         if (!team || !team.players || team.players.size === 0) return null;
-        const players = Array.from(team.players.values());
+var players = Array.from(team.players.values());
         return players[Math.floor(Math.random() * players.length)];
     }
 
     getInjuredPlayers(team) {
         if (!team || !team.players || team.players.size === 0) return [];
-        const injured = [];
+var injured = [];
         for (const player of team.players.values()) {
             if (player.isInjured && player.injuryDaysLeft > 0) injured.push(player);
         }
@@ -1122,33 +1153,33 @@ class EventsSystem {
     }
 
     applySportsFans(team, def) {
-        const percent = def.effectMin + Math.random() * (def.effectMax - def.effectMin);
-        const currentFans = team.fans || 0;
-        const gained = Math.floor(currentFans * percent);
+var percent = def.effectMin + Math.random() * (def.effectMax - def.effectMin);
+var currentFans = team.fans || 0;
+var gained = Math.floor(currentFans * percent);
         team.fans = currentFans + gained;
         this.log('info', `Sports event: ${team.name} gained ${gained} fans (${(percent * 100).toFixed(1)}%)`);
     }
 
     applySportsStats(team, def) {
-        const player = this.getRandomPlayer(team);
+var player = this.getRandomPlayer(team);
         if (!player) return;
-        const sportAttrs = SPORT_ATTRIBUTES[team.sport];
+var sportAttrs = (SPORT_ATTRIBUTES_SAFE)[team.sport] || SPORT_ATTRIBUTES_SAFE['default'] || ['speed','strength','agility','stamina'];
         if (!sportAttrs || sportAttrs.length === 0) return;
-        const attr = sportAttrs[Math.floor(Math.random() * sportAttrs.length)];
-        const boost = def.statMin + Math.floor(Math.random() * (def.statMax - def.statMin + 1));
+var attr = sportAttrs[Math.floor(Math.random() * sportAttrs.length)];
+var boost = def.statMin + Math.floor(Math.random() * (def.statMax - def.statMin + 1));
         if (player.attributes && player.attributes[attr] !== undefined) {
-            const original = player.attributes[attr];
+var original = player.attributes[attr];
             player.attributes[attr] = Math.min(player.potential || 99, player.attributes[attr] + boost);
             this.log('info', `Sports event: ${player.name} ${attr} boosted by +${boost} (${original} -> ${player.attributes[attr]})`);
         }
     }
 
     applySportsXP(team, def) {
-        const player = this.getRandomPlayer(team);
+var player = this.getRandomPlayer(team);
         if (!player) return;
-        const xp = def.xpGain || 0;
+var xp = def.xpGain || 0;
         player.xp = (player.xp || 0) + xp;
-        const levelsGained = Math.floor(player.xp / 100);
+var levelsGained = Math.floor(player.xp / 100);
         if (levelsGained > 0) {
             player.level = (player.level || 1) + levelsGained;
             player.xp = player.xp % 100;
@@ -1157,12 +1188,12 @@ class EventsSystem {
     }
 
     applySportsTraits(team, def) {
-        const player = this.getRandomPlayer(team);
+var player = this.getRandomPlayer(team);
         if (!player) return;
         if (def.traitsGained) {
-            const traitKeys = Object.keys(window.SportsTraits?.traits || {});
+var traitKeys = Object.keys(window.SportsTraits?.traits || {});
             if (traitKeys.length === 0) return;
-            const traitKey = traitKeys[Math.floor(Math.random() * traitKeys.length)];
+var traitKey = traitKeys[Math.floor(Math.random() * traitKeys.length)];
             if (!player.traits) player.traits = [];
             if (!player.traits.includes(traitKey)) {
                 player.traits.push(traitKey);
@@ -1172,23 +1203,23 @@ class EventsSystem {
     }
 
     applySportsMorale(team, def) {
-        const player = this.getRandomPlayer(team);
+var player = this.getRandomPlayer(team);
         if (!player) return;
-        const boost = def.moraleBoost || 0;
+var boost = def.moraleBoost || 0;
         player.morale = Math.max(0, Math.min(100, (player.morale || 70) + boost));
         this.log('info', `Sports event: ${player.name} morale changed by ${boost} (now ${player.morale})`);
     }
 
     applySportsInjury(team, def, instance) {
-        const severity = def.severity || 1;
+var severity = def.severity || 1;
         if (severity > 0) {
-            let injuryName = 'Sports Injury';
-            const tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
+var injuryName = 'Sports Injury';
+var tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
             if (tps && typeof tps.generateInjuryName === 'function') {
                 injuryName = tps.generateInjuryName(severity);
             }
             if (instance) instance.resolvedInjury = injuryName;
-            const player = this.getRandomPlayer(team);
+var player = this.getRandomPlayer(team);
             if (player) {
                 player.isInjured = true;
                 player.injuryDaysLeft = severity;
@@ -1196,9 +1227,9 @@ class EventsSystem {
                 this.log('info', `Sports event: ${player.name} injured (${injuryName}, severity ${severity})`);
             }
         } else {
-            const injured = this.getInjuredPlayers(team);
+var injured = this.getInjuredPlayers(team);
             if (injured.length > 0) {
-                const player = injured[Math.floor(Math.random() * injured.length)];
+var player = injured[Math.floor(Math.random() * injured.length)];
                 player.isInjured = false;
                 player.injuryDaysLeft = 0;
                 player.injuryType = null;
@@ -1208,12 +1239,12 @@ class EventsSystem {
     }
 
     applySportsFanVolunteer(team, def) {
-        const tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
+var tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
         if (!tps) {
             this.log('debug', `Sports event ${def.name}: TeamPlayerSystem unavailable`);
             return;
         }
-        const player = tps.generatePlayer({ sport: team.sport, position: null, demographic: 'youngAdult', isDrafted: false });
+var player = tps.generatePlayer({ sport: team.sport, position: null, demographic: 'youngAdult', isDrafted: false });
         if (!player) return;
         if (!team.players) team.players = new Map();
         team.players.set(player.id, player);
@@ -1224,9 +1255,9 @@ class EventsSystem {
     }
 
     revertTraitBonus(player, traitKey) {
-        const tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
+var tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
         if (!tps) return;
-        const trait = tps.traits[traitKey];
+var trait = tps.traits[traitKey];
         if (!trait) return;
         for (const [attr, val] of Object.entries(trait.attributeBonus || {})) {
             if (attr === 'morale') {
@@ -1244,31 +1275,31 @@ class EventsSystem {
     }
 
     applySportsTraitsMulti(team, def, instance) {
-        const tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
+var tps = window.SportsSystem ? window.SportsSystem.teamPlayerSystem : null;
         if (!tps) return false;
-        const players = Array.from(team.players ? team.players.values() : []);
+var players = Array.from(team.players ? team.players.values() : []);
         if (players.length === 0) return false;
-        const count = def.playerMin || 1;
-        const max = def.playerMax || 3;
-        const numToPick = Math.min(count + Math.floor(Math.random() * (max - count + 1)), players.length);
-        const shuffled = [...players].sort(() => Math.random() - 0.5);
-        const picked = shuffled.slice(0, numToPick);
-        const goodKeys = tps.goodTraitKeys || [];
-        const badKeys = tps.badTraitKeys || [];
-        const allKeys = [...goodKeys, ...badKeys];
+var count = def.playerMin || 1;
+var max = def.playerMax || 3;
+var numToPick = Math.min(count + Math.floor(Math.random() * (max - count + 1)), players.length);
+var shuffled = [...players].sort(() => Math.random() - 0.5);
+var picked = shuffled.slice(0, numToPick);
+var goodKeys = tps.goodTraitKeys || [];
+var badKeys = tps.badTraitKeys || [];
+var allKeys = [...goodKeys, ...badKeys];
         if (allKeys.length === 0) return false;
-        let appliedAny = false;
-        const usedTraits = new Set();
+var appliedAny = false;
+var usedTraits = new Set();
         for (const player of picked) {
             if (!player.traits) player.traits = [];
-            const MAX_TRAITS = 3;
-            const isFull = player.traits.length >= MAX_TRAITS;
-            let traitKey = null;
-            let removedBad = false;
+var MAX_TRAITS = 3;
+var isFull = player.traits.length >= MAX_TRAITS;
+var traitKey = null;
+var removedBad = false;
             if (isFull) {
-                const badOnPlayer = player.traits.filter(t => { const tr = tps.traits[t]; return tr && tr.type === 'bad'; });
+var badOnPlayer = player.traits.filter(t => { const tr = tps.traits[t]; return tr && tr.type === 'bad'; });
                 if (badOnPlayer.length > 0) {
-                    const removeKey = tps._pickRandom(badOnPlayer);
+var removeKey = tps._pickRandom(badOnPlayer);
                     player.traits = player.traits.filter(t => t !== removeKey);
                     this.revertTraitBonus(player, removeKey);
                     removedBad = true;
@@ -1276,7 +1307,7 @@ class EventsSystem {
                     continue;
                 }
             }
-            const available = allKeys.filter(k => !player.traits.includes(k) && !usedTraits.has(k));
+var available = allKeys.filter(k => !player.traits.includes(k) && !usedTraits.has(k));
             if (available.length === 0) continue;
             traitKey = tps._pickRandom(available);
             usedTraits.add(traitKey);
@@ -1293,71 +1324,70 @@ class EventsSystem {
     }
 
     applySportsUpgradeCost(team, def) {
-        const modifier = def.modifier || 1;
-        const current = team.stadiumUpgradeCostMod || 1;
+var modifier = def.modifier || 1;
+var current = team.stadiumUpgradeCostMod || 1;
         team.stadiumUpgradeCostMod = current * modifier;
         this.log('info', `Sports event: ${team.name} stadium upgrade cost modifier changed to ${team.stadiumUpgradeCostMod}`);
     }
 
     applySportsNegative(team, def) {
-        const player = this.getRandomPlayer(team);
+var player = this.getRandomPlayer(team);
         if (!player) return;
-        const sportAttrs = SPORT_ATTRIBUTES[team.sport];
+var sportAttrs = (SPORT_ATTRIBUTES_SAFE)[team.sport] || SPORT_ATTRIBUTES_SAFE['default'] || ['speed','strength','agility','stamina'];
         if (!sportAttrs || sportAttrs.length === 0) return;
-        const attr = sportAttrs[Math.floor(Math.random() * sportAttrs.length)];
-        const penalty = def.statMin + Math.floor(Math.random() * (def.statMax - def.statMin + 1));
+var attr = sportAttrs[Math.floor(Math.random() * sportAttrs.length)];
+var penalty = def.statMin + Math.floor(Math.random() * (def.statMax - def.statMin + 1));
         if (player.attributes && player.attributes[attr] !== undefined) {
-            const original = player.attributes[attr];
+var original = player.attributes[attr];
             player.attributes[attr] = Math.max(1, player.attributes[attr] - penalty);
             this.log('info', `Sports event: ${player.name} ${attr} penalized by -${penalty} (${original} -> ${player.attributes[attr]})`);
         }
         if (def.moraleBoost) this.applySportsMorale(team, def);
         if (def.fansGainedPercent) {
-            const percent = def.fansGainedPercent;
-            const currentFans = team.fans || 0;
-            const lost = Math.floor(currentFans * Math.abs(percent));
+var percent = def.fansGainedPercent;
+var currentFans = team.fans || 0;
+var lost = Math.floor(currentFans * Math.abs(percent));
             team.fans = Math.max(0, currentFans - lost);
         }
     }
     // ── Disaster Application ────────────────────────────────────────
 
     applyDisasterEvent(instance) {
-        const def = instance.definition;
-        const nation = window.Nation;
+var def = instance.definition;
+var nation = window.Nation;
         if (!nation) {
             this.log('debug', `Disaster event ${def.name}: no nation available`);
             return false;
         }
-
-        const eff = def.effects || {};
-        let deathsOccurred = false;
+var eff = def.effects || {};
+var deathsOccurred = false;
 
         // ── 1. Destroy infrastructure ──
         if (eff.chanceDestroyInfra && Math.random() < eff.chanceDestroyInfra) {
-            const pct = eff.infraDestroyedPercent || { min: 0, max: 0 };
-            const roll = pct.min + Math.random() * (pct.max - pct.min);
-            const amount = Math.floor(nation.infra * roll / 100);
+var pct = eff.infraDestroyedPercent || { min: 0, max: 0 };
+var roll = pct.min + Math.random() * (pct.max - pct.min);
+var amount = Math.floor(nation.infra * roll / 100);
             nation.infra = Math.max(0, nation.infra - amount);
             this.log('info', `Disaster ${def.name}: destroyed ${amount} infra (${roll.toFixed(1)}%)`);
         }
 
         // ── 2. Destroy technology ──
         if (eff.chanceDestroyTech && Math.random() < eff.chanceDestroyTech) {
-            const pct = eff.techDestroyedPercent || { min: 0, max: 0 };
-            const roll = pct.min + Math.random() * (pct.max - pct.min);
-            const amount = Math.floor(nation.tech * roll / 100);
+var pct = eff.techDestroyedPercent || { min: 0, max: 0 };
+var roll = pct.min + Math.random() * (pct.max - pct.min);
+var amount = Math.floor(nation.tech * roll / 100);
             nation.tech = Math.max(0, nation.tech - amount);
             this.log('info', `Disaster ${def.name}: destroyed ${amount} tech (${roll.toFixed(1)}%)`);
         }
 
         // ── 3. Kill population: Chance Roll -> Demographic Roll -> Kill Roll ──
         if (eff.chanceKillPopulation && Math.random() < eff.chanceKillPopulation) {
-            const demographics = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
-            const demo = demographics[Math.floor(Math.random() * demographics.length)];
-            const demoShare = 0.20;
-            const pct = eff.populationKilledPercent || { min: 0, max: 0 };
-            const killRoll = pct.min + Math.random() * (pct.max - pct.min);
-            const killed = Math.floor(nation.population * demoShare * killRoll / 100);
+var demographics = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var demo = demographics[Math.floor(Math.random() * demographics.length)];
+var demoShare = 0.20;
+var pct = eff.populationKilledPercent || { min: 0, max: 0 };
+var killRoll = pct.min + Math.random() * (pct.max - pct.min);
+var killed = Math.floor(nation.population * demoShare * killRoll / 100);
             nation.population = Math.max(0, nation.population - killed);
             instance.resolvedDemographic = demo;
             instance.resolvedKilled = killed;
@@ -1367,33 +1397,33 @@ class EventsSystem {
 
         // ── 4. Military destruction (only if at war) ──
         if (nation.wars && nation.wars.length > 0) {
-            const mu = nation.militaryUnits || {};
+var mu = nation.militaryUnits || {};
             if (eff.chanceKillSoldiers && Math.random() < eff.chanceKillSoldiers) {
-                const pct = eff.soldiersKilledPercent || { min: 0, max: 0 };
-                const roll = pct.min + Math.random() * (pct.max - pct.min);
-                const amount = Math.floor(mu.soldiers * roll / 100);
+var pct = eff.soldiersKilledPercent || { min: 0, max: 0 };
+var roll = pct.min + Math.random() * (pct.max - pct.min);
+var amount = Math.floor(mu.soldiers * roll / 100);
                 mu.soldiers = Math.max(0, mu.soldiers - amount);
                 if (amount > 0) deathsOccurred = true;
                 this.log('info', `Disaster ${def.name}: killed ${amount} soldiers`);
             }
             if (eff.chanceDestroyTanks && Math.random() < eff.chanceDestroyTanks) {
-                const pct = eff.tanksDestroyedPercent || { min: 0, max: 0 };
-                const roll = pct.min + Math.random() * (pct.max - pct.min);
-                const amount = Math.floor(mu.tanks * roll / 100);
+var pct = eff.tanksDestroyedPercent || { min: 0, max: 0 };
+var roll = pct.min + Math.random() * (pct.max - pct.min);
+var amount = Math.floor(mu.tanks * roll / 100);
                 mu.tanks = Math.max(0, mu.tanks - amount);
                 this.log('info', `Disaster ${def.name}: destroyed ${amount} tanks`);
             }
             if (eff.chanceDestroyAircraft && Math.random() < eff.chanceDestroyAircraft) {
-                const pct = eff.aircraftDestroyedPercent || { min: 0, max: 0 };
-                const roll = pct.min + Math.random() * (pct.max - pct.min);
-                const amount = Math.floor(mu.aircraft * roll / 100);
+var pct = eff.aircraftDestroyedPercent || { min: 0, max: 0 };
+var roll = pct.min + Math.random() * (pct.max - pct.min);
+var amount = Math.floor(mu.aircraft * roll / 100);
                 mu.aircraft = Math.max(0, mu.aircraft - amount);
                 this.log('info', `Disaster ${def.name}: destroyed ${amount} aircraft`);
             }
             if (eff.chanceDestroyShips && Math.random() < eff.chanceDestroyShips) {
-                const pct = eff.shipsDestroyedPercent || { min: 0, max: 0 };
-                const roll = pct.min + Math.random() * (pct.max - pct.min);
-                const amount = Math.floor(mu.ships * roll / 100);
+var pct = eff.shipsDestroyedPercent || { min: 0, max: 0 };
+var roll = pct.min + Math.random() * (pct.max - pct.min);
+var amount = Math.floor(mu.ships * roll / 100);
                 mu.ships = Math.max(0, mu.ships - amount);
                 this.log('info', `Disaster ${def.name}: destroyed ${amount} ships`);
             }
@@ -1426,15 +1456,14 @@ class EventsSystem {
     // ── Miracle Application ─────────────────────────────────────────
 
     applyMiracleEvent(instance) {
-        const def = instance.definition;
-        const nation = window.Nation;
+var def = instance.definition;
+var nation = window.Nation;
         if (!nation) {
             this.log('debug', `Miracle event ${def.name}: no nation available`);
             return false;
         }
-
-        const miracleType = def.miracleType;
-        const eff = def.effects || {};
+var miracleType = def.miracleType;
+var eff = def.effects || {};
 
         if (miracleType === 'worldBankError') return this.applyMiracleWorldBankError(instance, nation, eff);
         if (miracleType === 'immigrationBoom') return this.applyMiracleImmigrationBoom(instance, nation, eff);
@@ -1442,9 +1471,9 @@ class EventsSystem {
 
         // ── Standard stat-based miracles ──
         if (eff.directMoney) {
-            const min = eff.directMoney.min || 0;
-            const max = eff.directMoney.max;
-            const amount = max !== undefined ? min + Math.random() * (max - min) : min;
+var min = eff.directMoney.min || 0;
+var max = eff.directMoney.max;
+var amount = max !== undefined ? min + Math.random() * (max - min) : min;
             nation.money = (nation.money || 0) + Math.floor(amount);
             this.log('info', `Miracle ${def.name}: gained $${Math.floor(amount)}`);
         }
@@ -1496,9 +1525,9 @@ class EventsSystem {
     }
 
     applyMiracleWorldBankError(instance, nation, eff) {
-        const multiplier = eff.moneyMultiplier.min + Math.random() * (eff.moneyMultiplier.max - eff.moneyMultiplier.min);
-        const turnRevenue = nation.taxRevenue || 0;
-        const amount = Math.floor(turnRevenue * multiplier);
+var multiplier = eff.moneyMultiplier.min + Math.random() * (eff.moneyMultiplier.max - eff.moneyMultiplier.min);
+var turnRevenue = nation.taxRevenue || 0;
+var amount = Math.floor(turnRevenue * multiplier);
         nation.money = (nation.money || 0) + amount;
         instance.resolvedAmount = amount;
         instance.resolvedMultiplier = multiplier;
@@ -1509,20 +1538,18 @@ class EventsSystem {
     }
 
     applyMiracleImmigrationBoom(instance, nation, eff) {
-        const demographics = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
-        const shuffled = [...demographics].sort(() => Math.random() - 0.5);
-        const selectedDemos = shuffled.slice(0, 3);
-
-        const fraction = 0.10 + Math.random() * (0.75 - 0.10);
-        const totalAdded = Math.floor((nation.population || 0) * fraction);
+var demographics = ['teen', 'youngAdult', 'adult', 'middleAged', 'older'];
+var shuffled = [...demographics].sort(() => Math.random() - 0.5);
+var selectedDemos = shuffled.slice(0, 3);
+var fraction = 0.10 + Math.random() * (0.75 - 0.10);
+var totalAdded = Math.floor((nation.population || 0) * fraction);
         instance.resolvedDemographics = selectedDemos;
         instance.resolvedFraction = fraction;
         instance.resolvedPopulationAdded = totalAdded;
-
-        const perDemo = Math.floor(totalAdded / 3);
-        let remainder = totalAdded;
+var perDemo = Math.floor(totalAdded / 3);
+var remainder = totalAdded;
         for (let i = 0; i < selectedDemos.length; i++) {
-            const demoCount = i === selectedDemos.length - 1 ? remainder : perDemo;
+var demoCount = i === selectedDemos.length - 1 ? remainder : perDemo;
             remainder -= demoCount;
             this.log('info', `Miracle Immigration Boom: ${demoCount} ${selectedDemos[i]} arrived`);
         }
@@ -1542,12 +1569,11 @@ class EventsSystem {
 
     // ── Max military unit capacity (mirrors world.js limits + projects getMilitaryUnitLimits) ──
     getMaxMilitaryUnitCapacity(unitType, nation) {
-        const pop = nation.population || 0;
-        const projectEffects = nation.projectEffects || {};
-        const projects = nation.projects || {};
-        const wonders = nation.wonders || {};
-
-        let basePercent;
+var pop = nation.population || 0;
+var projectEffects = nation.projectEffects || {};
+var projects = nation.projects || {};
+var wonders = nation.wonders || {};
+var basePercent;
         switch (unitType) {
             case 'soldiers':
                 basePercent = projectEffects.maxSoldierPercent ? projectEffects.maxSoldierPercent / 100 : 0.20;
@@ -1574,18 +1600,18 @@ class EventsSystem {
     }
 
     applyMiracleWealthyBenefactor(instance, nation, def, eff) {
-        const unitType = def.benefactorUnit || 'tanks';
-        const mu = nation.militaryUnits || {};
-        let amount = 0;
+var unitType = def.benefactorUnit || 'tanks';
+var mu = nation.militaryUnits || {};
+var amount = 0;
 
         if (unitType === 'missiles' || unitType === 'nukes') {
             amount = Math.floor(Math.random() * 20) + 1;
         } else {
             // 1/10 - 3/4 of what they LACK (max capacity - current)
-            const maxCapacity = this.getMaxMilitaryUnitCapacity(unitType, nation);
-            const current = mu[unitType] || 0;
-            const lack = Math.max(0, maxCapacity - current);
-            const fraction = 0.10 + Math.random() * (0.75 - 0.10);
+var maxCapacity = this.getMaxMilitaryUnitCapacity(unitType, nation);
+var current = mu[unitType] || 0;
+var lack = Math.max(0, maxCapacity - current);
+var fraction = 0.10 + Math.random() * (0.75 - 0.10);
             amount = Math.floor(lack * fraction);
             if (amount === 0 && lack > 0) amount = 1; // at least 1 if they lack any
         }
@@ -1607,20 +1633,20 @@ class EventsSystem {
     // ── Economic Application ────────────────────────────────────────
 
     applyEconomicEvent(instance) {
-        const def = instance.definition;
-        const eff = instance.resolvedEffects || def.effects || {};
+var def = instance.definition;
+var eff = instance.resolvedEffects || def.effects || {};
 
         // Initialize cumulative tracking for reversal
         if (!instance.cumulative) {
             instance.cumulative = { currencies: {}, worldBank: {}, indicators: {} };
         }
-        const cum = instance.cumulative;
+var cum = instance.cumulative;
 
         // ── Currency effects (applied each turn tick) ──
         if (eff.currencies && window.EconomySystem) {
-            const econ = window.EconomySystem;
+var econ = window.EconomySystem;
             for (const [key, changes] of Object.entries(eff.currencies)) {
-                const currency = econ.currencies.get(key);
+var currency = econ.currencies.get(key);
                 if (!currency) continue;
 
                 if (!cum.currencies[key]) cum.currencies[key] = {};
@@ -1651,7 +1677,7 @@ class EventsSystem {
 
         // ── World Bank effects (applied each turn tick) ──
         if (eff.worldBank && window.WorldBankSystem) {
-            const wb = window.WorldBankSystem;
+var wb = window.WorldBankSystem;
             if (eff.worldBank.loanRate !== undefined) {
                 if (!cum.worldBank.loanRate) {
                     cum.worldBank.loanRate = { obj: wb, prop: 'loanRate', original: wb.loanRate, total: 0 };
@@ -1663,7 +1689,7 @@ class EventsSystem {
 
         // ── Economy indicator effects (applied each turn tick) ──
         if (eff.indicators && window.EconomySystem) {
-            const econ = window.EconomySystem;
+var econ = window.EconomySystem;
             for (const [key, change] of Object.entries(eff.indicators)) {
                 if (econ.indicators[key] === undefined) continue;
                 if (!cum.indicators[key]) cum.indicators[key] = { obj: econ.indicators, prop: key, original: econ.indicators[key], total: 0 };
@@ -1680,7 +1706,7 @@ class EventsSystem {
 
     removeEconomicEvent(instance) {
         // Reverse all cumulative economic effects applied each turn
-        const cum = instance.cumulative;
+var cum = instance.cumulative;
         if (cum) {
             // Reverse currency effects
             for (const [key, changes] of Object.entries(cum.currencies)) {
@@ -1810,9 +1836,9 @@ class EventsSystem {
         if (state.economicActiveEvents) {
             this.activeEconomicEvents = [];
             state.economicActiveEvents.forEach(saved => {
-                const def = this.getEconomicDefinition(saved.definitionId);
+var def = this.getEconomicDefinition(saved.definitionId);
                 if (!def) return;
-                const instance = {
+var instance = {
                     id: saved.id,
                     definition: def,
                     startedAt: saved.startedAt,
@@ -1829,7 +1855,7 @@ class EventsSystem {
         if (state.sportsActiveEvents) {
             this.activeSportsEvents = [];
             state.sportsActiveEvents.forEach(saved => {
-                const def = this.getSportsDefinition(saved.definitionId);
+var def = this.getSportsDefinition(saved.definitionId);
                 if (!def) return;
                 this.activeSportsEvents.push({
                     id: saved.id, definition: def, startedAt: saved.startedAt,
@@ -1844,7 +1870,7 @@ class EventsSystem {
         if (state.disasterActiveEvents) {
             this.activeDisasterEvents = [];
             state.disasterActiveEvents.forEach(saved => {
-                const def = this.getDisasterDefinition(saved.definitionId);
+var def = this.getDisasterDefinition(saved.definitionId);
                 if (!def) return;
                 this.activeDisasterEvents.push({
                     id: saved.id, definition: def, startedAt: saved.startedAt,
@@ -1860,7 +1886,7 @@ class EventsSystem {
         if (state.miracleActiveEvents) {
             this.activeMiracleEvents = [];
             state.miracleActiveEvents.forEach(saved => {
-                const def = this.getMiracleDefinition(saved.definitionId);
+var def = this.getMiracleDefinition(saved.definitionId);
                 if (!def) return;
                 this.activeMiracleEvents.push({
                     id: saved.id, definition: def, startedAt: saved.startedAt,
@@ -1881,7 +1907,7 @@ class EventsSystem {
         if (state.nationSituations) {
             this.activeNationSituations = [];
             state.nationSituations.forEach(saved => {
-                const def = this.getNationSituationDefinition(saved.definitionId);
+var def = this.getNationSituationDefinition(saved.definitionId);
                 if (!def) return;
                 this.activeNationSituations.push({
                     id: saved.id, definition: def, type: saved.type,
@@ -1892,9 +1918,9 @@ class EventsSystem {
                 });
                 // Re-apply happiness penalty if still pending
                 if (saved.status === 'pending' && saved.happinessPenaltyApplied) {
-                    const nation = window.Nation;
+var nation = window.Nation;
                     if (nation) {
-                        const stats = nation.nationStats || {};
+var stats = nation.nationStats || {};
                         stats.happiness = Math.max(0, (stats.happiness || 50) - 10);
                         nation.happiness = stats.happiness;
                     }
@@ -1906,7 +1932,7 @@ class EventsSystem {
         if (state.populationSituations) {
             this.activePopulationSituations = [];
             state.populationSituations.forEach(saved => {
-                const def = this.getPopulationSituationDefinition(saved.definitionId);
+var def = this.getPopulationSituationDefinition(saved.definitionId);
                 if (!def) return;
                 this.activePopulationSituations.push({
                     id: saved.id, definition: def, type: saved.type,
@@ -1916,9 +1942,9 @@ class EventsSystem {
                     resolvedChoice: saved.resolvedChoice || null
                 });
                 if (saved.status === 'pending' && saved.happinessPenaltyApplied) {
-                    const nation = window.Nation;
+var nation = window.Nation;
                     if (nation) {
-                        const stats = nation.nationStats || {};
+var stats = nation.nationStats || {};
                         stats.happiness = Math.max(0, (stats.happiness || 50) - 10);
                         nation.happiness = stats.happiness;
                     }
@@ -1930,7 +1956,7 @@ class EventsSystem {
         if (state.militarySituations) {
             this.activeMilitarySituations = [];
             state.militarySituations.forEach(saved => {
-                const def = this.getMilitarySituationDefinition(saved.definitionId);
+var def = this.getMilitarySituationDefinition(saved.definitionId);
                 if (!def) return;
                 this.activeMilitarySituations.push({
                     id: saved.id, definition: def, type: saved.type,
@@ -1940,9 +1966,9 @@ class EventsSystem {
                     resolvedChoice: saved.resolvedChoice || null
                 });
                 if (saved.status === 'pending' && saved.happinessPenaltyApplied) {
-                    const nation = window.Nation;
+var nation = window.Nation;
                     if (nation) {
-                        const stats = nation.nationStats || {};
+var stats = nation.nationStats || {};
                         stats.happiness = Math.max(0, (stats.happiness || 50) - 10);
                         nation.happiness = stats.happiness;
                     }
@@ -1955,7 +1981,7 @@ class EventsSystem {
 
     getEconomicDefinition(id) {
         for (const category of Object.values(this.economicDefinitions)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -1963,7 +1989,7 @@ class EventsSystem {
 
     getSportsDefinition(id) {
         for (const category of Object.values(this.sportsDefinitions)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -1971,7 +1997,7 @@ class EventsSystem {
 
     getDisasterDefinition(id) {
         for (const category of Object.values(this.disasterDefinitions)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -1979,7 +2005,7 @@ class EventsSystem {
 
     getMiracleDefinition(id) {
         for (const category of Object.values(this.miracleDefinitions)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -1987,7 +2013,7 @@ class EventsSystem {
 
     getNationSituationDefinition(id) {
         for (const category of Object.values(this.nationSituations)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -1995,7 +2021,7 @@ class EventsSystem {
 
     getPopulationSituationDefinition(id) {
         for (const category of Object.values(this.populationSituations)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -2003,7 +2029,7 @@ class EventsSystem {
 
     getMilitarySituationDefinition(id) {
         for (const category of Object.values(this.militarySituations)) {
-            const found = category.find(ev => ev.id === id);
+var found = category.find(ev => ev.id === id);
             if (found) return found;
         }
         return null;
@@ -2072,12 +2098,12 @@ class EventsSystem {
 
     log(level, message, data = null) {
         if (!this.debugMode) return;
-        const levels = { debug: 0, info: 1, warn: 2, error: 3 };
-        const currentLevel = levels[this.logLevel || 'info'] || 1;
-        const messageLevel = levels[level] || 1;
+var levels = { debug: 0, info: 1, warn: 2, error: 3 };
+var currentLevel = levels[this.logLevel || 'info'] || 1;
+var messageLevel = levels[level] || 1;
         if (messageLevel < currentLevel) return;
-        const timestamp = new Date().toISOString();
-        const logMessage = `[${timestamp}] [EventsSystem] [${level.toUpperCase()}] ${message}`;
+var timestamp = new Date().toISOString();
+var logMessage = `[${timestamp}] [EventsSystem] [${level.toUpperCase()}] ${message}`;
         if (data !== null) {
             console[level] || console.log(logMessage, data);
         } else {
@@ -2087,7 +2113,7 @@ class EventsSystem {
 }
 
 // Create global instance
-const EventsSystemInstance = new EventsSystem();
+var EventsSystemInstance = new EventsSystem();
 if (typeof window !== 'undefined') {
     window.EventsSystem = EventsSystem;
     window.EventsSystemInstance = EventsSystemInstance;
@@ -2097,3 +2123,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { EventsSystem, EventsSystemInstance };
 }
+
+
+

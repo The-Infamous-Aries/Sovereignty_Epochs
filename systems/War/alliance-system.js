@@ -350,7 +350,7 @@ class AllianceSystem {
      * Check if a nation can create an alliance
      */
     canCreateAlliance(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return { canCreate: false, reason: 'Nation not found' };
         
         if (nation.allianceId) {
@@ -358,8 +358,8 @@ class AllianceSystem {
         }
         
         // Check for wonder requirement OR easter egg condition
-        const hasWonder = this.hasAllianceFoundingWonder(nationId);
-        const hasEasterEgg = this.hasEasterEggCondition(nationId);
+var hasWonder = this.hasAllianceFoundingWonder(nationId);
+var hasEasterEgg = this.hasEasterEggCondition(nationId);
         
         if (!hasWonder && !hasEasterEgg) {
             return { 
@@ -376,13 +376,12 @@ class AllianceSystem {
      * Create a new alliance
      */
     createAlliance(founderNationId, allianceData) {
-        const canCreate = this.canCreateAlliance(founderNationId);
+var canCreate = this.canCreateAlliance(founderNationId);
         if (!canCreate.canCreate) {
             throw new Error(canCreate.reason);
         }
-        
-        const allianceId = this.generateAllianceId();
-        const alliance = new Alliance(allianceId, founderNationId, allianceData);
+var allianceId = this.generateAllianceId();
+var alliance = new Alliance(allianceId, founderNationId, allianceData);
         
         // Set up initial government structure
         alliance.setupGovernment(allianceData.governmentType || 'democratic');
@@ -400,7 +399,7 @@ class AllianceSystem {
             });
 
             // Track easter egg alliance for award system
-            const founderNation = this.getNation(founderNationId);
+var founderNation = this.getNation(founderNationId);
             if (founderNation) {
                 founderNation.statistics.easterEggAlliances = (founderNation.statistics.easterEggAlliances || 0) + 1;
             }
@@ -409,7 +408,7 @@ class AllianceSystem {
         this.alliances.set(allianceId, alliance);
         
         // Update nation records
-        const founderNation = this.getNation(founderNationId);
+var founderNation = this.getNation(founderNationId);
         founderNation.allianceId = allianceId;
         founderNation.statistics.alliancesFormed = (founderNation.statistics.alliancesFormed || 0) + 1;
         
@@ -426,7 +425,7 @@ class AllianceSystem {
      * Get customization options unlocked by level
      */
     getCustomizationUnlocks(level) {
-        const unlocks = [];
+var unlocks = [];
         if (level >= 1) unlocks.push('customBanner');
         if (level >= 2) unlocks.push('customFlag');
         if (level >= 3) unlocks.push('allianceNameFont');
@@ -445,22 +444,21 @@ class AllianceSystem {
      */
     hasEasterEggCondition(nationId) {
         if (!window.DiplomacySystem) return false;
-        
-        const diplomacy = window.DiplomacySystem.nationDiplomacy.get(nationId);
+var diplomacy = window.DiplomacySystem.nationDiplomacy.get(nationId);
         if (!diplomacy) return false;
         
         // Must have a best friend
         if (!diplomacy.relationships.bestFriend) return false;
         
         // Must have 5 friends with mutual pacts
-        const friendsWithPacts = diplomacy.relationships.friends.filter(friendId => {
+var friendsWithPacts = diplomacy.relationships.friends.filter(friendId => {
             return this.hasMutualPact(nationId, friendId);
         });
         
         if (friendsWithPacts.length < 5) return false;
         
         // Best friend must have mutual pacts or protectorates with all 5 friends
-        const bestFriendHasPacts = friendsWithPacts.every(friendId => {
+var bestFriendHasPacts = friendsWithPacts.every(friendId => {
             return this.hasMutualPact(diplomacy.relationships.bestFriend, friendId) ||
                    this.hasProtectorate(diplomacy.relationships.bestFriend, friendId);
         });
@@ -482,8 +480,7 @@ class AllianceSystem {
      */
     addEasterEggMembers(alliance, founderNationId) {
         if (!window.DiplomacySystem) return;
-        
-        const diplomacy = window.DiplomacySystem.nationDiplomacy.get(founderNationId);
+var diplomacy = window.DiplomacySystem.nationDiplomacy.get(founderNationId);
         if (!diplomacy) return;
         
         // Override government to Fellowship for easter egg alliances
@@ -493,7 +490,7 @@ class AllianceSystem {
         // Add best friend as Founding Fellow
         if (diplomacy.relationships.bestFriend) {
             alliance.addMember(diplomacy.relationships.bestFriend, 'foundingFellow');
-            const bestFriendNation = this.getNation(diplomacy.relationships.bestFriend);
+var bestFriendNation = this.getNation(diplomacy.relationships.bestFriend);
             if (bestFriendNation) bestFriendNation.allianceId = alliance.id;
         }
         
@@ -501,7 +498,7 @@ class AllianceSystem {
         diplomacy.relationships.friends.forEach(friendId => {
             if (this.hasMutualPact(founderNationId, friendId)) {
                 alliance.addMember(friendId, 'foundingFellow');
-                const friendNation = this.getNation(friendId);
+var friendNation = this.getNation(friendId);
                 if (friendNation) friendNation.allianceId = alliance.id;
             }
         });
@@ -515,8 +512,7 @@ class AllianceSystem {
      */
     hasMutualPact(nationId1, nationId2) {
         if (!window.DiplomacySystem) return false;
-
-        const diplomacy1 = window.DiplomacySystem.nationDiplomacy.get(nationId1);
+var diplomacy1 = window.DiplomacySystem.nationDiplomacy.get(nationId1);
         if (!diplomacy1) return false;
 
         // Check for mutual defense or mutual aggression treaties
@@ -535,8 +531,7 @@ class AllianceSystem {
      */
     hasProtectorate(nationId1, nationId2) {
         if (!window.DiplomacySystem) return false;
-
-        const diplomacy1 = window.DiplomacySystem.nationDiplomacy.get(nationId1);
+var diplomacy1 = window.DiplomacySystem.nationDiplomacy.get(nationId1);
         if (!diplomacy1) return false;
 
         for (const [, treaty] of diplomacy1.treaties) {
@@ -555,13 +550,11 @@ class AllianceSystem {
      * Award alliance XP for various activities
      */
     awardAllianceXP(allianceId, source, amount = null, details = {}) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return;
-        
-        const xpSource = this.xpSources[source];
+var xpSource = this.xpSources[source];
         if (!xpSource) return;
-        
-        const xpGained = amount || xpSource.base;
+var xpGained = amount || xpSource.base;
         alliance.addExperience(xpGained, xpSource.description, details);
         
         EventBus.emit('alliance_xp_gained', {
@@ -579,9 +572,9 @@ class AllianceSystem {
     processDailyAlliances() {
         this.alliances.forEach((alliance, allianceId) => {
             // Member retention bonus
-            const activeMembers = alliance.getActiveMemberCount();
+var activeMembers = alliance.getActiveMemberCount();
             if (activeMembers > 1) {
-                const retentionXP = this.xpSources.memberRetention.base * activeMembers;
+var retentionXP = this.xpSources.memberRetention.base * activeMembers;
                 this.awardAllianceXP(allianceId, 'memberRetention', retentionXP);
             }
             
@@ -603,15 +596,15 @@ class AllianceSystem {
      * Daily processing for special government types (council rotations, theocracy, etc.)
      */
     processGovernmentDaily(alliance) {
-        const type = alliance.governmentType;
-        const now = Date.now();
+var type = alliance.governmentType;
+var now = Date.now();
 
         // Oligarchy / Military Junta: monthly council rotation based on real days from creation
         if (type === 'oligarchy' || type === 'militaryJunta') {
-            const template = alliance.government.structure || {};
-            const rotationDays = template.councilRotationDays || 30;
-            const rotationMs = rotationDays * 24 * 60 * 60 * 1000;
-            const lastRotation = alliance._lastCouncilRotation || alliance.founded;
+var template = alliance.government.structure || {};
+var rotationDays = template.councilRotationDays || 30;
+var rotationMs = rotationDays * 24 * 60 * 60 * 1000;
+var lastRotation = alliance._lastCouncilRotation || alliance.founded;
             if (now - lastRotation >= rotationMs && this._membersSize(alliance) >= 1) {
                 this.rotateCouncil(alliance);
                 alliance._lastCouncilRotation = now;
@@ -636,12 +629,12 @@ class AllianceSystem {
      */
     async processHiveMindDaily(alliance) {
         if (!window.HiveMindAI) return;
-        let ai = this.hiveMinds.get(alliance.id);
+var ai = this.hiveMinds.get(alliance.id);
         if (!ai) {
             ai = new HiveMindAI(alliance);
             this.hiveMinds.set(alliance.id, ai);
         }
-        const result = await ai.tick();
+var result = await ai.tick();
         if (result.actions && result.actions.length > 0) {
             alliance.memberHistory.push({
                 action: 'hive_mind_tick',
@@ -694,21 +687,21 @@ class AllianceSystem {
      * Top N members by net revenue (oligarchy) or military strength (junta) become the council.
      */
     rotateCouncil(alliance) {
-        const type = alliance.governmentType;
-        const template = alliance.government.structure || {};
-        const councilSize = template.councilSize || 5;
-        const councilRoleId = template.councilRoleId || (type === 'oligarchy' ? 'oligarch' : 'warlord');
-        const memberRoleId = 'member';
+var type = alliance.governmentType;
+var template = alliance.government.structure || {};
+var councilSize = template.councilSize || 5;
+var councilRoleId = template.councilRoleId || (type === 'oligarchy' ? 'oligarch' : 'warlord');
+var memberRoleId = 'member';
 
         // Build a scored list of members
-        const scored = [];
+var scored = [];
         this._membersForEach(alliance, (memberData, nationId) => {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (!nation) return;
-            let score = 0;
+var score = 0;
             if (type === 'oligarchy') {
                 // Net revenue: taxRevenue - militaryBudget - total upkeep
-                const upkeepTotal = (nation.buildingUpkeep && nation.buildingUpkeep.improvements !== undefined)
+var upkeepTotal = (nation.buildingUpkeep && nation.buildingUpkeep.improvements !== undefined)
                     ? (nation.buildingUpkeep.improvements || 0) + (nation.buildingUpkeep.projects || 0) + (nation.buildingUpkeep.wonders || 0)
                     : 0;
                 score = (nation.taxRevenue || 0) - (nation.militaryBudget || 0) - upkeepTotal;
@@ -721,13 +714,12 @@ class AllianceSystem {
 
         // Sort descending by score
         scored.sort((a, b) => b.score - a.score);
-
-        const council = scored.slice(0, councilSize).map(s => s.nationId);
-        const councilSet = new Set(council);
+var council = scored.slice(0, councilSize).map(s => s.nationId);
+var councilSet = new Set(council);
 
         // Assign council role to top members, member role to the rest
         this._membersForEach(alliance, (memberData, nationId) => {
-            const role = councilSet.has(nationId) ? councilRoleId : memberRoleId;
+var role = councilSet.has(nationId) ? councilRoleId : memberRoleId;
             alliance.assignRole(nationId, role);
         });
 
@@ -756,21 +748,19 @@ class AllianceSystem {
      * Detects High Priest religion changes and propagates to congregation.
      */
     processTheocracyDaily(alliance) {
-        const roles = alliance.government.roles;
-        const highPriestRole = roles.get('highPriest');
-        const congregationRole = roles.get('congregation');
+var roles = alliance.government.roles;
+var highPriestRole = roles.get('highPriest');
+var congregationRole = roles.get('congregation');
         if (!highPriestRole || !congregationRole) return;
-
-        const members = this._membersKeys(alliance);
+var members = this._membersKeys(alliance);
         if (members.length === 0) return;
-
-        const currentPriestId = highPriestRole.members[0] || null;
+var currentPriestId = highPriestRole.members[0] || null;
 
         // Track High Priest religion changes and propagate to congregation
         if (currentPriestId) {
-            const priestNation = this.getNation(currentPriestId);
+var priestNation = this.getNation(currentPriestId);
             if (priestNation && priestNation.religion) {
-                const lastPriestReligion = alliance._lastHighPriestReligion;
+var lastPriestReligion = alliance._lastHighPriestReligion;
 
                 // If High Priest's religion changed, propagate to all congregation members
                 if (lastPriestReligion !== undefined && lastPriestReligion !== priestNation.religion) {
@@ -783,11 +773,11 @@ class AllianceSystem {
 
         // Forced religion: all members take the current High Priest's religion
         if (currentPriestId) {
-            const priestNation = this.getNation(currentPriestId);
+var priestNation = this.getNation(currentPriestId);
             if (priestNation && priestNation.religion) {
-                const targetReligion = priestNation.religion;
+var targetReligion = priestNation.religion;
                 members.forEach(nationId => {
-                    const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
                     if (nation && nation.religion !== targetReligion) {
                         this.forceSetNationReligion(nation, targetReligion);
                     }
@@ -796,13 +786,13 @@ class AllianceSystem {
         }
 
         // Divine intervention: 2-5% random chance to change leader to ANY random member
-        const roll = Math.random() * 100;
-        const divineChance = 2 + Math.random() * 3; // 2% to 5%
+var roll = Math.random() * 100;
+var divineChance = 2 + Math.random() * 3; // 2% to 5%
         if (roll < divineChance && members.length > 1) {
             // Pick a random member excluding the current priest (to ensure actual change)
-            const candidates = currentPriestId ? members.filter(id => id !== currentPriestId) : members;
+var candidates = currentPriestId ? members.filter(id => id !== currentPriestId) : members;
             if (candidates.length > 0) {
-                const newPriestId = candidates[Math.floor(Math.random() * candidates.length)];
+var newPriestId = candidates[Math.floor(Math.random() * candidates.length)];
                 this.changeTheocracyLeader(alliance, currentPriestId, newPriestId, 'divineIntervention');
             }
         }
@@ -813,7 +803,7 @@ class AllianceSystem {
      * Used for theocracy congregation members whose population accepts the High Priest's religion.
      */
     forceSetNationReligion(nation, religionId) {
-        const oldReligion = nation.religion;
+var oldReligion = nation.religion;
         nation.religion = religionId;
 
         // Apply religion bonuses via ReligionSystem
@@ -843,7 +833,7 @@ class AllianceSystem {
     propagateTheocracyReligion(alliance, religionId, priestId) {
         this._membersForEach(alliance, (memberData, nationId) => {
             if (nationId === priestId) return; // Skip the High Priest
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (nation && nation.religion !== religionId) {
                 this.forceSetNationReligion(nation, religionId);
             }
@@ -867,14 +857,14 @@ class AllianceSystem {
      * Change the High Priest of a theocracy.
      */
     changeTheocracyLeader(alliance, oldPriestId, newPriestId, reason) {
-        const roles = alliance.government.roles;
-        const highPriestRole = this._rolesGet(alliance, 'highPriest');
-        const congregationRole = this._rolesGet(alliance, 'congregation');
+var roles = alliance.government.roles;
+var highPriestRole = this._rolesGet(alliance, 'highPriest');
+var congregationRole = this._rolesGet(alliance, 'congregation');
         if (!highPriestRole || !congregationRole) return false;
 
         // Remove old priest from highPriest role
         if (oldPriestId) {
-            const idx = highPriestRole.members.indexOf(oldPriestId);
+var idx = highPriestRole.members.indexOf(oldPriestId);
             if (idx !== -1) highPriestRole.members.splice(idx, 1);
             alliance.assignRole(oldPriestId, 'congregation');
         }
@@ -883,11 +873,11 @@ class AllianceSystem {
         alliance.assignRole(newPriestId, 'highPriest');
 
         // Force religion to match new leader
-        const newPriestNation = this.getNation(newPriestId);
+var newPriestNation = this.getNation(newPriestId);
         if (newPriestNation && newPriestNation.religion) {
-            const targetReligion = newPriestNation.religion;
+var targetReligion = newPriestNation.religion;
             this._membersForEach(alliance, (memberData, nationId) => {
-                const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
                 if (nation && nation.religion !== targetReligion) {
                     this.forceSetNationReligion(nation, targetReligion);
                 }
@@ -928,14 +918,13 @@ class AllianceSystem {
         if (alliance.governmentType !== 'theocracy') {
             throw new Error('Vote of no faith is only available in a Theocracy');
         }
-        const roles = alliance.government.roles;
-        const highPriestRole = this._rolesGet(alliance, 'highPriest');
+var roles = alliance.government.roles;
+var highPriestRole = this._rolesGet(alliance, 'highPriest');
         if (!highPriestRole) throw new Error('No High Priest in this theocracy');
-        const currentLeader = highPriestRole.members[0];
+var currentLeader = highPriestRole.members[0];
         if (!currentLeader) throw new Error('No High Priest currently serving');
-
-        const members = this._membersKeys(alliance);
-        const voters = members.filter(id => id !== currentLeader);
+var members = this._membersKeys(alliance);
+var voters = members.filter(id => id !== currentLeader);
 
         // The voting nation must be a non-leader member
         if (!voters.includes(votingNationId)) {
@@ -949,11 +938,11 @@ class AllianceSystem {
         // Check unanimity: every non-leader member must have voted
         if (voters.length > 0 && alliance._noFaithVotes.size >= voters.length) {
             // Unanimous reached - pick a new random leader excluding current leader
-            const candidates = members.filter(id => id !== currentLeader);
+var candidates = members.filter(id => id !== currentLeader);
             if (candidates.length === 0) {
                 throw new Error('No eligible successor available');
             }
-            const newLeader = candidates[Math.floor(Math.random() * candidates.length)];
+var newLeader = candidates[Math.floor(Math.random() * candidates.length)];
             this.changeTheocracyLeader(alliance, currentLeader, newLeader, 'voteOfNoFaith');
             alliance._noFaithVotes.clear();
             return { success: true, newLeader: newLeader, reason: 'voteOfNoFaith', unanimous: true };
@@ -971,25 +960,23 @@ class AllianceSystem {
      */
     handleWarDeclared(data) {
         if (!data || !data.war) return;
-
-        const war = data.war;
+var war = data.war;
 
         // Skip honor challenge wars - they are internal 1v1 duels, not alliance warfare
         if (war.honorChallenge) return;
-
-        const attackerNationId = war.originalAttacker;
-        const defenderNationId = war.originalDefender;
+var attackerNationId = war.originalAttacker;
+var defenderNationId = war.originalDefender;
 
         if (!attackerNationId || !defenderNationId) return;
 
         // Check attacker alliance participation
-        const attackerNation = this.getNation(attackerNationId);
+var attackerNation = this.getNation(attackerNationId);
         if (attackerNation && attackerNation.allianceId) {
             this.checkAllianceWarParticipation(attackerNation.allianceId, war, 'attacker');
         }
 
         // Check defender alliance participation  
-        const defenderNation = this.getNation(defenderNationId);
+var defenderNation = this.getNation(defenderNationId);
         if (defenderNation && defenderNation.allianceId) {
             this.checkAllianceWarParticipation(defenderNation.allianceId, war, 'defender');
         }
@@ -999,12 +986,11 @@ class AllianceSystem {
      * Check if alliance has sufficient participation for XP
      */
     checkAllianceWarParticipation(allianceId, war, side) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return;
-        
-        const totalMembers = this._membersSize(alliance);
-        const participatingMembers = this.countAllianceParticipants(alliance, war, side);
-        const participationPercent = (participatingMembers / totalMembers) * 100;
+var totalMembers = this._membersSize(alliance);
+var participatingMembers = this.countAllianceParticipants(alliance, war, side);
+var participationPercent = (participatingMembers / totalMembers) * 100;
         
         // Need at least 33% participation for alliance XP
         if (participationPercent >= 33) {
@@ -1020,7 +1006,7 @@ class AllianceSystem {
      * Count alliance members participating in war
      */
     countAllianceParticipants(alliance, war, side) {
-        let count = 0;
+var count = 0;
         if (!war || !war.sides || !war.sides[side]) return 0;
         this._membersForEach(alliance, (memberData, nationId) => {
             if (war.sides[side].nations.includes(nationId)) {
@@ -1034,16 +1020,14 @@ class AllianceSystem {
      * Handle war damage for alliance XP
      */
     handleWarDamage(war, attackerNationId, damage) {
-        const attackerNation = this.getNation(attackerNationId);
+var attackerNation = this.getNation(attackerNationId);
         if (!attackerNation || !attackerNation.allianceId) return;
-        
-        const alliance = this.alliances.get(attackerNation.allianceId);
+var alliance = this.alliances.get(attackerNation.allianceId);
         if (!alliance) return;
-        
-        const warParticipation = alliance.warParticipation.get(war.id);
+var warParticipation = alliance.warParticipation.get(war.id);
         if (warParticipation && warParticipation.eligible) {
             // Award XP based on damage dealt
-            const xpGained = Math.floor(damage / 1000); // 1 XP per 1000 damage
+var xpGained = Math.floor(damage / 1000); // 1 XP per 1000 damage
             this.awardAllianceXP(attackerNation.allianceId, 'collectiveWarfare', xpGained, {
                 warId: war.id,
                 damage: damage,
@@ -1057,9 +1041,8 @@ class AllianceSystem {
      */
     handleWarEnded(data) {
         if (!data || !data.war) return;
-
-        const war = data.war;
-        const winner = data.winner;
+var war = data.war;
+var winner = data.winner;
 
         // Handle Honor Tribe 1v1 challenge war results
         if (war.honorChallenge) {
@@ -1073,7 +1056,7 @@ class AllianceSystem {
 
         // Award victory bonuses
         if (winner && winner.type === 'alliance') {
-            const alliance = this.alliances.get(winner.id);
+var alliance = this.alliances.get(winner.id);
             if (alliance && war.sides && war.sides.defender) {
                 this.awardAllianceXP(winner.id, 'sharedVictory', null, {
                     warId: war.id,
@@ -1082,9 +1065,9 @@ class AllianceSystem {
             }
         } else if (winner === 'attacker' || winner === 'defender') {
             // Single-nation war winner - award to their alliance
-            const winnerNationId = winner === 'attacker' ? war.originalAttacker : war.originalDefender;
-            const loserSide = winner === 'attacker' ? 'defender' : 'attacker';
-            const winnerNation = this.getNation(winnerNationId);
+var winnerNationId = winner === 'attacker' ? war.originalAttacker : war.originalDefender;
+var loserSide = winner === 'attacker' ? 'defender' : 'attacker';
+var winnerNation = this.getNation(winnerNationId);
             if (winnerNation && winnerNation.allianceId && war.sides && war.sides[loserSide]) {
                 this.awardAllianceXP(winnerNation.allianceId, 'sharedVictory', null, {
                     warId: war.id,
@@ -1121,14 +1104,14 @@ class AllianceSystem {
 
         // Try DataManager currentPlayer nations
         if (window.DataManager && window.DataManager.currentPlayer) {
-            const nations = window.DataManager.currentPlayer.nations || [];
-            const found = nations.find(n => n.id === nationId);
+var nations = window.DataManager.currentPlayer.nations || [];
+var found = nations.find(n => n.id === nationId);
             if (found) return found;
         }
 
         // Try DataManager directly
         if (window.DataManager && window.DataManager.nations) {
-            const found = window.DataManager.nations.find(n => n.id === nationId);
+var found = window.DataManager.nations.find(n => n.id === nationId);
             if (found) return found;
         }
 
@@ -1149,7 +1132,7 @@ class AllianceSystem {
         const { treaty, participants } = data;
         
         participants.forEach(participantId => {
-            const nation = this.getNation(participantId);
+var nation = this.getNation(participantId);
             if (nation && nation.allianceId) {
                 this.awardAllianceXP(nation.allianceId, 'diplomaticSuccess', null, {
                     treatyType: treaty.type,
@@ -1200,7 +1183,7 @@ class AllianceSystem {
      * Get alliance by nation ID
      */
     getAllianceByNation(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation || !nation.allianceId) return null;
         return this.alliances.get(nation.allianceId);
     }
@@ -1209,8 +1192,8 @@ class AllianceSystem {
      * Check if two nations are in the same alliance
      */
     areAllied(nationId1, nationId2) {
-        const nation1 = this.getNation(nationId1);
-        const nation2 = this.getNation(nationId2);
+var nation1 = this.getNation(nationId1);
+var nation2 = this.getNation(nationId2);
         
         if (!nation1 || !nation2) return false;
         if (!nation1.allianceId || !nation2.allianceId) return false;
@@ -1222,25 +1205,24 @@ class AllianceSystem {
      * Get alliance military bonus for war calculations
      */
     getAllianceWarBonus(allianceId) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return 1.0;
-
-        let bonus = 1.0;
+var bonus = 1.0;
 
         // Combat Offensive skill bonus
-        const combatSkill = alliance.skills.combatOffensive;
+var combatSkill = alliance.skills.combatOffensive;
         if (combatSkill && combatSkill.level > 0) {
             bonus += combatSkill.effects.attackBoost || 0;
         }
 
         // Combat Defensive skill bonus when defending
-        const defenseSkill = alliance.skills.combatDefensive;
+var defenseSkill = alliance.skills.combatDefensive;
         if (defenseSkill && defenseSkill.level > 0) {
             bonus += defenseSkill.effects.defenseBoost || 0;
         }
 
         // Unity skill overall efficiency
-        const unitySkill = alliance.skills.unity;
+var unitySkill = alliance.skills.unity;
         if (unitySkill && unitySkill.level > 0) {
             bonus += unitySkill.effects.happinessBoost || 0;
         }
@@ -1254,16 +1236,13 @@ class AllianceSystem {
      * If the nation is not in an alliance, returns 0.
      */
     getAllianceBonus(nationId, bonusType) {
-        const alliance = this.getAllianceByNation(nationId);
+var alliance = this.getAllianceByNation(nationId);
         if (!alliance) return 0;
-
-        const skillKey = this._bonusTypeToSkillKey(bonusType);
+var skillKey = this._bonusTypeToSkillKey(bonusType);
         if (!skillKey) return 0;
-
-        const skill = alliance.skills[skillKey];
+var skill = alliance.skills[skillKey];
         if (!skill || skill.level === 0) return 0;
-
-        const effects = skill.effects || {};
+var effects = skill.effects || {};
         return effects[bonusType] || 0;
     }
 
@@ -1376,7 +1355,7 @@ class AllianceSystem {
      * Map a bonus type string to the corresponding alliance skill key
      */
     _bonusTypeToSkillKey(bonusType) {
-        const mapping = {
+var mapping = {
             attackBoost: 'combatOffensive',
             defenseBoost: 'combatDefensive',
             aimBoost: 'marksmanship',
@@ -1403,16 +1382,15 @@ class AllianceSystem {
      * Useful for applying all bonuses at once to a nation object.
      */
     getAllAllianceBonuses(nationId) {
-        const alliance = this.getAllianceByNation(nationId);
+var alliance = this.getAllianceByNation(nationId);
         if (!alliance) return {};
-
-        const bonuses = {};
-        const skillKeys = Object.keys(alliance.skills);
+var bonuses = {};
+var skillKeys = Object.keys(alliance.skills);
 
         for (const skillKey of skillKeys) {
-            const skill = alliance.skills[skillKey];
+var skill = alliance.skills[skillKey];
             if (!skill || skill.level === 0) continue;
-            const effects = skill.effects || {};
+var effects = skill.effects || {};
             for (const [effectKey, effectValue] of Object.entries(effects)) {
                 if (effectKey === 'customOptions' || effectKey === 'memberLimit') continue;
                 bonuses[effectKey] = (bonuses[effectKey] || 0) + effectValue;
@@ -1427,10 +1405,9 @@ class AllianceSystem {
      * Modifies the nation object in place by adding an _allianceBonuses property.
      */
     applyAllianceBonusesToNation(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return null;
-
-        const bonuses = this.getAllAllianceBonuses(nationId);
+var bonuses = this.getAllAllianceBonuses(nationId);
         nation._allianceBonuses = bonuses;
 
         return bonuses;
@@ -1441,9 +1418,9 @@ class AllianceSystem {
      * Accepts 'all', 'economy', 'resources', or 'trade'.
      */
     hasEconPermission(alliance, nationId) {
-        const member = this._membersGet(alliance, nationId);
+var member = this._membersGet(alliance, nationId);
         if (!member) return false;
-        const perms = member.permissions || [];
+var perms = member.permissions || [];
         return perms.includes('all') || perms.includes('economy') || perms.includes('resources') || perms.includes('trade');
     }
 
@@ -1453,27 +1430,25 @@ class AllianceSystem {
      * Returns the breakdown object or throws on permission/nation errors.
      */
     getMemberFinancialBreakdown(viewerNationId, targetNationId) {
-        const alliance = this.getAllianceByNation(viewerNationId);
+var alliance = this.getAllianceByNation(viewerNationId);
         if (!alliance) {
             throw new Error('Viewer is not in an alliance');
         }
-        const targetAlliance = this.getAllianceByNation(targetNationId);
+var targetAlliance = this.getAllianceByNation(targetNationId);
         if (!targetAlliance || targetAlliance.id !== alliance.id) {
             throw new Error('Target nation is not in your alliance');
         }
         if (!this.hasEconPermission(alliance, viewerNationId)) {
             throw new Error('Your role does not have economic/financial viewing permissions');
         }
-
-        const nation = this.getNation(targetNationId);
+var nation = this.getNation(targetNationId);
         if (!nation) {
             throw new Error('Target nation not found');
         }
-
-        const upkeepTotal = (nation.buildingUpkeep && nation.buildingUpkeep.improvements !== undefined)
+var upkeepTotal = (nation.buildingUpkeep && nation.buildingUpkeep.improvements !== undefined)
             ? (nation.buildingUpkeep.improvements || 0) + (nation.buildingUpkeep.projects || 0) + (nation.buildingUpkeep.wonders || 0)
             : 0;
-        const netRevenue = (nation.taxRevenue || 0) - (nation.militaryBudget || 0) - upkeepTotal;
+var netRevenue = (nation.taxRevenue || 0) - (nation.militaryBudget || 0) - upkeepTotal;
 
         return {
             nationId: nation.id,
@@ -1516,7 +1491,7 @@ class AllianceSystem {
      * @returns {Array} sorted array of stat snapshots
      */
     getAllianceLeaderboard(allianceId, metric, descending = true, limit = null) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return [];
         return alliance.getLeaderboard(metric, descending, limit);
     }
@@ -1526,7 +1501,7 @@ class AllianceSystem {
      * @returns {number|null} rank position or null if not found
      */
     getAllianceMemberRank(nationId, metric, descending = true) {
-        const alliance = this.getAllianceByNation(nationId);
+var alliance = this.getAllianceByNation(nationId);
         if (!alliance) return null;
         return alliance.getMemberRank(nationId, metric, descending);
     }
@@ -1535,7 +1510,7 @@ class AllianceSystem {
      * Get stats snapshot for a member nation within their alliance.
      */
     getAllianceMemberStats(nationId) {
-        const alliance = this.getAllianceByNation(nationId);
+var alliance = this.getAllianceByNation(nationId);
         if (!alliance) return null;
         return alliance.getMemberStats(nationId);
     }
@@ -1562,7 +1537,7 @@ class AllianceSystem {
         if (data.alliances) {
             this.alliances.clear();
             data.alliances.forEach(([id, allianceData]) => {
-                const alliance = Alliance.deserialize(allianceData);
+var alliance = Alliance.deserialize(allianceData);
                 this.alliances.set(id, alliance);
             });
         }
@@ -1601,19 +1576,19 @@ class AllianceSystem {
      */
     integrateWithDiplomacySystem() {
         if (window.DiplomacySystem) {
-            const allianceSystem = this;
-            const diplomacySystem = window.DiplomacySystem;
-            const originalValidate = diplomacySystem.validateTreatyProposal.bind(diplomacySystem);
+var allianceSystem = this;
+var diplomacySystem = window.DiplomacySystem;
+var originalValidate = diplomacySystem.validateTreatyProposal.bind(diplomacySystem);
             
             // Only wrap once
             if (diplomacySystem.validateTreatyProposal._allianceWrapped) return;
             
             diplomacySystem.validateTreatyProposal = (data) => {
-                const result = originalValidate(data);
+var result = originalValidate(data);
                 
                 // Add alliance-specific validations
-                const proposerNation = allianceSystem.getNation(data.proposerId);
-                const targetNation = allianceSystem.getNation(data.targetId);
+var proposerNation = allianceSystem.getNation(data.proposerId);
+var targetNation = allianceSystem.getNation(data.targetId);
                 
                 if (proposerNation && targetNation) {
                     // Check if nations are in same alliance (some treaties may not be allowed)
@@ -1641,18 +1616,16 @@ class AllianceSystem {
      * but remain as regular Fellows.
      */
     resignRole(nationId) {
-        const alliance = this.getAllianceByNation(nationId);
+var alliance = this.getAllianceByNation(nationId);
         if (!alliance) {
             throw new Error('Nation is not in an alliance');
         }
-
-        const member = this._membersGet(alliance, nationId);
+var member = this._membersGet(alliance, nationId);
         if (!member) {
             throw new Error('Nation is not a member of this alliance');
         }
-
-        const currentRole = member.role;
-        const roleData = this._rolesGet(alliance, currentRole);
+var currentRole = member.role;
+var roleData = this._rolesGet(alliance, currentRole);
 
         if (!roleData) {
             throw new Error('Member has no assigned role');
@@ -1664,17 +1637,17 @@ class AllianceSystem {
         }
 
         // Determine fallback role
-        let fallbackRole = 'member';
+var fallbackRole = 'member';
         if (alliance.governmentType === 'fellowship' && currentRole === 'foundingFellow') {
             // Founding Fellow resigns -> becomes regular Fellow (not Founding Fellow)
-            const fellowRole = this._rolesGet(alliance, 'fellow');
+var fellowRole = this._rolesGet(alliance, 'fellow');
             if (fellowRole) {
                 fallbackRole = 'fellow';
             }
         } else {
             // Find a non-unique role to fall back to
             for (const roleId of this._rolesKeys(alliance)) {
-                const rData = this._rolesGet(alliance, roleId);
+var rData = this._rolesGet(alliance, roleId);
                 if (!rData.unique && rData.id !== currentRole) {
                     fallbackRole = roleId;
                     break;
@@ -1683,7 +1656,7 @@ class AllianceSystem {
         }
 
         if (roleData.permissions.includes('all')) {
-            const otherAllHolders = [];
+var otherAllHolders = [];
             this._membersForEach(alliance, (m, nid) => {
                 if (nid !== nationId && m.permissions.includes('all')) {
                     otherAllHolders.push(nid);
@@ -1722,13 +1695,12 @@ class AllianceSystem {
      * Current holder steps down to fallback role.
      */
     transferRole(fromNationId, toNationId, roleId) {
-        const alliance = this.getAllianceByNation(fromNationId);
+var alliance = this.getAllianceByNation(fromNationId);
         if (!alliance) {
             throw new Error('Source nation is not in an alliance');
         }
-
-        const fromMember = this._membersGet(alliance, fromNationId);
-        const toMember = this._membersGet(alliance, toNationId);
+var fromMember = this._membersGet(alliance, fromNationId);
+var toMember = this._membersGet(alliance, toNationId);
         if (!fromMember || !toMember) {
             throw new Error('One or both nations are not members');
         }
@@ -1736,15 +1708,14 @@ class AllianceSystem {
         if (fromMember.role !== roleId) {
             throw new Error('Source nation does not hold this role');
         }
-
-        const roleData = this._rolesGet(alliance, roleId);
+var roleData = this._rolesGet(alliance, roleId);
         if (!roleData) {
             throw new Error('Role not found');
         }
 
         // Check if recipient can hold this role
         if (roleData.unique) {
-            const currentHolders = roleData.members.filter(id => id !== fromNationId);
+var currentHolders = roleData.members.filter(id => id !== fromNationId);
             if (currentHolders.length >= roleData.maxCount) {
                 throw new Error('Role is already at maximum capacity');
             }
@@ -1752,28 +1723,28 @@ class AllianceSystem {
 
         // Founding Fellow restriction: non-founders cannot become Founding Fellows
         if (roleId === 'foundingFellow') {
-            const recipientNation = this.getNation(toNationId);
+var recipientNation = this.getNation(toNationId);
             if (recipientNation && !recipientNation._isEasterEggFounder) {
                 throw new Error('Only original founders can hold Founding Fellow status');
             }
         }
 
         // Transfer role
-        const success = alliance.assignRole(toNationId, roleId);
+var success = alliance.assignRole(toNationId, roleId);
         if (!success) {
             throw new Error('Failed to assign role to recipient');
         }
 
         // Source steps down to fallback
-        let fallbackRole = 'member';
+var fallbackRole = 'member';
         if (alliance.governmentType === 'fellowship' && roleId === 'foundingFellow') {
-            const fellowRole = this._rolesGet(alliance, 'fellow');
+var fellowRole = this._rolesGet(alliance, 'fellow');
             if (fellowRole) {
                 fallbackRole = 'fellow';
             }
         } else {
             for (const rId of this._rolesKeys(alliance)) {
-                const rData = this._rolesGet(alliance, rId);
+var rData = this._rolesGet(alliance, rId);
                 if (!rData.unique && rData.id !== roleId) {
                     fallbackRole = rId;
                     break;
@@ -1868,7 +1839,7 @@ class AllianceSystem {
      */
     _rolesForEach(alliance, callback) {
         if (!alliance || !alliance.government || !alliance.government.roles) return;
-        const roles = alliance.government.roles;
+var roles = alliance.government.roles;
         if (typeof roles.forEach === 'function') {
             roles.forEach(callback);
         } else {
@@ -1920,7 +1891,7 @@ class AllianceSystem {
      */
     _rolesSet(alliance, roleId, roleData) {
         if (!alliance || !alliance.government || !alliance.government.roles) return false;
-        const roles = alliance.government.roles;
+var roles = alliance.government.roles;
         if (typeof roles.set === 'function') {
             roles.set(roleId, roleData);
         } else {
@@ -1934,7 +1905,7 @@ class AllianceSystem {
      */
     _rolesDelete(alliance, roleId) {
         if (!alliance || !alliance.government || !alliance.government.roles) return false;
-        const roles = alliance.government.roles;
+var roles = alliance.government.roles;
         if (typeof roles.delete === 'function') {
             return roles.delete(roleId);
         }
@@ -1953,7 +1924,7 @@ class AllianceSystem {
      * Generate unique alliance ID
      */
     startVote(allianceId, voteType, targetNationId, initiatorNationId) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) {
             throw new Error('Alliance not found');
         }
@@ -1962,8 +1933,7 @@ class AllianceSystem {
         if (!['democratic', 'trio', 'republic'].includes(alliance.governmentType)) {
             throw new Error('Voting is not available for this government type');
         }
-
-        const initiator = this._membersGet(alliance, initiatorNationId);
+var initiator = this._membersGet(alliance, initiatorNationId);
         if (!initiator) {
             throw new Error('Initiator is not a member');
         }
@@ -1972,10 +1942,8 @@ class AllianceSystem {
         if (!this.hasRolePermission(alliance, initiatorNationId, 'startVote')) {
             throw new Error('Initiator does not have permission to start votes');
         }
-
-        const voteId = 'vote_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-
-        const vote = {
+var voteId = 'vote_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+var vote = {
             id: voteId,
             allianceId: allianceId,
             voteType: voteType, // 'elect', 'remove', 'changeGovernment'
@@ -2012,12 +1980,11 @@ class AllianceSystem {
      * Cast a vote on an active alliance vote
      */
     castVote(allianceId, voteId, nationId, voteChoice) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance || !alliance.activeVotes) {
             throw new Error('Alliance not found or no active votes');
         }
-
-        const vote = alliance.activeVotes.get(voteId);
+var vote = alliance.activeVotes.get(voteId);
         if (!vote || vote.status !== 'active') {
             throw new Error('Vote not found or not active');
         }
@@ -2026,8 +1993,7 @@ class AllianceSystem {
             vote.status = 'expired';
             throw new Error('Vote has expired');
         }
-
-        const voter = this._membersGet(alliance, nationId);
+var voter = this._membersGet(alliance, nationId);
         if (!voter) {
             throw new Error('Voter is not a member');
         }
@@ -2052,8 +2018,8 @@ class AllianceSystem {
      * Resolve an active vote. Returns the result.
      */
     resolveVote(voteId) {
-        let targetAllianceId = null;
-        let vote = null;
+var targetAllianceId = null;
+var vote = null;
 
         // Find the vote across all alliances
         this.alliances.forEach((alliance, aid) => {
@@ -2070,22 +2036,19 @@ class AllianceSystem {
         if (vote.status !== 'active') {
             return { status: vote.status, result: vote.result };
         }
-
-        const alliance = this.alliances.get(targetAllianceId);
-        const totalMembers = this._membersSize(alliance);
-        const votes = Array.from(vote.votes.values());
-
-        const yesCount = votes.filter(v => v === 'yes').length;
-        const noCount = votes.filter(v => v === 'no').length;
-        const abstainCount = votes.filter(v => v === 'abstain').length;
-        const totalVotes = yesCount + noCount + abstainCount;
+var alliance = this.alliances.get(targetAllianceId);
+var totalMembers = this._membersSize(alliance);
+var votes = Array.from(vote.votes.values());
+var yesCount = votes.filter(v => v === 'yes').length;
+var noCount = votes.filter(v => v === 'no').length;
+var abstainCount = votes.filter(v => v === 'abstain').length;
+var totalVotes = yesCount + noCount + abstainCount;
 
         // Check quorum
-        const quorumMet = totalVotes >= vote.requiredQuorum;
+var quorumMet = totalVotes >= vote.requiredQuorum;
         // Check majority (yes votes > requiredMajority of total votes cast)
-        const majorityMet = totalVotes > 0 && (yesCount / totalVotes) >= vote.requiredMajority;
-
-        let result = 'rejected';
+var majorityMet = totalVotes > 0 && (yesCount / totalVotes) >= vote.requiredMajority;
+var result = 'rejected';
         if (quorumMet && majorityMet) {
             result = 'approved';
         }
@@ -2100,11 +2063,11 @@ class AllianceSystem {
         // Execute vote result
         if (result === 'approved' && vote.voteType === 'elect' && vote.targetNationId) {
             // Elect target to an appropriate open leadership role
-            const targetMember = this._membersGet(alliance, vote.targetNationId);
+var targetMember = this._membersGet(alliance, vote.targetNationId);
             if (targetMember) {
                 // Find first available unique leadership role
                 for (const roleId of this._rolesKeys(alliance)) {
-                    const rData = this._rolesGet(alliance, roleId);
+var rData = this._rolesGet(alliance, roleId);
                     if (rData.unique && rData.members.length === 0) {
                         alliance.assignRole(vote.targetNationId, roleId);
                         break;
@@ -2132,7 +2095,7 @@ class AllianceSystem {
      * Check if a member's role has a specific permission
      */
     hasRolePermission(alliance, nationId, permission) {
-        const member = this._membersGet(alliance, nationId);
+var member = this._membersGet(alliance, nationId);
         if (!member) return false;
         return member.permissions.includes('all') || member.permissions.includes(permission);
     }
@@ -2146,7 +2109,7 @@ class AllianceSystem {
      * Success depends on supporting members' strength, loyalty, and government type.
      */
     attemptCoup(allianceId, coupLeaderNationId, supportingNationIds) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) {
             throw new Error('Alliance not found');
         }
@@ -2156,22 +2119,21 @@ class AllianceSystem {
         if (alliance.governmentType === 'republic' || alliance.governmentType === 'hiveMind' || alliance.governmentType === 'theocracy' || alliance.governmentType === 'honorTribe') {
             throw new Error('Coups are not available in this government type');
         }
-
-        const leader = this._membersGet(alliance, coupLeaderNationId);
+var leader = this._membersGet(alliance, coupLeaderNationId);
         if (!leader) {
             throw new Error('Coup leader is not a member');
         }
 
         // Leader must have some standing (not a brand new member)
-        const daysSinceJoin = (Date.now() - leader.joinDate) / (1000 * 60 * 60 * 24);
+var daysSinceJoin = (Date.now() - leader.joinDate) / (1000 * 60 * 60 * 24);
         if (daysSinceJoin < 7) {
             throw new Error('Coup leader must have been in alliance for at least 7 days');
         }
 
         // Validate supporters
-        const supporters = [];
+var supporters = [];
         for (const supporterId of supportingNationIds) {
-            const supporter = this._membersGet(alliance, supporterId);
+var supporter = this._membersGet(alliance, supporterId);
             if (!supporter) continue;
             if (supporterId === coupLeaderNationId) continue;
             supporters.push(supporterId);
@@ -2182,11 +2144,10 @@ class AllianceSystem {
         }
 
         // Calculate coup success chance
-        const coupChance = this.calculateCoupChance(alliance, coupLeaderNationId, supporters);
-        const roll = Math.random() * 100;
-        const success = roll < coupChance;
-
-        const coupData = {
+var coupChance = this.calculateCoupChance(alliance, coupLeaderNationId, supporters);
+var roll = Math.random() * 100;
+var success = roll < coupChance;
+var coupData = {
             allianceId: allianceId,
             coupLeader: coupLeaderNationId,
             supporters: supporters,
@@ -2211,7 +2172,7 @@ class AllianceSystem {
      * Calculate coup success percentage
      */
     calculateCoupChance(alliance, coupLeaderId, supporterIds) {
-        let baseChance = 25; // Base 25% chance
+var baseChance = 25; // Base 25% chance
 
         // Government type modifiers
         if (alliance.governmentType === 'autocratic') {
@@ -2223,14 +2184,14 @@ class AllianceSystem {
         }
 
         // Leader strength factor
-        const leader = this._membersGet(alliance, coupLeaderId);
-        const leaderRolePower = leader.permissions.includes('all') ? 15 : 5;
+var leader = this._membersGet(alliance, coupLeaderId);
+var leaderRolePower = leader.permissions.includes('all') ? 15 : 5;
         baseChance += leaderRolePower;
 
         // Supporter strength factor
-        let supporterPower = 0;
+var supporterPower = 0;
         for (const supporterId of supporterIds) {
-            const supporter = this._membersGet(alliance, supporterId);
+var supporter = this._membersGet(alliance, supporterId);
             if (supporter.permissions.includes('all')) {
                 supporterPower += 10;
             } else if (supporter.permissions.includes('moderate')) {
@@ -2240,13 +2201,13 @@ class AllianceSystem {
         baseChance += Math.min(supporterPower, 30);
 
         // Loyalty/stability factor (unity skill makes coup harder)
-        const unitySkill = alliance.skills.unity;
+var unitySkill = alliance.skills.unity;
         if (unitySkill && unitySkill.level > 0) {
             baseChance -= unitySkill.level * 2;
         }
 
         // Member count factor (larger alliances harder to coup)
-        const memberFactor = Math.min(this._membersSize(alliance) * 2, 20);
+var memberFactor = Math.min(this._membersSize(alliance) * 2, 20);
         baseChance -= memberFactor;
 
         return Math.max(5, Math.min(95, baseChance));
@@ -2256,7 +2217,7 @@ class AllianceSystem {
      * Execute successful coup - leader gains control
      */
     executeCoupSuccess(alliance, coupLeaderId, supporterIds) {
-        const oldLeaderRole = this.findTopLeaderRole(alliance);
+var oldLeaderRole = this.findTopLeaderRole(alliance);
 
         // Remove current top leader(s) from their roles
         this._rolesForEach(alliance, (roleData, roleId) => {
@@ -2270,21 +2231,21 @@ class AllianceSystem {
         });
 
         // Coup leader takes the top role
-        let topRole = oldLeaderRole || this.findTopLeaderRole(alliance);
+var topRole = oldLeaderRole || this.findTopLeaderRole(alliance);
         if (!topRole) {
             // Fall back to the first defined role in this government
-            const firstRole = this._rolesKeys(alliance)[0];
+var firstRole = this._rolesKeys(alliance)[0];
             topRole = firstRole || 'member';
         }
         alliance.assignRole(coupLeaderId, topRole);
 
         // Supporters get elevated roles
         for (const supporterId of supporterIds) {
-            const supporter = this._membersGet(alliance, supporterId);
+var supporter = this._membersGet(alliance, supporterId);
             if (supporter.role === 'member') {
                 // Give supporters a moderate role if available
                 for (const roleId of this._rolesKeys(alliance)) {
-                    const rData = this._rolesGet(alliance, roleId);
+var rData = this._rolesGet(alliance, roleId);
                     if (!rData.unique && rData.permissions.includes('moderate') && rData.members.length < rData.maxCount) {
                         alliance.assignRole(supporterId, roleId);
                         break;
@@ -2315,9 +2276,9 @@ class AllianceSystem {
      */
     executeCoupFailure(alliance, coupLeaderId, supporterIds) {
         // Penalize coup leader and supporters
-        const conspirators = [coupLeaderId, ...supporterIds];
+var conspirators = [coupLeaderId, ...supporterIds];
         for (const nationId of conspirators) {
-            const member = this._membersGet(alliance, nationId);
+var member = this._membersGet(alliance, nationId);
             if (member) {
                 // Reduce their contributions as penalty
                 member.contributions.xp = Math.floor(member.contributions.xp * 0.5);
@@ -2349,7 +2310,7 @@ class AllianceSystem {
      */
     findTopLeaderRole(alliance) {
         for (const roleId of this._rolesKeys(alliance)) {
-            const roleData = this._rolesGet(alliance, roleId);
+var roleData = this._rolesGet(alliance, roleId);
             if (roleData.permissions.includes('all') && roleData.unique) {
                 return roleId;
             }
@@ -2361,7 +2322,7 @@ class AllianceSystem {
      * Mark a nation as an easter egg founder (for Founding Fellow restrictions)
      */
     markEasterEggFounder(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (nation) {
             nation._isEasterEggFounder = true;
         }
@@ -2377,7 +2338,7 @@ class AllianceSystem {
      * the loser is exiled from the alliance.
      */
     challengeLeadership(challengerId) {
-        const alliance = this.getAllianceByNation(challengerId);
+var alliance = this.getAllianceByNation(challengerId);
         if (!alliance) {
             throw new Error('Challenger is not in an alliance');
         }
@@ -2385,8 +2346,7 @@ class AllianceSystem {
         if (alliance.governmentType !== 'honorTribe') {
             throw new Error('Leadership challenges are only available in Honor Tribe alliances');
         }
-
-        const challenger = this._membersGet(alliance, challengerId);
+var challenger = this._membersGet(alliance, challengerId);
         if (!challenger) {
             throw new Error('Challenger is not a member');
         }
@@ -2396,9 +2356,9 @@ class AllianceSystem {
         }
 
         // Find the current Grand Chief
-        let grandChiefId = null;
+var grandChiefId = null;
         for (const roleId of this._rolesKeys(alliance)) {
-            const roleData = this._rolesGet(alliance, roleId);
+var roleData = this._rolesGet(alliance, roleId);
             if (roleData.id === 'grandChief' && roleData.members && roleData.members.length > 0) {
                 grandChiefId = roleData.members[0];
                 break;
@@ -2414,13 +2374,13 @@ class AllianceSystem {
         }
 
         // Check cooldown - challenger must wait 7 days since joining or last challenge
-        const daysSinceJoin = (Date.now() - challenger.joinDate) / (1000 * 60 * 60 * 24);
+var daysSinceJoin = (Date.now() - challenger.joinDate) / (1000 * 60 * 60 * 24);
         if (daysSinceJoin < 7) {
             throw new Error('You must be in the tribe for at least 7 days before challenging');
         }
 
         // Check if there's already a pending honor challenge war
-        const pendingChallenge = this._pendingHonorChallenges.get(alliance.id);
+var pendingChallenge = this._pendingHonorChallenges.get(alliance.id);
         if (pendingChallenge && Date.now() < pendingChallenge.expiresAt) {
             throw new Error('An honor challenge is already pending for this tribe');
         }
@@ -2471,17 +2431,15 @@ class AllianceSystem {
      * Resolves based on military strength.
      */
     _resolveHonorChallengeFallback(alliance, challengerId, chiefId) {
-        const challenger = this.getNation(challengerId);
-        const chief = this.getNation(chiefId);
-
-        const challengerStrength = challenger ? challenger.militaryStrength || 0 : 0;
-        const chiefStrength = chief ? chief.militaryStrength || 0 : 0;
+var challenger = this.getNation(challengerId);
+var chief = this.getNation(chiefId);
+var challengerStrength = challenger ? challenger.militaryStrength || 0 : 0;
+var chiefStrength = chief ? chief.militaryStrength || 0 : 0;
 
         // Add some randomness (±15%)
-        const challengerRoll = challengerStrength * (0.85 + Math.random() * 0.30);
-        const chiefRoll = chiefStrength * (0.85 + Math.random() * 0.30);
-
-        const challengerWins = challengerRoll > chiefRoll;
+var challengerRoll = challengerStrength * (0.85 + Math.random() * 0.30);
+var chiefRoll = chiefStrength * (0.85 + Math.random() * 0.30);
+var challengerWins = challengerRoll > chiefRoll;
 
         setTimeout(() => {
             this._resolveHonorChallenge(alliance.id, challengerId, chiefId, challengerWins);
@@ -2493,17 +2451,15 @@ class AllianceSystem {
      * Winner becomes Grand Chief; loser is exiled from the alliance.
      */
     _resolveHonorChallenge(allianceId, challengerId, chiefId, challengerWins) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return;
 
         // Clear the pending challenge
         this._pendingHonorChallenges.delete(allianceId);
-
-        const winner = challengerWins ? challengerId : chiefId;
-        const loser = challengerWins ? chiefId : challengerId;
-
-        const winnerNation = this.getNation(winner);
-        const loserNation = this.getNation(loser);
+var winner = challengerWins ? challengerId : chiefId;
+var loser = challengerWins ? chiefId : challengerId;
+var winnerNation = this.getNation(winner);
+var loserNation = this.getNation(loser);
 
         if (challengerWins) {
             // Challenger becomes the new Grand Chief
@@ -2548,7 +2504,7 @@ class AllianceSystem {
      * Exile a member from the alliance (remove membership and allianceId).
      */
     _exileMember(alliance, nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (nation) {
             nation.allianceId = null;
         }
@@ -2572,15 +2528,13 @@ class AllianceSystem {
      */
     _handleHonorChallengeWarEnded(war) {
         if (!war.honorChallenge || !war.allianceId) return;
-
-        const alliance = this.alliances.get(war.allianceId);
+var alliance = this.alliances.get(war.allianceId);
         if (!alliance) return;
-
-        const challengerId = war.originalAttacker;
-        const chiefId = war.originalDefender;
+var challengerId = war.originalAttacker;
+var chiefId = war.originalDefender;
 
         // Determine winner
-        let challengerWins = false;
+var challengerWins = false;
         if (war.winner) {
             if (war.winner === 'attacker' || war.winner === challengerId) {
                 challengerWins = true;
@@ -2601,7 +2555,7 @@ class AllianceSystem {
      * Allows users to customize role names, permissions, council size, rotation stat, etc.
      */
     updateCustomGovernment(allianceId, updates) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) {
             throw new Error('Alliance not found');
         }
@@ -2609,13 +2563,12 @@ class AllianceSystem {
         if (alliance.governmentType !== 'custom') {
             throw new Error('Only custom alliances can have their government structure updated');
         }
-
-        const roles = alliance.government.roles;
+var roles = alliance.government.roles;
 
         // Update role names and permissions
         if (updates.roles) {
             for (const roleUpdate of updates.roles) {
-                const roleData = this._rolesGet(alliance, roleUpdate.id);
+var roleData = this._rolesGet(alliance, roleUpdate.id);
                 if (!roleData) continue;
 
                 if (roleUpdate.name) roleData.name = roleUpdate.name;
@@ -2670,7 +2623,7 @@ class AllianceSystem {
      * Add a new role to a custom alliance.
      */
     addCustomRole(allianceId, roleData) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) {
             throw new Error('Alliance not found');
         }
@@ -2678,9 +2631,8 @@ class AllianceSystem {
         if (alliance.governmentType !== 'custom') {
             throw new Error('Only custom alliances can add custom roles');
         }
-
-        const roles = alliance.government.roles;
-        const existingRole = this._rolesGet(alliance, roleData.id);
+var roles = alliance.government.roles;
+var existingRole = this._rolesGet(alliance, roleData.id);
         if (existingRole) {
             throw new Error('Role with this ID already exists');
         }
@@ -2707,7 +2659,7 @@ class AllianceSystem {
      * Remove a role from a custom alliance.
      */
     removeCustomRole(allianceId, roleId) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) {
             throw new Error('Alliance not found');
         }
@@ -2715,8 +2667,7 @@ class AllianceSystem {
         if (alliance.governmentType !== 'custom') {
             throw new Error('Only custom alliances can remove custom roles');
         }
-
-        const roleData = this._rolesGet(alliance, roleId);
+var roleData = this._rolesGet(alliance, roleId);
         if (!roleData) {
             throw new Error('Role not found');
         }
@@ -2740,9 +2691,9 @@ class AllianceSystem {
      * Get the rotation stat for a custom alliance's council.
      */
     getCustomRotationStat(allianceId) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return null;
-        const structure = alliance.government.structure || {};
+var structure = alliance.government.structure || {};
         return structure.rotationStat || 'money';
     }
 
@@ -2776,7 +2727,7 @@ class AllianceSystem {
      * while they still have an AI running them.
      */
     disbandAlliance(allianceId) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) {
             throw new Error('Alliance not found');
         }
@@ -2787,9 +2738,9 @@ class AllianceSystem {
         }
 
         // Remove all members
-        const memberIds = this._membersKeys(alliance);
+var memberIds = this._membersKeys(alliance);
         for (const nationId of memberIds) {
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (nation) nation.allianceId = null;
         }
 
@@ -2812,7 +2763,7 @@ class AllianceSystem {
      * disband it automatically.
      */
     _autoDisbandEmptyAlliance(allianceId) {
-        const alliance = this.alliances.get(allianceId);
+var alliance = this.alliances.get(allianceId);
         if (!alliance) return;
 
         if (alliance.governmentType === 'hiveMind') return; // AI runs it, keep it alive

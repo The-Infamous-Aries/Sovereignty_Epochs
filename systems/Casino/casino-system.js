@@ -195,6 +195,34 @@ class CasinoSystem {
             }
         }
     }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PER-NATION CASINO ACCESS
+    // ══════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Ensure a CasinoClass instance exists for a nation.
+     * Called during World.restore() and World.register() so r.casino is always set.
+     * @param {Object} nation - nation object (needs nation.id)
+     */
+    ensureCasino(nation) {
+        if (!nation || !nation.id) return;
+        if (!this.nationCasinos.has(nation.id)) {
+            const casino = new CasinoClass();
+            casino.isInitialized = true;
+            this.nationCasinos.set(nation.id, casino);
+        }
+    }
+
+    /**
+     * Return the CasinoClass instance for a nation (creates one if missing).
+     * @param {Object} nation - nation object (needs nation.id)
+     * @returns {CasinoClass}
+     */
+    getCasino(nation) {
+        this.ensureCasino(nation);
+        return this.nationCasinos.get(nation.id);
+    }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

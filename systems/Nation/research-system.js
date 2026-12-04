@@ -81,25 +81,23 @@ class ResearchSystem {
      * Net income = taxRevenue (turn revenue).
      */
     getLabResearchIncome(nation) {
-        const labCount = nation.improvements?.researchLab || 0;
+var labCount = nation.improvements?.researchLab || 0;
         if (labCount === 0) return 0;
-
-        const effectiveCount = Math.min(labCount, this.labMaxStack);
-        let percentage = this.labBasePercentage;
+var effectiveCount = Math.min(labCount, this.labMaxStack);
+var percentage = this.labBasePercentage;
 
         // Advanced Research Institute project built (1 max) -> 3.5% per lab
-        const advancedResearchCount = nation.projects?.advancedResearch || 0;
+var advancedResearchCount = nation.projects?.advancedResearch || 0;
         if (advancedResearchCount >= 1) {
             percentage = 0.035;
         }
 
         // Wonder 1: Grand Research Academy (requires project) -> +1.5% per lab
-        const academyCount = nation.wonders?.grandResearchAcademy || 0;
+var academyCount = nation.wonders?.grandResearchAcademy || 0;
         if (academyCount > 0 && advancedResearchCount >= 1) {
             percentage += 0.015;
         }
-
-        const netIncome = nation.taxRevenue || 0;
+var netIncome = nation.taxRevenue || 0;
         return Math.floor(netIncome * percentage * effectiveCount);
     }
 
@@ -107,28 +105,27 @@ class ResearchSystem {
      * Get pollution and disease penalties from laboratories.
      */
     getLabPenalties(nation) {
-        const labCount = nation.improvements?.researchLab || 0;
+var labCount = nation.improvements?.researchLab || 0;
         if (labCount === 0) return { pollution: 0, disease: 0, perLab: { pollution: 0, disease: 0 } };
-
-        let pollutionPerLab = this.labPollutionPerLab;  // 5
-        let diseasePerLab = this.labDiseasePerLab;      // 5
+var pollutionPerLab = this.labPollutionPerLab;  // 5
+var diseasePerLab = this.labDiseasePerLab;      // 5
 
         // Advanced Research Institute project built (1 max) -> +1 pollution/+1 disease per lab
-        const advancedResearchCount = nation.projects?.advancedResearch || 0;
+var advancedResearchCount = nation.projects?.advancedResearch || 0;
         if (advancedResearchCount >= 1) {
             pollutionPerLab += 1;
             diseasePerLab += 1;
         }
 
         // Wonder 1: Grand Research Academy (requires project) -> +2 pollution/+2 disease per lab
-        const academyCount = nation.wonders?.grandResearchAcademy || 0;
+var academyCount = nation.wonders?.grandResearchAcademy || 0;
         if (academyCount > 0 && advancedResearchCount >= 1) {
             pollutionPerLab += 2;
             diseasePerLab += 2;
         }
 
         // Wonder 2: Environmental Research Complex -> cuts pollution/disease by 50%
-        const ecoCenterCount = nation.wonders?.environmentalResearchComplex || 0;
+var ecoCenterCount = nation.wonders?.environmentalResearchComplex || 0;
         if (ecoCenterCount > 0) {
             pollutionPerLab = pollutionPerLab / 2;
             diseasePerLab = diseasePerLab / 2;
@@ -147,8 +144,7 @@ class ResearchSystem {
      */
     applyLabEffects(nation) {
         if (!nation.improvementEffects) nation.improvementEffects = {};
-
-        const penalties = this.getLabPenalties(nation);
+var penalties = this.getLabPenalties(nation);
         nation.improvementEffects.labPollution = penalties.pollution;
         nation.improvementEffects.labDisease = penalties.disease;
         nation.improvementEffects.labCount = nation.improvements?.researchLab || 0;
@@ -195,14 +191,12 @@ class ResearchSystem {
     }
 
     canStartResearch(nationId, researchId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return { success: false, reason: 'Nation not found' };
-
-        const research = this.researchDatabase.get(researchId);
+var research = this.researchDatabase.get(researchId);
         if (!research) return { success: false, reason: 'Research not found' };
-
-        const activeCount = this.getActiveResearchCount(nationId);
-        const maxResearch = this.getMaxSimultaneousResearch(nationId);
+var activeCount = this.getActiveResearchCount(nationId);
+var maxResearch = this.getMaxSimultaneousResearch(nationId);
         if (activeCount >= maxResearch) {
             return { success: false, reason: 'Maximum research projects active' };
         }
@@ -212,15 +206,14 @@ class ResearchSystem {
         }
 
         if (research.requirements?.prerequisites) {
-            const completed = this.completedResearch.get(nationId) || new Set();
+var completed = this.completedResearch.get(nationId) || new Set();
             for (const prereq of research.requirements.prerequisites) {
                 if (!completed.has(prereq)) {
                     return { success: false, reason: `Prerequisite '${prereq}' not completed` };
                 }
             }
         }
-
-        const completed = this.completedResearch.get(nationId) || new Set();
+var completed = this.completedResearch.get(nationId) || new Set();
         if (completed.has(researchId)) {
             return { success: false, reason: 'Already researched' };
         }
@@ -229,18 +222,17 @@ class ResearchSystem {
     }
 
     startResearch(nationId, researchId) {
-        const canStart = this.canStartResearch(nationId, researchId);
+var canStart = this.canStartResearch(nationId, researchId);
         if (!canStart.success) return canStart;
-
-        const nation = this.getNation(nationId);
-        const research = this.researchDatabase.get(researchId);
-
-        const researchProject = {
+var nation = this.getNation(nationId);
+var research = this.researchDatabase.get(researchId);
+var researchProject = {
             researchId: research.id,
             research: research,
             nationId: nationId,
             progress: 0,
-            goal: research.cost || 0,
+            // Apply government/religion researchCost modifier
+            goal: Math.floor((research.cost || 0) * (nation.researchCostModifier || 1)),
             isActive: true,
             startedAt: Date.now()
         };
@@ -256,15 +248,15 @@ class ResearchSystem {
     }
 
     getActiveResearchCount(nationId) {
-        const projects = this.activeResearch.get(nationId) || [];
+var projects = this.activeResearch.get(nationId) || [];
         return projects.filter(p => p.isActive).length;
     }
 
     getMaxSimultaneousResearch(nationId) {
-        let maxResearch = this.maxSimultaneousResearch;
+var maxResearch = this.maxSimultaneousResearch;
 
         // Wonders can add slots
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (nation && nation.wonders?.great_library) {
             maxResearch += 1;
         }
@@ -273,15 +265,15 @@ class ResearchSystem {
     }
 
     getActiveResearch(nationId) {
-        const projects = this.activeResearch.get(nationId) || [];
+var projects = this.activeResearch.get(nationId) || [];
         return projects.find(p => p.isActive);
     }
 
     getCompletedResearch(nationId) {
-        const completed = this.completedResearch.get(nationId) || new Set();
-        const results = [];
+var completed = this.completedResearch.get(nationId) || new Set();
+var results = [];
         completed.forEach(researchId => {
-            const research = this.researchDatabase.get(researchId);
+var research = this.researchDatabase.get(researchId);
             if (research) results.push(research);
         });
         return results.sort((a, b) => a.tier - b.tier);
@@ -292,11 +284,10 @@ class ResearchSystem {
      */
     processResearchTurn(nation) {
         if (!nation) return;
-
-        const nationId = nation.id;
+var nationId = nation.id;
 
         // No laboratories = no research funding possible
-        const labCount = nation.improvements?.researchLab || 0;
+var labCount = nation.improvements?.researchLab || 0;
         if (labCount === 0) {
             // Still apply any existing lab effects cleanup
             this.applyLabEffects(nation);
@@ -304,20 +295,18 @@ class ResearchSystem {
         }
 
         // 1. Generate research income from labs
-        const researchIncome = this.getLabResearchIncome(nation);
+var researchIncome = this.getLabResearchIncome(nation);
         nation.researchPoints = (nation.researchPoints || 0) + researchIncome;
 
         // 2. Apply lab pollution/disease
         this.applyLabEffects(nation);
 
         // 3. Fund active research
-        const active = this.getActiveResearch(nationId);
+var active = this.getActiveResearch(nationId);
         if (!active || !active.isActive) return;
-
-        const remaining = active.goal - active.progress;
+var remaining = active.goal - active.progress;
         if (remaining <= 0) return;
-
-        const toFund = Math.min(remaining, nation.researchPoints);
+var toFund = Math.min(remaining, nation.researchPoints);
         active.progress += toFund;
         nation.researchPoints -= toFund;
 
@@ -351,7 +340,7 @@ class ResearchSystem {
     }
 
     applyResearchEffects(nationId, research) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return;
 
         if (!nation.researchEffects) nation.researchEffects = {};
@@ -362,11 +351,10 @@ class ResearchSystem {
     }
 
     rebuildModifiers(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation || !nation.researchEffects) return;
-
-        const effects = nation.researchEffects;
-        const modifiers = {
+var effects = nation.researchEffects;
+var modifiers = {
             attack: 0,
             defense: 0,
             aim: 0,
@@ -412,7 +400,7 @@ class ResearchSystem {
         };
 
         // Map effect keys to modifier stats
-        const effectMap = {
+var effectMap = {
             // War skills (player skill boosts)
             attack_power: 'attack',
             weapon_effectiveness: 'attack',
@@ -669,7 +657,7 @@ class ResearchSystem {
         };
 
         for (const [effect, value] of Object.entries(effects)) {
-            const stat = effectMap[effect];
+var stat = effectMap[effect];
             if (stat && modifiers[stat] !== undefined) {
                 modifiers[stat] += value;
             }
@@ -679,7 +667,7 @@ class ResearchSystem {
     }
 
     getResearchModifier(nationId, stat) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation || !nation.researchModifiers) return 0;
         return nation.researchModifiers[stat] || 0;
     }
@@ -697,18 +685,16 @@ class ResearchSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     getAvailableResearch(nationId, category = null) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return [];
-
-        const completed = this.completedResearch.get(nationId) || new Set();
-        const available = [];
+var completed = this.completedResearch.get(nationId) || new Set();
+var available = [];
 
         this.researchDatabase.forEach((research, id) => {
             if (category && research.category !== category) return;
             if (completed.has(id)) return;
             if (research.requirements?.tech_level > nation.tech) return;
-
-            const canStart = this.canStartResearch(nationId, id);
+var canStart = this.canStartResearch(nationId, id);
             available.push({
                 ...research,
                 canStart: canStart.success,
@@ -721,7 +707,7 @@ class ResearchSystem {
     }
 
     getResearchTree(category) {
-        const categoryResearch = {};
+var categoryResearch = {};
         this.researchDatabase.forEach((research, id) => {
             if (research.category === category) {
                 if (!categoryResearch[research.tier]) categoryResearch[research.tier] = [];
@@ -768,7 +754,7 @@ class ResearchSystem {
     }
 
     getResearchStatistics() {
-        const stats = {
+var stats = {
             total: this.researchDatabase.size,
             byCategory: {},
             byTier: {}
@@ -783,35 +769,32 @@ class ResearchSystem {
     }
 
     getResearchProgress(nationId, researchId) {
-        const active = this.getActiveResearch(nationId);
+var active = this.getActiveResearch(nationId);
         if (!active || active.researchId !== researchId) return 0;
         return active.progress;
     }
 
     getResearchTimeRemaining(nationId, researchId) {
-        const active = this.getActiveResearch(nationId);
+var active = this.getActiveResearch(nationId);
         if (!active || active.researchId !== researchId) return 0;
-
-        const remaining = active.goal - active.progress;
+var remaining = active.goal - active.progress;
         if (remaining <= 0) return 0;
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return 0;
-
-        const labIncome = this.getLabResearchIncome(nation);
+var labIncome = this.getLabResearchIncome(nation);
         if (labIncome <= 0) return Infinity;
 
         return Math.ceil(remaining / labIncome);
     }
 
     canCancelResearch(nationId, researchId) {
-        const active = this.getActiveResearch(nationId);
+var active = this.getActiveResearch(nationId);
         return !!active && active.researchId === researchId && active.isActive;
     }
 
     cancelResearch(nationId, researchId) {
-        const projects = this.activeResearch.get(nationId) || [];
-        const idx = projects.findIndex(p => p.researchId === researchId && p.isActive);
+var projects = this.activeResearch.get(nationId) || [];
+var idx = projects.findIndex(p => p.researchId === researchId && p.isActive);
         if (idx === -1) return false;
         projects.splice(idx, 1);
         this.notifyResearchCancelled({ researchId, nationId });
@@ -867,3 +850,4 @@ window.ResearchSystem = ResearchSystem;
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = ResearchSystem;
 }
+

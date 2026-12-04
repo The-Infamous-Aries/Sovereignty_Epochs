@@ -21,7 +21,7 @@
  */
 
 // ── Pet icons (103 assets from assets/images/Pets/) ──
-const PET_ICONS = [
+var PET_ICONS = [
   'Axolotl','Anteater','Ant','Alligator','Badger','Bat','Beaver','Bee','Beetle','Bison',
   'BlueTang','Camel','Cardinal','Cat','Centipede','Cheetah','Chicken','Clownfish','Cow','Crab',
   'Crow','Deer','Dog','Dolphin','Duck','Eagle','Elephant','Emu','Firefly','Fox',
@@ -35,11 +35,10 @@ const PET_ICONS = [
 ];
 
 // Ensure exactly 103 unique entries (dedupe just in case)
-const PET_ICONS_UNIQUE = [...new Set(PET_ICONS)];
-
-const TICKET_COST = 100000;      // $100K per ticket
-const MAX_TICKETS_PER_NATION = 25;
-const TICKET_PICK_COUNT = 6;     // 6 pet icons per ticket
+var PET_ICONS_UNIQUE = [...new Set(PET_ICONS)];
+var TICKET_COST = 100000;      // $100K per ticket
+var MAX_TICKETS_PER_NATION = 25;
+var TICKET_PICK_COUNT = 6;     // 6 pet icons per ticket
 
 // Prize tier payout percentages of the pool
 // Hierarchy: 3 < 4 < 3+M < 5 < 4+M < Jackpot
@@ -51,7 +50,7 @@ const TICKET_PICK_COUNT = 6;     // 6 pet icons per ticket
 //   5 matches ~1 in 97.6M   -> $10B   (decent)
 //   4 + M   ~1 in 19.3M     -> $20B   (decent, higher than 5)
 //   Jackpot ~1 in 9.46B     -> full pool
-const PRIZE_TIERS = {
+var PRIZE_TIERS = {
   JACKPOT:      { matches: 5,  multiplier: true,  pct: 1.00 }, // full balance
   FOUR_PLUS_M:  { matches: 4,  multiplier: true,  pct: 0.04 }, // 4% = $20B
   FIVE:         { matches: 5,  multiplier: false, pct: 0.02 }, // 2% = $10B
@@ -61,11 +60,11 @@ const PRIZE_TIERS = {
 };
 
 // Restart pool with 0.01% of what was won on jackpot
-const JACKPOT_RESTART_PCT = 0.0001;
+var JACKPOT_RESTART_PCT = 0.0001;
 
 // Rate impact caps
-const RATE_IMPACT_MIN = 0.5;
-const RATE_IMPACT_MAX = 3.0;
+var RATE_IMPACT_MIN = 0.5;
+var RATE_IMPACT_MAX = 3.0;
 
 class WorldLotterySystem {
     constructor() {
@@ -146,7 +145,7 @@ class WorldLotterySystem {
      */
     getNationPet(nationId) {
         if (!nationId) return null;
-        const entry = this.nationPets.get(nationId);
+var entry = this.nationPets.get(nationId);
         return entry ? entry.petIcon : null;
     }
 
@@ -175,10 +174,10 @@ class WorldLotterySystem {
      * Get the start of the current real-life week (Sunday 00:00 UTC).
      */
     _getWeekStart(date = null) {
-        const d = date || new Date();
-        const utcDay = d.getUTCDay(); // 0 = Sunday, 6 = Saturday
-        const utcHour = d.getUTCHours();
-        const weekStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+var d = date || new Date();
+var utcDay = d.getUTCDay(); // 0 = Sunday, 6 = Saturday
+var utcHour = d.getUTCHours();
+var weekStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
         weekStart.setUTCDate(weekStart.getUTCDate() - utcDay);
         weekStart.setUTCHours(0, 0, 0, 0);
         return weekStart;
@@ -188,8 +187,8 @@ class WorldLotterySystem {
      * Get the end of the current real-life week (Saturday 23:59:59 UTC).
      */
     _getWeekEnd(date = null) {
-        const weekStart = this._getWeekStart(date);
-        const weekEnd = new Date(weekStart);
+var weekStart = this._getWeekStart(date);
+var weekEnd = new Date(weekStart);
         weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
         weekEnd.setUTCHours(23, 59, 59, 999);
         return weekEnd;
@@ -201,8 +200,8 @@ class WorldLotterySystem {
      *   - 2 turns (hours) after day-change on Sunday (hours 0, 1)
      */
     _isRestrictedDrawingTime(utcDate) {
-        const day = utcDate.getUTCDay(); // 0=Sun, 6=Sat
-        const hour = utcDate.getUTCHours();
+var day = utcDate.getUTCDay(); // 0=Sun, 6=Sat
+var hour = utcDate.getUTCHours();
 
         // Saturday hours 22 and 23 (2 turns before day end)
         if (day === 6 && hour >= 22) return true;
@@ -218,13 +217,13 @@ class WorldLotterySystem {
      * Returns { dayOfWeek: 0-6, hour: 0-23 } or null if no valid slot.
      */
     _generateRandomDrawingTime() {
-        const weekStart = this._getWeekStart();
-        const validSlots = [];
+var weekStart = this._getWeekStart();
+var validSlots = [];
 
         // Iterate through every hour of the week (Sun 00:00 to Sat 23:00)
         for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
             for (let hour = 0; hour < 24; hour++) {
-                const candidate = new Date(weekStart);
+var candidate = new Date(weekStart);
                 candidate.setUTCDate(candidate.getUTCDate() + dayOffset);
                 candidate.setUTCHours(hour, 0, 0, 0);
 
@@ -245,7 +244,7 @@ class WorldLotterySystem {
         if (!this.currentDrawing || this.currentDrawing.status === 'closed') {
             // Check if we're in a new week since the last drawing
             if (this.currentDrawing && this.currentDrawing.weekStart) {
-                const now = new Date();
+var now = new Date();
                 if (now >= this._getWeekEnd(this.currentDrawing.weekStart)) {
                     return true; // new week started
                 }
@@ -260,21 +259,20 @@ class WorldLotterySystem {
      * Schedule a new weekly drawing.
      */
     _scheduleDrawing() {
-        const drawTime = this._generateRandomDrawingTime();
+var drawTime = this._generateRandomDrawingTime();
         if (!drawTime) {
             console.warn('World Lottery: No valid drawing time slots available');
             return;
         }
-
-        const weekStart = this._getWeekStart();
-        const drawDate = new Date(weekStart);
+var weekStart = this._getWeekStart();
+var drawDate = new Date(weekStart);
         drawDate.setUTCDate(drawDate.getUTCDate() + drawTime.dayOfWeek);
         drawDate.setUTCHours(drawTime.hour, 0, 0, 0);
 
         // If the draw time is in the past (e.g. we just started mid-week), schedule for next week
-        const now = new Date();
+var now = new Date();
         if (drawDate <= now) {
-            const nextWeek = new Date(weekStart);
+var nextWeek = new Date(weekStart);
             nextWeek.setUTCDate(nextWeek.getUTCDate() + 7);
             drawDate.setUTCDate(nextWeek.getUTCDate() + drawTime.dayOfWeek);
         }
@@ -316,12 +314,11 @@ class WorldLotterySystem {
      */
     purchaseTickets(nation, count = 1, ticketPicks = null) {
         if (!nation) return { ok: false, reason: 'Invalid nation' };
-
-        const nationId = nation.id || (window.Nation && window.Nation.id === nation.id ? window.Nation.id : null);
+var nationId = nation.id || (window.Nation && window.Nation.id === nation.id ? window.Nation.id : null);
         if (!nationId) return { ok: false, reason: 'Nation has no ID' };
 
         // Determine ticket count from picks or count param
-        let effectiveCount = count;
+var effectiveCount = count;
         if (ticketPicks) {
             effectiveCount = ticketPicks.length;
         }
@@ -337,17 +334,17 @@ class WorldLotterySystem {
         }
 
         // Check existing tickets for this nation in current drawing
-        const existing = this.nationTickets.get(nationId) || [];
+var existing = this.nationTickets.get(nationId) || [];
         if (existing.length + effectiveCount > MAX_TICKETS_PER_NATION) {
             return { ok: false, reason: `Already have ${existing.length} tickets, max ${MAX_TICKETS_PER_NATION} per drawing` };
         }
 
         // Calculate total cost
-        const totalCost = effectiveCount * TICKET_COST;
+var totalCost = effectiveCount * TICKET_COST;
 
         // Deduct from nation's primary currency
-        const primaryKey = nation.currency || 'aurel';
-        let currentBalance = 0;
+var primaryKey = nation.currency || 'aurel';
+var currentBalance = 0;
         if (nation.currencyBalances) {
             currentBalance = nation.currencyBalances[primaryKey] || 0;
         } else {
@@ -366,12 +363,12 @@ class WorldLotterySystem {
         }
 
         // Generate or validate tickets
-        const purchasedTickets = [];
+var purchasedTickets = [];
         for (let i = 0; i < effectiveCount; i++) {
-            let ticket;
+var ticket;
             if (ticketPicks && ticketPicks[i]) {
                 // Validate custom pick before creating ticket
-                const validation = this.validateTicketPicks([ticketPicks[i]]);
+var validation = this.validateTicketPicks([ticketPicks[i]]);
                 if (!validation.valid) {
                     // Refund and reject
                     if (nation.currencyBalances) {
@@ -442,8 +439,7 @@ class WorldLotterySystem {
             if (!pick.multiplier) {
                 return { valid: false, reason: 'Each ticket needs a multiplier pet' };
             }
-
-            const allSix = [...pick.numbers, pick.multiplier];
+var allSix = [...pick.numbers, pick.multiplier];
 
             // All 6 must be unique
             if (new Set(allSix).size !== 6) {
@@ -481,8 +477,8 @@ class WorldLotterySystem {
      * Generate a single random ticket with 6 unique pet icons (6th is multiplier).
      */
     _generateTicket(nationId, nationName) {
-        const shuffled = [...PET_ICONS_UNIQUE].sort(() => 0.5 - Math.random());
-        const picks = shuffled.slice(0, TICKET_PICK_COUNT);
+var shuffled = [...PET_ICONS_UNIQUE].sort(() => 0.5 - Math.random());
+var picks = shuffled.slice(0, TICKET_PICK_COUNT);
 
         return {
             id: this.nextTicketId++,
@@ -500,7 +496,7 @@ class WorldLotterySystem {
      */
     getNationTickets(nationId) {
         if (!nationId) return [];
-        const ticketIds = this.nationTickets.get(nationId) || [];
+var ticketIds = this.nationTickets.get(nationId) || [];
         return ticketIds.map(id => this.tickets.get(id)).filter(Boolean);
     }
 
@@ -509,7 +505,7 @@ class WorldLotterySystem {
      */
     getTotalTicketsSold() {
         if (this.currentDrawing) return this.currentDrawing.ticketsSold || 0;
-        let total = 0;
+var total = 0;
         for (const ids of this.nationTickets.values()) total += ids.length;
         return total;
     }
@@ -527,7 +523,7 @@ class WorldLotterySystem {
      */
     getNationResolvedTickets(nationId) {
         if (!nationId) return [];
-        const results = [];
+var results = [];
         for (const result of this.resolvedTickets.values()) {
             if (result.nationId === nationId) {
                 results.push(result);
@@ -559,12 +555,11 @@ class WorldLotterySystem {
         }
 
         // Generate 6 unique winning pet icons (6th is multiplier)
-        const shuffled = [...PET_ICONS_UNIQUE].sort(() => 0.5 - Math.random());
-        const winningNumbers = shuffled.slice(0, 5);
-        const winningMultiplier = shuffled[5];
-        const allWinning = [...winningNumbers, winningMultiplier];
-
-        const drawResult = {
+var shuffled = [...PET_ICONS_UNIQUE].sort(() => 0.5 - Math.random());
+var winningNumbers = shuffled.slice(0, 5);
+var winningMultiplier = shuffled[5];
+var allWinning = [...winningNumbers, winningMultiplier];
+var drawResult = {
             drawTime: new Date().toISOString(),
             winningNumbers,
             multiplier: winningMultiplier,
@@ -575,14 +570,14 @@ class WorldLotterySystem {
         };
 
         // Check all tickets for matches
-        const jackpotWinners = [];
-        const secondaryWinners = [];
-        const ticketResults = new Map(); // ticketId -> match result (for post-draw checking)
+var jackpotWinners = [];
+var secondaryWinners = [];
+var ticketResults = new Map(); // ticketId -> match result (for post-draw checking)
 
         for (const [ticketId, ticket] of this.tickets) {
             // Only check tickets for the current drawing week
             if (ticket.nationId && this._isTicketForCurrentDrawing(ticket)) {
-                const matchResult = this._checkTicket(ticket, winningNumbers, winningMultiplier);
+var matchResult = this._checkTicket(ticket, winningNumbers, winningMultiplier);
 
                 // Store result for every ticket (winners and losers) so users can check after draw
                 ticketResults.set(ticketId, {
@@ -601,7 +596,7 @@ class WorldLotterySystem {
                 });
 
                 if (matchResult.prize > 0) {
-                    const winner = {
+var winner = {
                         ticketId: ticket.id,
                         nationId: ticket.nationId,
                         nationName: ticket.nationName,
@@ -620,13 +615,12 @@ class WorldLotterySystem {
                 }
             }
         }
-
-        let totalPayout = 0;
+var totalPayout = 0;
 
         if (jackpotWinners.length > 0) {
             // Jackpot hit: jackpot winner(s) split the FULL pool.
             // Secondary prizes are NOT paid (pool is emptied by jackpot).
-            const jackpotShare = Math.floor(this.lotteryPool / jackpotWinners.length);
+var jackpotShare = Math.floor(this.lotteryPool / jackpotWinners.length);
             for (const w of jackpotWinners) {
                 w.prize = jackpotShare;
                 w.tier = 'JACKPOT';
@@ -636,16 +630,16 @@ class WorldLotterySystem {
         } else {
             // No jackpot: secondary prize winners split their tier percentages of the pool.
             // Group winners by tier so multiple winners in same tier split that tier's pct.
-            const tierGroups = {};
+var tierGroups = {};
             for (const w of secondaryWinners) {
                 if (!tierGroups[w.tier]) tierGroups[w.tier] = [];
                 tierGroups[w.tier].push(w);
             }
 
             for (const [tier, winners] of Object.entries(tierGroups)) {
-                const tierPct = PRIZE_TIERS[tier] ? PRIZE_TIERS[tier].pct : 0;
-                const tierPool = Math.floor(this.lotteryPool * tierPct);
-                const share = Math.floor(tierPool / winners.length);
+var tierPct = PRIZE_TIERS[tier] ? PRIZE_TIERS[tier].pct : 0;
+var tierPool = Math.floor(this.lotteryPool * tierPct);
+var share = Math.floor(tierPool / winners.length);
                 for (const w of winners) {
                     w.prize = share;
                     drawResult.winners.push(w);
@@ -656,7 +650,7 @@ class WorldLotterySystem {
 
         // Update ticketResults with actual prize amounts (jackpot shares may differ from _checkTicket full-pool estimate)
         for (const w of drawResult.winners) {
-            const existing = ticketResults.get(w.ticketId);
+var existing = ticketResults.get(w.ticketId);
             if (existing) {
                 existing.prize = w.prize;
                 existing.tier = w.tier;
@@ -672,13 +666,13 @@ class WorldLotterySystem {
 
         // If jackpot was won, restart pool with 0.01% of what was won
         if (jackpotWinners.length > 0) {
-            const restartAmount = Math.floor(totalPayout * JACKPOT_RESTART_PCT);
+var restartAmount = Math.floor(totalPayout * JACKPOT_RESTART_PCT);
             this.lotteryPool = restartAmount;
             this.rateImpactMultiplier = Math.min(RATE_IMPACT_MAX, this.rateImpactMultiplier + 2.0); // skyrocket
             console.log(`World Lottery: JACKPOT won by ${jackpotWinners.map(w => w.nationName).join(', ')}! Pool restarted with ${restartAmount}`);
         } else if (totalPayout > 0) {
             // Non-jackpot payouts raise rates moderately
-            const payoutRatio = totalPayout / Math.max(drawResult.poolBefore, 1);
+var payoutRatio = totalPayout / Math.max(drawResult.poolBefore, 1);
             this.rateImpactMultiplier = Math.min(RATE_IMPACT_MAX, this.rateImpactMultiplier + (payoutRatio * 0.5));
         }
 
@@ -693,7 +687,7 @@ class WorldLotterySystem {
         }
 
         // Keep resolved tickets for 2 weeks (claim window), then clean up
-        const twoWeeksAgo = Date.now() - 2 * 7 * 24 * 60 * 60 * 1000;
+var twoWeeksAgo = Date.now() - 2 * 7 * 24 * 60 * 60 * 1000;
         for (const [tid, res] of this.resolvedTickets) {
             if (new Date(res.drawTime).getTime() < twoWeeksAgo) {
                 this.resolvedTickets.delete(tid);
@@ -720,7 +714,7 @@ class WorldLotterySystem {
      */
     _isTicketForCurrentDrawing(ticket) {
         if (!this.currentDrawing) return false;
-        const ticketWeek = this._getWeekStart(new Date(ticket.purchasedAt));
+var ticketWeek = this._getWeekStart(new Date(ticket.purchasedAt));
         return ticketWeek.getTime() === this.currentDrawing.weekStart.getTime();
     }
 
@@ -728,21 +722,21 @@ class WorldLotterySystem {
      * Check a single ticket against winning numbers.
      */
     _checkTicket(ticket, winningNumbers, winningMultiplier) {
-        const ticketNumbers = ticket.numbers;
-        const ticketMultiplier = ticket.multiplier;
+var ticketNumbers = ticket.numbers;
+var ticketMultiplier = ticket.multiplier;
 
         // Count matches among the 5 regular numbers
-        let matches = 0;
+var matches = 0;
         for (const num of ticketNumbers) {
             if (winningNumbers.includes(num)) matches++;
         }
 
         // Check if multiplier matches
-        const hasMultiplierMatch = (ticketMultiplier === winningMultiplier);
+var hasMultiplierMatch = (ticketMultiplier === winningMultiplier);
 
         // Determine tier
-        let tier = null;
-        let prize = 0;
+var tier = null;
+var prize = 0;
 
         if (matches === 5 && hasMultiplierMatch) {
             tier = 'JACKPOT';
@@ -772,7 +766,7 @@ class WorldLotterySystem {
      */
     _recordUnclaimedWinnings(drawResult) {
         for (const winner of drawResult.winners) {
-            const expiresAt = new Date(drawResult.drawTime).getTime() + this.CLAIM_WINDOW_MS;
+var expiresAt = new Date(drawResult.drawTime).getTime() + this.CLAIM_WINDOW_MS;
             this.unclaimedWinnings.set(winner.ticketId, {
                 ticketId: winner.ticketId,
                 nationId: winner.nationId,
@@ -797,8 +791,7 @@ class WorldLotterySystem {
         if (!ticketId || !nationId) {
             return { ok: false, reason: 'Missing ticket ID or nation ID' };
         }
-
-        const unclaimed = this.unclaimedWinnings.get(ticketId);
+var unclaimed = this.unclaimedWinnings.get(ticketId);
         if (!unclaimed) {
             return { ok: false, reason: 'No unclaimed winnings for this ticket' };
         }
@@ -810,8 +803,7 @@ class WorldLotterySystem {
         if (unclaimed.nationId !== nationId) {
             return { ok: false, reason: 'Ticket does not belong to this nation' };
         }
-
-        const now = Date.now();
+var now = Date.now();
         if (now > unclaimed.expiresAt) {
             // Mark as expired
             unclaimed.claimed = true;
@@ -820,13 +812,12 @@ class WorldLotterySystem {
         }
 
         // Find and pay the nation
-        const nation = this._findNation(nationId);
+var nation = this._findNation(nationId);
         if (!nation) {
             return { ok: false, reason: 'Nation not found' };
         }
-
-        const prize = unclaimed.prize;
-        const primaryKey = nation.currency || 'aurel';
+var prize = unclaimed.prize;
+var primaryKey = nation.currency || 'aurel';
         if (nation.currencyBalances) {
             nation.currencyBalances[primaryKey] = (nation.currencyBalances[primaryKey] || 0) + prize;
         } else {
@@ -856,8 +847,8 @@ class WorldLotterySystem {
      */
     getUnclaimedWinnings(nationId) {
         if (!nationId) return [];
-        const results = [];
-        const now = Date.now();
+var results = [];
+var now = Date.now();
         for (const w of this.unclaimedWinnings.values()) {
             if (w.nationId === nationId && !w.claimed && now <= w.expiresAt) {
                 results.push({ ...w, expired: false });
@@ -872,8 +863,8 @@ class WorldLotterySystem {
      */
     getExpiredWinnings(nationId) {
         if (!nationId) return [];
-        const results = [];
-        const now = Date.now();
+var results = [];
+var now = Date.now();
         for (const w of this.unclaimedWinnings.values()) {
             if (w.nationId === nationId && !w.claimed && now > w.expiresAt) {
                 results.push({ ...w, expired: true });
@@ -959,7 +950,7 @@ class WorldLotterySystem {
         this.decayRateImpact();
 
         // Clean up expired unclaimed winnings (past 14-day claim window)
-        const now = Date.now();
+var now = Date.now();
         for (const [ticketId, w] of this.unclaimedWinnings) {
             if (w.claimed || now > w.expiresAt) {
                 this.unclaimedWinnings.delete(ticketId);
@@ -985,9 +976,9 @@ class WorldLotterySystem {
      * Get current lottery state for UI display.
      */
     getLotteryState() {
-        const now = new Date();
-        const weekStart = this._getWeekStart(now);
-        const weekEnd = this._getWeekEnd(now);
+var now = new Date();
+var weekStart = this._getWeekStart(now);
+var weekEnd = this._getWeekEnd(now);
 
         return {
             pool: this.lotteryPool,
@@ -1017,7 +1008,7 @@ class WorldLotterySystem {
      * Each entry includes winning numbers, multiplier, pool size, and winners with amounts.
      */
     getPreviousDrawings() {
-        const drawings = [...this.drawingsHistory];
+var drawings = [...this.drawingsHistory];
         // Sort most recent first
         drawings.sort((a, b) => new Date(b.drawTime).getTime() - new Date(a.drawTime).getTime());
         return drawings.slice(0, 8).map(d => ({
@@ -1102,8 +1093,7 @@ class WorldLotterySystem {
         this.isInitialized = false;
     }
 }
-
-const WorldLottery = new WorldLotterySystem();
+var WorldLottery = new WorldLotterySystem();
 
 if (typeof window !== 'undefined') {
     window.WorldLotterySystem = WorldLotterySystem;
@@ -1113,3 +1103,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { WorldLotterySystem, WorldLottery };
 }
+
+
+

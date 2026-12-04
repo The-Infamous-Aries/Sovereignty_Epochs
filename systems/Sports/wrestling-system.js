@@ -124,7 +124,7 @@ class WrestlingSystem {
 
     onWonderBuilt(data) {
         if (!data || data.wonderType !== 'wrestlingArena') return;
-        const nationId = data.nation ? data.nation.id : null;
+var nationId = data.nation ? data.nation.id : null;
         if (!nationId) return;
         // Promotion is not auto-created; user must call createPromotion
         if (typeof EventBus !== 'undefined') {
@@ -134,9 +134,9 @@ class WrestlingSystem {
 
     onWonderDemolished(data) {
         if (!data || data.wonderType !== 'wrestlingArena') return;
-        const nationId = data.nation ? data.nation.id : null;
+var nationId = data.nation ? data.nation.id : null;
         if (!nationId) return;
-        const promotion = this.promotions.get(nationId);
+var promotion = this.promotions.get(nationId);
         if (promotion) {
             promotion.isActive = false;
         }
@@ -147,7 +147,7 @@ class WrestlingSystem {
 
     hasArenaWonder(nationId) {
         try {
-            const nation = this.world.nation(nationId).nation;
+var nation = this.world.nation(nationId).nation;
             return !!(nation.wonders && nation.wonders.wrestlingArena > 0);
         } catch (e) {
             return false;
@@ -178,8 +178,7 @@ class WrestlingSystem {
         if (this.promotions.has(nationId)) {
             throw new Error('Nation already has a wrestling promotion');
         }
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         // Validate name
@@ -188,14 +187,12 @@ class WrestlingSystem {
         }
 
         // Validate airing day
-        const validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+var validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         if (!validDays.includes(airingDay)) {
             throw new Error('Invalid airing day');
         }
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
-
-        const promotion = {
+var currentDay = this.world.state ? this.world.state.day : 0;
+var promotion = {
             id: this.generateId(),
             name: name.trim(),
             airingDay,
@@ -279,25 +276,23 @@ class WrestlingSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     getNextAiringDay(currentDay, airingDay) {
-        const dayMap = { monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6 };
-        const target = dayMap[airingDay];
-        const currentWeekday = currentDay % 7;
-        let daysUntil = target - currentWeekday;
+var dayMap = { monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6 };
+var target = dayMap[airingDay];
+var currentWeekday = currentDay % 7;
+var daysUntil = target - currentWeekday;
         if (daysUntil <= 0) daysUntil += 7;
         return daysUntil; // 1-7
     }
 
     changeAiringDay(nationId, newAiringDay) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
+var currentDay = this.world.state ? this.world.state.day : 0;
         if (promotion.airingDayChangedDay !== null && currentDay - promotion.airingDayChangedDay < 14) {
             throw new Error('Airing day can only be changed once per 14 days');
         }
-
-        const validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+var validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         if (!validDays.includes(newAiringDay)) throw new Error('Invalid airing day');
 
         promotion.airingDay = newAiringDay;
@@ -316,29 +311,25 @@ class WrestlingSystem {
 
     upgradeArena(nationId, data = {}) {
         const { upgradeType } = data;
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
-
-        const key = this.upgradeTypeToKey[upgradeType];
+var key = this.upgradeTypeToKey[upgradeType];
         if (!key) throw new Error('Unknown arena upgrade');
-
-        const currentLevel = promotion.arena[key];
+var currentLevel = promotion.arena[key];
         if (currentLevel === undefined) throw new Error('Unknown arena upgrade');
         if (currentLevel >= 10) throw new Error('Maximum upgrade level reached');
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
 
         // Technology Center requires nation tech level
         if (upgradeType === 'Technology Center') {
-            const requiredTech = (currentLevel + 1) * 100;
+var requiredTech = (currentLevel + 1) * 100;
             if ((nation.tech || 0) < requiredTech) {
                 throw new Error(`Technology Center level ${currentLevel + 1} requires ${requiredTech} nation technology`);
             }
         }
-
-        const cost = this.getUpgradeCost(upgradeType, currentLevel + 1);
+var cost = this.getUpgradeCost(upgradeType, currentLevel + 1);
         if (nation.money < cost) throw new Error('Insufficient nation funds');
 
         nation.money -= cost;
@@ -348,7 +339,7 @@ class WrestlingSystem {
     }
 
     getUpgradeCost(upgradeType, level) {
-        const baseCost = this.upgradeBaseCosts[upgradeType];
+var baseCost = this.upgradeBaseCosts[upgradeType];
         if (!baseCost) throw new Error('Unknown upgrade type');
         return Math.floor(baseCost * Math.pow(1.5, level - 1));
     }
@@ -359,14 +350,13 @@ class WrestlingSystem {
 
     setTicketPrice(nationId, data = {}) {
         const { showType, price } = data;
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
 
         if (showType !== 'weekly' && showType !== 'monthlyPPV') {
             throw new Error('Invalid show type');
         }
-
-        const p = Number(price);
+var p = Number(price);
         if (!Number.isFinite(p) || p < 1 || p > 500) {
             throw new Error('Ticket price must be between $1 and $500');
         }
@@ -381,12 +371,11 @@ class WrestlingSystem {
 
     bookMatch(nationId, data = {}) {
         const { matchType, stipulation, titleKey, participantIds } = data;
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
-        const daysUntil = this.getNextAiringDay(currentDay, promotion.airingDay);
+var currentDay = this.world.state ? this.world.state.day : 0;
+var daysUntil = this.getNextAiringDay(currentDay, promotion.airingDay);
         if (daysUntil <= 1) {
             throw new Error('Booking window is closed for this week');
         }
@@ -399,9 +388,9 @@ class WrestlingSystem {
         }
 
         // Validate participants
-        const participants = [];
+var participants = [];
         for (const wid of participantIds) {
-            const wrestler = this.wrestlers.get(wid);
+var wrestler = this.wrestlers.get(wid);
             if (!wrestler) throw new Error(`Wrestler ${wid} not found`);
             if (!promotion.roster[wid]) throw new Error(`Wrestler ${wid} not on roster`);
             if (!this.wrestlerSystem.canWrestle(wrestler)) throw new Error(`Wrestler ${wid} cannot wrestle`);
@@ -410,7 +399,7 @@ class WrestlingSystem {
         }
 
         // Check no wrestler is already booked on another match this week
-        const bookedWrestlerIds = new Set();
+var bookedWrestlerIds = new Set();
         for (const existingMatch of promotion.weeklyShow.matches) {
             for (const p of existingMatch.participants) {
                 bookedWrestlerIds.add(p.wrestlerId);
@@ -431,8 +420,7 @@ class WrestlingSystem {
         if (stipulation === 'ladder' && !titleKey) {
             throw new Error('Ladder stipulation can only be used for title matches');
         }
-
-        const match = {
+var match = {
             id: this.generateId(),
             matchType,
             stipulation,
@@ -455,7 +443,7 @@ class WrestlingSystem {
     }
 
     validateTitleMatch(matchType, stipulation, titleKey, participants, promotion) {
-        const title = promotion.championships.titles[titleKey];
+var title = promotion.championships.titles[titleKey];
         if (!title) throw new Error('Title not found');
         if (!title.unlocked) throw new Error('Title is not unlocked');
 
@@ -474,8 +462,8 @@ class WrestlingSystem {
 
         // Tag team gender validation
         if (title.requiredMatchType === 'tagteam' && participants.length === 2) {
-            const wA = this.wrestlers.get(participants[0].wrestlerId);
-            const wB = this.wrestlers.get(participants[1].wrestlerId);
+var wA = this.wrestlers.get(participants[0].wrestlerId);
+var wB = this.wrestlers.get(participants[1].wrestlerId);
             if (wA.gender !== title.gender || wB.gender !== title.gender) {
                 throw new Error(`Both wrestlers must be ${title.gender} for ${title.name}`);
             }
@@ -483,7 +471,7 @@ class WrestlingSystem {
 
         // Gender conflict - wrestler cannot hold opposing-gender titles
         for (const p of participants) {
-            const w = this.wrestlers.get(p.wrestlerId);
+var w = this.wrestlers.get(p.wrestlerId);
             if (!w) continue;
             // Check if wrestler already holds a title of opposing gender
             for (const [key, t] of Object.entries(promotion.championships.titles)) {
@@ -495,16 +483,14 @@ class WrestlingSystem {
     }
 
     removeMatch(nationId, matchId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
-        const daysUntil = this.getNextAiringDay(currentDay, promotion.airingDay);
+var currentDay = this.world.state ? this.world.state.day : 0;
+var daysUntil = this.getNextAiringDay(currentDay, promotion.airingDay);
         if (daysUntil <= 1) {
             throw new Error('Booking window is closed');
         }
-
-        const idx = promotion.weeklyShow.matches.findIndex(m => m.id === matchId);
+var idx = promotion.weeklyShow.matches.findIndex(m => m.id === matchId);
         if (idx === -1) throw new Error('Match not found');
 
         promotion.weeklyShow.matches.splice(idx, 1);
@@ -512,18 +498,16 @@ class WrestlingSystem {
     }
 
     setWeeklyCard(nationId, matchIds) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
-        const daysUntil = this.getNextAiringDay(currentDay, promotion.airingDay);
+var currentDay = this.world.state ? this.world.state.day : 0;
+var daysUntil = this.getNextAiringDay(currentDay, promotion.airingDay);
         if (daysUntil <= 1) {
             throw new Error('Booking window is closed');
         }
-
-        const matches = [];
+var matches = [];
         for (const mid of matchIds) {
-            const match = promotion.weeklyShow.matches.find(m => m.id === mid);
+var match = promotion.weeklyShow.matches.find(m => m.id === mid);
             if (match) matches.push(match);
         }
 
@@ -537,46 +521,44 @@ class WrestlingSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     processWeeklyShow(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
-        const matches = [...promotion.weeklyShow.matches];
+var currentDay = this.world.state ? this.world.state.day : 0;
+var matches = [...promotion.weeklyShow.matches];
         if (matches.length === 0) {
             promotion.lastShowDay = currentDay;
             promotion.weeklyShow.matches = [];
             return { matches: [], fansGained: 0, showRating: "0.0", revenue: 0 };
         }
-
-        const results = [];
-        let totalFans = 0;
+var results = [];
+var totalFans = 0;
 
         for (let i = 0; i < matches.length; i++) {
-            const match = matches[i];
-            const result = this.simulateMatch(nationId, match, i === matches.length - 1);
+var match = matches[i];
+var result = this.simulateMatch(nationId, match, i === matches.length - 1);
             results.push(result);
             totalFans += result.fansGained || 0;
         }
 
         // Cap fans at population
-        const nation = this.getNation(nationId);
-        const population = nation ? (nation.population || 0) : 0;
+var nation = this.getNation(nationId);
+var population = nation ? (nation.population || 0) : 0;
         promotion.fans = Math.min(promotion.fans + totalFans, population);
         if (promotion.fans > promotion.maxFansEver) {
             promotion.maxFansEver = promotion.fans;
         }
 
         // Calculate show rating
-        const showRating = this.calculateShowRating(results);
+var showRating = this.calculateShowRating(results);
 
         // Revenue
-        const attendance = this.calculateAttendance(promotion, results);
-        const ticketPrice = promotion.ticketPrice.weekly || 25;
-        const ticketRevenue = attendance * ticketPrice;
-        const concessionsRevenue = attendance * (promotion.arena.concessions || 0) * 2;
-        const merchRevenue = this.calculateMerchRevenue(promotion, results);
-        const totalRevenue = ticketRevenue + concessionsRevenue + merchRevenue;
+var attendance = this.calculateAttendance(promotion, results);
+var ticketPrice = promotion.ticketPrice.weekly || 25;
+var ticketRevenue = attendance * ticketPrice;
+var concessionsRevenue = attendance * (promotion.arena.concessions || 0) * 2;
+var merchRevenue = this.calculateMerchRevenue(promotion, results);
+var totalRevenue = ticketRevenue + concessionsRevenue + merchRevenue;
         nation.money = (nation.money || 0) + totalRevenue;
 
         // Pay salaries
@@ -610,8 +592,7 @@ class WrestlingSystem {
         // Clear card
         promotion.weeklyShow.matches = [];
         promotion.lastShowDay = currentDay;
-
-        const showResult = {
+var showResult = {
             matches: results,
             fansGained: totalFans,
             showRating,
@@ -631,8 +612,8 @@ class WrestlingSystem {
     }
 
     simulateMatch(nationId, match, isMainEvent) {
-        const participants = match.participants.map(p => {
-            const w = this.wrestlers.get(p.wrestlerId);
+var participants = match.participants.map(p => {
+var w = this.wrestlers.get(p.wrestlerId);
             return w ? { ...p, wrestler: w } : null;
         }).filter(Boolean);
 
@@ -641,19 +622,19 @@ class WrestlingSystem {
         }
 
         // Determine winner
-        const winner = this.determineWinner(match.matchType, participants);
+var winner = this.determineWinner(match.matchType, participants);
 
         // Calculate grade
-        const grade = this.calculateMatchGrade(match, participants, winner, isMainEvent);
+var grade = this.calculateMatchGrade(match, participants, winner, isMainEvent);
 
         // Calculate fans
-        const fansGained = this.calculateMatchFans(match, participants, grade, match.titleKey);
+var fansGained = this.calculateMatchFans(match, participants, grade, match.titleKey);
 
         // Distribute fans to participants
-        const totalCharisma = participants.reduce((sum, p) => sum + (p.wrestler.charisma || 0), 0);
+var totalCharisma = participants.reduce((sum, p) => sum + (p.wrestler.charisma || 0), 0);
         for (const p of participants) {
-            const share = totalCharisma > 0 ? (p.wrestler.charisma || 0) / totalCharisma : 1 / participants.length;
-            const wrestlerFans = Math.floor(fansGained * share);
+var share = totalCharisma > 0 ? (p.wrestler.charisma || 0) / totalCharisma : 1 / participants.length;
+var wrestlerFans = Math.floor(fansGained * share);
             this.wrestlerSystem.adjustPersonalFans(p.wrestler, wrestlerFans);
             p.wrestler.matchesWrestled++;
             if (p.wrestlerId === winner.id) {
@@ -664,14 +645,15 @@ class WrestlingSystem {
         }
 
         // Injuries
-        const injuries = [];
+var injuries = [];
+var promotion = this.getPromotion(nationId);
         for (const p of participants) {
-            const injuryResult = this.wrestlerSystem.inflictInjury(
+var injuryResult = this.wrestlerSystem.inflictInjury(
                 p.wrestler, match.id, match.stipulation, 0
             );
             if (injuryResult) {
                 injuries.push({ wrestlerId: p.wrestlerId, ...injuryResult });
-                promotion.statistics.injuriesTotal++;
+                if (promotion) promotion.statistics.injuriesTotal++;
             }
         }
 
@@ -679,13 +661,12 @@ class WrestlingSystem {
         // Increase intensity between all pairs of participants in this match
         for (let i = 0; i < participants.length; i++) {
             for (let j = i + 1; j < participants.length; j++) {
-                const wA = participants[i].wrestler;
-                const wB = participants[j].wrestler;
-                const isWinnerA = p => p.wrestlerId === winner.id;
-                const winnerIsA = isWinnerA(participants[i]);
-                const winnerIsB = isWinnerA(participants[j]);
-
-                let intensityChange = 5; // Base increase for facing each other
+var wA = participants[i].wrestler;
+var wB = participants[j].wrestler;
+var isWinnerA = p => p.wrestlerId === winner.id;
+var winnerIsA = isWinnerA(participants[i]);
+var winnerIsB = isWinnerA(participants[j]);
+var intensityChange = 5; // Base increase for facing each other
 
                 // Title match increases intensity more
                 if (match.titleKey) intensityChange += 10;
@@ -694,33 +675,33 @@ class WrestlingSystem {
                 if (isMainEvent) intensityChange += 5;
 
                 // High-rated match increases intensity
-                const gradeNum = parseFloat(grade) || 0;
+var gradeNum = parseFloat(grade) || 0;
                 if (gradeNum >= 4.0) intensityChange += 5;
 
                 // Injury increases intensity significantly
-                const injuryA = injuries.find(inj => inj.wrestlerId === wA.id);
-                const injuryB = injuries.find(inj => inj.wrestlerId === wB.id);
+var injuryA = injuries.find(inj => inj.wrestlerId === wA.id);
+var injuryB = injuries.find(inj => inj.wrestlerId === wB.id);
                 if (injuryA || injuryB) intensityChange += 15;
 
                 // Heel vs Face increases intensity
-                const alignmentA = wA.alignment || 'face';
-                const alignmentB = wB.alignment || 'face';
+var alignmentA = wA.alignment || 'face';
+var alignmentB = wB.alignment || 'face';
                 if (alignmentA !== alignmentB) intensityChange += 5;
 
                 // Winner gains slightly more intensity than loser
-                const change = winnerIsA || winnerIsB ? intensityChange : intensityChange - 2;
+var change = winnerIsA || winnerIsB ? intensityChange : intensityChange - 2;
 
                 this.adjustRivalryIntensity(wA.id, wB.id, Math.max(1, change));
             }
         }
 
         // Title change
-        let titleChanged = false;
+var titleChanged = false;
         if (match.titleKey && match.titleKey !== null) {
-            const title = this.getPromotion(nationId).championships.titles[match.titleKey];
+var title = this.getPromotion(nationId).championships.titles[match.titleKey];
             if (title && title.championId !== winner.id) {
                 // Title changes hands
-                const oldChampionId = title.championId;
+var oldChampionId = title.championId;
                 title.championId = winner.id;
                 title.championName = winner.wrestler.name;
                 title.reigns++;
@@ -743,8 +724,7 @@ class WrestlingSystem {
                 title.titleDefenses++;
             }
         }
-
-        const narrative = this.generateMatchText(match, winner, grade, titleChanged);
+var narrative = this.generateMatchText(match, winner, grade, titleChanged);
 
         return {
             ...match,
@@ -765,9 +745,9 @@ class WrestlingSystem {
 
     determineWinner(matchType, participants) {
         // Win probability based on strength + agility
-        const scores = participants.map(p => {
-            const w = p.wrestler;
-            let score = (w.strength || 0) + (w.agility || 0);
+var scores = participants.map(p => {
+var w = p.wrestler;
+var score = (w.strength || 0) + (w.agility || 0);
 
             // Endurance bonus for longer matches
             if (matchType === 'ironman' || matchType === '2of3falls') {
@@ -775,8 +755,8 @@ class WrestlingSystem {
             }
 
             // Featured match bonus
-            const fmMatch = w.featuredMatch && w.featuredMatch.matchType === matchType;
-            const fmStip = w.featuredMatch && w.featuredMatch.stipulation === null; // handled elsewhere
+var fmMatch = w.featuredMatch && w.featuredMatch.matchType === matchType;
+var fmStip = w.featuredMatch && w.featuredMatch.stipulation === null; // handled elsewhere
             if (fmMatch) score *= 1.1;
 
             // Finisher rating
@@ -794,20 +774,20 @@ class WrestlingSystem {
 
         // For tag team, determine winning team first
         if (matchType === 'tagteam' && participants.length === 4) {
-            const teamA = participants.slice(0, 2);
-            const teamB = participants.slice(2, 4);
-            const teamAScore = teamA.reduce((sum, p) => sum + p.score, 0);
-            const teamBScore = teamB.reduce((sum, p) => sum + p.score, 0);
-            const winningTeam = teamAScore > teamBScore ? teamA : teamB;
+var teamA = participants.slice(0, 2);
+var teamB = participants.slice(2, 4);
+var teamAScore = teamA.reduce((sum, p) => sum + p.score, 0);
+var teamBScore = teamB.reduce((sum, p) => sum + p.score, 0);
+var winningTeam = teamAScore > teamBScore ? teamA : teamB;
 
             // Within winning team, determine who scores the fall
-            const winnerEntry = winningTeam[0].score > winningTeam[1].score ? winningTeam[0] : winningTeam[1];
+var winnerEntry = winningTeam[0].score > winningTeam[1].score ? winningTeam[0] : winningTeam[1];
             return winnerEntry;
         }
 
         // For multi-way, pick proportional to score
-        const totalScore = scores.reduce((sum, s) => sum + s.score, 0);
-        let roll = Math.random() * totalScore;
+var totalScore = scores.reduce((sum, s) => sum + s.score, 0);
+var roll = Math.random() * totalScore;
         for (const s of scores) {
             roll -= s.score;
             if (roll <= 0) return s;
@@ -816,26 +796,26 @@ class WrestlingSystem {
     }
 
     calculateMatchGrade(match, participants, winner, isMainEvent) {
-        let grade = 50; // Base
+var grade = 50; // Base
 
         // Wrestler skills
-        const avgStat = participants.reduce((sum, p) => sum + (p.wrestler.strength || 0) + (p.wrestler.agility || 0), 0) / (participants.length * 2);
+var avgStat = participants.reduce((sum, p) => sum + (p.wrestler.strength || 0) + (p.wrestler.agility || 0), 0) / (participants.length * 2);
         grade += (avgStat - 50) * 0.3;
 
         // Endurance
-        const avgEndurance = participants.reduce((sum, p) => sum + (p.wrestler.endurance || 0), 0) / participants.length;
+var avgEndurance = participants.reduce((sum, p) => sum + (p.wrestler.endurance || 0), 0) / participants.length;
         grade += (avgEndurance - 50) * 0.1;
 
         // Charisma
-        const avgCharisma = participants.reduce((sum, p) => sum + (p.wrestler.charisma || 0), 0) / participants.length;
+var avgCharisma = participants.reduce((sum, p) => sum + (p.wrestler.charisma || 0), 0) / participants.length;
         grade += (avgCharisma - 50) * 0.2;
 
         // Match type modifier
-        const typeMod = { singles: 0, tagteam: 5, trickytrio: 8, fatalfour: 3 }[match.matchType] || 0;
+var typeMod = { singles: 0, tagteam: 5, trickytrio: 8, fatalfour: 3 }[match.matchType] || 0;
         grade += typeMod;
 
         // Stipulation modifier
-        const stipMod = {
+var stipMod = {
             'deathmatch': 10, 'insanity': 8, 'ladder': 7, 'cage': 5,
             'table': 4, 'firstblood': 4, 'lastmanstanding': 4, '2of3falls': 3,
             'ironman': 3, 'submissiononly': 2, 'nodq': 2, 'nocountout': 1, '1fall': 0,
@@ -844,14 +824,14 @@ class WrestlingSystem {
 
         // Title match prestige
         if (match.titleKey) {
-            const promotion = this.getPromotionFromParticipant(participants[0].wrestlerId);
-            const title = promotion ? promotion.championships.titles[match.titleKey] : null;
+var promotion = this.getPromotionFromParticipant(participants[0].wrestlerId);
+var title = promotion ? promotion.championships.titles[match.titleKey] : null;
             if (title) grade += (title.prestigeLevel || 1) * 2;
         }
 
         // Featured match bonus
         for (const p of participants) {
-            const fm = p.wrestler.featuredMatch;
+var fm = p.wrestler.featuredMatch;
             if (fm && fm.matchType === match.matchType && fm.stipulation === match.stipulation) {
                 grade += 5;
             } else if (fm && fm.matchType === match.matchType) {
@@ -860,11 +840,11 @@ class WrestlingSystem {
         }
 
         // Morale
-        const avgMorale = participants.reduce((sum, p) => sum + (p.wrestler.morale || 50), 0) / participants.length;
+var avgMorale = participants.reduce((sum, p) => sum + (p.wrestler.morale || 50), 0) / participants.length;
         grade += (avgMorale - 50) * 0.1;
 
         // Happiness
-        const avgHappiness = participants.reduce((sum, p) => sum + (p.wrestler.happiness || 50), 0) / participants.length;
+var avgHappiness = participants.reduce((sum, p) => sum + (p.wrestler.happiness || 50), 0) / participants.length;
         grade += (avgHappiness - 50) * 0.1;
 
         // Random variance
@@ -872,7 +852,7 @@ class WrestlingSystem {
 
         // Convert to star rating 0.0-5.0 with tenths precision
         grade = Math.max(0, Math.min(100, grade));
-        const stars = Math.round((grade / 100) * 5 * 10) / 10;
+var stars = Math.round((grade / 100) * 5 * 10) / 10;
         return stars.toFixed(1);
     }
 
@@ -885,7 +865,7 @@ class WrestlingSystem {
 
     getOrCreateRivalry(wrestler, rivalId) {
         if (!wrestler.rivalries) wrestler.rivalries = [];
-        let rivalry = wrestler.rivalries.find((r) => r.targetId === rivalId || r.wrestlerId === rivalId);
+var rivalry = wrestler.rivalries.find((r) => r.targetId === rivalId || r.wrestlerId === rivalId);
         if (!rivalry) {
             rivalry = { targetId: rivalId, intensity: 0, type: "Ongoing", startedDay: this.world.state ? this.world.state.day : 0 };
             wrestler.rivalries.push(rivalry);
@@ -894,15 +874,13 @@ class WrestlingSystem {
     }
 
     adjustRivalryIntensity(wrestlerIdA, wrestlerIdB, change) {
-        const wA = this.wrestlers.get(wrestlerIdA);
-        const wB = this.wrestlers.get(wrestlerIdB);
+var wA = this.wrestlers.get(wrestlerIdA);
+var wB = this.wrestlers.get(wrestlerIdB);
         if (!wA || !wB) return;
-
-        const rA = this.getOrCreateRivalry(wA, wrestlerIdB);
-        const rB = this.getOrCreateRivalry(wB, wrestlerIdA);
-
-        const newIntensityA = Math.max(0, Math.min(100, (rA.intensity || 0) + change));
-        const newIntensityB = Math.max(0, Math.min(100, (rB.intensity || 0) + change));
+var rA = this.getOrCreateRivalry(wA, wrestlerIdB);
+var rB = this.getOrCreateRivalry(wB, wrestlerIdA);
+var newIntensityA = Math.max(0, Math.min(100, (rA.intensity || 0) + change));
+var newIntensityB = Math.max(0, Math.min(100, (rB.intensity || 0) + change));
 
         rA.intensity = newIntensityA;
         rB.intensity = newIntensityB;
@@ -922,7 +900,7 @@ class WrestlingSystem {
             if (!wrestler.rivalries || !wrestler.rivalries.length) continue;
             for (const r of wrestler.rivalries) {
                 // Decay 1-3 points per day
-                const decay = 1 + Math.floor(Math.random() * 3);
+var decay = 1 + Math.floor(Math.random() * 3);
                 r.intensity = Math.max(0, (r.intensity || 0) - decay);
                 if ((r.intensity || 0) >= 70) r.type = "Heated";
                 else if ((r.intensity || 0) >= 40) r.type = "Rivalry";
@@ -932,25 +910,22 @@ class WrestlingSystem {
     }
 
     calculateMatchFans(match, participants, grade, titleKey) {
-        const promotion = this.getPromotionFromParticipant(participants[0].wrestlerId);
+var promotion = this.getPromotionFromParticipant(participants[0].wrestlerId);
         if (!promotion) return 0;
-
-        const seatingLevel = promotion.arena.seating || 0;
-        const fanExpLevel = promotion.arena.fanExperience || 0;
-
-        const baseFans = 500 + seatingLevel * 50 + fanExpLevel * 100;
-        const totalCharisma = participants.reduce((sum, p) => sum + (p.wrestler.charisma || 0), 0);
-        const charismaFactor = 1 + (totalCharisma / 100) * 0.5;
-
-        const stars = parseFloat(grade) || 0.0;
-        const gradeMultiplier = 0.5 + (stars / 5.0) * 1.5;
-        const stipMultiplier = this.stipulationMultipliers[match.stipulation] || 1.0;
-        const titleMultiplier = titleKey ? (this.championshipFanMultiplier[titleKey] || 1.0) : 1.0;
+var seatingLevel = promotion.arena.seating || 0;
+var fanExpLevel = promotion.arena.fanExperience || 0;
+var baseFans = 500 + seatingLevel * 50 + fanExpLevel * 100;
+var totalCharisma = participants.reduce((sum, p) => sum + (p.wrestler.charisma || 0), 0);
+var charismaFactor = 1 + (totalCharisma / 100) * 0.5;
+var stars = parseFloat(grade) || 0.0;
+var gradeMultiplier = 0.5 + (stars / 5.0) * 1.5;
+var stipMultiplier = this.stipulationMultipliers[match.stipulation] || 1.0;
+var titleMultiplier = titleKey ? (this.championshipFanMultiplier[titleKey] || 1.0) : 1.0;
 
         // Featured match bonus (use best participant's)
-        let featuredBonus = 1.0;
+var featuredBonus = 1.0;
         for (const p of participants) {
-            const fm = p.wrestler.featuredMatch;
+var fm = p.wrestler.featuredMatch;
             if (fm && fm.matchType === match.matchType && fm.stipulation === match.stipulation) {
                 featuredBonus = 1.2;
                 break;
@@ -958,32 +933,28 @@ class WrestlingSystem {
                 featuredBonus = Math.max(featuredBonus, 1.1);
             }
         }
-
-        const winBonus = 1.3;
-
-        const fans = baseFans * charismaFactor * gradeMultiplier * stipMultiplier * titleMultiplier * featuredBonus * winBonus;
+var winBonus = 1.3;
+var fans = baseFans * charismaFactor * gradeMultiplier * stipMultiplier * titleMultiplier * featuredBonus * winBonus;
         return Math.floor(fans);
     }
 
     calculateShowRating(results) {
         if (results.length === 0) return "0.0";
-
-        let weightedSum = 0;
-        let totalWeight = 0;
+var weightedSum = 0;
+var totalWeight = 0;
         results.forEach((r, i) => {
-            const weight = i === results.length - 1 ? 2 : 0.5; // main event 2x, opener 0.5x
+var weight = i === results.length - 1 ? 2 : 0.5; // main event 2x, opener 0.5x
             weightedSum += (parseFloat(r.matchGrade || "0.0") || 0.0) * weight;
             totalWeight += weight;
         });
-
-        let rating = weightedSum / totalWeight;
+var rating = weightedSum / totalWeight;
 
         // Title match bonus
-        const titleMatches = results.filter(r => r.titleKey).length;
+var titleMatches = results.filter(r => r.titleKey).length;
         rating *= (1 + titleMatches * 0.05);
 
         // Stipulation variety
-        const stipulations = new Set(results.map(r => r.stipulation));
+var stipulations = new Set(results.map(r => r.stipulation));
         rating *= (1 + (stipulations.size - 1) * 0.02);
 
         rating = Math.round(Math.min(5.0, Math.max(0.0, rating)) * 10) / 10;
@@ -991,35 +962,34 @@ class WrestlingSystem {
     }
 
     getStarDisplay(rating) {
-        const stars = parseFloat(rating || "0.0") || 0.0;
-        const filledStars = Math.floor(stars);
-        const partialFill = Math.round((stars - filledStars) * 100); // 0-100%
+var stars = parseFloat(rating || "0.0") || 0.0;
+var filledStars = Math.floor(stars);
+var partialFill = Math.round((stars - filledStars) * 100); // 0-100%
         return { filledStars, partialFill, totalStars: stars };
     }
 
     calculateAttendance(promotion, results) {
-        const seatingLevel = promotion.arena.seating || 0;
-        const capacity = seatingLevel * 5000;
+var seatingLevel = promotion.arena.seating || 0;
+var capacity = seatingLevel * 5000;
         if (capacity === 0) return 0;
 
         // Draw factor based on fans/population, grade, etc.
-        const drawFactor = Math.min(1, Math.max(0.1, 0.3 + (promotion.fans / Math.max(1, 1000000)) * 0.7));
-        const gradeFactor = results.reduce((sum, r) => {
-            const stars = parseFloat(r.matchGrade || "0.0") || 0.0;
+var drawFactor = Math.min(1, Math.max(0.1, 0.3 + (promotion.fans / Math.max(1, 1000000)) * 0.7));
+var gradeFactor = results.reduce((sum, r) => {
+var stars = parseFloat(r.matchGrade || "0.0") || 0.0;
             // Multiplier: 0.5 at 0 stars, 2.0 at 5 stars
             return 0.5 + (stars / 5.0) * 1.5;
         }, 0) / results.length;
-        const priceFactor = Math.max(0, 1 - ((promotion.ticketPrice.weekly || 25) / 100));
-
-        const attendance = Math.floor(capacity * drawFactor * gradeFactor * priceFactor);
+var priceFactor = Math.max(0, 1 - ((promotion.ticketPrice.weekly || 25) / 100));
+var attendance = Math.floor(capacity * drawFactor * gradeFactor * priceFactor);
         return Math.min(attendance, capacity);
     }
 
     calculateMerchRevenue(promotion, results) {
-        let merch = 0;
+var merch = 0;
         for (const r of results) {
             for (const p of r.participants) {
-                const w = this.wrestlers.get(p.wrestlerId);
+var w = this.wrestlers.get(p.wrestlerId);
                 if (w) {
                     merch += Math.floor(w.personalFans * 0.01 * 1.1); // merchMultiplier * concessionsBonus
                 }
@@ -1029,15 +999,13 @@ class WrestlingSystem {
     }
 
     paySalaries(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return;
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return;
-
-        let totalSalary = 0;
+var totalSalary = 0;
         for (const wid of Object.keys(promotion.roster)) {
-            const w = this.wrestlers.get(wid);
+var w = this.wrestlers.get(wid);
             if (w && !w.isRetired) {
                 totalSalary += w.salary || 0;
             }
@@ -1051,20 +1019,18 @@ class WrestlingSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     checkChampionshipUnlocks(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return [];
-
-        const nation = this.getNation(nationId);
-        const population = nation ? (nation.population || 0) : 0;
+var nation = this.getNation(nationId);
+var population = nation ? (nation.population || 0) : 0;
         if (population === 0) return [];
-
-        const fanPercent = (promotion.maxFansEver / population) * 100;
-        const newlyUnlocked = [];
+var fanPercent = (promotion.maxFansEver / population) * 100;
+var newlyUnlocked = [];
 
         for (const tier of this.championshipUnlockTiers) {
             if (fanPercent >= tier.threshold) {
                 for (const key of tier.keys) {
-                    const title = promotion.championships.titles[key];
+var title = promotion.championships.titles[key];
                     if (title && !title.unlocked) {
                         title.unlocked = true;
                         promotion.championships.unlocked.push(key);
@@ -1088,37 +1054,33 @@ class WrestlingSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     processMonthlyPpv(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
-
-        const currentDay = this.world.state ? this.world.state.day : 0;
+var currentDay = this.world.state ? this.world.state.day : 0;
 
         // Monthly PPV replaces weekly show - use booked weekly matches (up to 6) as PPV card
-        const ppvMatches = [...promotion.weeklyShow.matches].slice(0, 6);
+var ppvMatches = [...promotion.weeklyShow.matches].slice(0, 6);
         promotion.weeklyShow.matches = [];
-
-        const results = [];
-        let totalFans = 0;
+var results = [];
+var totalFans = 0;
         for (const match of ppvMatches) {
-            const result = this.simulateMatch(nationId, match, true);
+var result = this.simulateMatch(nationId, match, true);
             results.push(result);
             totalFans += result.fansGained || 0;
         }
-
-        const nation = this.getNation(nationId);
-        const population = nation ? (nation.population || 0) : 0;
+var nation = this.getNation(nationId);
+var population = nation ? (nation.population || 0) : 0;
         promotion.fans = Math.min(promotion.fans + totalFans, population);
         if (promotion.fans > promotion.maxFansEver) promotion.maxFansEver = promotion.fans;
-
-        const showRating = this.calculateShowRating(results);
-        const attendance = this.calculateAttendance(promotion, results);
-        const ticketPrice = promotion.ticketPrice.monthlyPPV || 50;
-        const ticketRevenue = attendance * ticketPrice;
-        const concessionsRevenue = attendance * (promotion.arena.concessions || 0) * 2;
-        const merchRevenue = this.calculateMerchRevenue(promotion, results);
-        const ppvBuyRevenue = Math.floor(showRating * 1000); // Simplified PPV buy revenue
-        const totalRevenue = ticketRevenue + concessionsRevenue + merchRevenue + ppvBuyRevenue;
+var showRating = this.calculateShowRating(results);
+var attendance = this.calculateAttendance(promotion, results);
+var ticketPrice = promotion.ticketPrice.monthlyPPV || 50;
+var ticketRevenue = attendance * ticketPrice;
+var concessionsRevenue = attendance * (promotion.arena.concessions || 0) * 2;
+var merchRevenue = this.calculateMerchRevenue(promotion, results);
+var ppvBuyRevenue = Math.floor(showRating * 1000); // Simplified PPV buy revenue
+var totalRevenue = ticketRevenue + concessionsRevenue + merchRevenue + ppvBuyRevenue;
         nation.money = (nation.money || 0) + totalRevenue;
 
         this.paySalaries(nationId);
@@ -1143,8 +1105,7 @@ class WrestlingSystem {
 
         promotion.lastShowDay = currentDay;
         promotion.lastMonthlyPpvDay = currentDay;
-
-        const ppvResult = {
+var ppvResult = {
             matches: results,
             fansGained: totalFans,
             showRating,
@@ -1169,18 +1130,17 @@ class WrestlingSystem {
 
     registerMassPpvWrestler(nationId, data = {}) {
         const { wrestlerId, titleOnTheLineKey } = data;
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
-
-        const wrestler = this.wrestlers.get(wrestlerId);
+var wrestler = this.wrestlers.get(wrestlerId);
         if (!wrestler) throw new Error('Wrestler not found');
         if (!promotion.roster[wrestlerId]) throw new Error('Wrestler not on roster');
         if (wrestler.isInjured) throw new Error('Wrestler is injured');
 
         // Validate title on the line
         if (titleOnTheLineKey) {
-            const title = promotion.championships.titles[titleOnTheLineKey];
+var title = promotion.championships.titles[titleOnTheLineKey];
             if (!title) throw new Error('Title not found');
             if (title.championId !== wrestlerId) throw new Error('Wrestler does not hold this title');
             if (promotion.championships.blockedTitles.includes(titleOnTheLineKey)) {
@@ -1198,7 +1158,7 @@ class WrestlingSystem {
     }
 
     processMassPpv() {
-        const currentDay = this.world.state ? this.world.state.day : 0;
+var currentDay = this.world.state ? this.world.state.day : 0;
 
         // Initialize cycle day if not set
         if (!this.massPpvCycleDay) {
@@ -1206,8 +1166,7 @@ class WrestlingSystem {
         }
 
         if (currentDay < this.massPpvCycleDay) return null;
-
-        const registrations = [...this.massPpvRegistrations.entries()];
+var registrations = [...this.massPpvRegistrations.entries()];
         if (registrations.length === 0) {
             this.massPpvCycleDay = currentDay + 90;
             this.massPpvRegistrations.clear();
@@ -1215,13 +1174,13 @@ class WrestlingSystem {
         }
 
         // Group wrestlers into matches
-        const participants = [];
+var participants = [];
         for (const [nationId, reg] of registrations) {
-            const promotion = this.getPromotion(nationId);
-            const wrestler = this.wrestlers.get(reg.wrestlerId);
+var promotion = this.getPromotion(nationId);
+var wrestler = this.wrestlers.get(reg.wrestlerId);
             if (wrestler && wrestler.isInjured) {
                 // Replace with next top-rated available wrestler
-                const replacement = this.findReplacementWrestler(nationId);
+var replacement = this.findReplacementWrestler(nationId);
                 if (replacement) {
                     participants.push({ nationId, wrestler: replacement, titleOnTheLineKey: null });
                     this.massPpvRegistrations.set(nationId, { wrestlerId: replacement.id, titleOnTheLineKey: null });
@@ -1232,12 +1191,12 @@ class WrestlingSystem {
         }
 
         // Randomly group into matches
-        const matches = this.generateMassPpvMatches(participants);
+var matches = this.generateMassPpvMatches(participants);
 
         // Simulate each match
-        const results = [];
+var results = [];
         for (const match of matches) {
-            const matchResult = this.simulateMassPpvMatch(match);
+var matchResult = this.simulateMassPpvMatch(match);
             results.push(matchResult);
         }
 
@@ -1246,15 +1205,14 @@ class WrestlingSystem {
 
         // Clear blocked titles after cycle completes
         for (const [nationId] of registrations) {
-            const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
             if (promotion) {
                 promotion.championships.blockedTitles = [];
             }
         }
 
         this.massPpvRegistrations.clear();
-
-        const massPpvResult = {
+var massPpvResult = {
             day: currentDay,
             matches: results,
         };
@@ -1267,15 +1225,14 @@ class WrestlingSystem {
     }
 
     findReplacementWrestler(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return null;
-
-        let best = null;
-        let bestRating = -1;
+var best = null;
+var bestRating = -1;
         for (const wid of Object.keys(promotion.roster)) {
-            const w = this.wrestlers.get(wid);
+var w = this.wrestlers.get(wid);
             if (w && this.wrestlerSystem.canWrestle(w)) {
-                const rating = this.wrestlerSystem.calculateRating(w);
+var rating = this.wrestlerSystem.calculateRating(w);
                 if (rating > bestRating) {
                     bestRating = rating;
                     best = w;
@@ -1286,13 +1243,13 @@ class WrestlingSystem {
     }
 
     generateMassPpvMatches(participants) {
-        const matches = [];
-        const shuffled = [...participants].sort(() => Math.random() - 0.5);
+var matches = [];
+var shuffled = [...participants].sort(() => Math.random() - 0.5);
 
         // Simple grouping: singles pairs, then trios, then fatal four
-        let i = 0;
+var i = 0;
         while (i < shuffled.length) {
-            const remaining = shuffled.length - i;
+var remaining = shuffled.length - i;
             if (remaining >= 4) {
                 matches.push({
                     participants: shuffled.slice(i, i + 4),
@@ -1323,18 +1280,16 @@ class WrestlingSystem {
     }
 
     simulateMassPpvMatch(match) {
-        const participants = match.participants.map(p => ({ wrestler: p.wrestler, nationId: p.nationId, titleOnTheLineKey: p.titleOnTheLineKey }));
-
-        const winnerEntry = this.determineWinner(match.matchType, participants.map(p => ({ wrestler: p.wrestler })));
-
-        const winner = participants.find(p => p.wrestler.id === winnerEntry.wrestler.id);
+var participants = match.participants.map(p => ({ wrestler: p.wrestler, nationId: p.nationId, titleOnTheLineKey: p.titleOnTheLineKey }));
+var winnerEntry = this.determineWinner(match.matchType, participants.map(p => ({ wrestler: p.wrestler })));
+var winner = participants.find(p => p.wrestler.id === winnerEntry.wrestler.id);
 
         // Calculate performance-based payout
-        let currencyChange = 0;
-        let fanChange = 0;
-        let titleWon = null;
-        let titleLost = null;
-        let titleBlocked = false;
+var currencyChange = 0;
+var fanChange = 0;
+var titleWon = null;
+var titleLost = null;
+var titleBlocked = false;
 
         if (winner) {
             // Winner payout
@@ -1343,15 +1298,15 @@ class WrestlingSystem {
 
             // Title on the line - win
             if (winner.titleOnTheLineKey) {
-                const promotion = this.getPromotion(winner.nationId);
-                const title = promotion ? promotion.championships.titles[winner.titleOnTheLineKey] : null;
+var promotion = this.getPromotion(winner.nationId);
+var title = promotion ? promotion.championships.titles[winner.titleOnTheLineKey] : null;
                 if (title && title.championId === winner.wrestler.id) {
                     // Champion retains title - bonus
                     currencyChange = Math.floor(currencyChange * 1.5);
                     fanChange = Math.floor(fanChange * 1.5);
                 } else if (title && title.championId !== winner.wrestler.id && title.championId !== null) {
                     // Challenger wins the title - transfer it
-                    const oldChampionId = title.championId;
+var oldChampionId = title.championId;
                     title.championId = winner.wrestler.id;
                     title.championName = winner.wrestler.name;
                     title.reigns++;
@@ -1403,12 +1358,12 @@ class WrestlingSystem {
         }
 
         // Loser payout - always applied when there's a winner
-        const loserFanChange = -5000 - Math.floor(Math.random() * 5000);
+var loserFanChange = -5000 - Math.floor(Math.random() * 5000);
 
         // Title on the line - lose (champion loses title)
         if (winner && winner.titleOnTheLineKey) {
-            const promotion = this.getPromotion(winner.nationId);
-            const title = promotion ? promotion.championships.titles[winner.titleOnTheLineKey] : null;
+var promotion = this.getPromotion(winner.nationId);
+var title = promotion ? promotion.championships.titles[winner.titleOnTheLineKey] : null;
             if (title && title.championId === winner.wrestler.id) {
                 // This shouldn't happen since winner kept the title above, but handle edge case
                 titleLost = null;
@@ -1418,8 +1373,8 @@ class WrestlingSystem {
         // Check if any participant had a title on the line and lost (champion who didn't win)
         for (const p of participants) {
             if (p.wrestler.id !== winnerEntry.wrestler.id && p.titleOnTheLineKey) {
-                const promotion = this.getPromotion(p.nationId);
-                const title = promotion ? promotion.championships.titles[p.titleOnTheLineKey] : null;
+var promotion = this.getPromotion(p.nationId);
+var title = promotion ? promotion.championships.titles[p.titleOnTheLineKey] : null;
                 if (title && title.championId === p.wrestler.id) {
                     titleLost = p.titleOnTheLineKey;
                     titleBlocked = true;
@@ -1438,9 +1393,9 @@ class WrestlingSystem {
 
         // Apply changes
         if (winner) {
-            const promotion = this.getPromotion(winner.nationId);
-            const nation = this.getNation(winner.nationId);
-            const population = nation ? (nation.population || 0) : 0;
+var promotion = this.getPromotion(winner.nationId);
+var nation = this.getNation(winner.nationId);
+var population = nation ? (nation.population || 0) : 0;
             nation.money = Math.max(0, (nation.money || 0) + currencyChange);
             promotion.fans = Math.min(Math.max(0, promotion.fans + fanChange), population);
             if (promotion.fans > promotion.maxFansEver) promotion.maxFansEver = promotion.fans;
@@ -1454,9 +1409,9 @@ class WrestlingSystem {
             if (p.wrestler.id !== winnerEntry.wrestler.id) {
                 p.wrestler.matchesWrestled++;
                 p.wrestler.losses++;
-                const promotion = this.getPromotion(p.nationId);
-                const nation = this.getNation(p.nationId);
-                const population = nation ? (nation.population || 0) : 0;
+var promotion = this.getPromotion(p.nationId);
+var nation = this.getNation(p.nationId);
+var population = nation ? (nation.population || 0) : 0;
                 promotion.fans = Math.min(Math.max(0, promotion.fans + loserFanChange), population);
                 if (promotion.fans > promotion.maxFansEver) promotion.maxFansEver = promotion.fans;
             }
@@ -1464,9 +1419,9 @@ class WrestlingSystem {
 
         // Store history
         for (const p of participants) {
-            const promotion = this.getPromotion(p.nationId);
+var promotion = this.getPromotion(p.nationId);
             if (promotion) {
-                const isWinner = p.wrestler.id === winnerEntry.wrestler.id;
+var isWinner = p.wrestler.id === winnerEntry.wrestler.id;
                 promotion.massPpvHistory.push({
                     day: this.world.state ? this.world.state.day : 0,
                     wrestlerId: p.wrestler.id,
@@ -1507,27 +1462,24 @@ class WrestlingSystem {
 
     draftWrestler(nationId, data = {}) {
         const { playerId } = data;
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
         if (!promotion.isActive) throw new Error('Promotion is inactive');
 
         // Use Sports draft system
-        const sports = this.world.sports;
+var sports = this.world.sportsWrestling ? this.world.sportsWrestling.sports : this.world.sports;
         if (!sports) throw new Error('Sports system not available');
-
-        const draftSystem = sports.engine.draftSystem;
+var draftSystem = sports.engine.draftSystem;
         if (!draftSystem) throw new Error('Draft system not available');
-
-        const player = sports.engine.players.get(playerId);
+var player = sports.engine.players.get(playerId);
         if (!player) throw new Error('Player not found');
         if (player.sport !== 'wrestling') throw new Error('Player is not a wrestler');
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) throw new Error('Nation not found');
         if (nation.money < player.salary) throw new Error('Insufficient funds for wrestler salary');
 
         // Convert sports player to wrestler object
-        const wrestler = {
+var wrestler = {
             id: playerId,
             name: player.name,
             gender: player.gender || 'men',
@@ -1575,7 +1527,7 @@ class WrestlingSystem {
         this.wrestlers.set(wrestlerId, wrestler);
 
         // Remove from draft board
-        const board = draftSystem.draftBoards.get('wrestling');
+var board = draftSystem.draftBoards.get('wrestling');
         if (board) board.delete(playerId);
 
         if (typeof EventBus !== 'undefined') {
@@ -1586,12 +1538,11 @@ class WrestlingSystem {
     }
 
     releaseWrestler(nationId, wrestlerId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
 
         if (!promotion.roster[wrestlerId]) throw new Error('Wrestler not on roster');
-
-        const wrestler = this.wrestlers.get(wrestlerId);
+var wrestler = this.wrestlers.get(wrestlerId);
         if (wrestler) {
             // Vacate any titles held
             for (const [key, title] of Object.entries(promotion.championships.titles)) {
@@ -1607,9 +1558,9 @@ class WrestlingSystem {
         delete promotion.roster[wrestlerId];
 
         // Return to draft board
-        const sports = this.world.sports;
+var sports = this.world.sportsWrestling ? this.world.sportsWrestling.sports : this.world.sports;
         if (sports && sports.engine.draftSystem) {
-            const board = sports.engine.draftSystem.draftBoards.get('wrestling');
+var board = sports.engine.draftSystem.draftBoards.get('wrestling');
             if (board && wrestler && !wrestler.isRetired) {
                 board.set(wrestlerId, wrestler);
             }
@@ -1628,7 +1579,7 @@ class WrestlingSystem {
 
     nextDeadline() {
         if (!this.massPpvCycleDay) return null;
-        const HOUR = 3_600_000;
+var HOUR = 3_600_000;
         return this.world.state.startedAt + this.massPpvCycleDay * HOUR;
     }
 
@@ -1636,8 +1587,7 @@ class WrestlingSystem {
         // Process each promotion
         for (const [nationId, promotion] of this.promotions) {
             if (!promotion.isActive) continue;
-
-            const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
             if (!nation) continue;
 
             // AI management for AI nations
@@ -1645,23 +1595,14 @@ class WrestlingSystem {
                 this.autoManageAIPromotion(nationId);
             }
 
-            // Weekly show
-            const daysUntilShow = this.getNextAiringDay(day, promotion.airingDay);
+            // Weekly show / Monthly PPV
+var daysUntilShow = this.getNextAiringDay(day, promotion.airingDay);
             if (day >= promotion.lastShowDay + daysUntilShow) {
-                // Check if monthly PPV falls on this day (replaces weekly show)
-                const daysUntilPpv = 30 - ((day - promotion.lastMonthlyPpvDay) % 30);
-                if (daysUntilPpv <= 0 && day >= promotion.lastMonthlyPpvDay + 30) {
+                if (day >= promotion.lastMonthlyPpvDay + 30) {
+                    // Monthly PPV replaces the weekly show
                     this.processMonthlyPpv(nationId);
                 } else {
                     this.processWeeklyShow(nationId);
-                }
-            }
-
-            // Monthly PPV
-            if (day >= promotion.lastMonthlyPpvDay + 30) {
-                // Only process if not already done as part of weekly show above
-                if (day < promotion.lastShowDay + this.getNextAiringDay(day, promotion.airingDay)) {
-                    this.processMonthlyPpv(nationId);
                 }
             }
 
@@ -1672,7 +1613,7 @@ class WrestlingSystem {
             this.decayRivalryIntensities();
 
             // Decrement contracts weekly
-            const expired = this.wrestlerSystem.decrementContracts(this.wrestlers);
+var expired = this.wrestlerSystem.decrementContracts(this.wrestlers);
             for (const w of expired) {
                 if (promotion.roster[w.id]) {
                     this.releaseWrestler(nationId, w.id);
@@ -1681,7 +1622,7 @@ class WrestlingSystem {
 
             // Check retirements
             for (const wid of Object.keys(promotion.roster)) {
-                const w = this.wrestlers.get(wid);
+var w = this.wrestlers.get(wid);
                 if (w && this.wrestlerSystem.checkRetirement(w)) {
                     if (w.isRetired) {
                         this.releaseWrestler(nationId, wid);
@@ -1776,10 +1717,9 @@ class WrestlingSystem {
     }
 
     vacateTitle(nationId, titleKey) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) throw new Error('Promotion not found');
-
-        const title = promotion.championships.titles[titleKey];
+var title = promotion.championships.titles[titleKey];
         if (!title) throw new Error('Title not found');
         if (!title.championId) throw new Error('Title is already vacant');
 
@@ -1799,28 +1739,27 @@ class WrestlingSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     isAINation(nationId) {
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return false;
         // AI nations don't have a player account / are not the logged-in user
         return !nation.playerId || nation.playerId === null;
     }
 
     autoManageAIPromotion(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion || !promotion.isActive) return;
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return;
 
         // Auto-draft if roster is empty or small
-        const rosterCount = Object.keys(promotion.roster).length;
+var rosterCount = Object.keys(promotion.roster).length;
         if (rosterCount < 3) {
             this.autodraftAIWrestlers(nationId, 3 - rosterCount);
         }
 
         // Auto-book weekly show if card is empty
-        const currentDay = this.getCurrentDay();
-        const daysUntilShow = this.getNextAiringDay(currentDay, promotion.airingDay);
+var currentDay = this.getCurrentDay();
+var daysUntilShow = this.getNextAiringDay(currentDay, promotion.airingDay);
         if (daysUntilShow <= 2 && promotion.weeklyShow.matches.length === 0) {
             this.autoBookAIShow(nationId);
         }
@@ -1834,22 +1773,17 @@ class WrestlingSystem {
     }
 
     autodraftAIWrestlers(nationId, count) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return;
-
-        const sports = this.world.sports;
+var sports = this.world.sportsWrestling ? this.world.sportsWrestling.sports : this.world.sports;
         if (!sports) return;
-
-        const draftSystem = sports.engine.draftSystem;
+var draftSystem = sports.engine.draftSystem;
         if (!draftSystem) return;
-
-        const board = draftSystem.getDraftBoard('wrestling');
+var board = draftSystem.getDraftBoard('wrestling');
         if (!board || board.length === 0) return;
-
-        const nation = this.getNation(nationId);
+var nation = this.getNation(nationId);
         if (!nation) return;
-
-        let drafted = 0;
+var drafted = 0;
         for (const player of board) {
             if (drafted >= count) break;
             if (player.isRetired || player.isDrafted) continue;
@@ -1871,34 +1805,31 @@ class WrestlingSystem {
     }
 
     autoBookAIShow(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return;
-
-        const rosterIds = Object.keys(promotion.roster);
+var rosterIds = Object.keys(promotion.roster);
         if (rosterIds.length < 2) return;
 
         // Select top-rated wrestlers for matches
-        const wrestlers = rosterIds
+var wrestlers = rosterIds
             .map(wid => this.wrestlers.get(wid))
             .filter(w => w && this.wrestlerSystem.canWrestle(w));
 
         if (wrestlers.length < 2) return;
 
         wrestlers.sort((a, b) => this.wrestlerSystem.calculateRating(b) - this.wrestlerSystem.calculateRating(a));
-
-        const numMatches = Math.min(4, Math.floor(wrestlers.length / 2));
+var numMatches = Math.min(4, Math.floor(wrestlers.length / 2));
         for (let i = 0; i < numMatches; i++) {
-            const wA = wrestlers[i * 2];
-            const wB = wrestlers[i * 2 + 1];
+var wA = wrestlers[i * 2];
+var wB = wrestlers[i * 2 + 1];
             if (!wA || !wB) break;
-
-            const matchType = this.matchTypes[Math.floor(Math.random() * this.matchTypes.length)];
-            const stipulation = this.stipulations[Math.floor(Math.random() * this.stipulations.length)];
+var matchType = this.matchTypes[Math.floor(Math.random() * this.matchTypes.length)];
+var stipulation = this.stipulations[Math.floor(Math.random() * this.stipulations.length)];
 
             // AI occasionally books title matches
-            let titleKey = null;
+var titleKey = null;
             if (Math.random() < 0.3) {
-                const unlocked = promotion.championships.unlocked;
+var unlocked = promotion.championships.unlocked;
                 if (unlocked.length > 0) {
                     titleKey = unlocked[Math.floor(Math.random() * unlocked.length)];
                 }
@@ -1924,19 +1855,18 @@ class WrestlingSystem {
     }
 
     autoRegisterMassPpv(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return;
-
-        const rosterIds = Object.keys(promotion.roster);
+var rosterIds = Object.keys(promotion.roster);
         if (rosterIds.length === 0) return;
 
         // Select top-rated available wrestler
-        let best = null;
-        let bestRating = -1;
+var best = null;
+var bestRating = -1;
         for (const wid of rosterIds) {
-            const w = this.wrestlers.get(wid);
+var w = this.wrestlers.get(wid);
             if (w && this.wrestlerSystem.canWrestle(w)) {
-                const r = this.wrestlerSystem.calculateRating(w);
+var r = this.wrestlerSystem.calculateRating(w);
                 if (r > bestRating) {
                     bestRating = r;
                     best = w;
@@ -1947,7 +1877,7 @@ class WrestlingSystem {
         if (!best) return;
 
         // AI may put a title on the line if champion
-        let titleOnTheLineKey = null;
+var titleOnTheLineKey = null;
         for (const [key, title] of Object.entries(promotion.championships.titles)) {
             if (title.championId === best.id && !promotion.championships.blockedTitles.includes(key)) {
                 if (Math.random() < 0.4) {
@@ -1968,12 +1898,11 @@ class WrestlingSystem {
     }
 
     view(nationId) {
-        const promotion = this.getPromotion(nationId);
+var promotion = this.getPromotion(nationId);
         if (!promotion) return null;
-
-        const roster = [];
+var roster = [];
         for (const wid of Object.keys(promotion.roster)) {
-            const w = this.wrestlers.get(wid);
+var w = this.wrestlers.get(wid);
             if (w) roster.push(w);
         }
 
@@ -2001,12 +1930,11 @@ class WrestlingSystem {
     // ════════════════════════════════════════════════════════════════════════════
 
     getState() {
-        const promotionsObj = {};
+var promotionsObj = {};
         for (const [nationId, promotion] of this.promotions) {
             promotionsObj[nationId] = JSON.parse(JSON.stringify(promotion));
         }
-
-        const wrestlersObj = {};
+var wrestlersObj = {};
         for (const [wid, wrestler] of this.wrestlers) {
             wrestlersObj[wid] = JSON.parse(JSON.stringify(wrestler));
         }
@@ -2060,3 +1988,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.WrestlingSystem = WrestlingSystem;
 }
+

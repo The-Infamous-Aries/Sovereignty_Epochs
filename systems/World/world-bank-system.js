@@ -7,7 +7,7 @@
  */
 
 // 6 Currency types (canonical config, mirrored in economy-system.js)
-const CURRENCIES = {
+var CURRENCIES = {
   aurel:   { key: 'aurel',   name: 'Aurel',   abbrev: 'AUR', symbol: '₳', baseRate: 100 },
   velt:    { key: 'velt',    name: 'Velt',    abbrev: 'VLT', symbol: '✦', baseRate: 100 },
   krona:   { key: 'krona',   name: 'Krona',   abbrev: 'KRN', symbol: '₭', baseRate: 100 },
@@ -17,10 +17,10 @@ const CURRENCIES = {
 };
 
 // Thresholds for interest compounding
-const TAX_STACK_THRESHOLD = 12;   // Interest starts applying at 12 stacked turns
-const TAX_COMPOUND_INTERVAL = 6;  // Compounds every 6 turns after threshold
-const BILL_STACK_THRESHOLD = 24;  // Interest starts applying at 24 stacked turns
-const BILL_COMPOUND_INTERVAL = 12;// Compounds every 12 turns after threshold
+var TAX_STACK_THRESHOLD = 12;   // Interest starts applying at 12 stacked turns
+var TAX_COMPOUND_INTERVAL = 6;  // Compounds every 6 turns after threshold
+var BILL_STACK_THRESHOLD = 24;  // Interest starts applying at 24 stacked turns
+var BILL_COMPOUND_INTERVAL = 12;// Compounds every 12 turns after threshold
 
 class WorldBankSystem {
     constructor() {
@@ -53,7 +53,7 @@ class WorldBankSystem {
         // 4. Process loan repayments for every nation (player + AI).
         this.processLoanRepayments();
         // 5. Advance World Lottery drawing schedule (1 drawing per real-life week).
-        const lottery = this._getLottery();
+var lottery = this._getLottery();
         if (lottery) {
             lottery._onDayPassed();
         }
@@ -74,7 +74,7 @@ class WorldBankSystem {
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
             return window.EconomySystem.getCurrencyConfig();
         }
-        const config = {};
+var config = {};
         for (const [key, cfg] of Object.entries(CURRENCIES)) {
             config[key] = { ...cfg };
         }
@@ -114,13 +114,13 @@ class WorldBankSystem {
      */
     syncCurrencyRates() {
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
-            const liveConfig = window.EconomySystem.getCurrencyConfig();
-            const now = Date.now();
+var liveConfig = window.EconomySystem.getCurrencyConfig();
+var now = Date.now();
             for (const [key, currency] of Object.entries(liveConfig)) {
-                const usageFactor = this.getGlobalCurrencyUsageFactor(key);
-                const adjustedRate = currency.rate * usageFactor;
+var usageFactor = this.getGlobalCurrencyUsageFactor(key);
+var adjustedRate = currency.rate * usageFactor;
                 if (this.currencies[key]) {
-                    const oldRate = this.currencies[key].rate;
+var oldRate = this.currencies[key].rate;
                     if (oldRate !== adjustedRate) {
                         this.currencies[key].history.push({ rate: adjustedRate, at: now });
                     }
@@ -173,14 +173,12 @@ class WorldBankSystem {
      * Non-taxable: newborn, infant, toddler, child + senior, elderly (won't be taxable soon).
      */
     _getTaxablePopulationPct() {
-        const gw = this._getGlobalWorld();
+var gw = this._getGlobalWorld();
         if (!gw || !gw.populationDemographics) return 50;
-
-        const demo = gw.populationDemographics;
-        const total = demo.totalPopulation || 0;
+var demo = gw.populationDemographics;
+var total = demo.totalPopulation || 0;
         if (total <= 0) return 50;
-
-        const taxable =
+var taxable =
             (demo.youngAdult && demo.youngAdult.totalCount || 0) +
             (demo.adult && demo.adult.totalCount || 0) +
             (demo.middleAged && demo.middleAged.totalCount || 0) +
@@ -196,13 +194,12 @@ class WorldBankSystem {
      * Capped between 0.5 and 2.0.
      */
     getGlobalRiseMultiplier() {
-        const gw = this._getGlobalWorld();
+var gw = this._getGlobalWorld();
         if (!gw) return 1.0;
-
-        let rise = 0;
+var rise = 0;
 
         // ── Global War ──
-        const warPct = gw.warStats && gw.warStats.warPercentage || 0;
+var warPct = gw.warStats && gw.warStats.warPercentage || 0;
         if (warPct >= 95) rise += 0.25;
         else if (warPct >= 75) rise += 0.15;
         else if (warPct >= 66) rise += 0.10;
@@ -210,7 +207,7 @@ class WorldBankSystem {
         else if (warPct >= 33) rise += 0.03;
 
         // ── Global Peace ──
-        const peacePct = gw.warStats && gw.warStats.peacePercentage || 0;
+var peacePct = gw.warStats && gw.warStats.peacePercentage || 0;
         if (peacePct >= 100) rise += 0.20;
         else if (peacePct >= 92) rise += 0.15;
         else if (peacePct >= 84) rise += 0.10;
@@ -218,9 +215,9 @@ class WorldBankSystem {
         else if (peacePct >= 68) rise += 0.03;
 
         // ── Global Disease ──
-        const diseasePct = gw.globalAverages && gw.globalAverages.disease || 0;
-        const minorPct = gw.diseaseStats && gw.diseaseStats.pctWithMinorDisease || 0;
-        const majorPct = gw.diseaseStats && gw.diseaseStats.pctWithMajorDisease || 0;
+var diseasePct = gw.globalAverages && gw.globalAverages.disease || 0;
+var minorPct = gw.diseaseStats && gw.diseaseStats.pctWithMinorDisease || 0;
+var majorPct = gw.diseaseStats && gw.diseaseStats.pctWithMajorDisease || 0;
 
         if (diseasePct >= 100) rise += 0.20;
         else if (diseasePct >= 75) rise += 0.12;
@@ -233,7 +230,7 @@ class WorldBankSystem {
         }
 
         // ── Global Crime ──
-        const crimePct = gw.globalAverages && gw.globalAverages.crime || 0;
+var crimePct = gw.globalAverages && gw.globalAverages.crime || 0;
         if (crimePct >= 81) rise += 0.20;
         else if (crimePct >= 61) rise += 0.12;
         else if (crimePct >= 41) rise += 0.05;
@@ -241,7 +238,7 @@ class WorldBankSystem {
         else if (crimePct >= 0) rise -= 0.05;
 
         // ── Global Population Demographics ──
-        const taxablePct = this._getTaxablePopulationPct();
+var taxablePct = this._getTaxablePopulationPct();
         if (taxablePct < 30) rise += 0.20;
         else if (taxablePct < 50) rise += 0.10;
         else if (taxablePct > 70) rise -= 0.10;
@@ -255,7 +252,7 @@ class WorldBankSystem {
      * When global factors say rates rise, tax rates fall (and vice versa).
      */
     getGlobalTaxMultiplier() {
-        const rise = this.getGlobalRiseMultiplier();
+var rise = this.getGlobalRiseMultiplier();
         return Math.max(0.5, Math.min(2.0, 1 / rise));
     }
 
@@ -265,13 +262,11 @@ class WorldBankSystem {
      * Returns factor 0.85 to 1.15.
      */
     getGlobalCurrencyUsageFactor(currencyKey) {
-        const gw = this._getGlobalWorld();
+var gw = this._getGlobalWorld();
         if (!gw || !gw.currencyStats) return 1.0;
-
-        const stats = gw.currencyStats[currencyKey];
+var stats = gw.currencyStats[currencyKey];
         if (!stats) return 1.0;
-
-        const pct = stats.pctOfNations || 0;
+var pct = stats.pctOfNations || 0;
         return 0.85 + (pct / 100) * 0.30;
     }
 
@@ -279,9 +274,9 @@ class WorldBankSystem {
      * Get the effective loan rate including global rise influence.
      */
     getEffectiveLoanRate() {
-        let rate = this.loanRate * this.getGlobalRiseMultiplier();
+var rate = this.loanRate * this.getGlobalRiseMultiplier();
         // Apply World Lottery rate impact (bank payouts raise rates)
-        const lottery = this._getLottery();
+var lottery = this._getLottery();
         if (lottery) {
             rate *= lottery.getRateImpactMultiplier();
         }
@@ -296,7 +291,7 @@ class WorldBankSystem {
      * Get all nations that use a specific currency as their primary currency
      */
     getNationsOnCurrency(currencyKey) {
-        const nations = [];
+var nations = [];
         if (!window.Nation || !currencyKey) return nations;
         // Check the current nation
         if (window.Nation.currency === currencyKey) {
@@ -317,7 +312,7 @@ class WorldBankSystem {
      * Get total number of nations in the game
      */
     getTotalNations() {
-        let count = 1; // At least the current nation
+var count = 1; // At least the current nation
         if (window.GameEngine && window.GameEngine.nations) {
             count = Math.max(count, Object.keys(window.GameEngine.nations).length);
         }
@@ -328,7 +323,7 @@ class WorldBankSystem {
      * Get nations on a currency that have stacked taxes (stackedTaxesTurns > 0)
      */
     getNationsWithStackedTaxesOnCurrency(currencyKey) {
-        const nationsOnCurrency = this.getNationsOnCurrency(currencyKey);
+var nationsOnCurrency = this.getNationsOnCurrency(currencyKey);
         return nationsOnCurrency.filter(n => (n.stackedTaxesTurns || 0) > 0);
     }
 
@@ -336,7 +331,7 @@ class WorldBankSystem {
      * Get nations on a currency that have unpaid bills (stackedBillsTurns > 0)
      */
     getNationsWithStackedBillsOnCurrency(currencyKey) {
-        const nationsOnCurrency = this.getNationsOnCurrency(currencyKey);
+var nationsOnCurrency = this.getNationsOnCurrency(currencyKey);
         return nationsOnCurrency.filter(n => (n.stackedBillsTurns || 0) > 0);
     }
 
@@ -345,16 +340,16 @@ class WorldBankSystem {
      * Measures how much other currency rates have changed from their base rates
      */
     getOtherCurrencyVolatility(currencyKey) {
-        const config = this.getCurrencyConfig();
+var config = this.getCurrencyConfig();
         if (!config || Object.keys(config).length <= 1) return 0;
-        let totalVolatility = 0;
-        let count = 0;
+var totalVolatility = 0;
+var count = 0;
         for (const [key, currency] of Object.entries(config)) {
             if (key === currencyKey) continue;
-            const baseRate = currency.baseRate || 100;
-            const currentRate = currency.rate || currency.baseRate || 100;
+var baseRate = currency.baseRate || 100;
+var currentRate = currency.rate || currency.baseRate || 100;
             if (!baseRate || baseRate <= 0) continue;
-            const change = Math.abs(currentRate - baseRate) / baseRate;
+var change = Math.abs(currentRate - baseRate) / baseRate;
             totalVolatility += change;
             count++;
         }
@@ -379,7 +374,7 @@ class WorldBankSystem {
     getCurrencyTaxRate(currencyKey) {
         if (!currencyKey) return 0;
         // Build a minimal nation-like object so calculateTaxInterestRate can read the currency
-        const pseudoNation = { currency: currencyKey };
+var pseudoNation = { currency: currencyKey };
         return this.calculateTaxInterestRate(pseudoNation);
     }
 
@@ -403,8 +398,8 @@ class WorldBankSystem {
      * @returns {Array<object>}
      */
     getAllNations() {
-        const nations = [];
-        const seen = new Set();
+var nations = [];
+var seen = new Set();
         if (window.GameEngine && window.GameEngine.nations) {
             for (const [id, n] of Object.entries(window.GameEngine.nations)) {
                 if (seen.has(id)) continue;
@@ -423,9 +418,9 @@ class WorldBankSystem {
      * @returns {number}
      */
     getWorldAverageLand() {
-        const nations = this.getAllNations();
+var nations = this.getAllNations();
         if (nations.length === 0) return 0;
-        let total = 0;
+var total = 0;
         for (const n of nations) total += (n.land || 0);
         return total / nations.length;
     }
@@ -435,9 +430,9 @@ class WorldBankSystem {
      * @returns {number}
      */
     getWorldAverageInfra() {
-        const nations = this.getAllNations();
+var nations = this.getAllNations();
         if (nations.length === 0) return 0;
-        let total = 0;
+var total = 0;
         for (const n of nations) total += (n.infra || 0);
         return total / nations.length;
     }
@@ -453,35 +448,33 @@ class WorldBankSystem {
      */
     calculateTaxInterestRate(nation) {
         if (!nation || !nation.currency) return 0;
-
-        const currencyKey = nation.currency;
-        const config = this.getCurrencyConfig();
-        const currencyConfig = config[currencyKey];
+var currencyKey = nation.currency;
+var config = this.getCurrencyConfig();
+var currencyConfig = config[currencyKey];
         if (!currencyConfig) return 0;
-
-        const baseRate = 0.005; // 0.5% base interest rate
+var baseRate = 0.005; // 0.5% base interest rate
 
         // Factor 1: Currency usage - more nations on currency = more stable = lower rate
-        const nationsOnCurrency = this.getNationsOnCurrency(currencyKey).length;
-        const totalNations = Math.max(this.getTotalNations(), 1);
-        const usageFactor = nationsOnCurrency / totalNations; // 0 to 1
+var nationsOnCurrency = this.getNationsOnCurrency(currencyKey).length;
+var totalNations = Math.max(this.getTotalNations(), 1);
+var usageFactor = nationsOnCurrency / totalNations; // 0 to 1
 
         // Factor 2: Stacked taxes - more nations stacking taxes = higher demand = higher rate
-        const nationsWithStackedTaxes = this.getNationsWithStackedTaxesOnCurrency(currencyKey).length;
-        const stackedFactor = nationsOnCurrency > 0 ? nationsWithStackedTaxes / nationsOnCurrency : 0; // 0 to 1
+var nationsWithStackedTaxes = this.getNationsWithStackedTaxesOnCurrency(currencyKey).length;
+var stackedFactor = nationsOnCurrency > 0 ? nationsWithStackedTaxes / nationsOnCurrency : 0; // 0 to 1
 
         // Factor 3: Other currencies rising/falling = uncertainty = higher rate
-        const volatilityFactor = this.getOtherCurrencyVolatility(currencyKey); // 0 to ~1+
+var volatilityFactor = this.getOtherCurrencyVolatility(currencyKey); // 0 to ~1+
 
         // Combined rate calculation
         // Base rate increases with usage, stacking, and volatility
-        let rate = baseRate * (1 + usageFactor * 0.5) * (1 + stackedFactor * 1.0) * (1 + volatilityFactor * 0.5);
+var rate = baseRate * (1 + usageFactor * 0.5) * (1 + stackedFactor * 1.0) * (1 + volatilityFactor * 0.5);
 
         // Apply global tax influence (opposite of bills/loans: when global rates rise, taxes fall)
         rate = rate * this.getGlobalTaxMultiplier();
 
         // Apply World Lottery rate impact (inverse for taxes: bank payouts lower tax rates)
-        const lottery = this._getLottery();
+var lottery = this._getLottery();
         if (lottery) {
             rate = rate / lottery.getRateImpactMultiplier();
         }
@@ -497,15 +490,15 @@ class WorldBankSystem {
      * Returns a decimal rate (e.g., 0.050 = 5.0%)
      */
     calculateBillInterestRate(nation) {
-        const taxRate = this.calculateTaxInterestRate(nation);
+var taxRate = this.calculateTaxInterestRate(nation);
         // Bills must always be higher than taxes: at least 1.5x tax rate + 1% minimum gap
-        let billRate = taxRate * 1.5 + 0.01;
+var billRate = taxRate * 1.5 + 0.01;
 
         // Apply global rise influence (bills rise with global instability)
         billRate = billRate * this.getGlobalRiseMultiplier();
 
         // Apply World Lottery rate impact (bank payouts raise bill rates)
-        const lottery = this._getLottery();
+var lottery = this._getLottery();
         if (lottery) {
             billRate = billRate * lottery.getRateImpactMultiplier();
         }
@@ -528,12 +521,12 @@ class WorldBankSystem {
         if (stackedTurns < TAX_STACK_THRESHOLD || rate <= 0 || stackedAmount <= 0) return 0;
 
         // Calculate how many compounding periods have passed
-        const turnsPastThreshold = stackedTurns - TAX_STACK_THRESHOLD;
-        const compoundCount = Math.floor(turnsPastThreshold / TAX_COMPOUND_INTERVAL);
+var turnsPastThreshold = stackedTurns - TAX_STACK_THRESHOLD;
+var compoundCount = Math.floor(turnsPastThreshold / TAX_COMPOUND_INTERVAL);
 
         // Compound interest: amount * rate * compoundCount
         // Each compound period adds rate * amount
-        const interest = stackedAmount * rate * compoundCount;
+var interest = stackedAmount * rate * compoundCount;
 
         return interest;
     }
@@ -552,11 +545,11 @@ class WorldBankSystem {
         if (stackedTurns < BILL_STACK_THRESHOLD || rate <= 0 || stackedAmount <= 0) return 0;
 
         // Calculate how many compounding periods have passed
-        const turnsPastThreshold = stackedTurns - BILL_STACK_THRESHOLD;
-        const compoundCount = Math.floor(turnsPastThreshold / BILL_COMPOUND_INTERVAL);
+var turnsPastThreshold = stackedTurns - BILL_STACK_THRESHOLD;
+var compoundCount = Math.floor(turnsPastThreshold / BILL_COMPOUND_INTERVAL);
 
         // Compound interest: amount * rate * compoundCount
-        const interest = stackedAmount * rate * compoundCount;
+var interest = stackedAmount * rate * compoundCount;
 
         return interest;
     }
@@ -580,10 +573,9 @@ class WorldBankSystem {
                 totalNations: this.getTotalNations(),
             };
         }
-
-        const currencyKey = nation.currency;
-        const taxRate = this.calculateTaxInterestRate(nation);
-        const billRate = this.calculateBillInterestRate(nation);
+var currencyKey = nation.currency;
+var taxRate = this.calculateTaxInterestRate(nation);
+var billRate = this.calculateBillInterestRate(nation);
 
         return {
             currencyKey,
@@ -608,10 +600,10 @@ class WorldBankSystem {
      * Get loan limit based on nation tax revenue and days played.
      */
     getLoanLimit(nation) {
-        const income = nation?.taxRevenue || 0;
-        let playDays = 1;
+var income = nation?.taxRevenue || 0;
+var playDays = 1;
         if (nation?.foundedDay) {
-            const founded = typeof nation.foundedDay === 'number'
+var founded = typeof nation.foundedDay === 'number'
                 ? nation.foundedDay
                 : new Date(nation.foundedDay).getTime();
             if (founded > 1e12) {
@@ -624,17 +616,16 @@ class WorldBankSystem {
                 playDays = 1;
             }
         }
-        const multiplier = Math.min(this.maxLoanMultiplier, 1 + playDays * 0.1);
+var multiplier = Math.min(this.maxLoanMultiplier, 1 + playDays * 0.1);
         return Math.floor(income * multiplier);
     }
     /**
      * Take a loan. Adds funds to currencyBalances.aurel (or legacy nation.money).
      */
     takeLoan(nation, amount) {
-        const limit = this.getLoanLimit(nation);
+var limit = this.getLoanLimit(nation);
         if (amount > limit) return { ok: false, reason: 'Exceeds loan limit' };
-
-        const primaryKey = nation.currency || 'aurel';
+var primaryKey = nation.currency || 'aurel';
         if (nation.currencyBalances) {
             nation.currencyBalances[primaryKey] = (nation.currencyBalances[primaryKey] || 0) + amount;
         } else {
@@ -651,7 +642,7 @@ class WorldBankSystem {
      * Processes every nation (player + AI) that has active loans.
      */
     processLoanRepayments() {
-        const nations = [];
+var nations = [];
         if (window.GameEngine && window.GameEngine.nations) {
             for (const n of Object.values(window.GameEngine.nations)) {
                 nations.push(n);
@@ -660,39 +651,37 @@ class WorldBankSystem {
         if (window.Nation && !nations.includes(window.Nation)) {
             nations.push(window.Nation);
         }
-
-        let totalInterestCollected = 0;
+var totalInterestCollected = 0;
 
         for (const n of nations) {
             if (!n.loans || n.loans.length === 0) continue;
-
-            const repayment = Math.floor((n.taxRevenue || 0) * this.getEffectiveLoanRate());
+var repayment = Math.floor((n.taxRevenue || 0) * this.getEffectiveLoanRate());
             if (repayment <= 0) continue;
 
             // Split repayment across all active loans
-            const perLoan = Math.floor(repayment / n.loans.length);
-            let remainingRepayment = repayment;
+var perLoan = Math.floor(repayment / n.loans.length);
+var remainingRepayment = repayment;
 
             for (const loan of n.loans) {
                 if (remainingRepayment <= 0) break;
-                const payment = Math.min(perLoan, loan.remaining || loan.amount);
+var payment = Math.min(perLoan, loan.remaining || loan.amount);
                 loan.remaining = (loan.remaining || loan.amount) - payment;
                 remainingRepayment -= payment;
 
                 // Track interest portion for lottery funding
-                const loanInterest = Math.floor(payment * (loan.rate || this.loanRate));
+var loanInterest = Math.floor(payment * (loan.rate || this.loanRate));
                 totalInterestCollected += loanInterest;
             }
 
             // Apply any leftover repayment to the first loan
             if (remainingRepayment > 0 && n.loans.length > 0) {
-                const first = n.loans[0];
+var first = n.loans[0];
                 first.remaining = Math.max(0, (first.remaining || first.amount) - remainingRepayment);
                 totalInterestCollected += Math.floor(remainingRepayment * (first.rate || this.loanRate));
             }
 
             // Deduct total repayment from nation balance
-            const primaryKey = n.currency || 'aurel';
+var primaryKey = n.currency || 'aurel';
             if (n.currencyBalances) {
                 n.currencyBalances[primaryKey] = Math.max(0, (n.currencyBalances[primaryKey] || 0) - repayment);
             } else {
@@ -704,7 +693,7 @@ class WorldBankSystem {
         }
 
         // Contribute loan interest to World Lottery pool
-        const lottery = this._getLottery();
+var lottery = this._getLottery();
         if (totalInterestCollected > 0 && lottery) {
             lottery.contributeFromBank(totalInterestCollected, 'loan_interest');
         }
@@ -720,24 +709,23 @@ class WorldBankSystem {
         if (points <= 0) throw new Error('Invalid amount');
 
         // Get live rate from EconomySystem if available
-        let currencyRate;
+var currencyRate;
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
-            const config = window.EconomySystem.getCurrencyConfig();
+var config = window.EconomySystem.getCurrencyConfig();
             currencyRate = config[currencyKey]?.rate;
             if (currencyRate === undefined) throw new Error('Currency not initialized in EconomySystem');
         } else {
-            const currency = worldState && worldState.currencies && worldState.currencies[currencyKey];
+var currency = worldState && worldState.currencies && worldState.currencies[currencyKey];
             if (!currency) throw new Error('Currency not initialized');
             currencyRate = currency.rate;
         }
-
-        const cost = Math.ceil(points * currencyRate);
+var cost = Math.ceil(points * currencyRate);
 
         // Deduct from the nation's PRIMARY currency (aurel by default), not the
         // currency being bought — otherwise buying a currency requires already
         // holding that same currency (circular).
-        const primaryKey = nation.currency || 'aurel';
-        const primaryBalance = nation.currencyBalances ? (nation.currencyBalances[primaryKey] || 0) : (nation.money || 0);
+var primaryKey = nation.currency || 'aurel';
+var primaryBalance = nation.currencyBalances ? (nation.currencyBalances[primaryKey] || 0) : (nation.money || 0);
         if (primaryBalance < cost) throw new Error('Insufficient money');
 
         // Deduct cost from primary currency balance
@@ -751,9 +739,9 @@ class WorldBankSystem {
         if (!nation.currencyInvestments[currencyKey]) {
             nation.currencyInvestments[currencyKey] = { points: 0, entryPrice: 0, totalSpent: 0 };
         }
-        const inv = nation.currencyInvestments[currencyKey];
-        const newPoints = inv.points + points;
-        const newTotalSpent = inv.totalSpent + cost;
+var inv = nation.currencyInvestments[currencyKey];
+var newPoints = inv.points + points;
+var newTotalSpent = inv.totalSpent + cost;
         inv.entryPrice = newTotalSpent / newPoints; // average entry price
         inv.points = newPoints;
         inv.totalSpent = newTotalSpent;
@@ -774,25 +762,24 @@ class WorldBankSystem {
         if (points <= 0) throw new Error('Invalid amount');
 
         nation.currencyInvestments = nation.currencyInvestments || {};
-        const inv = nation.currencyInvestments[currencyKey];
+var inv = nation.currencyInvestments[currencyKey];
         if (!inv || inv.points < points) throw new Error('Not enough currency points');
 
         // Get live rate from EconomySystem if available
-        let currencyRate;
+var currencyRate;
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
-            const config = window.EconomySystem.getCurrencyConfig();
+var config = window.EconomySystem.getCurrencyConfig();
             currencyRate = config[currencyKey]?.rate;
             if (currencyRate === undefined) throw new Error('Currency not initialized in EconomySystem');
         } else {
-            const currency = worldState && worldState.currencies && worldState.currencies[currencyKey];
+var currency = worldState && worldState.currencies && worldState.currencies[currencyKey];
             if (!currency) throw new Error('Currency not initialized');
             currencyRate = currency.rate;
         }
-
-        const proceeds = Math.floor(points * currencyRate);
+var proceeds = Math.floor(points * currencyRate);
 
         // Add proceeds to the nation's PRIMARY currency (not the currency sold)
-        const primaryKey = nation.currency || 'aurel';
+var primaryKey = nation.currency || 'aurel';
         if (nation.currencyBalances) {
             nation.currencyBalances[primaryKey] = (nation.currencyBalances[primaryKey] || 0) + proceeds;
         } else {
@@ -811,23 +798,23 @@ class WorldBankSystem {
      */
     getInvestmentStatus(nation, currencyKey, worldState) {
         nation.currencyInvestments = nation.currencyInvestments || {};
-        const inv = nation.currencyInvestments[currencyKey];
+var inv = nation.currencyInvestments[currencyKey];
 
         // Get live rate from EconomySystem if available
-        let currencyRate;
+var currencyRate;
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
-            const config = window.EconomySystem.getCurrencyConfig();
+var config = window.EconomySystem.getCurrencyConfig();
             currencyRate = config[currencyKey]?.rate || 0;
         } else {
-            const currency = worldState && worldState.currencies && worldState.currencies[currencyKey];
+var currency = worldState && worldState.currencies && worldState.currencies[currencyKey];
             currencyRate = currency?.rate || 0;
         }
 
         if (!inv || inv.points === 0) {
             return { points: 0, entryPrice: 0, currentRate: currencyRate, pnl: 0 };
         }
-        const currentValue = inv.points * currencyRate;
-        const pnl = currentValue - inv.totalSpent;
+var currentValue = inv.points * currencyRate;
+var pnl = currentValue - inv.totalSpent;
         return { points: inv.points, entryPrice: inv.entryPrice, currentRate: currencyRate, pnl };
     }
 
@@ -842,18 +829,16 @@ class WorldBankSystem {
      */
     calculateTerritoryPurchaseCost(nation, baseCost = 1000, growthRate = 1.5) {
         if (!nation) return { baseCost: 0, taxAmount: 0, totalCost: 0, breakdown: {} };
-
-        const slotsOwned = nation.territorySlotsOwned || 0;
-        const territoryIndex = slotsOwned + 1; // Next territory number
+var slotsOwned = nation.territorySlotsOwned || 0;
+var territoryIndex = slotsOwned + 1; // Next territory number
 
         // Base compounding cost: first territory cheap, scales upward
-        const baseTerritoryCost = Math.floor(baseCost * Math.pow(growthRate, territoryIndex - 1));
+var baseTerritoryCost = Math.floor(baseCost * Math.pow(growthRate, territoryIndex - 1));
 
         // Calculate tax multiplier based on multiple factors
-        const taxBreakdown = this.calculateTerritoryTaxMultiplier(nation, baseTerritoryCost);
-
-        const taxAmount = Math.floor(baseTerritoryCost * taxBreakdown.totalMultiplier);
-        const totalCost = Math.floor(baseTerritoryCost + taxAmount);
+var taxBreakdown = this.calculateTerritoryTaxMultiplier(nation, baseTerritoryCost);
+var taxAmount = Math.floor(baseTerritoryCost * taxBreakdown.totalMultiplier);
+var totalCost = Math.floor(baseTerritoryCost + taxAmount);
 
         return {
             baseCost: Math.floor(baseTerritoryCost),
@@ -873,9 +858,8 @@ class WorldBankSystem {
      */
     getTerritoryCostInfo(nation, currentDay) {
         if (!nation) return null;
-
-        const costInfo = this.calculateTerritoryPurchaseCost(nation);
-        const taxInfo = this.getInterestRateInfo(nation);
+var costInfo = this.calculateTerritoryPurchaseCost(nation);
+var taxInfo = this.getInterestRateInfo(nation);
 
         return {
             baseCost: costInfo.baseCost,
@@ -897,30 +881,29 @@ class WorldBankSystem {
      * @returns {object} { totalMultiplier, breakdown }
      */
     calculateTerritoryTaxMultiplier(nation, baseCost) {
-        const currencyKey = nation.currency || 'aurel';
-        const config = this.getCurrencyConfig();
-        const currencyConfig = config[currencyKey] || { baseRate: 100, rate: 100 };
+var currencyKey = nation.currency || 'aurel';
+var config = this.getCurrencyConfig();
+var currencyConfig = config[currencyKey] || { baseRate: 100, rate: 100 };
         // Use live rate from EconomySystem if available, fall back to baseRate
-        const currencyValue = currencyConfig.rate !== undefined ? currencyConfig.rate : (currencyConfig.baseRate || 100);
+var currencyValue = currencyConfig.rate !== undefined ? currencyConfig.rate : (currencyConfig.baseRate || 100);
 
         // Factor 1: Recent purchases (user + global total)
-        const nationPurchaseCount = nation.territoryPurchaseCounts && nation.territoryPurchaseCounts.count
+var nationPurchaseCount = nation.territoryPurchaseCounts && nation.territoryPurchaseCounts.count
             ? nation.territoryPurchaseCounts.count
             : 0;
-        const globalPurchaseCount = this.globalTerritoryPurchaseCount || 0;
+var globalPurchaseCount = this.globalTerritoryPurchaseCount || 0;
 
         // Purchase factor: more purchases = higher tax (capped at 2x)
-        const purchaseFactor = 1 + Math.min(nationPurchaseCount * 0.1, 1.0) + Math.min(globalPurchaseCount * 0.05, 1.0);
+var purchaseFactor = 1 + Math.min(nationPurchaseCount * 0.1, 1.0) + Math.min(globalPurchaseCount * 0.05, 1.0);
 
         // Factor 2: Slots owned ratio vs world average
-        const slotsOwned = nation.territorySlotsOwned || 0;
-        const totalNations = Math.max(this.getTotalNations(), 1);
-        const totalSlotsOwned = this.getTotalSlotsOwned();
-        const averageSlotsPerNation = totalSlotsOwned / totalNations;
-
-        let slotRatioFactor = 1;
+var slotsOwned = nation.territorySlotsOwned || 0;
+var totalNations = Math.max(this.getTotalNations(), 1);
+var totalSlotsOwned = this.getTotalSlotsOwned();
+var averageSlotsPerNation = totalSlotsOwned / totalNations;
+var slotRatioFactor = 1;
         if (averageSlotsPerNation > 0) {
-            const slotRatio = slotsOwned / averageSlotsPerNation;
+var slotRatio = slotsOwned / averageSlotsPerNation;
             if (slotRatio > 1) {
                 // Above average: higher tax (up to +50%)
                 slotRatioFactor = 1 + Math.min((slotRatio - 1) * 0.5, 0.5);
@@ -932,12 +915,11 @@ class WorldBankSystem {
 
         // Factor 3: Currency value - higher currency value = higher tax
         // Base rate 100 = neutral. Higher = more expensive currency = higher tax
-        const currencyValueFactor = Math.max(0.5, Math.min(2.0, currencyValue / 100));
+var currencyValueFactor = Math.max(0.5, Math.min(2.0, currencyValue / 100));
 
         // Combined multiplier
-        const totalMultiplier = purchaseFactor * slotRatioFactor * currencyValueFactor * this.getGlobalRiseMultiplier();
-
-        const breakdown = {
+var totalMultiplier = purchaseFactor * slotRatioFactor * currencyValueFactor * this.getGlobalRiseMultiplier();
+var breakdown = {
             purchaseFactor: Math.round(purchaseFactor * 100) / 100,
             slotRatioFactor: Math.round(slotRatioFactor * 100) / 100,
             currencyValueFactor: Math.round(currencyValueFactor * 100) / 100,
@@ -956,8 +938,8 @@ class WorldBankSystem {
      * Get total slots owned across all nations
      */
     getTotalSlotsOwned() {
-        let total = 0;
-        const seen = new Set();
+var total = 0;
+var seen = new Set();
         if (window.GameEngine && window.GameEngine.nations) {
             for (const [id, n] of Object.entries(window.GameEngine.nations)) {
                 if (seen.has(id)) continue;
@@ -992,18 +974,18 @@ class WorldBankSystem {
         }
 
         // Contribute territory tax to World Lottery pool
-        const lottery = this._getLottery();
+var lottery = this._getLottery();
         if (taxAmount > 0 && lottery) {
             lottery.contributeFromBank(taxAmount, 'territory_tax');
         }
 
         // Decay old purchase counts over time (20% reduction per 7 days since last purchase)
-        const daysSinceLast = currentDay !== undefined
+var daysSinceLast = currentDay !== undefined
             ? currentDay - (nation.territoryPurchaseCounts.lastPurchaseDay || currentDay)
             : 0;
         if (daysSinceLast >= 7) {
-            const decaySteps = Math.floor(daysSinceLast / 7);
-            let decayed = nation.territoryPurchaseCounts.count;
+var decaySteps = Math.floor(daysSinceLast / 7);
+var decayed = nation.territoryPurchaseCounts.count;
             for (let i = 0; i < decaySteps; i++) {
                 decayed = Math.floor(decayed * 0.8);
             }
@@ -1043,3 +1025,6 @@ class WorldBankSystem {
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = WorldBankSystem;
 else window.WorldBankSystem = WorldBankSystem;
+
+
+

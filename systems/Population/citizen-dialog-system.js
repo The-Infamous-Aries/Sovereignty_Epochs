@@ -14,10 +14,10 @@
  *          generateRulerQuestion(citizen, nation), generateCitizenAnswer(citizen, nation)
  */
 
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+var esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-const money = (v) => "$" + Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+var money = (v) => "$" + Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
 class CitizenDialogSystem {
   constructor() {
@@ -42,13 +42,11 @@ class CitizenDialogSystem {
    */
   generateConversation(citizen, nation) {
     if (!citizen) return { rulerQuestion: "...", citizenAnswer: "...", fullDialog: "..." };
-
-    const gov = nation?.government || "liberalDemocracy";
-    const rel = nation?.religion || "monotheism";
-    const nationStats = nation?.nationStats || {};
-
-    const rulerQuestion = this.generateRulerQuestion(citizen, nation);
-    const citizenAnswer = this.generateCitizenAnswer(citizen, nation, nationStats);
+var gov = nation?.government || "liberalDemocracy";
+var rel = nation?.religion || "monotheism";
+var nationStats = nation?.nationStats || {};
+var rulerQuestion = this.generateRulerQuestion(citizen, nation);
+var citizenAnswer = this.generateCitizenAnswer(citizen, nation, nationStats);
 
     return {
       rulerQuestion,
@@ -62,7 +60,7 @@ class CitizenDialogSystem {
    */
   generateCitizenDialog(citizen, nation) {
     if (!citizen) return "...";
-    const nationStats = nation?.nationStats || {};
+var nationStats = nation?.nationStats || {};
     return this.generateCitizenAnswer(citizen, nation, nationStats);
   }
 
@@ -75,20 +73,20 @@ class CitizenDialogSystem {
    * Based on government type and the citizen's job/occupation.
    */
   generateRulerQuestion(citizen, nation) {
-    const gov = nation?.government || "liberalDemocracy";
-    const jobKey = citizen.job?.key || "unemployed";
-    const occupation = jobKey;
-    const isEmployed = citizen.employmentStatus === 'employed';
-    const isRetired = citizen.employmentStatus === 'retired';
-    const isStudent = jobKey === 'student';
+var gov = nation?.government || "liberalDemocracy";
+var jobKey = citizen.job?.key || "unemployed";
+var occupation = jobKey;
+var isEmployed = citizen.employmentStatus === 'employed';
+var isRetired = citizen.employmentStatus === 'retired';
+var isStudent = jobKey === 'student';
     // No dedicated "military" job key exists in CitizenJobSystem; military service
     // is represented by specific job keys (soldier, missile_technician, etc.).
-    const isMilitary = false;
-    const happiness = Number(citizen.happiness || 50);
-    const loyalty = Number(citizen.loyalty || 50);
+var isMilitary = false;
+var happiness = Number(citizen.happiness || 50);
+var loyalty = Number(citizen.loyalty || 50);
 
     // Determine what status to ask about
-    let statusKey;
+var statusKey;
     if (isStudent) statusKey = "student";
     else if (isRetired) statusKey = "retired";
     else if (isMilitary) statusKey = "military";
@@ -96,17 +94,17 @@ class CitizenDialogSystem {
     else statusKey = "unemployed";
 
     // Government-weighted opening
-    const openers = this.getRulerOpeners(gov, loyalty);
-    const opener = openers[Math.floor(Math.random() * openers.length)];
+var openers = this.getRulerOpeners(gov, loyalty);
+var opener = openers[Math.floor(Math.random() * openers.length)];
 
     // Job-specific question
-    const question = this.getStatusQuestion(statusKey, occupation, gov, happiness);
+var question = this.getStatusQuestion(statusKey, occupation, gov, happiness);
 
     return `${esc(opener)} ${esc(question)}`.trim();
   }
 
   getRulerOpeners(gov, loyalty) {
-    const base = {
+var base = {
       liberalDemocracy: ["Citizen,", "My friend,", "Fellow citizen,", "Greetings,"],
       conservativeRepublic: ["Patriot,", "Good citizen,", "Greetings,"],
       socialism: ["Comrade,", "Worker,", "Friend,", "Greetings,"],
@@ -117,8 +115,7 @@ class CitizenDialogSystem {
       militaryJunta: ["Soldier,", "Citizen,", "Report,"],
       communism: ["Comrade,", "Worker,", "Greetings,"],
     };
-
-    let list = base[gov] || base.liberalDemocracy;
+var list = base[gov] || base.liberalDemocracy;
 
     // Low loyalty makes the ruler colder
     if (loyalty < 30) {
@@ -129,9 +126,8 @@ class CitizenDialogSystem {
   }
 
   getStatusQuestion(statusKey, occupation, gov, happiness) {
-    const jobTitle = this.jobTitleLabel(occupation);
-
-    const questions = {
+var jobTitle = this.jobTitleLabel(occupation);
+var questions = {
       employed: [
         `Why are you working as a ${jobTitle}?`,
         `How is your work as a ${jobTitle} going?`,
@@ -160,9 +156,8 @@ class CitizenDialogSystem {
         "Why did you enlist?",
       ],
     };
-
-    const list = questions[statusKey] || questions.employed;
-    let q = list[Math.floor(Math.random() * list.length)];
+var list = questions[statusKey] || questions.employed;
+var q = list[Math.floor(Math.random() * list.length)];
 
     // Government modifies tone
     if (gov === "authoritarianRegime" || gov === "dictatorship" || gov === "absoluteMonarchy") {
@@ -174,7 +169,7 @@ class CitizenDialogSystem {
   }
 
   jobTitleLabel(occupation) {
-    const titles = {
+var titles = {
       "unemployed": "unemployed",
       "student": "student",
       "retired": "retired",
@@ -399,40 +394,38 @@ class CitizenDialogSystem {
    */
   generateCitizenAnswer(citizen, nation, nationStats) {
     if (!citizen) return "...";
-
-    const gov = nation?.government || "liberalDemocracy";
-    const rel = nation?.religion || "monotheism";
-    const loyalty = Number(citizen.loyalty || 50);
-    const jobKey = citizen.job?.key || "unemployed";
-    const occupation = jobKey;
-    const isEmployed = citizen.employmentStatus === 'employed';
-    const isRetired = citizen.employmentStatus === 'retired';
-    const isStudent = jobKey === 'student';
+var gov = nation?.government || "liberalDemocracy";
+var rel = nation?.religion || "monotheism";
+var loyalty = Number(citizen.loyalty || 50);
+var jobKey = citizen.job?.key || "unemployed";
+var occupation = jobKey;
+var isEmployed = citizen.employmentStatus === 'employed';
+var isRetired = citizen.employmentStatus === 'retired';
+var isStudent = jobKey === 'student';
 
     // Find the citizen's lowest stat among the four core stats
-    const coreStats = {
+var coreStats = {
       happiness: Number(citizen.happiness || 50),
       health: Number(citizen.health || 100),
       wealth: this.wealthToScore(citizen.wealth || 0, citizen.income || 0),
       education: this.educationToScore(citizen.education || "none", citizen.literacyScore || 0),
     };
-
-    const lowestKey = Object.entries(coreStats).reduce((a, b) =>
+var lowestKey = Object.entries(coreStats).reduce((a, b) =>
       b[1] < a[1] ? b : a
     )[0];
-    const lowestValue = coreStats[lowestKey];
+var lowestValue = coreStats[lowestKey];
 
     // Job-informed stat dialog
-    const statDialog = this.generateStatDialog(lowestKey, lowestValue, citizen, nation, occupation);
+var statDialog = this.generateStatDialog(lowestKey, lowestValue, citizen, nation, occupation);
 
     // Reason + fix for the low stat
-    const reasonDialog = this.generateStatReason(lowestKey, lowestValue, citizen, nation, nationStats, occupation);
+var reasonDialog = this.generateStatReason(lowestKey, lowestValue, citizen, nation, nationStats, occupation);
 
     // Address the ruler back (government + religion colored)
-    const addressBack = this.generateAddressToRuler(citizen, nation, loyalty);
+var addressBack = this.generateAddressToRuler(citizen, nation, loyalty);
 
     // Combine
-    let dialog = "";
+var dialog = "";
     if (addressBack) dialog += addressBack + " ";
     if (statDialog) dialog += statDialog + " ";
     if (reasonDialog) dialog += reasonDialog;
@@ -442,12 +435,12 @@ class CitizenDialogSystem {
   }
 
   generateAddressToRuler(citizen, nation, loyalty) {
-    const gov = nation?.government || "liberalDemocracy";
-    const rel = nation?.religion || "monotheism";
-    const age = citizen.age || 0;
+var gov = nation?.government || "liberalDemocracy";
+var rel = nation?.religion || "monotheism";
+var age = citizen.age || 0;
 
     // How the citizen addresses the ruler back - religion is more personal
-    const relAddresses = {
+var relAddresses = {
       monotheism: ["By the One's grace,", "Child of the One here,", "Believer speaking,"],
       polytheism: ["Child of the gods,", "Faithful follower,"],
       atheism: ["By reason alone,", "A free thinker,"],
@@ -460,8 +453,7 @@ class CitizenDialogSystem {
       shamanism: ["A spirit-talker here,"],
       none: ["A citizen here,", "Just a person,"],
     };
-
-    const govAddresses = {
+var govAddresses = {
       liberalDemocracy: ["I speak freely as a citizen,", "As a fellow citizen,"],
       conservativeRepublic: ["As a patriot,"],
       socialism: ["As a comrade,", "As a worker,"],
@@ -472,17 +464,15 @@ class CitizenDialogSystem {
       militaryJunta: ["As a soldier of the state,"],
       communism: ["As a comrade,", "As a worker,"],
     };
-
-    let relPick = relAddresses[rel] ? relAddresses[rel][Math.floor(Math.random() * relAddresses[rel].length)] : "A citizen here,";
-    let govPick = govAddresses[gov] ? govAddresses[gov][Math.floor(Math.random() * govAddresses[gov].length)] : "I speak as a citizen,";
+var relPick = relAddresses[rel] ? relAddresses[rel][Math.floor(Math.random() * relAddresses[rel].length)] : "A citizen here,";
+var govPick = govAddresses[gov] ? govAddresses[gov][Math.floor(Math.random() * govAddresses[gov].length)] : "I speak as a citizen,";
 
     // Low loyalty makes citizen colder toward ruler
     if (loyalty < 30) {
       govPick = "I say,";
       relPick = relPick.replace(/,/, "");
     }
-
-    let ageModifier = "";
+var ageModifier = "";
     if (age < 18) ageModifier = " I am young,";
     else if (age >= 65) ageModifier = " I am an elder,";
 
@@ -495,7 +485,7 @@ class CitizenDialogSystem {
 
   wealthToScore(wealth, income) {
     // Wealth score 0-100 based on wealth and income
-    let score = 0;
+var score = 0;
     if (wealth >= 10000) score += 40;
     else if (wealth >= 3000) score += 25;
     else if (wealth >= 1000) score += 10;
@@ -510,7 +500,7 @@ class CitizenDialogSystem {
   }
 
   educationToScore(education, literacyScore) {
-    let score = 0;
+var score = 0;
     switch (education) {
       case "higher": score += 60; break;
       case "secondary": score += 40; break;
@@ -526,8 +516,8 @@ class CitizenDialogSystem {
   // ════════════════════════════════════════════════════════════════════════════
 
   generateStatDialog(key, value, citizen, nation, occupation) {
-    const isGood = value >= 60;
-    const isBad = value <= 40;
+var isGood = value >= 60;
+var isBad = value <= 40;
 
     if (key === "happiness") return this.happinessDialog(value, citizen, nation, occupation, isGood, isBad);
     if (key === "health") return this.healthDialog(value, citizen, nation, occupation, isGood, isBad);
@@ -537,11 +527,11 @@ class CitizenDialogSystem {
   }
 
   happinessDialog(value, citizen, nation, occupation, isGood, isBad) {
-    const jobTitle = this.jobTitleLabel(occupation);
-    const isEmployed = citizen.isEmployed;
+var jobTitle = this.jobTitleLabel(occupation);
+var isEmployed = citizen.isEmployed;
 
     if (isGood) {
-      const lines = [
+var lines = [
         `I'm happy working as a ${jobTitle}.`,
         "Life here suits me well.",
         "I've got no complaints about my lot.",
@@ -551,7 +541,7 @@ class CitizenDialogSystem {
     }
 
     if (isBad) {
-      const lines = [
+var lines = [
         `I'm miserable as a ${jobTitle}.`,
         "I can't stand this place anymore.",
         "Every day feels like a struggle.",
@@ -559,8 +549,7 @@ class CitizenDialogSystem {
       ];
       return lines[Math.floor(Math.random() * lines.length)];
     }
-
-    const lines = [
+var lines = [
       `I get by as a ${jobTitle}.`,
       "It's neither good nor bad.",
       "I manage day to day.",
@@ -570,10 +559,10 @@ class CitizenDialogSystem {
   }
 
   healthDialog(value, citizen, nation, occupation, isGood, isBad) {
-    const jobTitle = this.jobTitleLabel(occupation);
+var jobTitle = this.jobTitleLabel(occupation);
 
     if (isGood) {
-      const lines = [
+var lines = [
         "My health is solid.",
         "I feel fit and well.",
         "No health troubles for me.",
@@ -583,7 +572,7 @@ class CitizenDialogSystem {
     }
 
     if (isBad) {
-      const lines = [
+var lines = [
         "My health is poor.",
         "I'm sick much of the time.",
         "My body feels broken down.",
@@ -591,8 +580,7 @@ class CitizenDialogSystem {
       ];
       return lines[Math.floor(Math.random() * lines.length)];
     }
-
-    const lines = [
+var lines = [
       "My health is alright.",
       "I have some aches but I'm fine.",
       "I'm not in great health, but I'm not dying.",
@@ -602,11 +590,11 @@ class CitizenDialogSystem {
   }
 
   wealthDialog(value, citizen, nation, occupation, isGood, isBad) {
-    const jobTitle = this.jobTitleLabel(occupation);
-    const income = money(citizen.income || 0);
+var jobTitle = this.jobTitleLabel(occupation);
+var income = money(citizen.income || 0);
 
     if (isGood) {
-      const lines = [
+var lines = [
         `I'm doing alright as a ${jobTitle} (${income}).`,
         "Money isn't a worry for me.",
         "I live comfortably.",
@@ -616,7 +604,7 @@ class CitizenDialogSystem {
     }
 
     if (isBad) {
-      const lines = [
+var lines = [
         `I'm broke as a ${jobTitle} — I only make ${income}.`,
         "I can't afford the basics.",
         "Every coin I earn disappears immediately.",
@@ -624,8 +612,7 @@ class CitizenDialogSystem {
       ];
       return lines[Math.floor(Math.random() * lines.length)];
     }
-
-    const lines = [
+var lines = [
       `I scrape by on ${income} as a ${jobTitle}.`,
       "Money is tight but I manage.",
       "I have just enough to survive.",
@@ -635,10 +622,10 @@ class CitizenDialogSystem {
   }
 
   educationDialog(value, citizen, nation, occupation, isGood, isBad) {
-    const jobTitle = this.jobTitleLabel(occupation);
+var jobTitle = this.jobTitleLabel(occupation);
 
     if (isGood) {
-      const lines = [
+var lines = [
         "I'm well educated and it shows.",
         "I've had good schooling.",
         "My education serves me well here.",
@@ -648,7 +635,7 @@ class CitizenDialogSystem {
     }
 
     if (isBad) {
-      const lines = [
+var lines = [
         "I never had much schooling.",
         "I can barely read or write.",
         "I was never taught anything useful.",
@@ -656,8 +643,7 @@ class CitizenDialogSystem {
       ];
       return lines[Math.floor(Math.random() * lines.length)];
     }
-
-    const lines = [
+var lines = [
       "I had some schooling.",
       "I know the basics at least.",
       "My education is average.",
@@ -672,10 +658,9 @@ class CitizenDialogSystem {
 
   generateStatReason(key, value, citizen, nation, nationStats, occupation) {
     if (value > 40) return "";
-
-    const isBad = value <= 30;
-    const gov = nation?.government || "liberalDemocracy";
-    const jobTitle = this.jobTitleLabel(occupation);
+var isBad = value <= 30;
+var gov = nation?.government || "liberalDemocracy";
+var jobTitle = this.jobTitleLabel(occupation);
 
     if (key === "happiness") return this.happinessReason(value, citizen, nation, nationStats, isBad, jobTitle);
     if (key === "health") return this.healthReason(value, citizen, nation, nationStats, isBad, jobTitle);
@@ -685,11 +670,11 @@ class CitizenDialogSystem {
   }
 
   happinessReason(value, citizen, nation, nationStats, isBad, jobTitle) {
-    const reasons = [];
-    const crime = nationStats.crime || 0;
-    const disease = nationStats.disease || 0;
-    const pollution = nationStats.pollution || 0;
-    const environment = nationStats.environment || 50;
+var reasons = [];
+var crime = nationStats.crime || 0;
+var disease = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
+var environment = nationStats.environment || 50;
 
     if (crime > 40) reasons.push(`crime is rampant at ${Math.round(crime)}%`);
     if (disease > 30) reasons.push(`disease is spreading at ${Math.round(disease)}%`);
@@ -701,17 +686,15 @@ class CitizenDialogSystem {
     if (reasons.length === 0) {
       reasons.push("life here is just hard right now");
     }
-
-    const fix = this.happinessFix(nationStats, citizen, jobTitle);
-
-    const prefix = isBad ? "The reason is " : "It's because ";
+var fix = this.happinessFix(nationStats, citizen, jobTitle);
+var prefix = isBad ? "The reason is " : "It's because ";
     return `${prefix}${reasons.join(", ")}. ${fix}`;
   }
 
   happinessFix(nationStats, citizen, jobTitle) {
-    const crime = nationStats.crime || 0;
-    const disease = nationStats.disease || 0;
-    const pollution = nationStats.pollution || 0;
+var crime = nationStats.crime || 0;
+var disease = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
 
     if (crime > 40) return "Build police stations and SWAT to lower crime.";
     if (disease > 30) return "Build hospitals and cure disease to improve public health.";
@@ -721,10 +704,10 @@ class CitizenDialogSystem {
   }
 
   healthReason(value, citizen, nation, nationStats, isBad, jobTitle) {
-    const reasons = [];
-    const disease = nationStats.disease || 0;
-    const pollution = nationStats.pollution || 0;
-    const environment = nationStats.environment || 50;
+var reasons = [];
+var disease = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
+var environment = nationStats.environment || 50;
 
     if (disease > 30) reasons.push(`disease is at ${Math.round(disease)}%`);
     if (pollution > 50) reasons.push(`pollution is at ${Math.round(pollution)}`);
@@ -734,16 +717,14 @@ class CitizenDialogSystem {
     if (reasons.length === 0) {
       reasons.push("I haven't been able to get proper care");
     }
-
-    const fix = this.healthFix(nationStats, jobTitle);
-
-    const prefix = isBad ? "The reason is " : "It's because ";
+var fix = this.healthFix(nationStats, jobTitle);
+var prefix = isBad ? "The reason is " : "It's because ";
     return `${prefix}${reasons.join(", ")}. ${fix}`;
   }
 
   healthFix(nationStats, jobTitle) {
-    const disease = nationStats.disease || 0;
-    const pollution = nationStats.pollution || 0;
+var disease = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
 
     if (disease > 30) return "Cure disease and build hospitals.";
     if (pollution > 50) return "Cut pollution and build recycling centers.";
@@ -751,9 +732,9 @@ class CitizenDialogSystem {
   }
 
   wealthReason(value, citizen, nation, nationStats, isBad, jobTitle) {
-    const reasons = [];
-    const crime = nationStats.crime || 0;
-    const literacy = nationStats.literacy || 0;
+var reasons = [];
+var crime = nationStats.crime || 0;
+var literacy = nationStats.literacy || 0;
 
     if (citizen.employmentStatus !== 'employed' && citizen.age >= 18 && citizen.age < 65) reasons.push("I'm unemployed");
     if (citizen.education === "none") reasons.push("I have no education");
@@ -763,10 +744,8 @@ class CitizenDialogSystem {
     if (reasons.length === 0) {
       reasons.push("wages are just too low here");
     }
-
-    const fix = this.wealthFix(nationStats, citizen, jobTitle);
-
-    const prefix = isBad ? "The reason is " : "It's because ";
+var fix = this.wealthFix(nationStats, citizen, jobTitle);
+var prefix = isBad ? "The reason is " : "It's because ";
     return `${prefix}${reasons.join(", ")}. ${fix}`;
   }
 
@@ -777,8 +756,8 @@ class CitizenDialogSystem {
   }
 
   educationReason(value, citizen, nation, nationStats, isBad, jobTitle) {
-    const reasons = [];
-    const literacy = nationStats.literacy || 0;
+var reasons = [];
+var literacy = nationStats.literacy || 0;
 
     if (citizen.age < 18) {
       reasons.push("I'm too young for higher education yet");
@@ -787,15 +766,13 @@ class CitizenDialogSystem {
     } else {
       reasons.push("there are no schools near me");
     }
-
-    const fix = this.educationFix(nationStats, citizen, jobTitle);
-
-    const prefix = isBad ? "The reason is " : "It's because ";
+var fix = this.educationFix(nationStats, citizen, jobTitle);
+var prefix = isBad ? "The reason is " : "It's because ";
     return `${prefix}${reasons.join(", ")}. ${fix}`;
   }
 
   educationFix(nationStats, citizen, jobTitle) {
-    const literacy = nationStats.literacy || 0;
+var literacy = nationStats.literacy || 0;
 
     if (citizen.age < 18) return "Wait until I'm older and build schools now.";
     if (literacy < 40) return "Build schools and fund education to raise literacy.";
@@ -839,7 +816,7 @@ class CitizenDialogSystem {
   // ═══════════════════════════════════════════════════════════════════════════
 
   generateAllCitizenDialogs(citizens, nation) {
-    const dialogs = {};
+var dialogs = {};
     for (const [id, citizen] of citizens) {
       // Skip citizens that clearly belong to a different nation (if nationId is set)
       if (citizen.nationId && citizen.nationId !== nation?.id && citizen.nationId !== nation?.name) continue;
@@ -862,3 +839,4 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
 module.exports = { CitizenDialogSystem };
 }
+

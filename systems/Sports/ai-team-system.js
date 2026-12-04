@@ -42,14 +42,13 @@ class AITeamSystem {
         if (!this.sports.sportTypes.includes(sport)) {
             throw new Error('Unknown sport');
         }
-
-        const aiId = `AI-${this.sports.generateId()}`;
-        const personality = this.personalities[
+var aiId = `AI-${this.sports.generateId()}`;
+var personality = this.personalities[
             Math.floor(Math.random() * this.personalities.length)
         ];
 
         // AI teams bypass the stadium wonder requirement (no nation wonder needed)
-        const team = this.sports.createTeam({
+var team = this.sports.createTeam({
             nationId: aiId,
             sport,
             teamName,
@@ -100,34 +99,30 @@ class AITeamSystem {
     // ═════════════════════════════════════════════════════════════════════
 
     autodraftAITeam(teamId) {
-        const team = this.sports.getTeamById(teamId);
+var team = this.sports.getTeamById(teamId);
         if (!team) throw new Error('AI team not found');
         if (!team.isAI) throw new Error('Not an AI team');
-
-        const aiMeta = this.aiTeams.get(teamId);
-        const sport = team.sport;
-        const draftBoard = this.sports.draftSystem.getDraftBoardAll(sport);
+var aiMeta = this.aiTeams.get(teamId);
+var sport = team.sport;
+var draftBoard = this.sports.draftSystem.getDraftBoardAll(sport);
 
         if (draftBoard.length === 0) return { drafted: 0, message: 'Draft pool empty' };
-
-        const positions = this.sports.teamPlayerSystem.playerPositions[sport];
-        const positionList =
+var positions = this.sports.teamPlayerSystem.playerPositions[sport];
+var positionList =
             sport === 'football'
                 ? [...positions.offense, ...positions.defense]
                 : positions;
 
         // Determine how many players the AI needs to fill roster + subs
-        const targetRosterSize = positionList.length; // starters
-        const targetSubsPerPosition = 2;
-        const targetTotal = targetRosterSize + positionList.length * targetSubsPerPosition;
-
-        let drafted = 0;
+var targetRosterSize = positionList.length; // starters
+var targetSubsPerPosition = 2;
+var targetTotal = targetRosterSize + positionList.length * targetSubsPerPosition;
+var drafted = 0;
 
         // First pass: draft starters for each position, picking best available
         for (const position of positionList) {
             if (team.roster.has(position) && team.roster.get(position)) continue;
-
-            const bestPlayer = this.selectBestPlayerForPosition(
+var bestPlayer = this.selectBestPlayerForPosition(
                 draftBoard,
                 position,
                 sport,
@@ -143,9 +138,9 @@ class AITeamSystem {
 
         // Second pass: fill subs
         for (const position of positionList) {
-            let subs = team.subs.get(position) || [];
+var subs = team.subs.get(position) || [];
             while (subs.length < targetSubsPerPosition) {
-                const bestPlayer = this.selectBestPlayerForPosition(
+var bestPlayer = this.selectBestPlayerForPosition(
                     draftBoard,
                     position,
                     sport,
@@ -170,7 +165,7 @@ class AITeamSystem {
 
     selectBestPlayerForPosition(draftBoard, position, sport, strengthBias) {
         // Filter players matching position, not retired, not already on a team
-        const candidates = draftBoard.filter(p => {
+var candidates = draftBoard.filter(p => {
             if (p.isRetired) return false;
             if (this.sports.getPlayerTeam(p.id)) return false;
             // Position match (exact or sport-specific)
@@ -180,12 +175,12 @@ class AITeamSystem {
         if (candidates.length === 0) return null;
 
         // Score each candidate: attribute average + personality bias + random variance
-        const scored = candidates.map(p => {
-            const attrs = Object.values(p.attributes || {});
-            const avgAttr = attrs.length > 0 ? attrs.reduce((a, b) => a + b, 0) / attrs.length : 50;
+var scored = candidates.map(p => {
+var attrs = Object.values(p.attributes || {});
+var avgAttr = attrs.length > 0 ? attrs.reduce((a, b) => a + b, 0) / attrs.length : 50;
 
             // Personality bias toward certain attributes
-            let biasBonus = 0;
+var biasBonus = 0;
             if (strengthBias > 0 && p.attributes.strength !== undefined) {
                 biasBonus += (p.attributes.strength - 50) * 0.1;
             }
@@ -194,9 +189,8 @@ class AITeamSystem {
             }
 
             // Prefer players closer to target average (competitive balance)
-            const balanceScore = -Math.abs(avgAttr - this.targetAvgAttribute) * 0.5;
-
-            const randomVariance = (Math.random() - 0.5) * 8;
+var balanceScore = -Math.abs(avgAttr - this.targetAvgAttribute) * 0.5;
+var randomVariance = (Math.random() - 0.5) * 8;
 
             return {
                 player: p,
@@ -207,21 +201,20 @@ class AITeamSystem {
         scored.sort((a, b) => b.score - a.score);
 
         // Pick from top 3 with some randomness so AI isn't perfectly deterministic
-        const topN = Math.min(3, scored.length);
-        const pickIdx = Math.floor(Math.random() * topN);
+var topN = Math.min(3, scored.length);
+var pickIdx = Math.floor(Math.random() * topN);
 
         return scored[pickIdx].player;
     }
 
     signAIPlayer(team, playerId) {
-        const player = this.sports.players.get(playerId);
+var player = this.sports.players.get(playerId);
         if (!player) throw new Error('Player not found');
-
-        const aiMeta = this.aiTeams.get(team.id);
+var aiMeta = this.aiTeams.get(team.id);
         if (!aiMeta) throw new Error('AI metadata not found');
 
         // AI pays from its own budget (not nation money)
-        const salary = player.salary || 500000;
+var salary = player.salary || 500000;
         if (aiMeta.budget < salary) {
             // AI can't afford — sign anyway at reduced rate (AI teams don't go bankrupt)
             aiMeta.budget = 0;
@@ -238,11 +231,10 @@ class AITeamSystem {
     // ══════════════════════════════════════════════════════════════════════
 
     autoManageRoster(teamId) {
-        const team = this.sports.getTeamById(teamId);
+var team = this.sports.getTeamById(teamId);
         if (!team || !team.isAI) return;
-
-        const sport = team.sport;
-        const positions =
+var sport = team.sport;
+var positions =
             sport === 'football'
                 ? [...this.sports.teamPlayerSystem.playerPositions[sport].offense,
                     ...this.sports.teamPlayerSystem.playerPositions[sport].defense]
@@ -251,23 +243,21 @@ class AITeamSystem {
         // Clear existing roster/sub assignments
         team.roster.clear();
         team.subs.clear();
-
-        const available = [...team.players.values()].filter(p => !p.isInjured && !p.isRetired);
+var available = [...team.players.values()].filter(p => !p.isInjured && !p.isRetired);
 
         // Sort by overall rating (best first)
         available.sort((a, b) => {
-            const ra = this.sports.calculatePlayerRating(a);
-            const rb = this.sports.calculatePlayerRating(b);
+var ra = this.sports.calculatePlayerRating(a);
+var rb = this.sports.calculatePlayerRating(b);
             return rb - ra;
         });
-
-        const positionIndex = {};
+var positionIndex = {};
         positions.forEach(pos => { positionIndex[pos] = 0; });
 
         // Assign starters (best player per position)
         for (const player of available) {
-            const pos = player.position;
-            if (!positionIndex[pos]) continue;
+var pos = player.position;
+            if (positionIndex[pos] === undefined) continue;
             if (positionIndex[pos] === 0) {
                 team.roster.set(pos, player.id);
                 positionIndex[pos]++;
@@ -286,19 +276,19 @@ class AITeamSystem {
     // ══════════════════════════════════════════════════════════════════════
 
     processAITeamSeason(teamId) {
-        const team = this.sports.getTeamById(teamId);
+var team = this.sports.getTeamById(teamId);
         if (!team || !team.isAI) return;
 
         this.autoManageRoster(teamId);
 
         // AI may train one random attribute if budget allows
-        const aiMeta = this.aiTeams.get(teamId);
+var aiMeta = this.aiTeams.get(teamId);
         if (aiMeta.budget > 1000000 && Math.random() < 0.3) {
-            const players = [...team.players.values()].filter(p => !p.isRetired);
+var players = [...team.players.values()].filter(p => !p.isRetired);
             if (players.length > 0) {
-                const p = players[Math.floor(Math.random() * players.length)];
-                const attrs = Object.keys(p.attributes || {});
-                const attr = attrs[Math.floor(Math.random() * attrs.length)];
+var p = players[Math.floor(Math.random() * players.length)];
+var attrs = Object.keys(p.attributes || {});
+var attr = attrs[Math.floor(Math.random() * attrs.length)];
                 if (p.attributes[attr] < p.potential) {
                     p.attributes[attr] = Math.min(p.potential, p.attributes[attr] + 1);
                     aiMeta.budget -= 1000000;
@@ -313,7 +303,7 @@ class AITeamSystem {
     // ══════════════════════════════════════════════════════════════════════
 
     getAINation(teamId) {
-        const aiMeta = this.aiTeams.get(teamId);
+var aiMeta = this.aiTeams.get(teamId);
         if (!aiMeta) return null;
 
         return {
@@ -348,3 +338,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else if (typeof window !== 'undefined') {
     window.AITeamSystem = AITeamSystem;
 }
+
