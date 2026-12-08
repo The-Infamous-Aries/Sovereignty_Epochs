@@ -1,17 +1,19 @@
-"use strict";
+﻿"use strict";
 require("dotenv").config();
+const { GameConfig } = require("./core/config.js");
+globalThis.GameConfig = GameConfig;
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { promisify } = require("node:util");
-const { World, DAY, check, xpGoalsSystem } = require("./server/world");
+const { World, DAY, check } = require("./server/world");
 const scrypt = promisify(crypto.scrypt);
 const root = __dirname;
 const { serve } = require("./server/static");
 const hash = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
-// ── Admin email seeding (from .env ADMIN_EMAILS) ─────────────────────────────
+// â”€â”€ Admin email seeding (from .env ADMIN_EMAILS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Comma-separated list of emails auto-granted super_admin when their nation is created.
 const ADMIN_EMAILS = new Set(
   (process.env.ADMIN_EMAILS || "")
@@ -25,16 +27,22 @@ const isAdminEmail = (email) =>
 /**
  * Grant super_admin to a nation/account when its email matches ADMIN_EMAILS.
  * Call inside a world.transact() so the flags are persisted atomically.
+ *
+ * NOTE: nations live in world.rules (a Map), not world.state.nations.
+ * world.state.nations is only produced by snapshot() for persistence.
  */
 const grantAdminByEmail = (world, id) => {
   const account = world.state.accounts?.[id];
-  const nation = world.state.nations?.[id];
-  if (!account || !nation) return false;
+  if (!account) return false;
   if (!isAdminEmail(account.email)) return false;
   account.isAdmin = true;
   account.role = "admin";
-  nation.isAdmin = true;
-  nation.role = "admin";
+  // Also update the live nation object if it exists
+  const r = world.rules?.get(id);
+  if (r?.nation) {
+    r.nation.isAdmin = true;
+    r.nation.role = "admin";
+  }
   return true;
 };
 const { saveSession, saveAccount, saveWorldBank, loadWorldBank, saveNation, wireAutoSave } = require("./core/data-persistence");
@@ -83,9 +91,9 @@ casinoSystem.dailyWheel = wheelSystem.buildDailyWheel ? wheelSystem.buildDailyWh
 // Wire auto-save for world bank and nation changes.
 wireAutoSave();
 
-// ═════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // /api/fortune DISPATCHER
-// ═════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 async function fortuneDispatcher(game, action, data, nation, casinoSystem) {
   switch (game) {
@@ -430,11 +438,11 @@ function dispatchGamblerDice(action, data, nation, casinoSystem) {
   }
 }
 
-// ─── Persistence Layer (file-based domain databases) ─────────────────────
+// â”€â”€â”€ Persistence Layer (file-based domain databases) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const { initializePersistence, shutdownPersistence } = require("./core/persistence-init");
 const { DatabaseManager_Instance } = require("./core/database-manager");
 
-// ─── OAuth / Auth subsystem (Express + Passport) ─────────────────────────────
+// â”€â”€â”€ OAuth / Auth subsystem (Express + Passport) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const express = require("express");
 const expressSession = require("express-session");
 const PassportConfig = require("./core/auth/passport-config");
@@ -447,10 +455,8 @@ const AuthRoutes = require("./core/auth/auth-routes");
  */
 function buildAuthApp(world) {
   const app = express();
-
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
-
   // Passport requires a session to complete the OAuth handshake (even when
   // the final credential is a stateless JWT).
   app.use(
@@ -465,16 +471,60 @@ function buildAuthApp(world) {
       },
     }),
   );
-
   const db = DatabaseManager_Instance.get("accounts");
-  const passportConfig = new PassportConfig(db);
 
+  // Proxy the DB so createUser/updateUser also sync into world.state.accounts.
+  // This bridges the file-based AccountDatabase ID space with the world's
+  // in-memory accounts map so /api/login-oauth and /api/nation-create can find
+  // the OAuth user immediately after the callback redirects back.
+  const worldSyncDb = new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop === "createUser") {
+        return async (accountData) => {
+          const id = await target.createUser(accountData);
+          world.transact(() => {
+            world.state.accounts ||= {};
+            world.state.accounts[id] = {
+              ...world.state.accounts[id],
+              id,
+              username:       accountData.username       || world.state.accounts[id]?.username || "",
+              email:          accountData.email          || world.state.accounts[id]?.email    || "",
+              authProvider:   accountData.authProvider   || "oauth",
+              googleId:       accountData.googleId       || world.state.accounts[id]?.googleId   || null,
+              discordId:      accountData.discordId      || world.state.accounts[id]?.discordId  || null,
+              profilePicture: accountData.profilePicture || world.state.accounts[id]?.profilePicture || null,
+            };
+          });
+          saveAccount(world.state.accounts[id]).catch(err =>
+            console.error("Failed to persist OAuth account to world:", err.message)
+          );
+          return id;
+        };
+      }
+      if (prop === "updateUser") {
+        return async (id, updates) => {
+          const result = await target.updateUser(id, updates);
+          world.transact(() => {
+            world.state.accounts ||= {};
+            if (world.state.accounts[id]) {
+              Object.assign(world.state.accounts[id], updates);
+            } else {
+              world.state.accounts[id] = { id, ...updates };
+            }
+          });
+          return result;
+        };
+      }
+      const val = Reflect.get(target, prop, receiver);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+
+  const passportConfig = new PassportConfig(worldSyncDb, world);
   app.use(passportConfig.initialize());
   app.use(passportConfig.session());
-
-  const authRoutes = new AuthRoutes(passportConfig, db);
+  const authRoutes = new AuthRoutes(passportConfig, worldSyncDb);
   app.use("/auth", authRoutes.getRouter());
-
   return app;
 }
 async function passwordHash(
@@ -485,7 +535,7 @@ async function passwordHash(
     typeof password === "string" &&
       password.length >= 10 &&
       password.length <= 200,
-    "Password must contain 10–200 characters",
+    "Password must contain 10â€“200 characters",
   );
   return `${salt}:${(await scrypt(password, salt, 64)).toString("hex")}`;
 }
@@ -590,7 +640,7 @@ function createServer(options = {}) {
     try {
       const url = new URL(req.url, "http://localhost");
 
-      // ── Delegate all /auth/* requests to the Express+Passport sub-app ──────
+      // â”€â”€ Delegate all /auth/* requests to the Express+Passport sub-app â”€â”€â”€â”€â”€â”€
       if (url.pathname.startsWith("/auth/") || url.pathname === "/auth") {
         return authApp(req, res);
       }
@@ -601,14 +651,17 @@ function createServer(options = {}) {
           day: world.state.day,
           serverTime: world.clock(),
         });
+
+      // Browser default favicon request — serve 204 so it stops retrying.
+      if (url.pathname === "/favicon.ico") {
+        res.writeHead(204, { "Content-Length": "0" });
+        res.end();
+        return;
+      }
       if (url.pathname === "/api/catalog" && req.method === "GET")
         return json(res, 200, world.core.catalog());
       
-      // ── Favicon handling ──────────────────────────────────────────────────
-      if (url.pathname === "/favicon.ico") {
-        res.writeHead(204); // No Content
-        return res.end();
-      }
+      
       
       if (url.pathname.startsWith("/api/")) {
         if (fatalError)
@@ -618,7 +671,7 @@ function createServer(options = {}) {
           });
         if (world.advance(world.clock())) broadcast();
 
-        // ── /api/player-status ────────────────────────────────────────────────
+        // â”€â”€ /api/player-status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Called by LoginSystem after OAuth sign-in.  Checks whether this JWT
         // user already has a nation in world.state (matched by account id or
         // by the oauth sub-id stored in the account).
@@ -645,7 +698,7 @@ function createServer(options = {}) {
           });
         }
 
-        // ── /api/login-oauth ──────────────────────────────────────────────────
+        // â”€â”€ /api/login-oauth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Accepts a JWT issued by the OAuth callback, verifies it, and issues
         // the standard cookie session so the rest of the game (which uses
         // cookie-based /api/state) works without changes.
@@ -725,7 +778,7 @@ function createServer(options = {}) {
           return json(res, 200, world.viewMgr.view(decoded.id));
         }
 
-        // ── /api/check-nation-name ────────────────────────────────────────
+        // â”€â”€ /api/check-nation-name â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if (url.pathname === "/api/check-nation-name" && req.method === "GET") {
           const qs = new URLSearchParams(url.search);
           const name = qs.get("name") || "";
@@ -742,7 +795,7 @@ function createServer(options = {}) {
           return json(res, 200, { available, message });
         }
 
-        // ── /api/check-ruler-name ─────────────────────────────────────────
+        // â”€â”€ /api/check-ruler-name â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if (url.pathname === "/api/check-ruler-name" && req.method === "GET") {
           const qs = new URLSearchParams(url.search);
           const name = qs.get("name") || "";
@@ -750,8 +803,8 @@ function createServer(options = {}) {
           let message = "";
           if (name.length < 2) {
             available = false; message = "Ruler name must be at least 2 characters";
-          } else if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
-            available = false; message = "Letters, numbers, _ and - only";
+          } else if (/[\x00-\x1F\x7F]/.test(name)) {
+            available = false; message = "Name cannot contain control characters";
           } else {
             available = !Object.values(world.state.accounts).some(
               (a) => a.username.toLowerCase() === name.toLowerCase(),
@@ -761,7 +814,7 @@ function createServer(options = {}) {
           return json(res, 200, { available, message });
         }
 
-        // ── /api/nation-create ────────────────────────────────────────────
+        // â”€â”€ /api/nation-create â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Creates a nation for an already-authenticated account (OAuth sign-in,
         // or returning session user who hasn't founded yet). Auth is via the
         // session cookie or a JWT token in the body.
@@ -914,12 +967,12 @@ function createServer(options = {}) {
             `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure ? "; Secure" : ""}`,
           );
           broadcast();
-          return json(res, 200, world.viewMgr.view(id));
+          return json(res, 200, { success: true, ...world.viewMgr.view(id), hasNation: true });
         }
         const auth = session(req);
         if (!auth) return json(res, 401, { error: "Please sign in" });
         if (url.pathname === "/api/state" && req.method === "GET") {
-          // Logged in but no nation yet → nation setup flow.
+          // Logged in but no nation yet â†’ nation setup flow.
           if (!world.state.nations?.[auth.id]) {
             const account = world.state.accounts?.[auth.id] || {};
             return json(res, 200, {
@@ -1026,11 +1079,12 @@ function createServer(options = {}) {
               const reading = tarotSystem.getReading(type, mode, userId || auth.id);
               // Award XP for tarot reading
               try {
-                if (xpGoalsSystem) {
+                const r = world.rules?.get(auth.id);
+                if (r) {
                   if (mode === "cat") {
-                    xpGoalsSystem.awardGetCatTarotReading(1, { type, mode });
+                    world.awardXP(r, 'getCatTarotReading', 1);
                   } else {
-                    xpGoalsSystem.awardGetTarotReading(1, { type, mode });
+                    world.awardXP(r, 'getTarotReading', 1);
                   }
                 }
               } catch (xpErr) {
@@ -1043,25 +1097,26 @@ function createServer(options = {}) {
           }
 
           if (url.pathname === "/api/fortune" && req.method === "POST") {
-            const { game, action, data } = body || {};
+            const { game, action, data: fortuneData } = data || {};
             const nation = world.state.nations?.[auth.id];
             if (!nation) return json(res, 401, { error: "No nation" });
             try {
-              const result = await fortuneDispatcher(game, action, data, nation, casinoSystem);
+              const result = await fortuneDispatcher(game, action, fortuneData, nation, casinoSystem);
               broadcast();
               // Award XP for fortune actions
               try {
-                if (xpGoalsSystem) {
+                const r = world.rules?.get(auth.id);
+                if (r) {
                   if (game === "scratchOff" && (action === "buyCard" || action === "revealTile" || action === "autoScratch")) {
-                    xpGoalsSystem.awardPlayScratchOff(1, { action });
+                    world.awardXP(r, 'playScratchOff', 1);
                   } else if (game === "wheel" && (action === "spin" || action === "auto")) {
-                    xpGoalsSystem.awardSpinWheelOfSovereignty(1, { action });
+                    world.awardXP(r, 'spinWheelOfSovereignty', 1);
                   } else if (game === "keno" && action === "buyTicket") {
-                    xpGoalsSystem.awardPlayKeno(1, { action });
+                    world.awardXP(r, 'playKeno', 1);
                   } else if (game === "blackjack" && (action === "joinTable" || action === "placeBet" || action === "hit" || action === "stand" || action === "doubleDown" || action === "split" || action === "surrender" || action === "rebet")) {
-                    xpGoalsSystem.awardPlayBlackjack(1, { action });
+                    world.awardXP(r, 'playBlackjack', 1);
                   } else if (game === "gamblerDice" && (action === "joinTable" || action === "placeBet" || action === "rollDice" || action === "passDice")) {
-                    xpGoalsSystem.awardPlayGamblersDice(1, { action });
+                    world.awardXP(r, 'playGamblersDice', 1);
                   }
                 }
               } catch (xpErr) {
@@ -1079,13 +1134,15 @@ function createServer(options = {}) {
             }
           }
 
-          // ── Admin API endpoints ───────────────────────────────────────
+          // â”€â”€ Admin API endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           const isAdminMod = () => {
-            const nation = world.state.nations?.[auth.id];
+            const account = world.state.accounts?.[auth.id];
+            if (account?.isAdmin === true || account?.role === "admin" || account?.role === "moderator") return true;
+            const r = world.rules?.get(auth.id);
             return (
-              nation?.isAdmin === true ||
-              nation?.role === "admin" ||
-              nation?.role === "moderator"
+              r?.nation?.isAdmin === true ||
+              r?.nation?.role === "admin" ||
+              r?.nation?.role === "moderator"
             );
           };
 
@@ -1258,10 +1315,164 @@ function createServer(options = {}) {
             });
           }
         }
-        // ── GET /api/query/schema and /api/query/audit ──────────────
+        // â”€â”€ GET /api/query/schema and /api/query/audit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if (req.method === "GET" && url.pathname.startsWith("/api/query")) {
           return await handleQueryRoutes(req, res, world, DatabaseManager_Instance);
         }
+        // -- Messaging API -------------------------------------------------
+        // GET /api/messaging/conversations
+        // Returns world/alliance/private conversations shaped for MessagingSystem.
+        if (req.method === "GET" && url.pathname === "/api/messaging/conversations") {
+          const nationId = auth.id;
+          const nation = world.state.nations?.[nationId] || null;
+          const allMsgs = world.state.messages || [];
+
+          // World chat conversation
+          const worldMsgs = allMsgs.filter(m => m.channel === "world").slice(-200);
+          const worldConv = {
+            id: "world",
+            type: "public",
+            name: "World Chat",
+            icon: "🌍",
+            participants: [],
+            messages: worldMsgs.map(m => ({
+              id: m.id,
+              conversationId: "world",
+              senderId: m.author,
+              content: m.body,
+              type: "text",
+              timestamp: m.createdAt,
+              edited: false,
+              editedAt: null,
+              reactions: {},
+              readBy: [],
+            })),
+            createdAt: 0,
+            lastActivity: worldMsgs.length > 0 ? worldMsgs[worldMsgs.length - 1].createdAt : 0,
+            lastMessage: worldMsgs.length > 0 ? worldMsgs[worldMsgs.length - 1].id : null,
+          };
+          const conversations = [worldConv];
+
+          // Alliance chat (only when player is in an alliance)
+          if (nation && nation.allianceId) {
+            const allianceMsgs = allMsgs
+              .filter(m => m.channel === "alliance" && m.target === nation.allianceId)
+              .slice(-200);
+            conversations.push({
+              id: "alliance",
+              type: "alliance",
+              name: "Alliance Chat",
+              icon: "🏴",
+              participants: [],
+              messages: allianceMsgs.map(m => ({
+                id: m.id,
+                conversationId: "alliance",
+                senderId: m.author,
+                content: m.body,
+                type: "text",
+                timestamp: m.createdAt,
+                edited: false,
+                editedAt: null,
+                reactions: {},
+                readBy: [],
+              })),
+              createdAt: 0,
+              lastActivity: allianceMsgs.length > 0 ? allianceMsgs[allianceMsgs.length - 1].createdAt : 0,
+              lastMessage: allianceMsgs.length > 0 ? allianceMsgs[allianceMsgs.length - 1].id : null,
+            });
+          }
+
+          // Private conversations for this player
+          const privateMsgs = allMsgs.filter(
+            m => m.channel === "private" && (m.author === nationId || m.target === nationId)
+          );
+          const privateConvMap = new Map();
+          for (const m of privateMsgs) {
+            const partnerId = m.author === nationId ? m.target : m.author;
+            const convId = [nationId, partnerId].sort().join("_");
+            if (!privateConvMap.has(convId)) privateConvMap.set(convId, { convId, partnerId, msgs: [] });
+            privateConvMap.get(convId).msgs.push(m);
+          }
+          for (const { convId, partnerId, msgs } of privateConvMap.values()) {
+            const sorted = msgs.sort((a, b) => a.createdAt - b.createdAt).slice(-200);
+            conversations.push({
+              id: convId,
+              type: "private",
+              participants: [nationId, partnerId],
+              messages: sorted.map(m => ({
+                id: m.id,
+                conversationId: convId,
+                senderId: m.author,
+                content: m.body,
+                type: "text",
+                timestamp: m.createdAt,
+                edited: false,
+                editedAt: null,
+                reactions: {},
+                readBy: [],
+              })),
+              createdAt: sorted[0]?.createdAt || 0,
+              lastActivity: sorted.length > 0 ? sorted[sorted.length - 1].createdAt : 0,
+              lastMessage: sorted.length > 0 ? sorted[sorted.length - 1].id : null,
+            });
+          }
+
+          return json(res, 200, { conversations });
+        }
+
+        // GET /api/messaging/rooms
+        // Returns persisted group rooms the player is in (empty until rooms are saved).
+        if (req.method === "GET" && url.pathname === "/api/messaging/rooms") {
+          const rooms = world.state.messagingRooms
+            ? Object.values(world.state.messagingRooms).filter(
+                r => Array.isArray(r.participants) && r.participants.includes(auth.id)
+              )
+            : [];
+          return json(res, 200, { rooms });
+        }
+
+        // POST /api/messaging/sync
+        // Accepts new messages/rooms from the client and persists them into world state.
+        if (req.method === "POST" && url.pathname === "/api/messaging/sync") {
+          let body;
+          try { body = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+          const { messages: newMessages = [], rooms: newRooms = [] } = body;
+          world.transact(() => {
+            // Persist group rooms created client-side
+            if (newRooms.length > 0) {
+              world.state.messagingRooms ||= {};
+              for (const room of newRooms) {
+                if (room && room.id && room.type === "group") {
+                  world.state.messagingRooms[room.id] = room;
+                }
+              }
+            }
+            // Private messages sent via the messaging system (not through /api/action)
+            // are merged into world.state.messages so they survive server restarts.
+            if (newMessages.length > 0) {
+              world.state.messages ||= [];
+              const existingIds = new Set(world.state.messages.map(m => m.id));
+              for (const msg of newMessages) {
+                if (!msg || !msg.id || existingIds.has(msg.id)) continue;
+                if (msg.conversationId === "world" || msg.conversationId === "alliance") {
+                  // These arrive via /api/action — skip to avoid duplicates
+                  continue;
+                }
+                world.state.messages.push({
+                  id: msg.id,
+                  author: msg.senderId,
+                  body: String(msg.content || "").slice(0, 2000),
+                  channel: "private",
+                  target: msg.conversationId,
+                  createdAt: msg.timestamp || Date.now(),
+                });
+              }
+              world.state.messages = world.state.messages.slice(-2000);
+            }
+          });
+          return json(res, 200, { ok: true });
+        }
+
         return json(res, 404, { error: "API route not found" });
       }
       if (!["GET", "HEAD"].includes(req.method))
@@ -1271,13 +1482,25 @@ function createServer(options = {}) {
       check(
         relative === "index.html" ||
           relative.startsWith("ui/live/") ||
-          relative.startsWith("assets/"),
+          relative.startsWith("ui/components/") ||
+          relative.startsWith("ui/styles/") ||
+          relative.startsWith("assets/") ||
+          relative.startsWith("core/") ||
+          relative.startsWith("map/") ||
+          relative.startsWith("systems/") ||
+          relative.startsWith("entities/"),
         "File not public",
       );
       const filename = path.resolve(root, relative);
       const publicRoots = [
         path.join(root, "ui/live") + path.sep,
+        path.join(root, "ui/components") + path.sep,
+        path.join(root, "ui/styles") + path.sep,
         path.join(root, "assets") + path.sep,
+        path.join(root, "core") + path.sep,
+        path.join(root, "map") + path.sep,
+        path.join(root, "systems") + path.sep,
+        path.join(root, "entities") + path.sep,
       ];
       check(
         filename === path.join(root, "index.html") ||
