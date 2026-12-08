@@ -697,6 +697,8 @@ class SovereignWheelSystem {
             nation.demandTimer.religionDaysRemaining = 30;
             nation.demandTimer.isDemandingReligion = false;
             nation.demandTimer.currentReligionHint = null;
+            nation.demandTimer.demandedReligion = null;
+            nation.demandTimer.religionResponseDaysRemaining = 0;
         }
         nation.religionChangedDay = currentDay !== null ? currentDay : (nation._nationAgeDays ? nation._nationAgeDays() : 0);
 
@@ -724,6 +726,8 @@ class SovereignWheelSystem {
             nation.demandTimer.governmentDaysRemaining = 30;
             nation.demandTimer.isDemandingGovernment = false;
             nation.demandTimer.currentGovernmentHint = null;
+            nation.demandTimer.demandedGovernment = null;
+            nation.demandTimer.governmentResponseDaysRemaining = 0;
         }
         nation.governmentChangedDay = currentDay !== null ? currentDay : (nation._nationAgeDays ? nation._nationAgeDays() : 0);
 

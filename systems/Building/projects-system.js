@@ -393,12 +393,12 @@ class ProjectsSystem {
             
             salvageYard: {
                 name: 'Salvage Yard',
-                description: 'Enables resource recovery when demolishing buildings',
+                description: 'Enables partial resource and money recovery when demolishing buildings. Requires Tech 600.',
                 maxCount: 1,
                 cost: { money: 8000000 }, // $8M
                 techRequired: 600,
                 resources: { 'bronze-manufactured': 300, 'copper-manufactured': 100 },
-                effect: 'Recovers a portion of building costs when demolishing improvements and projects',
+                effect: 'Recovers 33% of improvement costs, 25% of project costs, and 17% of wonder costs on demolition (money and resources). Enhanced Salvage wonder doubles all rates to 66%/50%/34%.',
                 category: 'infrastructure',
                 special: 'Required for resource recovery on demolition',
                 pollutionProduction: 0

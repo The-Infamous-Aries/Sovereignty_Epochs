@@ -28,6 +28,16 @@ class WorldBankSystem {
         this.loanRate = 0.15; // 15% of income per turn
         this.maxLoanMultiplier = 5; // income * multiplier
         this.currencies = {};
+        // ── Server rate authority (spec world-bank-fix, Task 2.4) ──
+        // Exchange rates are computed by the server (server/world-currency.js
+        // CurrencyManager) and shipped to this client via the world view
+        // payload (worldBank.currencyRates / worldBank.currencyHistory).
+        // applyServerRates() ingests them; the browser NEVER recomputes or
+        // overwrites them. Static CURRENCIES config is only a fallback for
+        // offline/local-sim builds with no server data.
+        this.hasServerRates = false;
+        this._lastServerRates = null;
+        this._lastServerHistory = null;
         // Tracking territory purchases for tax calculation
         this.territoryPurchaseCounts = {}; // nation.id -> { count: number, lastPurchaseDay: number }
         this.globalTerritoryPurchaseCount = 0;
@@ -42,17 +52,18 @@ class WorldBankSystem {
     }
 
     _onDayPassed() {
-        // 1. Sync live rates from EconomySystem (single source of truth) into
-        //    World Bank's local cache for backward-compatible reads.
+        // SPEC world-bank-fix Task 2.4: exchange rates are computed by the
+        // server (server/world-currency.js CurrencyManager) and shipped to
+        // this client via the world view payload. The browser NEVER mutates
+        // authoritative rate values, so the old syncCurrencyRates() +
+        // updateCurrencyRates() mutation chain is gone. Rates arrive through
+        // applyServerRates() whenever a fresh world view is received.
+        // 1. Refresh the local rate cache (read-only: copies server-synced
+        //    rates, does not compute or adjust anything).
         this.syncCurrencyRates();
-        // 2. Trigger EconomySystem's dynamic rate formula (usage, circulation,
-        //    spending, random fluctuation) so currencies rise/fall each turn.
-        this.updateCurrencyRates();
-        // 3. Re-sync after EconomySystem mutated rates so World Bank cache stays current.
-        this.syncCurrencyRates();
-        // 4. Process loan repayments for every nation (player + AI).
+        // 2. Process loan repayments for every nation (player + AI).
         this.processLoanRepayments();
-        // 5. Advance World Lottery drawing schedule (1 drawing per real-life week).
+        // 3. Advance World Lottery drawing schedule (1 drawing per real-life week).
 var lottery = this._getLottery();
         if (lottery) {
             lottery._onDayPassed();
@@ -61,16 +72,25 @@ var lottery = this._getLottery();
     initialize() {
         if (this.isInitialized) return;
         this.isInitialized = true;
-        console.log('World Bank System initialized (currency rates owned by EconomySystem)');
+        console.log('World Bank System initialized (server-authoritative currency rates)');
         // Seed currency balances on the nation if EconomySystem owns them.
         if (window.EconomySystem && typeof window.EconomySystem.initializeCurrencies === 'function') {
             window.EconomySystem.initializeCurrencies();
         }
     }
     /**
-     * Get currency configuration. Defers to EconomySystem for live rates if available.
+     * Get currency configuration. Server-provided rates (ingested via
+     * applyServerRates, SPEC world-bank-fix Task 2.4) take precedence, then
+     * EconomySystem's server-synced cache, then the static CURRENCIES config.
      */
     getCurrencyConfig() {
+        if (this.hasServerRates && this.currencies && Object.keys(this.currencies).length) {
+            const config = {};
+            for (const [key, cur] of Object.entries(this.currencies)) {
+                config[key] = { ...cur };
+            }
+            return config;
+        }
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
             return window.EconomySystem.getCurrencyConfig();
         }
@@ -109,42 +129,107 @@ var config = {};
         }
     }
     /**
-     * Sync currency rates from EconomySystem into worldState (for backward compatibility).
-     * EconomySystem is the single source of truth for rates.
+     * SPEC world-bank-fix Task 2.4: Ingest server-provided currency rates and
+     * history from a world view payload. Called whenever the client receives a
+     * fresh world view (ui/live/game.js receive()). The server
+     * (server/world-currency.js) is the single source of truth; this method
+     * only READS its values into this.currencies — it never computes,
+     * adjusts, or overwrites rates.
+     *
+     * @param {object} viewData - the world view payload (or its worldBank
+     *                            section). Reads viewData.worldBank.currencyRates /
+     *                            currencyHistory, or viewData.currencyRates /
+     *                            currencyHistory when passed the section itself.
+     * @returns {boolean} true when server rates were applied
+     */
+    applyServerRates(viewData) {
+        if (!viewData || typeof viewData !== 'object') return false;
+        const wb = (viewData.worldBank && typeof viewData.worldBank === 'object')
+            ? viewData.worldBank
+            : viewData;
+        const rates = wb.currencyRates;
+        if (!rates || typeof rates !== 'object') return false;
+        const history = wb.currencyHistory;
+        let applied = false;
+        for (const [key, rawRate] of Object.entries(rates)) {
+            const cfg = CURRENCIES[key];
+            if (!cfg) continue;
+            const rate = Number(rawRate);
+            if (!Number.isFinite(rate)) continue;
+            const prev = this.currencies[key] || {};
+            const hist = Array.isArray(history && history[key])
+                ? history[key]
+                      .filter(h => h && Number.isFinite(Number(h.rate)))
+                      .map(h => ({ turn: Number(h.turn) || 0, rate: Number(h.rate), at: h.at || Date.now() }))
+                      .slice(-90)
+                : (Array.isArray(prev.history) ? prev.history : []);
+            this.currencies[key] = {
+                ...cfg,
+                rate: Math.max(25, Math.min(400, rate)),
+                history: hist,
+            };
+            applied = true;
+        }
+        if (applied) {
+            this.hasServerRates = true;
+            this._lastServerRates = { ...rates };
+            this._lastServerHistory = history ? JSON.parse(JSON.stringify(history)) : null;
+        }
+        return applied;
+    }
+
+    /**
+     * Refresh the local currency cache. READ-ONLY with respect to rate values
+     * (SPEC world-bank-fix Task 2.4): copies the server-synced rates that
+     * EconomySystem holds (or falls back to the static CURRENCIES config when
+     * no server data exists). Does NOT apply usage factors, does NOT append
+     * history, does NOT recompute anything.
      */
     syncCurrencyRates() {
         if (window.EconomySystem && typeof window.EconomySystem.getCurrencyConfig === 'function') {
-var liveConfig = window.EconomySystem.getCurrencyConfig();
-var now = Date.now();
+            const liveConfig = window.EconomySystem.getCurrencyConfig();
             for (const [key, currency] of Object.entries(liveConfig)) {
-var usageFactor = this.getGlobalCurrencyUsageFactor(key);
-var adjustedRate = currency.rate * usageFactor;
-                if (this.currencies[key]) {
-var oldRate = this.currencies[key].rate;
-                    if (oldRate !== adjustedRate) {
-                        this.currencies[key].history.push({ rate: adjustedRate, at: now });
-                    }
-                    this.currencies[key].rate = adjustedRate;
-                } else {
-                    this.currencies[key] = { ...currency, rate: adjustedRate };
-                }
+                const rate = Number(currency.rate);
+                if (!Number.isFinite(rate)) continue;
+                const prev = this.currencies[key] || {};
+                // Preserve server-derived history; never push client-side entries.
+                const hist = (Array.isArray(prev.history) && prev.history.length)
+                    ? prev.history
+                    : (Array.isArray(currency.history) ? currency.history : []);
+                this.currencies[key] = {
+                    ...currency,
+                    rate: Math.max(25, Math.min(400, rate)),
+                    history: hist,
+                };
             }
             return;
         }
 
-        // Fallback: no EconomySystem, keep existing worldState.currencies untouched
-        // (EconomySystem owns rates; World Bank does not independently update them)
+        // Fallback: no EconomySystem, no server data. Seed the static config
+        // once so downstream readers have a shape to work with. Rates stay at
+        // baseRate (100) — the browser never invents dynamics.
+        if (Object.keys(this.currencies).length === 0) {
+            for (const [key, cfg] of Object.entries(CURRENCIES)) {
+                this.currencies[key] = {
+                    ...cfg,
+                    rate: cfg.baseRate,
+                    history: [{ rate: cfg.baseRate, at: Date.now() }],
+                };
+            }
+        }
     }
     /**
-     * Update currency rates (delegates to EconomySystem).
-     * Kept for backward compatibility; EconomySystem.updateCurrencyRates() is the canonical caller.
+     * SPEC world-bank-fix Task 2.4: NO-OP passthrough for the authoritative
+     * `rate` field. Kept because older call sites may still invoke it. The
+     * server owns rates; EconomySystem.updateCurrencyRates() is itself gated
+     * to derived-fee fluctuation only unless localSimMode is explicitly
+     * enabled (offline/local-sim builds, off by default), so delegating is
+     * safe — but this method itself never mutates rate values.
      */
     updateCurrencyRates(worldState, nations) {
-        if (window.EconomySystem && typeof window.EconomySystem.updateCurrencyRates === 'function') {
-            window.EconomySystem.updateCurrencyRates();
-            return;
-        }
-        // No EconomySystem: do not independently mutate rates.
+        // Deliberately does nothing to rate values. Refresh the read-only
+        // cache so any stale local reads pick up the latest server rates.
+        this.syncCurrencyRates();
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -598,6 +683,14 @@ var billRate = this.calculateBillInterestRate(nation);
 
     /**
      * Get loan limit based on nation tax revenue and days played.
+     *
+     * @deprecated spec world-bank-fix Req 4.3 — the server is now authoritative
+     * over the loan limit.  `World.loanLimitFor(n)` computes
+     * max(90 × taxRevenue, 250_000) minus active-loan owed total and exposes
+     * the result as `worldBank.loanLimit` in the view payload.  The client
+     * loan modal (`ui/components/modals/world-modals.js loanModalContent`)
+     * renders `wb.loanLimit` verbatim.  Do NOT call this method from any
+     * UI render path — use the server-provided value instead.
      */
     getLoanLimit(nation) {
 var income = nation?.taxRevenue || 0;

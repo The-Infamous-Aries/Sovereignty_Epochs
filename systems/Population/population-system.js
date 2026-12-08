@@ -268,18 +268,15 @@ class PopulationSystem {
     async initialize() {
         console.log('Initializing Population System...');
         
-        // Set initial population from nation data
         if (window.Nation) {
-var pop = window.Nation.population || 0;
-            this.updateDemographics();
+            const pop = window.Nation.population || 0;
+            if (pop > 0 && this.citizens.size === 0) {
+                this.initializeAgeDistribution(pop);
+                this.initializeTerritorialDistribution();
+            }
         }
         
-        // Initialize territorial distribution
-        this.initializeTerritorialDistribution();
-        
-        // Set up event listeners
         this.bindEvents();
-        
         this.isInitialized = true;
         console.log('Population System initialized');
     }
@@ -487,11 +484,8 @@ var happinessDifference = toData.happiness - fromData.happiness;
 var migrationRate = Math.min(0.001, happinessDifference / 10000); // Max 0.1% per day
 var migrationAmount = fromData.population * migrationRate;
                     
-                    // Check capacity constraints
-                    if (toData.population + migrationAmount <= toData.capacity * 1.2) { // Allow 20% overcrowding
-                        fromData.population -= migrationAmount;
-                        toData.population += migrationAmount;
-                    }
+                    fromData.population -= migrationAmount;
+                    toData.population += migrationAmount;
                 }
             });
         });
@@ -709,7 +703,6 @@ var territory = data.territory;
 var landMiles = territory.landMiles || territory.land || 1000; // Default 1000 sq miles
         this.territorialDistribution.set(territory.id, {
             population: 0,
-            capacity: this.calculateTerritoryCapacity(territory.id),
             landMiles: landMiles,
             growth: 0,
             happiness: 50,
@@ -955,6 +948,8 @@ var pollutionFactor = Math.max(0.1, 1 - (pollution / 100));
         
         // Calculate daily births (only if conditions support growth)
 var dailyBirthRate = baseDailyBirthRate * happinessFactor * diseaseFactor * environmentFactor * pollutionFactor;
+var techFactor = 1 + Math.min((window.Nation?.tech || 0) * 0.002, 0.5);
+        dailyBirthRate = dailyBirthRate * techFactor;
 var expectedBirths = totalPopulation * dailyBirthRate;
 var actualBirths = Math.round(expectedBirths);
         
@@ -1355,7 +1350,7 @@ var crime     = ns.crime     || 15;
         // Calculate migration attractiveness factors
         this.migrationFactors.happiness   = happiness / 50; // 0.5 to 2.0
         this.migrationFactors.literacy    = Math.max(0.1, literacy / 50);   // 0.1 to 2.0
-        this.migrationFactors.technology  = Math.min(2.0, tech / 1000); // 0 to 2.0
+        this.migrationFactors.technology  = 0.5 + Math.min(1.5, tech / 1000);
         this.migrationFactors.pollution   = 2.0 - (pollution / 50);  // Higher pollution = less attractive
         this.migrationFactors.disease     = 2.0 - (disease / 25);     // Higher disease = less attractive
         this.migrationFactors.crime       = 2.0 - (crime / 40);         // Higher crime = less attractive
@@ -1607,6 +1602,9 @@ var dailyRate = baseDailyRate *
             militaryPenaltyFactor;
         
         // Apply edict birth rate modifier (from Sexual Orientation edict)
+var techFactor = 1 + Math.min((window.Nation?.tech || 0) * 0.002, 0.5);
+        dailyRate = dailyRate * techFactor;
+
         if (window.Nation?.edictEffects?.birthRateModifier) {
 var edictBirthMod = window.Nation.edictEffects.birthRateModifier;
             return dailyRate * edictBirthMod;
@@ -2494,7 +2492,6 @@ var populationPerTerritory = Math.floor(totalPopulation / territories.length);
         territories.forEach(territoryId => {
             this.territorialDistribution.set(territoryId, {
                 population: populationPerTerritory,
-                capacity: this.calculateTerritoryCapacity(territoryId),
                 growthRate: 0.02,
                 happiness: 50,
                 density: 0
@@ -2502,22 +2499,6 @@ var populationPerTerritory = Math.floor(totalPopulation / territories.length);
         });
         
         this.updateTerritorialDensities();
-    }
-
-    /**
-     * Calculate territory capacity based on infrastructure
-     */
-    calculateTerritoryCapacity(territoryId) {
-        // Base capacity calculation
-var baseCapacity = 10000;
-        
-        if (window.Nation) {
-var infra = window.Nation.infra || 1000;
-var land = window.Nation.land || 1000;
-            return Math.floor(baseCapacity * Math.sqrt(infra * land / 1000000));
-        }
-        
-        return baseCapacity;
     }
 
     /**
@@ -2604,9 +2585,20 @@ var ageDistribution = {};
      * Update nation population
      */
     updateNationPopulation() {
-        if (window.Nation) {
-            window.Nation.population = this.getTotalPopulation();
+        if (!window.Nation) return;
+        const serverPop = window.Nation.population || 0;
+        const citizenPop = this.citizens.size;
+        if (citizenPop === 0 && serverPop > 0) {
+            this.initializeAgeDistribution(serverPop);
+            this.initializeTerritorialDistribution();
+            return;
         }
+        const drift = serverPop > 0 ? Math.abs(citizenPop - serverPop) / serverPop : 0;
+        if (drift > 0.10) {
+            this.initializeAgeDistribution(serverPop);
+            this.initializeTerritorialDistribution();
+        }
+        // Server is authoritative — do NOT set window.Nation.population here
     }
 
     /**

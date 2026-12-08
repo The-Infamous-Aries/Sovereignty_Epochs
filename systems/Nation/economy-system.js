@@ -12,6 +12,15 @@ class EconomySystem {
     constructor() {
         this.isInitialized = false;
 
+        // ── Server rate authority (spec world-bank-fix, Task 2.4) ──
+        // Currency exchange rates are owned by the server
+        // (server/world-currency.js CurrencyManager). The browser must NEVER
+        // overwrite server rates. localSimMode re-enables the legacy
+        // browser-side rate formula for offline/local-simulation builds only;
+        // it is OFF by default and nothing in the live client turns it on.
+        this.localSimMode = false;
+        this.hasServerRates = false;
+
         // Economic indicators
         this.indicators = {
             gdpGrowthRate: 0.02,
@@ -708,12 +717,65 @@ var currency = this.currencies.get(fromCurrency);
     }
 
     /**
+     * Ingest server-provided currency rates + history (spec world-bank-fix,
+     * Task 2.4 / Requirement 1.3). Called by the live client whenever a fresh
+     * world view payload arrives (ui/live/game.js receive()).
+     *
+     * @param {object} rates  - worldBank.currencyRates { [key]: Number }
+     * @param {object} history - worldBank.currencyHistory { [key]: [{ turn, rate, at }] }
+     */
+    applyServerRates(rates, history) {
+        if (!rates || typeof rates !== 'object') return false;
+        let applied = false;
+        for (const [key, rate] of Object.entries(rates)) {
+            const currency = this.currencies.get(key);
+            if (!currency) continue;
+            const r = Number(rate);
+            if (!Number.isFinite(r)) continue;
+            currency.rate = Math.max(25, Math.min(400, r));
+            const hist = history && history[key];
+            if (Array.isArray(hist) && hist.length) {
+                currency.history = hist
+                    .filter(h => Number.isFinite(Number(h.rate)))
+                    .map(h => ({ rate: Number(h.rate), at: h.at || Date.now() }))
+                    .slice(-100);
+            }
+            applied = true;
+        }
+        if (applied) {
+            this.hasServerRates = true;
+            // Keep the exchange-rate indicator reading the server value.
+            const aurel = this.currencies.get('aurel');
+            this.indicators.exchangeRate = aurel ? aurel.rate / aurel.baseRate : 1.0;
+        }
+        return applied;
+    }
+
+    /**
      * Update currency exchange rates dynamically.
      * Based on: usage count (how many nations use it), circulation (total in circulation),
      * spentRecently (amount spent on buildings/military/upkeep/etc), plus random fluctuation.
+     *
+     * SPEC world-bank-fix Task 2.4: the server (server/world-currency.js) is
+     * the single source of truth for exchange rates. Unless localSimMode is
+     * explicitly enabled (offline/local-simulation builds), this method is a
+     * NO-OP for the authoritative `rate` field: it never recomputes or
+     * overwrites server-provided rates. Derived, non-authoritative fields
+     * (transferRate / interestRate fees) still fluctuate locally so
+     * money-transfer UI keeps its texture.
      */
     updateCurrencyRates() {
         if (!window.Nation) return;
+
+        if (!this.localSimMode) {
+            // Server-authoritative mode: refresh derived fee fields only.
+            // `rate` and `history` are owned by the server and applied via
+            // applyServerRates() from the world view payload.
+            this._fluctuateDerivedCurrencyFields();
+            return;
+        }
+
+        // Legacy offline/local-sim path (unchanged formula, gated OFF by default).
 var nationList = [];
         if (window.Nation) nationList.push(window.Nation);
         if (window.GameEngine && window.GameEngine.nations) {
@@ -775,6 +837,24 @@ var interestVolatility = 0.9 + Math.random() * 0.2; // ±10%
         // Update the primary exchange rate indicator
 var aurel = this.currencies.get('aurel');
         this.indicators.exchangeRate = aurel ? aurel.rate / aurel.baseRate : 1.0;
+    }
+
+    /**
+     * Local fluctuation of NON-authoritative currency fee fields
+     * (transferRate / interestRate). Runs in server-authoritative mode so
+     * money-transfer fees keep their daily texture without ever touching the
+     * server-owned exchange `rate` or its history.
+     */
+    _fluctuateDerivedCurrencyFields() {
+        const inflationPressure = this.indicators.inflationRate || 0.02;
+        const gdpFactor = 1 + (this.indicators.gdpGrowthRate || 0.02);
+        for (const [, currency] of this.currencies.entries()) {
+            const transferVolatility = 0.85 + Math.random() * 0.3; // ±7.5%
+            currency.transferRate = Math.max(0.1, Math.min(5.0, currency.transferRate * transferVolatility * (1 + inflationPressure)));
+
+            const interestVolatility = 0.9 + Math.random() * 0.2; // ±10%
+            currency.interestRate = Math.max(0.1, Math.min(3.0, currency.interestRate * interestVolatility * gdpFactor));
+        }
     }
 
     /**

@@ -157,9 +157,9 @@ class WondersSystem {
             cost: { money: 70000000 },
             techRequired: 1500,
             resources: { 'bronze-manufactured': 2000, 'aluminum-manufactured': 1000, 'steel-manufactured': 1000, 'uranium-manufactured': 500, 'gasoline-manufactured': 500 },
-            effect: 'Increases refund rates: 30% improvements, 20% projects, 10% wonders (was 15%/10%/5%)',
+            effect: 'Doubles demolish refund rates: 66% for improvements, 50% for projects, 34% for wonders (money and resources).',
             category: 'infrastructure',
-            special: 'Doubles resource recovery efficiency',
+            special: 'Doubles demolish refund rates. Requires Salvage Yard.',
             requires: 'salvageYard'
         };
         

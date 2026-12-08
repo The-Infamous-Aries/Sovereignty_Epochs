@@ -254,16 +254,14 @@ var nation = this.nation;
     calculatePopulation() {
 var nation = this.nation;
         if (!nation) return;
-var technology = nation.tech + (nation.sharedTechnology || 0);
-        if (technology <= 0) {
-            nation.population = 0;
-            return;
-        }
+var effectiveTech = nation.effectiveTech != null ? nation.effectiveTech : (nation.tech + (nation.sharedTechnology || 0));
+var techMultiplier = 1 + (effectiveTech * 0.1);
 var ageDays   = nation._nationAgeDays();
 var ageFactor = Math.max(1, ageDays / GameConfig.FORMULAS.AGE_FACTOR_DIVISOR);
+var basePop   = Math.floor(nation.land * nation.infra * ageFactor);
+var population = Math.floor(basePop * techMultiplier);
 
         // Base population calculation
-var population = Math.floor(nation.land * nation.infra * technology * ageFactor);
 
         // Apply bonus resource multipliers
 var growthMultiplier = 1.0;
@@ -281,11 +279,6 @@ var growthMultiplier = 1.0;
         // Apply population efficiency from nation stats
         if (nation.nationStats?.populationEfficiency) {
             growthMultiplier *= nation.nationStats.populationEfficiency;
-        }
-
-        // Apply government/religion population growth modifier
-        if (nation.populationGrowthModifier) {
-            growthMultiplier *= nation.populationGrowthModifier;
         }
 
         // Calculate base population
@@ -1710,6 +1703,8 @@ var oldGovernment = nation.government;
         nation.demandTimer.governmentDaysRemaining = 30;
         nation.demandTimer.isDemandingGovernment = false;
         nation.demandTimer.currentGovernmentHint = null;
+        nation.demandTimer.demandedGovernment = null;
+        nation.demandTimer.governmentResponseDaysRemaining = 0;
 
         EventBus.emit(GameEvents.GOVERNMENT_CHANGED, {
             oldGovernment: oldGovernment,
@@ -1735,6 +1730,8 @@ var oldReligion = nation.religion;
         nation.demandTimer.religionDaysRemaining = 30;
         nation.demandTimer.isDemandingReligion = false;
         nation.demandTimer.currentReligionHint = null;
+        nation.demandTimer.demandedReligion = null;
+        nation.demandTimer.religionResponseDaysRemaining = 0;
 
         EventBus.emit(GameEvents.RELIGION_CHANGED, {
             oldReligion: oldReligion,
@@ -2256,17 +2253,12 @@ var costData = this.calculateMilitaryCost(type, amount);
             throw new Error(`Missing prerequisite: ${costData.prerequisite}`);
         }
 
-        // Check military population cap (max 50% of population in military units)
+        // No hard cap — heavy drafting triggers growth penalty via PopulationSystem.checkMilitaryPenalty()
 var unitWeights = { soldiers: 1, tanks: 2, aircraft: 3, ships: 5, spies: 0, missiles: 0, nukes: 0 };
 var weight = unitWeights[type] || 1;
 var currentWeighted = nation.calculateWeightedMilitaryPopulation();
 var totalPopulation = nation.population || 0;
 var newWeighted = currentWeighted + (weight * amount);
-
-        if (totalPopulation > 0 && newWeighted / totalPopulation > 0.50) {
-var maxAllowed = Math.floor(totalPopulation * 0.50 - currentWeighted);
-            throw new Error(`Military population cap exceeded: max 50% of population can be in military. Can train at most ${Math.max(0, Math.floor(maxAllowed / weight))} more ${type}.`);
-        }
 
         // Apply player attack skill bonus (training cost discount, max 20%)
 var actualMoneyCost = costData.money;
