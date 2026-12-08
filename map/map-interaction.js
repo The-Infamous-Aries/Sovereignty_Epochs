@@ -67,7 +67,7 @@ class MapInteraction {
      * them safely regardless of which renderer class is in use.
      */
     _detectRendererCapabilities() {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return {};
 
         return {
@@ -100,7 +100,9 @@ class MapInteraction {
     // ══════════════════════════════════════════════════════════════════════════
 
     initialize(canvas) {
-        this.canvas = canvas;
+        if (canvas && !this.canvas) {
+            this.canvas = canvas;
+        }
         console.log('Map interaction initialized');
     }
 
@@ -155,7 +157,7 @@ class MapInteraction {
     }
 
     _screenToWorld(screenX, screenY) {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return { x: 0, y: 0 };
 
         // Preferred: renderer has screenToWorld
@@ -169,23 +171,22 @@ class MapInteraction {
         }
 
         // Manual fallback using camera/view properties
-        const rect = this._getCanvasRect();
-        const cx = screenX - rect.left;
-        const cy = screenY - rect.top;
-        const centerX = (rect.width || this.canvas.width) / 2;
-        const centerY = (rect.height || this.canvas.height) / 2;
-        const zoom = this._caps.zoom;
-        const tileSize = r.tileSize || r.gridSize || 32;
-        const vx = this._caps.viewX;
-        const vy = this._caps.viewY;
-
-        const wx = vx + (cx - centerX) / (tileSize * zoom);
-        const wy = vy - (cy - centerY) / (tileSize * zoom);
+var rect = this._getCanvasRect();
+var cx = screenX - rect.left;
+var cy = screenY - rect.top;
+var centerX = (rect.width || this.canvas.width) / 2;
+var centerY = (rect.height || this.canvas.height) / 2;
+var zoom = this._caps.zoom;
+var tileSize = r.tileSize || r.gridSize || 32;
+var vx = this._caps.viewX;
+var vy = this._caps.viewY;
+var wx = vx + (cx - centerX) / (tileSize * zoom);
+var wy = vy - (cy - centerY) / (tileSize * zoom);
         return { x: Math.floor(wx), y: Math.floor(wy) };
     }
 
     _getTerritoryAtScreen(screenX, screenY) {
-        const world = this._screenToWorld(screenX, screenY);
+var world = this._screenToWorld(screenX, screenY);
         if (this._caps.hasGetTerritoryAtScreen) {
             return this.mapRenderer.getTerritoryAtScreen(screenX, screenY);
         }
@@ -201,12 +202,11 @@ class MapInteraction {
     // ══════════════════════════════════════════════════════════════════════════
 
     handleMouseDown(event) {
-        if (!this.isEnabled || !this.mapRenderer) return;
+        if (!this.isEnabled || !this.mapRenderer || window.currentTab !== "map") return;
         event.preventDefault();
-
-        const rect = this._getCanvasRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
+var rect = this._getCanvasRect();
+var x = event.clientX - rect.left;
+var y = event.clientY - rect.top;
 
         this.state.lastMousePos = { x, y };
         this.state.dragStart = { x, y };
@@ -221,7 +221,7 @@ class MapInteraction {
 
         // Check for territory click on left button
         if (event.button === 0) {
-            const territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
+var territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
             if (territory) {
                 this.handleTerritoryClick(territory, event);
             }
@@ -229,17 +229,15 @@ class MapInteraction {
     }
 
     handleMouseMove(event) {
-        if (!this.isEnabled || !this.mapRenderer) return;
-
-        const rect = this._getCanvasRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-
-        const deltaX = x - this.state.lastMousePos.x;
-        const deltaY = y - this.state.lastMousePos.y;
+        if (!this.isEnabled || !this.mapRenderer || window.currentTab !== "map") return;
+var rect = this._getCanvasRect();
+var x = event.clientX - rect.left;
+var y = event.clientY - rect.top;
+var deltaX = x - this.state.lastMousePos.x;
+var deltaY = y - this.state.lastMousePos.y;
 
         if (this.state.isDragging || this.state.isRightDragging) {
-            const dist = Math.sqrt(
+var dist = Math.sqrt(
                 Math.pow(x - this.state.dragStart.x, 2) +
                 Math.pow(y - this.state.dragStart.y, 2)
             );
@@ -249,7 +247,7 @@ class MapInteraction {
                 this.state.lastMousePos = { x, y };
             }
         } else {
-            const territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
+var territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
             this._handleTerritoryHover(territory);
 
             this.canvas.style.cursor = territory ? 'pointer' : 'grab';
@@ -259,7 +257,7 @@ class MapInteraction {
     }
 
     handleMouseUp(event) {
-        if (!this.isEnabled) return;
+        if (!this.isEnabled || window.currentTab !== "map") return;
 
         if (event.button === 0) {
             this.state.isDragging = false;
@@ -274,31 +272,27 @@ class MapInteraction {
     }
 
     handleWheel(event) {
-        if (!this.isEnabled || !this.mapRenderer) return;
+        if (!this.isEnabled || !this.mapRenderer || window.currentTab !== "map") return;
         event.preventDefault();
-
-        const rect = this._getCanvasRect();
-        const mouseX = event.clientX - rect.left;
-        const mouseY = event.clientY - rect.top;
+var rect = this._getCanvasRect();
+var mouseX = event.clientX - rect.left;
+var mouseY = event.clientY - rect.top;
 
         // World position before zoom
-        const before = this._screenToWorld(mouseX, mouseY);
-
-        const zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
+var before = this._screenToWorld(mouseX, mouseY);
+var zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
         this._applyZoom(this._caps.targetZoom * zoomFactor, before, { x: mouseX, y: mouseY });
 
         event.stopPropagation();
     }
 
     handleDoubleClick(event) {
-        if (!this.isEnabled || !this.mapRenderer) return;
+        if (!this.isEnabled || !this.mapRenderer || window.currentTab !== "map") return;
         event.preventDefault();
-
-        const rect = this._getCanvasRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-
-        const territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
+var rect = this._getCanvasRect();
+var x = event.clientX - rect.left;
+var y = event.clientY - rect.top;
+var territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
 
         if (territory) {
             this._centerOnTerritory(territory);
@@ -309,21 +303,25 @@ class MapInteraction {
     }
 
     handleContextMenu(event) {
+        if (window.currentTab !== "map") return;
         event.preventDefault();
         if (this.state.hasDragged) return;
-
-        const territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
+var territory = this._getTerritoryAtScreen(event.clientX, event.clientY);
         if (territory) {
             this.showContextMenu(territory, event.clientX, event.clientY);
         }
     }
 
     handleMouseEnter(event) {
-        this.canvas.style.cursor = 'grab';
+        if (window.currentTab === "map") {
+            this.canvas.style.cursor = 'grab';
+        }
     }
 
     handleMouseLeave(event) {
-        this.canvas.style.cursor = 'default';
+        if (window.currentTab === "map") {
+            this.canvas.style.cursor = 'default';
+        }
         if (this.mapRenderer && this._caps.hasSetHoveredTerritory) {
             this.mapRenderer.setHoveredTerritory(null);
         }
@@ -334,21 +332,19 @@ class MapInteraction {
     // ══════════════════════════════════════════════════════════════════════════
 
     handleTouchStart(event) {
-        if (!this.isEnabled || !this.mapRenderer) return;
+        if (!this.isEnabled || !this.mapRenderer || window.currentTab !== "map") return;
         event.preventDefault();
-
-        const touches = event.touches;
+var touches = event.touches;
         if (touches.length === 1) {
-            const touch = touches[0];
-            const rect = this._getCanvasRect();
-            const x = touch.clientX - rect.left;
-            const y = touch.clientY - rect.top;
+var touch = touches[0];
+var rect = this._getCanvasRect();
+var x = touch.clientX - rect.left;
+var y = touch.clientY - rect.top;
 
             this.touch.isActive = true;
             this.touch.lastTouchPos = { x, y };
             this.state.dragStart = { x, y };
-
-            const territory = this._getTerritoryAtScreen(touch.clientX, touch.clientY);
+var territory = this._getTerritoryAtScreen(touch.clientX, touch.clientY);
             if (territory) {
                 this.handleTerritoryClick(territory, event);
             }
@@ -359,31 +355,29 @@ class MapInteraction {
     }
 
     handleTouchMove(event) {
-        if (!this.isEnabled || !this.mapRenderer || !this.touch.isActive) return;
+        if (!this.isEnabled || !this.mapRenderer || !this.touch.isActive || window.currentTab !== "map") return;
         event.preventDefault();
-
-        const touches = event.touches;
+var touches = event.touches;
 
         if (touches.length === 1) {
-            const touch = touches[0];
-            const rect = this._getCanvasRect();
-            const x = touch.clientX - rect.left;
-            const y = touch.clientY - rect.top;
-
-            const deltaX = x - this.touch.lastTouchPos.x;
-            const deltaY = y - this.touch.lastTouchPos.y;
+var touch = touches[0];
+var rect = this._getCanvasRect();
+var x = touch.clientX - rect.left;
+var y = touch.clientY - rect.top;
+var deltaX = x - this.touch.lastTouchPos.x;
+var deltaY = y - this.touch.lastTouchPos.y;
             this._pan(-deltaX, -deltaY);
             this.touch.lastTouchPos = { x, y };
         } else if (touches.length === 2) {
-            const distance = this._getPinchDistance(touches);
-            const scale = distance / this.touch.startDistance;
+var distance = this._getPinchDistance(touches);
+var scale = distance / this.touch.startDistance;
             this._applyZoom(this.touch.initialZoom * scale);
             this.touch.startDistance = distance;
         }
     }
 
     handleTouchEnd(event) {
-        if (!this.isEnabled) return;
+        if (!this.isEnabled || window.currentTab !== "map") return;
         event.preventDefault();
         if (event.touches.length === 0) {
             this.touch.isActive = false;
@@ -395,9 +389,15 @@ class MapInteraction {
     // ══════════════════════════════════════════════════════════════════════════
 
     handleKeyDown(event) {
-        if (!this.isEnabled || !this.mapRenderer) return;
-
-        const panStep = 50 / this._caps.zoom;
+        if (!this.isEnabled || !this.mapRenderer || window.currentTab !== "map") return;
+        
+        // Don't intercept keys when user is typing in an input field
+        var tag = event.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target.isContentEditable) {
+            return;
+        }
+        
+        var panStep = 50 / this._caps.zoom;
 
         switch (event.code) {
             case 'ArrowUp':
@@ -429,7 +429,7 @@ class MapInteraction {
             case 'KeyV':
                 event.preventDefault();
                 if (this._caps.hasSetViewMode) {
-                    const current = this.mapRenderer.viewMode || 'nation';
+var current = this.mapRenderer.viewMode || 'nation';
                     this.mapRenderer.setViewMode(current === 'nation' ? 'alliance' : 'nation');
                 }
                 break;
@@ -451,7 +451,7 @@ class MapInteraction {
     // ══════════════════════════════════════════════════════════════════════════
 
     _pan(deltaX, deltaY) {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return;
         if (typeof r.pan === 'function') {
             r.pan(deltaX, deltaY);
@@ -468,10 +468,9 @@ class MapInteraction {
     }
 
     _applyZoom(newZoom, worldBefore, screenPos) {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return;
-
-        const clamped = Math.max(
+var clamped = Math.max(
             r.minZoom || 0.1,
             Math.min(r.maxZoom || 8.0, newZoom)
         );
@@ -483,7 +482,7 @@ class MapInteraction {
             r.camera.targetZoom = clamped;
             // Adjust camera to zoom toward cursor
             if (worldBefore && screenPos) {
-                const after = this._screenToWorld(screenPos.x, screenPos.y);
+var after = this._screenToWorld(screenPos.x, screenPos.y);
                 r.camera.x += worldBefore.x - after.x;
                 r.camera.y += worldBefore.y - after.y;
             }
@@ -496,31 +495,31 @@ class MapInteraction {
     }
 
     _zoomIn() {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return;
         if (typeof r.zoomIn === 'function') {
             r.zoomIn();
         } else {
-            const current = this._caps.targetZoom;
-            const max = r.maxZoom || 8.0;
+var current = this._caps.targetZoom;
+var max = r.maxZoom || 8.0;
             this._applyZoom(Math.min(max, current * 1.5));
         }
     }
 
     _zoomOut() {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return;
         if (typeof r.zoomOut === 'function') {
             r.zoomOut();
         } else {
-            const current = this._caps.targetZoom;
-            const min = r.minZoom || 0.1;
+var current = this._caps.targetZoom;
+var min = r.minZoom || 0.1;
             this._applyZoom(Math.max(min, current / 1.5));
         }
     }
 
     _centerView() {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return;
         if (typeof r.centerView === 'function') r.centerView();
         else if (typeof r.centerMap === 'function') r.centerMap();
@@ -536,7 +535,7 @@ class MapInteraction {
     }
 
     _centerOnTerritory(territory) {
-        const r = this.mapRenderer;
+var r = this.mapRenderer;
         if (!r) return;
         if (typeof r.centerOnTerritory === 'function') {
             r.centerOnTerritory(territory.id || `${territory.x},${territory.y}`);
@@ -567,9 +566,8 @@ class MapInteraction {
 
     handleTerritoryClick(territory, event) {
         if (this.state.hasDragged) return;
-
-        const now = Date.now();
-        const isDoubleClick = (now - this.lastClickTime) < this.doubleClickDelay;
+var now = Date.now();
+var isDoubleClick = (now - this.lastClickTime) < this.doubleClickDelay;
         this.lastClickTime = now;
 
         if (isDoubleClick) {
@@ -596,8 +594,7 @@ class MapInteraction {
         this.contextMenu.isVisible = true;
         this.contextMenu.territory = territory;
         this.contextMenu.position = { x, y };
-
-        const menu = document.createElement('div');
+var menu = document.createElement('div');
         menu.id = 'territory-context-menu';
         menu.className = 'context-menu';
         menu.style.cssText = `
@@ -614,10 +611,9 @@ class MapInteraction {
             color: #fff;
             font-family: sans-serif;
         `;
-
-        const items = this.getContextMenuItems(territory);
+var items = this.getContextMenuItems(territory);
         items.forEach(item => {
-            const el = document.createElement('div');
+var el = document.createElement('div');
             el.className = 'context-menu-item';
             el.textContent = item.text;
             el.style.cssText = `
@@ -633,8 +629,7 @@ class MapInteraction {
         });
 
         document.body.appendChild(menu);
-
-        const hide = (ev) => {
+var hide = (ev) => {
             if (!menu.contains(ev.target)) {
                 this.hideContextMenu();
                 document.removeEventListener('click', hide);
@@ -644,10 +639,10 @@ class MapInteraction {
     }
 
     getContextMenuItems(territory) {
-        const items = [];
-        const nation = window.Nation;
-        const isOwned = !!territory.ownerId;
-        const isMine = isOwned && territory.ownerId === (nation?.id || nation?.playerId || 'player');
+var items = [];
+var nation = window.Nation;
+var isOwned = !!territory.ownerId;
+var isMine = isOwned && territory.ownerId === (nation?.id || nation?.playerId || 'player');
 
         if (!isOwned) {
             items.push({ text: 'Claim Territory', action: (t) => this._claimTerritory(t) });
@@ -665,65 +660,103 @@ class MapInteraction {
     }
 
     hideContextMenu() {
-        const menu = document.getElementById('territory-context-menu');
+var menu = document.getElementById('territory-context-menu');
         if (menu) menu.remove();
         this.contextMenu.isVisible = false;
         this.contextMenu.territory = null;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // TOOLTIPS
+    // TOOLTIPS - Integrated into sidebar
     // ══════════════════════════════════════════════════════════════════════════
 
     showTerritoryTooltip(territory) {
-        this.hideTooltip();
-
-        const tooltip = document.createElement('div');
-        tooltip.id = 'territory-tooltip';
-        tooltip.className = 'territory-tooltip';
-        tooltip.style.cssText = `
-            position: fixed;
-            background: rgba(0, 0, 0, 0.9);
-            color: #fff;
-            padding: 10px;
-            border-radius: 6px;
-            pointer-events: none;
-            z-index: 2000;
-            max-width: 200px;
-            font-size: 12px;
-            font-family: sans-serif;
-        `;
-
-        const ownerName = territory.ownerId
+        // Instead of floating tooltip, update sidebar hover info panel
+        var hoverInfo = document.getElementById('map-hover-info');
+        if (!hoverInfo) {
+            // Create hover info group if it doesn't exist
+            var sidebar = document.getElementById('right-sidebar');
+            if (sidebar) {
+                var groupHtml = `
+                    <div class="map-control-group" data-group="hover-info">
+                        <div class="map-control-header" data-toggle="hover-info">
+                            <span class="map-control-title">Hover Info</span>
+                            <span class="map-control-toggle">▼</span>
+                        </div>
+                        <div class="map-control-body">
+                            <div id="map-hover-info" class="map-hover-info"></div>
+                        </div>
+                    </div>
+                `;
+                // Insert after map filters
+                var mapFilters = sidebar.querySelector('[data-group="map-filters"]');
+                if (mapFilters) {
+                    mapFilters.insertAdjacentHTML('afterend', groupHtml);
+                } else {
+                    sidebar.insertAdjacentHTML('afterbegin', groupHtml);
+                }
+                
+                // Setup collapse toggle
+                var header = sidebar.querySelector('[data-toggle="hover-info"]');
+                if (header && this.mapRenderer && this.mapRenderer.toggleGroup) {
+                    header.onclick = () => this.mapRenderer.toggleGroup('hover-info');
+                }
+                
+                hoverInfo = document.getElementById('map-hover-info');
+            }
+        }
+        
+        if (!hoverInfo) return;
+        
+        // Show the group
+        var hoverGroup = document.querySelector('[data-group="hover-info"]');
+        if (hoverGroup) {
+            hoverGroup.style.display = 'block';
+        }
+        
+        var ownerName = territory.ownerId
             ? (territory.ownerName || `Nation ${territory.ownerId}`)
             : 'Unclaimed';
-        const terrain = territory.terrain || 'unknown';
-
-        tooltip.innerHTML = `
-            <strong style="display:block;margin-bottom:4px;">${territory.name || `(${territory.x}, ${territory.y})`}</strong>
-            <div style="margin-bottom:2px;"><span style="color:#88c;">Terrain:</span> ${terrain}</div>
-            <div style="margin-bottom:2px;"><span style="color:#88c;">Owner:</span> ${ownerName}</div>
+        var terrain = territory.terrain || 'plains';
+        var coords = `(${territory.x}, ${territory.y})`;
+        
+        hoverInfo.innerHTML = `
+            <div class="hover-info-section">
+                <div class="hover-info-label">Location</div>
+                <div class="hover-info-value">${territory.name || coords}</div>
+            </div>
+            <div class="hover-info-section">
+                <div class="hover-info-label">Coordinates</div>
+                <div class="hover-info-value">${coords}</div>
+            </div>
+            <div class="hover-info-section">
+                <div class="hover-info-label">Terrain</div>
+                <div class="hover-info-value">${terrain}</div>
+            </div>
+            <div class="hover-info-section">
+                <div class="hover-info-label">Owner</div>
+                <div class="hover-info-value">${ownerName}</div>
+            </div>
             ${territory.resources && Object.keys(territory.resources).length > 0
-                ? `<div style="margin-bottom:2px;"><span style="color:#88c;">Resources:</span> ${Object.entries(territory.resources).filter(([_,v])=>v>0).map(([k])=>k).join(', ')}</div>`
-                : '<div style="margin-bottom:2px;"><span style="color:#88c;">Resources:</span> None</div>'
+                ? `<div class="hover-info-section">
+                    <div class="hover-info-label">Resources</div>
+                    <div class="hover-info-resources">
+                        ${Object.entries(territory.resources)
+                            .filter(([_, v]) => v > 0)
+                            .map(([k, v]) => `<span class="resource-tag">${k}: ${v}</span>`)
+                            .join('')}
+                    </div>
+                </div>`
+                : '<div class="hover-info-section"><div class="hover-info-label">Resources</div><div class="hover-info-value hover-info-empty">None</div></div>'
             }
         `;
-
-        document.body.appendChild(tooltip);
-
-        const move = (ev) => {
-            tooltip.style.left = (ev.clientX + 12) + 'px';
-            tooltip.style.top = (ev.clientY - 8) + 'px';
-        };
-        this.canvas.addEventListener('mousemove', move);
-        tooltip._move = move;
     }
 
     hideTooltip() {
-        const tooltip = document.getElementById('territory-tooltip');
-        if (tooltip) {
-            if (tooltip._move) this.canvas.removeEventListener('mousemove', tooltip._move);
-            tooltip.remove();
+        // Hide the hover info group when not hovering
+        var hoverGroup = document.querySelector('[data-group="hover-info"]');
+        if (hoverGroup) {
+            hoverGroup.style.display = 'none';
         }
     }
 
@@ -805,8 +838,8 @@ class MapInteraction {
     }
 
     _getPinchDistance(touches) {
-        const dx = touches[0].clientX - touches[1].clientX;
-        const dy = touches[0].clientY - touches[1].clientY;
+var dx = touches[0].clientX - touches[1].clientX;
+var dy = touches[0].clientY - touches[1].clientY;
         return Math.sqrt(dx * dx + dy * dy);
     }
 }
@@ -817,3 +850,4 @@ window.MapInteraction = MapInteraction;
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { MapInteraction };
 }
+

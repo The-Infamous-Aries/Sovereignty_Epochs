@@ -96,7 +96,7 @@ class TerritoryManager {
      * data: { x, y } or { territory: { x, y } }
      */
     handleTerritoryClaimRequest(data) {
-        const territory = data.territory || data;
+var territory = data.territory || data;
         if (!territory || territory.x === undefined || territory.y === undefined) {
             console.error('Territory Manager: no valid coordinates for claim');
             this._notify('Invalid territory coordinates', 'error');
@@ -104,28 +104,28 @@ class TerritoryManager {
         }
 
         const { x, y } = territory;
-        const nation = this._getPlayerNation();
+var nation = this._getPlayerNation();
         if (!nation) {
             this._notify('No nation found', 'error');
             return;
         }
 
         // Validate the claim through the full rules pipeline
-        const result = this.canClaim(x, y, nation.id || nation.playerId);
+var result = this.canClaim(x, y, nation.id || nation.playerId);
         if (!result.allowed) {
             this._notify(result.reason || 'Cannot claim this territory', 'warning');
             return;
         }
 
         // Calculate total cost: land purchase + WorldBank territory tax
-        const costInfo = this._calculateClaimCost(nation);
+var costInfo = this._calculateClaimCost(nation);
         if (nation.money < costInfo.totalCost) {
             this._notify(`Need $${costInfo.totalCost.toLocaleString()}, have $${nation.money.toLocaleString()}`, 'error');
             return;
         }
 
         // Execute the purchase
-        const success = this._executeClaim(x, y, nation, costInfo);
+var success = this._executeClaim(x, y, nation, costInfo);
         if (success) {
             this._notify(`Territory claimed at (${x}, ${y})`, 'success');
             window.EventBus.emit(GameEvents.TERRITORY_ADDED, {
@@ -142,13 +142,11 @@ class TerritoryManager {
      * Handle an abandon request.
      */
     handleTerritoryAbandonRequest(data) {
-        const territory = data.territory || data;
+var territory = data.territory || data;
         if (!territory || territory.x === undefined || territory.y === undefined) return;
-
-        const nation = this._getPlayerNation();
+var nation = this._getPlayerNation();
         if (!nation) return;
-
-        const key = `${territory.x},${territory.y}`;
+var key = `${territory.x},${territory.y}`;
         if (this.abandonTerritory(key, nation.id || nation.playerId)) {
             this._notify('Territory abandoned', 'info');
         }
@@ -160,26 +158,24 @@ class TerritoryManager {
      */
     canClaim(x, y, nationId) {
         if (!this.gridMap) return { allowed: false, reason: 'Map data not loaded' };
-
-        const nation = this._getNationById(nationId);
+var nation = this._getNationById(nationId);
         if (!nation) return { allowed: false, reason: 'Nation not found' };
-
-        const key = `${x},${y}`;
-        const existing = this.gridMap.getTerritory(x, y);
+var key = `${x},${y}`;
+var existing = this.gridMap.getTerritory(x, y);
         if (existing && existing.ownerId) {
             return { allowed: false, reason: 'Territory already claimed' };
         }
 
         // Must have mapBlocks available
-        const mapBlocks = nation.mapBlocks || 0;
-        const ownedCount = (nation.territories || []).length;
+var mapBlocks = nation.mapBlocks || 0;
+var ownedCount = (nation.territories || []).length;
         if (ownedCount >= mapBlocks) {
             return { allowed: false, reason: 'Buy another land block first' };
         }
 
         // Adjacency check: first claim is free, otherwise must touch existing territory
         if (ownedCount > 0) {
-            const touches = this._touchesExistingTerritory(x, y, nationId);
+var touches = this._touchesExistingTerritory(x, y, nationId);
             if (!touches) {
                 return { allowed: false, reason: 'New territory must touch your nation' };
             }
@@ -194,12 +190,11 @@ class TerritoryManager {
      */
     abandonTerritory(territoryId, nationId) {
         if (!this.gridMap) return false;
-
-        const nation = this._getNationById(nationId);
+var nation = this._getNationById(nationId);
         if (!nation) return false;
 
         // Parse key "x,y"
-        let x, y;
+var x, y;
         if (typeof territoryId === 'string' && territoryId.includes(',')) {
             [x, y] = territoryId.split(',').map(Number);
         } else if (typeof territoryId === 'object' && territoryId.x !== undefined) {
@@ -208,8 +203,7 @@ class TerritoryManager {
         } else {
             return false;
         }
-
-        const territory = this.gridMap.getTerritory(x, y);
+var territory = this.gridMap.getTerritory(x, y);
         if (!territory || !territory.ownerId) return false;
         if (territory.ownerId !== nationId) return false;
 
@@ -219,8 +213,8 @@ class TerritoryManager {
         territory.claimedDate = null;
 
         // Remove from nation's territory list
-        const key = `${x},${y}`;
-        const idx = nation.territories ? nation.territories.indexOf(key) : -1;
+var key = `${x},${y}`;
+var idx = nation.territories ? nation.territories.indexOf(key) : -1;
         if (idx !== -1) {
             nation.territories.splice(idx, 1);
         }
@@ -239,11 +233,9 @@ class TerritoryManager {
      */
     transferTerritory(territoryId, fromNationId, toNationId) {
         if (!this.gridMap) return false;
-
-        const toNation = this._getNationById(toNationId);
+var toNation = this._getNationById(toNationId);
         if (!toNation) return false;
-
-        let x, y;
+var x, y;
         if (typeof territoryId === 'string' && territoryId.includes(',')) {
             [x, y] = territoryId.split(',').map(Number);
         } else if (typeof territoryId === 'object' && territoryId.x !== undefined) {
@@ -252,8 +244,7 @@ class TerritoryManager {
         } else {
             return false;
         }
-
-        const territory = this.gridMap.getTerritory(x, y);
+var territory = this.gridMap.getTerritory(x, y);
         if (!territory || territory.ownerId !== fromNationId) return false;
 
         territory.ownerId = toNationId;
@@ -261,9 +252,9 @@ class TerritoryManager {
         territory.claimedDate = Date.now();
 
         // Remove from old nation, add to new
-        const fromNation = this._getNationById(fromNationId);
+var fromNation = this._getNationById(fromNationId);
         if (fromNation && fromNation.territories) {
-            const idx = fromNation.territories.indexOf(`${x},${y}`);
+var idx = fromNation.territories.indexOf(`${x},${y}`);
             if (idx !== -1) fromNation.territories.splice(idx, 1);
         }
         if (!toNation.territories) toNation.territories = [];
@@ -295,19 +286,18 @@ class TerritoryManager {
      * Returns { baseCost, taxAmount, totalCost, breakdown }
      */
     _calculateClaimCost(nation) {
-        const landCost = this.nationSystem && typeof this.nationSystem.landCost === 'function'
+var landCost = this.nationSystem && typeof this.nationSystem.landCost === 'function'
             ? this.nationSystem.landCost()
             : 0;
-
-        let wbCost = { baseCost: 0, taxAmount: 0, totalCost: 0, breakdown: {} };
+var wbCost = { baseCost: 0, taxAmount: 0, totalCost: 0, breakdown: {} };
         if (this.worldBank && typeof this.worldBank.calculateTerritoryPurchaseCost === 'function') {
             wbCost = this.worldBank.calculateTerritoryPurchaseCost(nation);
         }
 
         // The land cost buys 100 miles = 1 map block = 1 tile
-        const baseCost = Math.max(landCost, wbCost.baseCost || 0);
-        const taxAmount = wbCost.taxAmount || 0;
-        const totalCost = baseCost + taxAmount;
+var baseCost = Math.max(landCost, wbCost.baseCost || 0);
+var taxAmount = wbCost.taxAmount || 0;
+var totalCost = baseCost + taxAmount;
 
         return {
             baseCost,
@@ -331,7 +321,7 @@ class TerritoryManager {
                 // buyLand() buys 1 mile; we need 100 miles per block.
                 // However, the first 1000 miles are free. For simplicity and correctness,
                 // we increment land by 100 and deduct the cost once.
-                const milesNeeded = 100;
+var milesNeeded = 100;
                 for (let i = 0; i < milesNeeded; i++) {
                     if (!this.nationSystem.buyLand()) {
                         throw new Error('Failed to purchase land miles');
@@ -346,7 +336,7 @@ class TerritoryManager {
 
             // 2. Record territory purchase with World Bank (taxes, tracking)
             if (this.worldBank && typeof this.worldBank.recordTerritoryPurchase === 'function') {
-                const currentDay = window.TimeSystem ? window.TimeSystem.currentDay : 0;
+var currentDay = window.TimeSystem ? window.TimeSystem.currentDay : 0;
                 this.worldBank.recordTerritoryPurchase(nation, currentDay, costInfo.taxAmount);
             }
 
@@ -380,22 +370,21 @@ class TerritoryManager {
     handleInfrastructureBuild(data) {
         const { territory, infrastructureType, cost } = data || {};
         if (!territory || !infrastructureType) return;
-        const key = `${territory.x},${territory.y}`;
+var key = `${territory.x},${territory.y}`;
         this.buildInfrastructure(key, infrastructureType, cost || {});
     }
 
     handleTerritoryUpgrade(data) {
         const { territory, cost } = data || {};
         if (!territory) return;
-        const key = `${territory.x},${territory.y}`;
+var key = `${territory.x},${territory.y}`;
         this.upgradeTerritory(key, cost || {});
     }
 
     buildInfrastructure(territoryId, infrastructureType, cost) {
-        const territory = this._resolveTerritory(territoryId);
+var territory = this._resolveTerritory(territoryId);
         if (!territory || territory.ownerId !== (this.player?.playerId || 'player')) return false;
-
-        const nation = this._getPlayerNation();
+var nation = this._getPlayerNation();
         if (!nation || nation.money < (cost.money || 0)) return false;
 
         nation.money -= cost.money || 0;
@@ -410,10 +399,9 @@ class TerritoryManager {
     }
 
     upgradeTerritory(territoryId, upgradeCost) {
-        const territory = this._resolveTerritory(territoryId);
+var territory = this._resolveTerritory(territoryId);
         if (!territory || !territory.ownerId) return false;
-
-        const nation = this._getPlayerNation();
+var nation = this._getPlayerNation();
         if (!nation || nation.money < (upgradeCost.money || 0)) return false;
 
         nation.money -= upgradeCost.money || 0;
@@ -438,12 +426,11 @@ class TerritoryManager {
             console.error('Territory Manager: invalid attack target');
             return;
         }
-
-        const defenseStrength = this.calculateTerritoryDefense(territory);
-        const attackSuccess = attackForce > defenseStrength * 1.2;
+var defenseStrength = this.calculateTerritoryDefense(territory);
+var attackSuccess = attackForce > defenseStrength * 1.2;
 
         if (attackSuccess) {
-            const previousOwner = territory.ownerId;
+var previousOwner = territory.ownerId;
             this.transferTerritory(`${territory.x},${territory.y}`, previousOwner, attacker);
 
             // War damage
@@ -464,7 +451,7 @@ class TerritoryManager {
     }
 
     calculateTerritoryDefense(territory) {
-        let defense = (territory.population || 0) * 0.01; // militia
+var defense = (territory.population || 0) * 0.01; // militia
         defense += territory.garrisonStrength || 0;
         if (territory.bonuses && territory.bonuses.mountainous) {
             defense *= territory.bonuses.mountainous.defense || 1;
@@ -480,13 +467,12 @@ class TerritoryManager {
 
     handleDayPassed(data) {
         if (!this.gridMap) return;
-
-        const territories = this.gridMap.getAllTerritories();
+var territories = this.gridMap.getAllTerritories();
         territories.forEach(territory => {
             if (!territory.ownerId) return;
 
             // Daily income
-            const income = this.calculateTerritoryIncome(territory);
+var income = this.calculateTerritoryIncome(territory);
             this.applyTerritoryIncome(territory.ownerId, income);
 
             // Population growth
@@ -502,22 +488,19 @@ class TerritoryManager {
      */
     calculateTerritoryIncome(territory) {
         if (!territory.ownerId) return { money: 0, materials: 0, food: 0 };
-
-        const population = territory.population || 0;
-        const development = territory.developmentLevel || 1;
-        const infrastructure = territory.infrastructure || 0;
-
-        const devMultiplier = 1 + (development - 1) * 0.2;
-        const infraMultiplier = 1 + infrastructure / 100;
-
-        let baseIncome = {
+var population = territory.population || 0;
+var development = territory.developmentLevel || 1;
+var infrastructure = territory.infrastructure || 0;
+var devMultiplier = 1 + (development - 1) * 0.2;
+var infraMultiplier = 1 + infrastructure / 100;
+var baseIncome = {
             money: Math.floor(population * 0.5 * devMultiplier * infraMultiplier),
             materials: 0,
             food: Math.floor(population * 0.1 * devMultiplier * infraMultiplier)
         };
 
         // Resource extraction income
-        const resources = territory.resources || {};
+var resources = territory.resources || {};
         Object.values(resources).forEach(resource => {
             if (resource.type === 'iron' || resource.type === 'coal') {
                 baseIncome.materials += Math.floor((resource.maxExtraction || 0) * 0.8);
@@ -547,31 +530,25 @@ class TerritoryManager {
     }
 
     updateTerritoryPopulation(territory) {
-        const growthRate = GameConfig.POPULATION_GROWTH?.BASE_RATE || 0.001;
-        let growth = (territory.population || 0) * growthRate;
+var growthRate = GameConfig.POPULATION_GROWTH?.BASE_RATE || 0.001;
+var growth = (territory.population || 0) * growthRate;
 
         // Happiness modifier
         if (window.Nation && window.Nation.happiness) {
-            const happinessModifier = (window.Nation.happiness - 50) / 50;
+var happinessModifier = (window.Nation.happiness - 50) / 50;
             growth *= (1 + happinessModifier * (GameConfig.POPULATION_GROWTH?.HAPPINESS_MODIFIER || 0));
         }
 
         // Fertility bonus
         growth *= (1 + (territory.fertility || 0) * 0.5);
 
-        // Capacity constraint
-        const capacity = (territory.infrastructure || 0) * 100;
-        if ((territory.population || 0) > capacity * 0.8) {
-            growth *= GameConfig.POPULATION_GROWTH?.CAPACITY_MODIFIER || 0.5;
-        }
-
         territory.population = Math.floor((territory.population || 0) + growth);
     }
 
     extractTerritoryResources(territory) {
-        const resources = territory.resources || {};
+var resources = territory.resources || {};
         Object.values(resources).forEach(resource => {
-            const extracted = Math.min(resource.maxExtraction || 0, (resource.abundance || 0) - (resource.extracted || 0));
+var extracted = Math.min(resource.maxExtraction || 0, (resource.abundance || 0) - (resource.extracted || 0));
             resource.extracted = (resource.extracted || 0) + extracted;
 
             if (territory.ownerId === 'player' && window.Nation) {
@@ -639,11 +616,11 @@ class TerritoryManager {
 
     _touchesExistingTerritory(x, y, nationId) {
         if (!this.gridMap) return false;
-        const adjacent = [
+var adjacent = [
             [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]
         ];
         return adjacent.some(([ax, ay]) => {
-            const t = this.gridMap.getTerritory(ax, ay);
+var t = this.gridMap.getTerritory(ax, ay);
             return t && t.ownerId === nationId;
         });
     }
@@ -673,8 +650,8 @@ class TerritoryManager {
     }
 
     getNationTerritoryStats(nationId) {
-        const territories = this.getTerritoriesByOwner(nationId);
-        const stats = {
+var territories = this.getTerritoriesByOwner(nationId);
+var stats = {
             count: territories.length,
             totalPopulation: 0,
             totalArea: territories.length * 100,
@@ -684,7 +661,7 @@ class TerritoryManager {
         territories.forEach(t => {
             stats.totalPopulation += t.population || 0;
             stats.avgDevelopment += t.developmentLevel || 0;
-            const income = this.calculateTerritoryIncome(t);
+var income = this.calculateTerritoryIncome(t);
             Object.keys(stats.totalIncome).forEach(r => {
                 stats.totalIncome[r] += income[r] || 0;
             });
@@ -706,7 +683,7 @@ class TerritoryManager {
     // ══════════════════════════════════════════════════════════════════════════
 
     update(deltaTime) {
-        const now = Date.now();
+var now = Date.now();
         if (now - this.lastUpdateTime >= this.updateInterval) {
             this.lastUpdateTime = now;
         }
@@ -738,7 +715,13 @@ class TerritoryManager {
 window.TerritoryManager = TerritoryManager;
 window.TerritorySystem = TerritoryManager;
 
+// Singleton instance — used by map-integration.js for direct method calls
+var _territoryManagerInstance = new TerritoryManager();
+_territoryManagerInstance.initialize();
+window.TerritoryManagerInstance = _territoryManagerInstance;
+
 // Export for module systems
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { TerritoryManager };
 }
+

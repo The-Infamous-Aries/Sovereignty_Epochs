@@ -49,8 +49,8 @@ class GridMapData {
     // ══════════════════════════════════════════════════════════════════════════
 
     _buildFactionColors() {
-        const src = (typeof GAME_COLORS !== 'undefined') ? GAME_COLORS : {};
-        const out = {};
+var src = (typeof GAME_COLORS !== 'undefined') ? GAME_COLORS : {};
+var out = {};
         for (const [key, def] of Object.entries(src)) {
             out[key] = {
                 key: key,
@@ -74,8 +74,8 @@ class GridMapData {
      * Never overwrites an existing claimed tile.
      */
     _ensureTile(x, y) {
-        const key = `${x},${y}`;
-        let tile = this.territories.get(key);
+var key = `${x},${y}`;
+var tile = this.territories.get(key);
 
         if (!tile) {
             // Expand bounds
@@ -114,7 +114,7 @@ class GridMapData {
      * Generate terrain type for a grid tile using deterministic noise.
      */
     generateTerrain(x, y) {
-        const noise = this.simpleNoise(x * 0.1, y * 0.1);
+var noise = this.simpleNoise(x * 0.1, y * 0.1);
 
         if (noise > 0.6) return 'mountain';
         if (noise > 0.3) return 'hills';
@@ -128,8 +128,8 @@ class GridMapData {
      * Generate base resources for a grid tile based on terrain.
      */
     generateTileResources(x, y) {
-        const terrain = this.generateTerrain(x, y);
-        const base = { food: 0, materials: 0, energy: 0, money: 0 };
+var terrain = this.generateTerrain(x, y);
+var base = { food: 0, materials: 0, energy: 0, money: 0 };
 
         switch (terrain) {
             case 'plains':
@@ -163,7 +163,7 @@ class GridMapData {
      * Same coordinates always produce the same value.
      */
     seededRandom(x, y) {
-        const n = Math.sin(x * 12.9898 + y * 4.1414) * 43758.5453;
+var n = Math.sin(x * 12.9898 + y * 4.1414) * 43758.5453;
         return (n - Math.floor(n));
     }
 
@@ -171,7 +171,7 @@ class GridMapData {
      * Simple noise for terrain generation (returns -1 to 1).
      */
     simpleNoise(x, y) {
-        const n = Math.sin(x * 12.9898 + y * 4.1414) * 43758.5453;
+var n = Math.sin(x * 12.9898 + y * 4.1414) * 43758.5453;
         return (n - Math.floor(n)) * 2 - 1;
     }
 
@@ -185,7 +185,7 @@ class GridMapData {
      * Throws if already claimed by another nation.
      */
     claimTerritory(x, y, nationId, factionColor) {
-        const territory = this._ensureTile(x, y);
+var territory = this._ensureTile(x, y);
 
         if (territory.ownerId && territory.ownerId !== nationId) {
             throw new Error('Territory already claimed by another nation');
@@ -199,7 +199,7 @@ class GridMapData {
         if (!this.nations.has(nationId)) {
             this.nations.set(nationId, []);
         }
-        const nationTiles = this.nations.get(nationId);
+var nationTiles = this.nations.get(nationId);
         if (!nationTiles.includes(`${x},${y}`)) {
             nationTiles.push(`${x},${y}`);
         }
@@ -219,19 +219,18 @@ class GridMapData {
      * Remove ownership from a tile (abandon).
      */
     releaseTerritory(x, y) {
-        const key = `${x},${y}`;
-        const territory = this.territories.get(key);
+var key = `${x},${y}`;
+var territory = this.territories.get(key);
         if (!territory || !territory.ownerId) return false;
-
-        const oldOwner = territory.ownerId;
+var oldOwner = territory.ownerId;
         territory.ownerId = null;
         territory.ownerFaction = null;
         territory.claimedDate = null;
 
         // Remove from nation tracking
         if (this.nations.has(oldOwner)) {
-            const tiles = this.nations.get(oldOwner);
-            const idx = tiles.indexOf(key);
+var tiles = this.nations.get(oldOwner);
+var idx = tiles.indexOf(key);
             if (idx !== -1) tiles.splice(idx, 1);
         }
 
@@ -247,7 +246,7 @@ class GridMapData {
      * Transfer ownership from one nation to another.
      */
     transferTerritory(x, y, fromNationId, toNationId) {
-        const territory = this._ensureTile(x, y);
+var territory = this._ensureTile(x, y);
         if (!territory.ownerId || territory.ownerId !== fromNationId) return false;
 
         territory.ownerId = toNationId;
@@ -256,8 +255,8 @@ class GridMapData {
 
         // Update nation tracking
         if (this.nations.has(fromNationId)) {
-            const tiles = this.nations.get(fromNationId);
-            const idx = tiles.indexOf(`${x},${y}`);
+var tiles = this.nations.get(fromNationId);
+var idx = tiles.indexOf(`${x},${y}`);
             if (idx !== -1) tiles.splice(idx, 1);
         }
         if (!this.nations.has(toNationId)) this.nations.set(toNationId, []);
@@ -284,9 +283,9 @@ class GridMapData {
         // Count tiles per faction
         for (const tiles of this.nations.values()) {
             for (const key of tiles) {
-                const t = this.territories.get(key);
+var t = this.territories.get(key);
                 if (t && t.ownerFaction) {
-                    const fKey = this._getFactionKeyByColor(t.ownerFaction);
+var fKey = this._getFactionKeyByColor(t.ownerFaction);
                     if (fKey && this.FACTION_COLORS[fKey]) {
                         this.FACTION_COLORS[fKey].members++;
                     }
@@ -295,12 +294,12 @@ class GridMapData {
         }
 
         // Calculate World Congress seats (min 1 + proportional)
-        const totalMembers = Object.values(this.FACTION_COLORS)
+var totalMembers = Object.values(this.FACTION_COLORS)
             .reduce((sum, f) => sum + f.members, 0);
 
         Object.keys(this.FACTION_COLORS).forEach(f => {
-            const members = this.FACTION_COLORS[f].members;
-            const pctSeats = totalMembers > 0
+var members = this.FACTION_COLORS[f].members;
+var pctSeats = totalMembers > 0
                 ? Math.floor((members / totalMembers) * 5)
                 : 0;
             this.FACTION_COLORS[f].seats = Math.max(1, 1 + pctSeats);
@@ -319,7 +318,7 @@ class GridMapData {
             return window.Nation.factionColor;
         }
         if (window.GameEngine && window.GameEngine.nations) {
-            const n = window.GameEngine.nations[nationId];
+var n = window.GameEngine.nations[nationId];
             if (n && n.factionColor) return n.factionColor;
         }
         return null;
@@ -355,7 +354,7 @@ class GridMapData {
     }
 
     getNationTerritories(nationId) {
-        const keys = this.nations.get(nationId) || [];
+var keys = this.nations.get(nationId) || [];
         return keys.map(k => this.territories.get(k)).filter(Boolean);
     }
 
@@ -364,10 +363,10 @@ class GridMapData {
     }
 
     getTerritoriesInBounds(minX, maxX, minY, maxY) {
-        const out = [];
+var out = [];
         for (let x = minX; x <= maxX; x++) {
             for (let y = minY; y <= maxY; y++) {
-                const t = this.territories.get(`${x},${y}`);
+var t = this.territories.get(`${x},${y}`);
                 if (t) out.push(t);
             }
         }
@@ -398,5 +397,8 @@ class GridMapData {
 }
 
 // Singleton instance
-const GridMap = new GridMapData();
+var GridMap = new GridMapData();
 window.GridMap = GridMap;
+
+
+

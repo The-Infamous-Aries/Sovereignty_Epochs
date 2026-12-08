@@ -45,7 +45,7 @@ class MapIntegration {
         await this.loadFilterModules();
 
         // 3. Find or create canvas
-        const canvas = this.getOrCreateCanvas();
+var canvas = this.getOrCreateCanvas();
         if (!canvas) {
             console.error('Failed to create map canvas');
             return false;
@@ -77,8 +77,8 @@ class MapIntegration {
      */
     waitForGameSystems() {
         return new Promise((resolve) => {
-            const check = () => {
-                const ready =
+var check = () => {
+var ready =
                     window.GridMap &&
                     window.EventBus;
 
@@ -107,51 +107,28 @@ class MapIntegration {
      */
     loadFilterModules() {
         return new Promise((resolve) => {
-            const filters = [
-                'map/Filters/base-filter.js',
-                'map/Filters/nation-filter.js',
-                'map/Filters/alliance-filter.js',
-                'map/Filters/treaty-filter.js',
-                'map/Filters/war-filter.js',
-                'map/Filters/currency-filter.js'
-            ];
-
-            let loaded = 0;
-            const onLoad = () => {
-                loaded++;
-                if (loaded >= filters.length) resolve();
-            };
-
-            for (const src of filters) {
-                const s = document.createElement('script');
-                s.src = src;
-                s.onload = onLoad;
-                s.onerror = () => {
-                    console.warn('Failed to load filter module:', src);
-                    onLoad();
-                };
-                document.head.appendChild(s);
-            }
+            // Filter classes are already loaded via static <script defer> tags in index.html
+            resolve();
         });
     }
 
     /**
      * Find existing canvas or create one.
-     * Prefers #game-map, falls back to creating one in #map-container /
-     * #game-container / document.body.
+     * Canvas should be inside #panel-map so it's only visible on map tab.
      */
     getOrCreateCanvas() {
-        let canvas = document.getElementById('game-map') ||
+var canvas = document.getElementById('game-map') ||
             document.getElementById('map-canvas') ||
-            document.getElementById('grid-canvas') ||
-            document.querySelector('#map-container canvas');
+            document.getElementById('grid-canvas');
 
         if (!canvas) {
             canvas = document.createElement('canvas');
             canvas.id = 'game-map';
             canvas.className = 'game-map';
-
-            const container = document.getElementById('map-container') ||
+            
+            // Find the map panel (not map-container which is always visible)
+var container = document.getElementById('panel-map') ||
+                document.getElementById('map-container') ||
                 document.getElementById('game-container') ||
                 document.body;
 
@@ -159,6 +136,9 @@ class MapIntegration {
             canvas.style.display = 'block';
             canvas.style.width = '100%';
             canvas.style.height = '100%';
+            canvas.style.position = 'absolute';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
 
             container.insertBefore(canvas, container.firstChild);
         }
@@ -171,18 +151,11 @@ class MapIntegration {
      */
     loadMapStyles() {
         if (!document.getElementById('map-ui-styles')) {
-            const link = document.createElement('link');
+var link = document.createElement('link');
             link.id = 'map-ui-styles';
             link.rel = 'stylesheet';
             link.href = './map/map-ui-styles.css';
             document.head.appendChild(link);
-        }
-
-        if (!document.querySelector('link[href*="font-awesome"]')) {
-            const fa = document.createElement('link');
-            fa.rel = 'stylesheet';
-            fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css';
-            document.head.appendChild(fa);
         }
     }
 
@@ -194,7 +167,7 @@ class MapIntegration {
         if (!this.enhancedRenderer) return;
 
         // Pass system references to renderer and all filters
-        const systems = {
+var systems = {
             gridMap: this.gridMap,
             gameEngine: this.gameEngine,
             nationSystem: this.nationSystem,
@@ -225,7 +198,7 @@ class MapIntegration {
         if (!window.EventBus || !this.enhancedRenderer) return;
 
         // Re-render on game events
-        const eventsToForward = [
+var eventsToForward = [
             'nation_updated', 'territory_claimed', 'territory_released',
             'territory_transferred', 'alliance_created', 'alliance_updated',
             'war_declared', 'treaty_signed', 'land_purchased', 'infra_purchased'
@@ -247,14 +220,16 @@ class MapIntegration {
 
         // Claim requests from the map interaction controller
         window.EventBus.on('claim_territory', (data) => {
-            if (window.TerritoryManager && typeof window.TerritoryManager.handleTerritoryClaimRequest === 'function') {
-                window.TerritoryManager.handleTerritoryClaimRequest(data);
+            var mgr = window.TerritoryManagerInstance || (window.TerritoryManager && typeof window.TerritoryManager.handleTerritoryClaimRequest === 'function' ? window.TerritoryManager : null);
+            if (mgr && typeof mgr.handleTerritoryClaimRequest === 'function') {
+                mgr.handleTerritoryClaimRequest(data);
             }
         });
 
         window.EventBus.on('abandon_territory', (data) => {
-            if (window.TerritoryManager && typeof window.TerritoryManager.handleTerritoryAbandonRequest === 'function') {
-                window.TerritoryManager.handleTerritoryAbandonRequest(data);
+            var mgr = window.TerritoryManagerInstance || (window.TerritoryManager && typeof window.TerritoryManager.handleTerritoryAbandonRequest === 'function' ? window.TerritoryManager : null);
+            if (mgr && typeof mgr.handleTerritoryAbandonRequest === 'function') {
+                mgr.handleTerritoryAbandonRequest(data);
             }
         });
     }
@@ -289,7 +264,7 @@ class MapIntegration {
 
         // Try GameEngine nations
         if (window.GameEngine && window.GameEngine.nations) {
-            const n = window.GameEngine.nations[nationId];
+var n = window.GameEngine.nations[nationId];
             if (n) {
                 return {
                     id: n.id || nationId,
@@ -415,7 +390,7 @@ class MapIntegration {
 }
 
 // Singleton
-const mapIntegrationInstance = new MapIntegration();
+var mapIntegrationInstance = new MapIntegration();
 window.MapIntegration = mapIntegrationInstance;
 
 // Auto-initialize when DOM ready
@@ -433,3 +408,6 @@ if (document.readyState === 'loading') {
 window.initializeEnhancedMap = () => {
     return window.MapIntegration.initialize();
 };
+
+
+

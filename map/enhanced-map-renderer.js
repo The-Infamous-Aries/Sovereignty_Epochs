@@ -83,7 +83,7 @@ class EnhancedMapRenderer {
 
     _loadFilters() {
         // Ensure filter classes are available (loaded via script tags)
-        const FilterClasses = {
+var FilterClasses = {
             nations: window.NationFilter,
             alliances: window.AllianceFilter,
             treaties: window.TreatyFilter,
@@ -93,7 +93,7 @@ class EnhancedMapRenderer {
 
         for (const [mode, Klass] of Object.entries(FilterClasses)) {
             if (Klass) {
-                const instance = new Klass({ mode });
+var instance = new Klass({ mode });
                 this.filters[mode] = instance;
             } else {
                 console.warn(`EnhancedMapRenderer: filter class for "${mode}" not found`);
@@ -124,25 +124,23 @@ class EnhancedMapRenderer {
     }
 
     createViewModeToggle() {
-        let container = document.getElementById('map-view-toggle');
+var container = document.getElementById('map-view-toggle');
         if (!container) {
             container = document.createElement('div');
             container.id = 'map-view-toggle';
             container.className = 'map-view-toggle';
             document.body.appendChild(container);
         }
-
-        const modes = [
+var modes = [
             { id: 'nations', label: 'Nations', icon: 'fas fa-flag' },
             { id: 'alliances', label: 'Alliances', icon: 'fas fa-users' },
             { id: 'treaties', label: 'Treaties', icon: 'fas fa-handshake' },
             { id: 'wars', label: 'Wars', icon: 'fas fa-sword' },
             { id: 'currencies', label: 'Currencies', icon: 'fas fa-coins' }
         ];
-
-        let html = '<div class="toggle-container">';
+var html = '<div class="toggle-container">';
         for (const m of modes) {
-            const active = m.id === this.viewMode ? 'active' : '';
+var active = m.id === this.viewMode ? 'active' : '';
             html += `
                 <button id="map-view-${m.id}" class="view-toggle-btn ${active}" data-mode="${m.id}">
                     <i class="${m.icon}"></i>
@@ -154,7 +152,7 @@ class EnhancedMapRenderer {
         container.innerHTML = html;
 
         for (const m of modes) {
-            const btn = document.getElementById(`map-view-${m.id}`);
+var btn = document.getElementById(`map-view-${m.id}`);
             if (btn) {
                 btn.onclick = () => this.setViewMode(m.id);
             }
@@ -162,13 +160,35 @@ class EnhancedMapRenderer {
     }
 
     createNationInteractionPanel() {
-        let panel = document.getElementById('nation-interaction-panel');
-        if (!panel) {
-            panel = document.createElement('div');
-            panel.id = 'nation-interaction-panel';
-            panel.className = 'nation-interaction-panel hidden';
-            document.body.appendChild(panel);
+        // Territory info panel will be integrated into right sidebar
+        var sidebar = document.getElementById('right-sidebar');
+        if (!sidebar) return;
+        
+        // Create territory info container inside a collapsible group
+        var infoGroup = sidebar.querySelector('[data-group="territory-info"]');
+        if (!infoGroup) {
+            var groupHtml = `
+                <div class="map-control-group" data-group="territory-info" style="display: none;">
+                    <div class="map-control-header" data-toggle="territory-info">
+                        <span class="map-control-title">Territory Info</span>
+                        <span class="map-control-toggle">▼</span>
+                    </div>
+                    <div class="map-control-body">
+                        <div id="nation-interaction-panel" class="nation-interaction-panel"></div>
+                    </div>
+                </div>
+            `;
+            sidebar.insertAdjacentHTML('beforeend', groupHtml);
+            
+            // Setup collapse toggle
+            var header = sidebar.querySelector('[data-toggle="territory-info"]');
+            if (header && this.toggleGroup) {
+                header.onclick = () => this.toggleGroup('territory-info');
+            }
         }
+        
+        var panel = document.getElementById('nation-interaction-panel');
+        if (!panel) return;
 
         panel.innerHTML = `
             <div class="panel-header">
@@ -240,54 +260,68 @@ class EnhancedMapRenderer {
     }
 
     createMapControls() {
-        let controls = document.getElementById('map-controls');
-        if (controls) {
-            const zoomInBtn = document.getElementById('zoom-in');
-            const zoomOutBtn = document.getElementById('zoom-out');
-            const centerBtn = document.getElementById('center-map');
-            const gridBtn = document.getElementById('toggle-grid');
-            const resourceBtn = document.getElementById('toggle-resources');
-            if (zoomInBtn) zoomInBtn.onclick = () => this.zoomIn();
-            if (zoomOutBtn) zoomOutBtn.onclick = () => this.zoomOut();
-            if (centerBtn) centerBtn.onclick = () => this.centerView();
-            if (gridBtn) gridBtn.onclick = () => this.toggleGrid();
-            if (resourceBtn) resourceBtn.onclick = () => this.toggleResources();
-            return;
+        var controls = document.getElementById('map-controls');
+        if (!controls) {
+            controls = document.createElement('div');
+            controls.id = 'map-controls';
+            controls.className = 'map-controls';
+            document.body.appendChild(controls);
         }
 
-        controls = document.createElement('div');
-        controls.id = 'map-controls';
-        controls.className = 'map-controls';
-        document.body.appendChild(controls);
+        if (controls.children.length === 0) {
+            controls.innerHTML = `
+                <div class="zoom-controls">
+                    <button id="zoom-in" class="control-btn"><i class="fas fa-plus"></i> Zoom In</button>
+                    <button id="zoom-out" class="control-btn"><i class="fas fa-minus"></i> Zoom Out</button>
+                    <button id="center-view" class="control-btn"><i class="fas fa-crosshairs"></i> Center</button>
+                </div>
+                <div class="display-controls">
+                    <button id="toggle-grid" class="control-btn active" title="Toggle Grid"><i class="fas fa-th"></i> Grid</button>
+                    <button id="toggle-labels" class="control-btn active" title="Toggle Labels"><i class="fas fa-tag"></i> Labels</button>
+                    <button id="toggle-resources" class="control-btn" title="Toggle Resources"><i class="fas fa-gem"></i> Resources</button>
+                </div>
+            `;
+        }
 
-        controls.innerHTML = `
-            <div class="zoom-controls">
-                <button id="zoom-in" class="control-btn"><i class="fas fa-plus"></i></button>
-                <button id="zoom-out" class="control-btn"><i class="fas fa-minus"></i></button>
-                <button id="center-view" class="control-btn"><i class="fas fa-crosshairs"></i></button>
-            </div>
-            <div class="display-controls">
-                <button id="toggle-grid" class="control-btn active" title="Toggle Grid"><i class="fas fa-th"></i></button>
-                <button id="toggle-labels" class="control-btn active" title="Toggle Labels"><i class="fas fa-tag"></i></button>
-                <button id="toggle-resources" class="control-btn" title="Toggle Resources"><i class="fas fa-gem"></i></button>
-            </div>
-        `;
-
-        document.getElementById('zoom-in').onclick = () => this.zoomIn();
-        document.getElementById('zoom-out').onclick = () => this.zoomOut();
-        document.getElementById('center-view').onclick = () => this.centerView();
-        document.getElementById('toggle-grid').onclick = () => this.toggleGrid();
-        document.getElementById('toggle-labels').onclick = () => this.toggleLabels();
-        document.getElementById('toggle-resources').onclick = () => this.toggleResources();
+        var zoomInBtn = document.getElementById('zoom-in');
+        var zoomOutBtn = document.getElementById('zoom-out');
+        var centerBtn = document.getElementById('center-view');
+        var gridBtn = document.getElementById('toggle-grid');
+        var resourceBtn = document.getElementById('toggle-resources');
+        if (zoomInBtn) zoomInBtn.onclick = () => this.zoomIn();
+        if (zoomOutBtn) zoomOutBtn.onclick = () => this.zoomOut();
+        if (centerBtn) centerBtn.onclick = () => this.centerView();
+        if (gridBtn) gridBtn.onclick = () => this.toggleGrid();
+        if (resourceBtn) resourceBtn.onclick = () => this.toggleResources();
     }
 
     createAllianceLegend() {
-        let legend = document.getElementById('alliance-legend');
-        if (!legend) {
-            legend = document.createElement('div');
-            legend.id = 'alliance-legend';
-            legend.className = 'alliance-legend hidden';
-            document.body.appendChild(legend);
+        // Legend will be integrated into right sidebar by map-ui-collapsible.js
+        // Check if sidebar exists
+        var sidebar = document.getElementById('right-sidebar');
+        if (!sidebar) return;
+        
+        // Create legend container inside a collapsible group
+        var legendGroup = sidebar.querySelector('[data-group="map-legend"]');
+        if (!legendGroup) {
+            var groupHtml = `
+                <div class="map-control-group" data-group="map-legend">
+                    <div class="map-control-header" data-toggle="map-legend">
+                        <span class="map-control-title">Map Legend</span>
+                        <span class="map-control-toggle">▼</span>
+                    </div>
+                    <div class="map-control-body">
+                        <div id="alliance-legend" class="alliance-legend"></div>
+                    </div>
+                </div>
+            `;
+            sidebar.insertAdjacentHTML('beforeend', groupHtml);
+            
+            // Setup collapse toggle
+            var header = sidebar.querySelector('[data-toggle="map-legend"]');
+            if (header && this.toggleGroup) {
+                header.onclick = () => this.toggleGroup('map-legend');
+            }
         }
     }
 
@@ -296,7 +330,7 @@ class EnhancedMapRenderer {
     // ══════════════════════════════════════════════════════════════════════════
 
     setViewMode(mode) {
-        const valid = ['nations', 'alliances', 'treaties', 'wars', 'currencies'];
+var valid = ['nations', 'alliances', 'treaties', 'wars', 'currencies'];
         if (!valid.includes(mode)) return;
         if (mode === this.viewMode) return;
 
@@ -307,17 +341,17 @@ class EnhancedMapRenderer {
         document.querySelectorAll('.view-toggle-btn').forEach(btn => {
             btn.classList.remove('active');
         });
-        const activeBtn = document.getElementById(`map-view-${mode}`);
+var activeBtn = document.getElementById(`map-view-${mode}`);
         if (activeBtn) activeBtn.classList.add('active');
 
-        // Show/hide legend
-        const legend = document.getElementById('alliance-legend');
-        if (legend) {
-            if (mode === 'alliances' || mode === 'currencies') {
-                legend.classList.remove('hidden');
+        // Show/hide legend group based on mode
+        var legendGroup = document.querySelector('[data-group="map-legend"]');
+        if (legendGroup) {
+            if (mode === 'alliances' || mode === 'currencies' || mode === 'wars' || mode === 'treaties') {
+                legendGroup.style.display = 'block';
                 this.updateLegend();
             } else {
-                legend.classList.add('hidden');
+                legendGroup.style.display = 'none';
             }
         }
 
@@ -325,24 +359,34 @@ class EnhancedMapRenderer {
     }
 
     updateLegend() {
-        const legend = document.getElementById('alliance-legend');
+var legend = document.getElementById('alliance-legend');
         if (!legend || !this.activeFilter) return;
-
-        const entries = this.activeFilter.getLegend ? this.activeFilter.getLegend() : [];
+var entries = this.activeFilter.getLegend ? this.activeFilter.getLegend() : [];
         if (entries.length === 0) {
-            legend.innerHTML = '<div class="legend-header">No Data</div>';
+            legend.innerHTML = '<div class="legend-empty">No data to display</div>';
             return;
         }
-
-        let html = '<div class="legend-header">' + this.viewMode.charAt(0).toUpperCase() + this.viewMode.slice(1) + '</div>';
+        
+        // Create clean legend with mode title
+        var modeLabels = {
+            'nations': 'Nations',
+            'alliances': 'Alliances',
+            'currencies': 'Currencies',
+            'wars': 'Active Wars',
+            'treaties': 'Treaties'
+        };
+        var title = modeLabels[this.viewMode] || 'Legend';
+        
+var html = '<div class="legend-title">' + title + '</div><div class="legend-items">';
         for (const entry of entries) {
             html += `
                 <div class="legend-item">
                     <div class="legend-color" style="background-color: ${entry.color}"></div>
-                    <span class="alliance-name">${entry.label}</span>
+                    <span class="legend-label">${entry.label}</span>
                 </div>
             `;
         }
+        html += '</div>';
         legend.innerHTML = html;
     }
 
@@ -389,8 +433,8 @@ class EnhancedMapRenderer {
     // ══════════════════════════════════════════════════════════════════════════
 
     resizeCanvas() {
-        const container = this.canvas.parentElement;
-        const rect = container.getBoundingClientRect();
+var container = this.canvas.parentElement;
+var rect = container.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) {
             requestAnimationFrame(() => this.resizeCanvas());
             return;
@@ -402,8 +446,8 @@ class EnhancedMapRenderer {
     }
 
     startRenderLoop() {
-        const targetFrameTime = 1000 / this.renderFPS;
-        const renderFrame = (currentTime) => {
+var targetFrameTime = 1000 / this.renderFPS;
+var renderFrame = (currentTime) => {
             if (currentTime - this.lastRenderTime >= targetFrameTime) {
                 this.render();
                 this.lastRenderTime = currentTime;
@@ -428,15 +472,14 @@ class EnhancedMapRenderer {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.ctx.fillStyle = '#1e3a8a';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-        const bounds = this.getVisibleBounds();
+var bounds = this.getVisibleBounds();
 
         if (this.showGrid && this.zoom > 0.5) {
             this.renderGrid(bounds);
         }
 
         // Get visible territories from grid
-        let territories = [];
+var territories = [];
         if (window.GridMap) {
             territories = window.GridMap.getTerritoriesInBounds(
                 bounds.minX, bounds.maxX, bounds.minY, bounds.maxY
@@ -444,7 +487,7 @@ class EnhancedMapRenderer {
         }
 
         // Build draw instructions from active filter
-        let drawInstructions = { tiles: [], links: [] };
+var drawInstructions = { tiles: [], links: [] };
         if (this.activeFilter) {
             drawInstructions = this.activeFilter.build(territories);
         } else {
@@ -469,8 +512,8 @@ class EnhancedMapRenderer {
     }
 
     getVisibleBounds() {
-        const tilesX = Math.ceil(this.canvas.width / (this.tileSize * this.zoom)) + 4;
-        const tilesY = Math.ceil(this.canvas.height / (this.tileSize * this.zoom)) + 4;
+var tilesX = Math.ceil(this.canvas.width / (this.tileSize * this.zoom)) + 4;
+var tilesY = Math.ceil(this.canvas.height / (this.tileSize * this.zoom)) + 4;
         return {
             minX: Math.floor(this.cameraX - tilesX / 2),
             maxX: Math.floor(this.cameraX + tilesX / 2),
@@ -480,11 +523,11 @@ class EnhancedMapRenderer {
     }
 
     screenToWorld(screenX, screenY) {
-        const rect = this.canvas.getBoundingClientRect();
-        const cx = screenX - rect.left;
-        const cy = screenY - rect.top;
-        const centerX = this.canvas.width / 2;
-        const centerY = this.canvas.height / 2;
+var rect = this.canvas.getBoundingClientRect();
+var cx = screenX - rect.left;
+var cy = screenY - rect.top;
+var centerX = this.canvas.width / 2;
+var centerY = this.canvas.height / 2;
         return {
             x: Math.floor(this.cameraX + (cx - centerX) / (this.tileSize * this.zoom)),
             y: Math.floor(this.cameraY - (cy - centerY) / (this.tileSize * this.zoom))
@@ -492,8 +535,8 @@ class EnhancedMapRenderer {
     }
 
     worldToScreen(worldX, worldY) {
-        const centerX = this.canvas.width / 2;
-        const centerY = this.canvas.height / 2;
+var centerX = this.canvas.width / 2;
+var centerY = this.canvas.height / 2;
         return {
             x: centerX + (worldX - this.cameraX) * this.tileSize * this.zoom,
             y: centerY - (worldY - this.cameraY) * this.tileSize * this.zoom
@@ -504,7 +547,7 @@ class EnhancedMapRenderer {
         this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         this.ctx.lineWidth = 1;
         for (let x = bounds.minX; x <= bounds.maxX; x++) {
-            const sp = this.worldToScreen(x, 0);
+var sp = this.worldToScreen(x, 0);
             if (sp.x >= -1 && sp.x <= this.canvas.width + 1) {
                 this.ctx.beginPath();
                 this.ctx.moveTo(sp.x, 0);
@@ -513,7 +556,7 @@ class EnhancedMapRenderer {
             }
         }
         for (let y = bounds.minY; y <= bounds.maxY; y++) {
-            const sp = this.worldToScreen(0, y);
+var sp = this.worldToScreen(0, y);
             if (sp.y >= -1 && sp.y <= this.canvas.height + 1) {
                 this.ctx.beginPath();
                 this.ctx.moveTo(0, sp.y);
@@ -524,8 +567,8 @@ class EnhancedMapRenderer {
     }
 
     renderTerritory(x, y, color) {
-        const screenPos = this.worldToScreen(x, y);
-        const size = this.tileSize * this.zoom;
+var screenPos = this.worldToScreen(x, y);
+var size = this.tileSize * this.zoom;
 
         if (screenPos.x + size < 0 || screenPos.x > this.canvas.width ||
             screenPos.y + size < 0 || screenPos.y > this.canvas.height) {
@@ -533,10 +576,10 @@ class EnhancedMapRenderer {
         }
 
         // Determine fill color
-        let fillColor = color;
+var fillColor = color;
         if (!fillColor) {
             // Unclaimed tile — show terrain color
-            const t = window.GridMap ? window.GridMap.getTerritory(x, y) : null;
+var t = window.GridMap ? window.GridMap.getTerritory(x, y) : null;
             fillColor = t && t.terrain ? this.terrainColor(t.terrain) : '#2d3748';
         }
 
@@ -550,14 +593,14 @@ class EnhancedMapRenderer {
         }
 
         if (this.showResources && this.zoom > 2) {
-            const t = window.GridMap ? window.GridMap.getTerritory(x, y) : null;
+var t = window.GridMap ? window.GridMap.getTerritory(x, y) : null;
             if (t && t.resources) {
                 this.renderResourceIndicators(t, screenPos, size);
             }
         }
 
         if (this.showPopulation && this.zoom > 1.5) {
-            const t = window.GridMap ? window.GridMap.getTerritory(x, y) : null;
+var t = window.GridMap ? window.GridMap.getTerritory(x, y) : null;
             if (t && t.population > 0) {
                 this.renderPopulationIndicator(t, screenPos, size);
             }
@@ -565,7 +608,7 @@ class EnhancedMapRenderer {
     }
 
     terrainColor(terrain) {
-        const colors = {
+var colors = {
             water: '#1e3a8a',
             plains: '#4a7c59',
             forest: '#2d5a3d',
@@ -577,16 +620,16 @@ class EnhancedMapRenderer {
     }
 
     renderResourceIndicators(territory, screenPos, size) {
-        const resources = territory.resources;
-        const types = ['food', 'materials', 'energy'];
-        const colors = { food: '#84cc16', materials: '#a3a3a3', energy: '#fbbf24' };
-        let idx = 0;
-        const dotSize = Math.max(2, size * 0.08);
-        const margin = 2;
+var resources = territory.resources;
+var types = ['food', 'materials', 'energy'];
+var colors = { food: '#84cc16', materials: '#a3a3a3', energy: '#fbbf24' };
+var idx = 0;
+var dotSize = Math.max(2, size * 0.08);
+var margin = 2;
         for (const [type, amount] of Object.entries(resources)) {
             if (amount > 0 && types.includes(type) && idx < 6) {
-                const x = screenPos.x + margin + (idx % 3) * (dotSize + 1);
-                const y = screenPos.y + margin + Math.floor(idx / 3) * (dotSize + 1);
+var x = screenPos.x + margin + (idx % 3) * (dotSize + 1);
+var y = screenPos.y + margin + Math.floor(idx / 3) * (dotSize + 1);
                 this.ctx.fillStyle = colors[type] || '#666';
                 this.ctx.fillRect(x, y, dotSize, dotSize);
                 idx++;
@@ -595,12 +638,12 @@ class EnhancedMapRenderer {
     }
 
     renderPopulationIndicator(territory, screenPos, size) {
-        const pop = territory.population || 0;
-        const level = Math.min(5, Math.floor(pop / 10000));
+var pop = territory.population || 0;
+var level = Math.min(5, Math.floor(pop / 10000));
         if (level > 0) {
-            const cx = screenPos.x + size / 2;
-            const cy = screenPos.y + size / 2;
-            const radius = Math.min(size * 0.15, 8);
+var cx = screenPos.x + size / 2;
+var cy = screenPos.y + size / 2;
+var radius = Math.min(size * 0.15, 8);
             this.ctx.fillStyle = '#1f2937';
             this.ctx.globalAlpha = 0.8;
             this.ctx.beginPath();
@@ -611,8 +654,8 @@ class EnhancedMapRenderer {
     }
 
     renderLink(from, to, color, width) {
-        const p1 = this.worldToScreen(from.x, from.y);
-        const p2 = this.worldToScreen(to.x, to.y);
+var p1 = this.worldToScreen(from.x, from.y);
+var p2 = this.worldToScreen(to.x, to.y);
         this.ctx.strokeStyle = color;
         this.ctx.lineWidth = width;
         this.ctx.globalAlpha = this.linkFade;
@@ -625,8 +668,8 @@ class EnhancedMapRenderer {
 
     renderInteractionHighlights() {
         if (this.hoveredTile) {
-            const sp = this.worldToScreen(this.hoveredTile.x, this.hoveredTile.y);
-            const size = this.tileSize * this.zoom;
+var sp = this.worldToScreen(this.hoveredTile.x, this.hoveredTile.y);
+var size = this.tileSize * this.zoom;
             this.ctx.strokeStyle = '#fbbf24';
             this.ctx.lineWidth = 3;
             this.ctx.globalAlpha = 0.8;
@@ -643,10 +686,10 @@ class EnhancedMapRenderer {
 
     renderNationHighlight(nationId, color, lineWidth) {
         if (!window.GridMap || !nationId) return;
-        const territories = window.GridMap.getNationTerritories(nationId);
+var territories = window.GridMap.getNationTerritories(nationId);
         for (const t of territories) {
-            const sp = this.worldToScreen(t.x, t.y);
-            const size = this.tileSize * this.zoom;
+var sp = this.worldToScreen(t.x, t.y);
+var size = this.tileSize * this.zoom;
             if (sp.x + size >= 0 && sp.x <= this.canvas.width &&
                 sp.y + size >= 0 && sp.y <= this.canvas.height) {
                 this.ctx.strokeStyle = color;
@@ -681,9 +724,9 @@ class EnhancedMapRenderer {
     }
 
     renderMiniMap() {
-        const miniSize = 150;
-        const miniX = this.canvas.width - miniSize - 20;
-        const miniY = 20;
+var miniSize = 150;
+var miniX = this.canvas.width - miniSize - 20;
+var miniY = 20;
         this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
         this.ctx.fillRect(miniX, miniY, miniSize, miniSize);
         this.ctx.strokeStyle = '#ffffff';
@@ -726,21 +769,21 @@ class EnhancedMapRenderer {
 
     toggleGrid() {
         this.showGrid = !this.showGrid;
-        const btn = document.getElementById('toggle-grid');
+var btn = document.getElementById('toggle-grid');
         if (btn) btn.classList.toggle('active', this.showGrid);
         this.scheduleRender();
     }
 
     toggleLabels() {
         this.showLabels = !this.showLabels;
-        const btn = document.getElementById('toggle-labels');
+var btn = document.getElementById('toggle-labels');
         if (btn) btn.classList.toggle('active', this.showLabels);
         this.scheduleRender();
     }
 
     toggleResources() {
         this.showResources = !this.showResources;
-        const btn = document.getElementById('toggle-resources');
+var btn = document.getElementById('toggle-resources');
         if (btn) btn.classList.toggle('active', this.showResources);
         this.scheduleRender();
     }
@@ -757,10 +800,10 @@ class EnhancedMapRenderer {
     }
 
     handleMouseMove(e) {
-        const worldPos = this.screenToWorld(e.clientX, e.clientY);
+var worldPos = this.screenToWorld(e.clientX, e.clientY);
 
         if (window.GridMap) {
-            const territory = window.GridMap.getTerritory(worldPos.x, worldPos.y);
+var territory = window.GridMap.getTerritory(worldPos.x, worldPos.y);
             if (territory !== this.hoveredTile) {
                 this.hoveredTile = territory;
                 if (territory && territory.ownerId && territory.ownerId !== this.hoveredNation) {
@@ -776,8 +819,8 @@ class EnhancedMapRenderer {
         }
 
         if (this.isDragging) {
-            const deltaX = (e.clientX - this.lastMousePos.x) / (this.tileSize * this.zoom);
-            const deltaY = (e.clientY - this.lastMousePos.y) / (this.tileSize * this.zoom);
+var deltaX = (e.clientX - this.lastMousePos.x) / (this.tileSize * this.zoom);
+var deltaY = (e.clientY - this.lastMousePos.y) / (this.tileSize * this.zoom);
             this.pan(-deltaX, deltaY);
             this.lastMousePos = { x: e.clientX, y: e.clientY };
         }
@@ -790,15 +833,15 @@ class EnhancedMapRenderer {
 
     handleWheel(e) {
         e.preventDefault();
-        const zoomFactor = e.deltaY > 0 ? 0.85 : 1.18;
+var zoomFactor = e.deltaY > 0 ? 0.85 : 1.18;
         this.setZoom(this.zoom * zoomFactor);
     }
 
     handleClick(e) {
         if (this.isDragging) return;
-        const worldPos = this.screenToWorld(e.clientX, e.clientY);
+var worldPos = this.screenToWorld(e.clientX, e.clientY);
         if (window.GridMap) {
-            const territory = window.GridMap.getTerritory(worldPos.x, worldPos.y);
+var territory = window.GridMap.getTerritory(worldPos.x, worldPos.y);
             if (territory && territory.ownerId) {
                 this.selectNation(territory.ownerId);
             } else {
@@ -809,9 +852,9 @@ class EnhancedMapRenderer {
 
     handleRightClick(e) {
         e.preventDefault();
-        const worldPos = this.screenToWorld(e.clientX, e.clientY);
+var worldPos = this.screenToWorld(e.clientX, e.clientY);
         if (window.GridMap) {
-            const territory = window.GridMap.getTerritory(worldPos.x, worldPos.y);
+var territory = window.GridMap.getTerritory(worldPos.x, worldPos.y);
             if (territory && territory.ownerId) {
                 this.openNationPanel(territory.ownerId, e.clientX, e.clientY);
             }
@@ -819,6 +862,12 @@ class EnhancedMapRenderer {
     }
 
     handleKeyDown(e) {
+        // Don't intercept keys when user is typing in an input field
+        var tag = e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) {
+            return;
+        }
+        
         switch (e.code) {
             case 'KeyW': case 'ArrowUp': this.pan(0, -0.5); break;
             case 'KeyS': case 'ArrowDown': this.pan(0, 0.5); break;
@@ -831,8 +880,8 @@ class EnhancedMapRenderer {
             case 'KeyL': this.toggleLabels(); break;
             case 'KeyR': this.toggleResources(); break;
             case 'KeyV':
-                const order = ['nations', 'alliances', 'treaties', 'wars', 'currencies'];
-                const idx = order.indexOf(this.viewMode);
+var order = ['nations', 'alliances', 'treaties', 'wars', 'currencies'];
+var idx = order.indexOf(this.viewMode);
                 this.setViewMode(order[(idx + 1) % order.length]);
                 break;
             case 'Escape': this.closeAllPanels(); break;
@@ -842,7 +891,7 @@ class EnhancedMapRenderer {
     handleTouchStart(e) {
         e.preventDefault();
         if (e.touches.length === 1) {
-            const touch = e.touches[0];
+var touch = e.touches[0];
             this.handleMouseDown({ clientX: touch.clientX, clientY: touch.clientY });
         } else if (e.touches.length === 2) {
             this.lastPinchDistance = this._getPinchDistance(e.touches);
@@ -852,11 +901,11 @@ class EnhancedMapRenderer {
     handleTouchMove(e) {
         e.preventDefault();
         if (e.touches.length === 1) {
-            const touch = e.touches[0];
+var touch = e.touches[0];
             this.handleMouseMove({ clientX: touch.clientX, clientY: touch.clientY });
         } else if (e.touches.length === 2) {
-            const dist = this._getPinchDistance(e.touches);
-            const factor = dist / this.lastPinchDistance;
+var dist = this._getPinchDistance(e.touches);
+var factor = dist / this.lastPinchDistance;
             this.setZoom(this.zoom * factor);
             this.lastPinchDistance = dist;
         }
@@ -868,8 +917,8 @@ class EnhancedMapRenderer {
     }
 
     _getPinchDistance(touches) {
-        const dx = touches[0].clientX - touches[1].clientX;
-        const dy = touches[0].clientY - touches[1].clientY;
+var dx = touches[0].clientX - touches[1].clientX;
+var dy = touches[0].clientY - touches[1].clientY;
         return Math.sqrt(dx * dx + dy * dy);
     }
 
@@ -888,27 +937,25 @@ class EnhancedMapRenderer {
     openNationPanel(nationId, x, y) {
         this.selectedNation = nationId;
         this.populateNationPanel(nationId);
-
-        const panel = document.getElementById('nation-interaction-panel');
-        panel.classList.remove('hidden');
-
-        const rect = panel.getBoundingClientRect();
-        let panelX = x + 10;
-        let panelY = y - rect.height / 2;
-        if (panelX + rect.width > window.innerWidth) panelX = x - rect.width - 10;
-        if (panelY < 0) panelY = 10;
-        if (panelY + rect.height > window.innerHeight) panelY = window.innerHeight - rect.height - 10;
-
-        panel.style.left = panelX + 'px';
-        panel.style.top = panelY + 'px';
+        
+        // Show the territory info group in sidebar
+        var infoGroup = document.querySelector('[data-group="territory-info"]');
+        if (infoGroup) {
+            infoGroup.style.display = 'block';
+            // Auto-expand if collapsed
+            infoGroup.classList.remove('collapsed');
+        }
 
         this.interactionPanelOpen = true;
         this.scheduleRender();
     }
 
     closeNationPanel() {
-        const panel = document.getElementById('nation-interaction-panel');
-        if (panel) panel.classList.add('hidden');
+        // Hide the territory info group
+        var infoGroup = document.querySelector('[data-group="territory-info"]');
+        if (infoGroup) {
+            infoGroup.style.display = 'none';
+        }
         this.interactionPanelOpen = false;
         this.selectedNation = null;
         this.scheduleRender();
@@ -920,7 +967,7 @@ class EnhancedMapRenderer {
     }
 
     populateNationPanel(nationId) {
-        const nation = this.getNationData(nationId);
+var nation = this.getNationData(nationId);
         if (!nation) return;
 
         document.getElementById('nation-name').textContent = nation.name || `Nation ${nationId}`;
@@ -928,12 +975,11 @@ class EnhancedMapRenderer {
         document.getElementById('nation-population').textContent = (nation.population || 0).toLocaleString();
         document.getElementById('nation-land').textContent = (nation.land || 0).toLocaleString();
         document.getElementById('nation-infrastructure').textContent = (nation.infrastructure || 0).toLocaleString();
-
-        const govEl = document.getElementById('nation-government');
+var govEl = document.getElementById('nation-government');
         if (govEl) {
-            const gov = window.GovernmentSystem?.getGovernment(nation.government);
+var gov = window.GovernmentSystem?.getGovernment(nation.government);
             if (gov) {
-                const icon = gov.image
+var icon = gov.image
                     ? `<img src="${gov.image}" alt="${gov.name}" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-right:4px;">`
                     : (gov.icon || '🏛️') + ' ';
                 govEl.innerHTML = icon + gov.name;
@@ -955,36 +1001,35 @@ class EnhancedMapRenderer {
     }
 
     updateRelationshipStatus(nationId) {
-        const rel = this.getRelationshipStatus(nationId);
-        const el = document.getElementById('current-relationship');
+var rel = this.getRelationshipStatus(nationId);
+var el = document.getElementById('current-relationship');
         if (el) {
             el.textContent = rel.name;
             el.className = `relationship-status ${rel.class}`;
         }
         document.querySelectorAll('.relation-btn').forEach(btn => btn.classList.remove('active'));
         if (rel.id !== 'neutral') {
-            const activeBtn = document.getElementById('set-' + rel.id.replace('_', '-'));
+var activeBtn = document.getElementById('set-' + rel.id.replace('_', '-'));
             if (activeBtn) activeBtn.classList.add('active');
         }
     }
 
     updateActionButtons(nationId) {
-        const nation = this.getNationData(nationId);
-        const playerNation = this.getPlayerNation();
+var nation = this.getNationData(nationId);
+var playerNation = this.getPlayerNation();
         if (!nation || !playerNation) return;
-
-        const atWar = this.areNationsAtWar(playerNation.id, nationId);
-        const dwBtn = document.getElementById('declare-war');
-        const lmBtn = document.getElementById('launch-missile');
-        const lnBtn = document.getElementById('launch-nuke');
-        const ptBtn = document.getElementById('propose-treaty');
-        const soBtn = document.getElementById('spy-operation');
+var atWar = this.areNationsAtWar(playerNation.id, nationId);
+var dwBtn = document.getElementById('declare-war');
+var lmBtn = document.getElementById('launch-missile');
+var lnBtn = document.getElementById('launch-nuke');
+var ptBtn = document.getElementById('propose-treaty');
+var soBtn = document.getElementById('spy-operation');
 
         if (dwBtn) dwBtn.disabled = atWar;
         if (lmBtn) lmBtn.disabled = !atWar;
         if (lnBtn) lnBtn.disabled = !atWar || !(playerNation.hasNukes);
         if (ptBtn) {
-            const hasTreaty = this.hasTreatyWith(playerNation.id, nationId);
+var hasTreaty = this.hasTreatyWith(playerNation.id, nationId);
             ptBtn.disabled = hasTreaty;
         }
         if (soBtn) soBtn.disabled = !(playerNation.hasSpyNetwork);
@@ -997,7 +1042,7 @@ class EnhancedMapRenderer {
     getNationData(nationId) {
         if (window.Nations && Nations[nationId]) return Nations[nationId];
         if (window.aiNations && window.aiNations.aiNations) {
-            const ai = window.aiNations.aiNations.get(nationId);
+var ai = window.aiNations.aiNations.get(nationId);
             if (ai) {
                 return {
                     id: ai.id, name: ai.name || `AI Nation ${nationId}`,
@@ -1031,7 +1076,7 @@ class EnhancedMapRenderer {
     }
 
     getNationName(nationId) {
-        const n = this.getNationData(nationId);
+var n = this.getNationData(nationId);
         return n ? n.name : `Nation ${nationId}`;
     }
 
@@ -1044,7 +1089,7 @@ class EnhancedMapRenderer {
 
     getRelationshipStatus(nationId) {
         if (window.Nation && Nation.getRelation) {
-            const v = Nation.getRelation(nationId);
+var v = Nation.getRelation(nationId);
             if (v >= 100) return { id: 'best_friend', name: 'Best Friend', class: 'best-friend' };
             if (v >= 50) return { id: 'friend', name: 'Friend', class: 'friend' };
             if (v <= -100) return { id: 'nemesis', name: 'Nemesis', class: 'nemesis' };
@@ -1054,12 +1099,12 @@ class EnhancedMapRenderer {
     }
 
     getRelationshipValue(type) {
-        const v = { friend: 75, foe: -75, best_friend: 150, nemesis: -150 };
+var v = { friend: 75, foe: -75, best_friend: 150, nemesis: -150 };
         return v[type] || 0;
     }
 
     canSetRelationship(type) {
-        const p = this.getPlayerNation();
+var p = this.getPlayerNation();
         if (!p) return false;
         if (type === 'best_friend' || type === 'nemesis') return p.hasAdvancedDiplomacy || false;
         return true;
@@ -1076,13 +1121,13 @@ class EnhancedMapRenderer {
     }
 
     _hashColor(str) {
-        const colors = [
+var colors = [
             '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e',
             '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6',
             '#a855f7', '#d946ef', '#ec4899', '#f43f5e'
         ];
-        let hash = 0;
-        const s = String(str);
+var hash = 0;
+var s = String(str);
         for (let i = 0; i < s.length; i++) {
             hash = ((hash << 5) - hash) + s.charCodeAt(i);
             hash = hash & hash;
@@ -1096,7 +1141,7 @@ class EnhancedMapRenderer {
 
     setRelationship(type) {
         if (!this.selectedNation) return;
-        const p = this.getPlayerNation();
+var p = this.getPlayerNation();
         if (!p) return;
         if (!this.canSetRelationship(type)) {
             this.showNotification('Required improvements missing for this relationship.');
@@ -1163,7 +1208,7 @@ class EnhancedMapRenderer {
     }
 
     showNotification(message) {
-        let notif = document.getElementById('map-notification');
+var notif = document.getElementById('map-notification');
         if (!notif) {
             notif = document.createElement('div');
             notif.id = 'map-notification';
@@ -1183,12 +1228,13 @@ class EnhancedMapRenderer {
         this.isInitialized = false;
         if (this.renderTimeout) clearTimeout(this.renderTimeout);
         this.renderCache.clear();
-        const ids = ['map-view-toggle', 'nation-interaction-panel', 'map-controls', 'alliance-legend', 'map-notification'];
+var ids = ['map-view-toggle', 'nation-interaction-panel', 'map-controls', 'alliance-legend', 'map-notification'];
         for (const id of ids) {
-            const el = document.getElementById(id);
+var el = document.getElementById(id);
             if (el) el.remove();
         }
     }
 }
 
 window.EnhancedMapRenderer = EnhancedMapRenderer;
+

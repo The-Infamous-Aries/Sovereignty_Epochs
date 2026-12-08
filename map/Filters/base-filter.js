@@ -65,14 +65,15 @@ class BaseMapFilter {
      * Build draw instructions for all visible territories.
      */
     build(territories) {
-        const tiles = [];
+var tiles = [];
         for (const t of territories) {
             if (!this.isVisible(t)) continue;
             tiles.push({ x: t.x, y: t.y, color: this.getTileColor(t) });
         }
-        const links = this.getLinks(territories);
+var links = this.getLinks(territories);
         return { tiles, links };
     }
 }
 
 window.BaseMapFilter = BaseMapFilter;
+

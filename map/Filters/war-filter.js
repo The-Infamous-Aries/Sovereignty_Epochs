@@ -22,11 +22,11 @@ class WarFilter extends BaseMapFilter {
     }
 
     _loadWars() {
-        const sys = this.systems;
+var sys = this.systems;
         this._warPairs = [];
 
         if (sys.warSystem && typeof sys.warSystem.getActiveWars === 'function') {
-            const wars = sys.warSystem.getActiveWars();
+var wars = sys.warSystem.getActiveWars();
             for (const w of wars) {
                 this._warPairs.push({
                     a: w.attacker || w.from,
@@ -41,20 +41,20 @@ class WarFilter extends BaseMapFilter {
 
     _getNationColor(nationId) {
         if (this._nationColorCache.has(nationId)) return this._nationColorCache.get(nationId);
-        let color = null;
-        const sys = this.systems;
+var color = null;
+var sys = this.systems;
         if (sys.enhancedRenderer && typeof sys.enhancedRenderer.getNationData === 'function') {
-            const n = sys.enhancedRenderer.getNationData(nationId);
+var n = sys.enhancedRenderer.getNationData(nationId);
             if (n && n.color) color = n.color;
         }
         if (!color) {
-            const colors = [
+var colors = [
                 '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e',
                 '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6',
                 '#a855f7', '#d946ef', '#ec4899', '#f43f5e'
             ];
-            let hash = 0;
-            const str = String(nationId);
+var hash = 0;
+var str = String(nationId);
             for (let i = 0; i < str.length; i++) {
                 hash = ((hash << 5) - hash) + str.charCodeAt(i);
                 hash = hash & hash;
@@ -71,34 +71,32 @@ class WarFilter extends BaseMapFilter {
     }
 
     getLinks(territories) {
-        const nationTiles = new Map();
+var nationTiles = new Map();
         for (const t of territories) {
             if (!t.ownerId) continue;
             if (!nationTiles.has(t.ownerId)) nationTiles.set(t.ownerId, []);
             nationTiles.get(t.ownerId).push(t);
         }
-
-        const centers = new Map();
+var centers = new Map();
         for (const [nationId, tiles] of nationTiles) {
             if (this._nationCenterCache.has(nationId)) {
                 centers.set(nationId, this._nationCenterCache.get(nationId));
                 continue;
             }
-            let sumX = 0, sumY = 0;
+var sumX = 0, sumY = 0;
             for (const t of tiles) { sumX += t.x; sumY += t.y; }
-            const center = { x: sumX / tiles.length, y: sumY / tiles.length };
+var center = { x: sumX / tiles.length, y: sumY / tiles.length };
             this._nationCenterCache.set(nationId, center);
             centers.set(nationId, center);
         }
-
-        const links = [];
+var links = [];
         for (const pair of this._warPairs) {
-            const cA = centers.get(pair.a);
-            const cB = centers.get(pair.b);
+var cA = centers.get(pair.a);
+var cB = centers.get(pair.b);
             if (!cA || !cB) continue;
 
             // Determine winner for line width bias
-            let width = 4;
+var width = 4;
             if (pair.winner === pair.a) width = 6; // wider at A side handled by gradient
             else if (pair.winner === pair.b) width = 6;
 
@@ -122,3 +120,4 @@ class WarFilter extends BaseMapFilter {
 }
 
 window.WarFilter = WarFilter;
+

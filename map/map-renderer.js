@@ -50,8 +50,8 @@ class GridMapRenderer {
     }
 
     resizeCanvas() {
-        const container = this.canvas.parentElement;
-        const rect = container.getBoundingClientRect();
+var container = this.canvas.parentElement;
+var rect = container.getBoundingClientRect();
         this.canvas.width = rect.width;
         this.canvas.height = rect.height;
         if (this.isInitialized) this.render();
@@ -67,13 +67,13 @@ class GridMapRenderer {
     }
 
     screenToGrid(screenX, screenY) {
-        const rect = this.canvas.getBoundingClientRect();
-        const cx = screenX - rect.left;
-        const cy = screenY - rect.top;
-        const centerX = this.canvas.width / 2;
-        const centerY = this.canvas.height / 2;
-        const offsetX = (cx - centerX) / (this.gridSize * this.zoom);
-        const offsetY = (cy - centerY) / (this.gridSize * this.zoom);
+var rect = this.canvas.getBoundingClientRect();
+var cx = screenX - rect.left;
+var cy = screenY - rect.top;
+var centerX = this.canvas.width / 2;
+var centerY = this.canvas.height / 2;
+var offsetX = (cx - centerX) / (this.gridSize * this.zoom);
+var offsetY = (cy - centerY) / (this.gridSize * this.zoom);
         return {
             x: Math.floor(this.viewX + offsetX),
             y: Math.floor(this.viewY - offsetY)
@@ -81,10 +81,10 @@ class GridMapRenderer {
     }
 
     gridToScreen(gridX, gridY) {
-        const centerX = this.canvas.width / 2;
-        const centerY = this.canvas.height / 2;
-        const offsetX = (gridX - this.viewX) * this.gridSize * this.zoom;
-        const offsetY = -(gridY - this.viewY) * this.gridSize * this.zoom;
+var centerX = this.canvas.width / 2;
+var centerY = this.canvas.height / 2;
+var offsetX = (gridX - this.viewX) * this.gridSize * this.zoom;
+var offsetY = -(gridY - this.viewY) * this.gridSize * this.zoom;
         return { x: centerX + offsetX, y: centerY + offsetY };
     }
 
@@ -92,8 +92,7 @@ class GridMapRenderer {
         if (!this.isInitialized) return;
         this.ctx.fillStyle = '#1a2235';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-        const bounds = this.getVisibleBounds();
+var bounds = this.getVisibleBounds();
 
         if (this.showGrid) this.renderGrid(bounds);
         this.renderTerritories(bounds);
@@ -102,8 +101,8 @@ class GridMapRenderer {
     }
 
     getVisibleBounds() {
-        const tilesX = Math.ceil(this.canvas.width / (this.gridSize * this.zoom)) + 2;
-        const tilesY = Math.ceil(this.canvas.height / (this.gridSize * this.zoom)) + 2;
+var tilesX = Math.ceil(this.canvas.width / (this.gridSize * this.zoom)) + 2;
+var tilesY = Math.ceil(this.canvas.height / (this.gridSize * this.zoom)) + 2;
         return {
             minX: Math.floor(this.viewX - tilesX / 2),
             maxX: Math.floor(this.viewX + tilesX / 2),
@@ -117,14 +116,14 @@ class GridMapRenderer {
         this.ctx.lineWidth = 1;
         this.ctx.globalAlpha = 0.3;
         for (let x = bounds.minX; x <= bounds.maxX; x++) {
-            const sp = this.gridToScreen(x, 0);
+var sp = this.gridToScreen(x, 0);
             this.ctx.beginPath();
             this.ctx.moveTo(sp.x, 0);
             this.ctx.lineTo(sp.x, this.canvas.height);
             this.ctx.stroke();
         }
         for (let y = bounds.minY; y <= bounds.maxY; y++) {
-            const sp = this.gridToScreen(0, y);
+var sp = this.gridToScreen(0, y);
             this.ctx.beginPath();
             this.ctx.moveTo(0, sp.y);
             this.ctx.lineTo(this.canvas.width, sp.y);
@@ -135,7 +134,7 @@ class GridMapRenderer {
 
     renderTerritories(bounds) {
         if (!window.GridMap) return;
-        const territories = window.GridMap.getTerritoriesInBounds(
+var territories = window.GridMap.getTerritoriesInBounds(
             bounds.minX, bounds.maxX, bounds.minY, bounds.maxY
         );
         for (const t of territories) {
@@ -144,12 +143,11 @@ class GridMapRenderer {
     }
 
     renderTerritory(territory) {
-        const sp = this.gridToScreen(territory.x, territory.y);
-        const size = this.gridSize * this.zoom;
+var sp = this.gridToScreen(territory.x, territory.y);
+var size = this.gridSize * this.zoom;
         if (sp.x + size < 0 || sp.x > this.canvas.width ||
             sp.y + size < 0 || sp.y > this.canvas.height) return;
-
-        let fillColor = '#2d3e52';
+var fillColor = '#2d3e52';
         if (territory.ownerId && this.showOwnership) {
             fillColor = territory.ownerFaction || '#94a3b8';
         } else if (this.showTerrain) {
@@ -167,15 +165,15 @@ class GridMapRenderer {
     }
 
     terrainColor(t) {
-        const c = { water: '#1e3a8a', plains: '#4a7c59', forest: '#2d5a3d',
+var c = { water: '#1e3a8a', plains: '#4a7c59', forest: '#2d5a3d',
             hills: '#6b7280', mountain: '#374151', swamp: '#4a6741' };
         return c[t] || '#2d3e52';
     }
 
     renderInteractions() {
         if (this.hoveredTile) {
-            const sp = this.gridToScreen(this.hoveredTile.x, this.hoveredTile.y);
-            const size = this.gridSize * this.zoom;
+var sp = this.gridToScreen(this.hoveredTile.x, this.hoveredTile.y);
+var size = this.gridSize * this.zoom;
             this.ctx.strokeStyle = 'rgba(251,191,36,0.55)';
             this.ctx.lineWidth = 3;
             this.ctx.globalAlpha = 0.8;
@@ -183,8 +181,8 @@ class GridMapRenderer {
             this.ctx.globalAlpha = 1.0;
         }
         if (this.selectedTile) {
-            const sp = this.gridToScreen(this.selectedTile.x, this.selectedTile.y);
-            const size = this.gridSize * this.zoom;
+var sp = this.gridToScreen(this.selectedTile.x, this.selectedTile.y);
+var size = this.gridSize * this.zoom;
             this.ctx.strokeStyle = 'rgba(245,158,11,0.65)';
             this.ctx.lineWidth = 4;
             this.ctx.setLineDash([5, 5]);
@@ -234,7 +232,6 @@ class GridMapRenderer {
 
     toggleGrid() { this.showGrid = !this.showGrid; this.render(); }
     toggleTerrain() { this.showTerrain = !this.showTerrain; this.render(); }
-    toggleGrid() { this.showGrid = !this.showGrid; this.render(); }
 
     handleTerritoryChanged() { this.render(); }
     handleCongressUpdate() { this.render(); }
@@ -246,7 +243,7 @@ class GridMapRenderer {
             return false;
         }
         try {
-            const success = window.GridMap.claimTerritory(x, y, Player.playerId, Player.factionColor);
+var success = window.GridMap.claimTerritory(x, y, Player.playerId, Player.factionColor);
             if (success) {
                 if (window.Player.gainExperience) Player.gainExperience('construction', 50);
                 if (window.Nation) {
@@ -269,15 +266,15 @@ class GridMapRenderer {
     }
 
     handleMouseMove(e) {
-        const gridPos = this.screenToGrid(e.clientX, e.clientY);
-        const t = window.GridMap ? window.GridMap.getTerritory(gridPos.x, gridPos.y) : null;
+var gridPos = this.screenToGrid(e.clientX, e.clientY);
+var t = window.GridMap ? window.GridMap.getTerritory(gridPos.x, gridPos.y) : null;
         if (t !== this.hoveredTile) {
             this.hoveredTile = t;
             this.render();
         }
         if (this.isDragging) {
-            const dx = (e.clientX - this.lastMousePos.x) / (this.gridSize * this.zoom);
-            const dy = (e.clientY - this.lastMousePos.y) / (this.gridSize * this.zoom);
+var dx = (e.clientX - this.lastMousePos.x) / (this.gridSize * this.zoom);
+var dy = (e.clientY - this.lastMousePos.y) / (this.gridSize * this.zoom);
             this.pan(-dx, -dy);
             this.lastMousePos = { x: e.clientX, y: e.clientY };
         }
@@ -290,19 +287,21 @@ class GridMapRenderer {
 
     handleWheel(e) {
         e.preventDefault();
-        const factor = e.deltaY > 0 ? 0.9 : 1.1;
+var factor = e.deltaY > 0 ? 0.9 : 1.1;
         this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom * factor));
         this.render();
     }
 
     handleClick(e) {
         if (this.isDragging) return;
-        const gridPos = this.screenToGrid(e.clientX, e.clientY);
-        const t = window.GridMap ? window.GridMap.getTerritory(gridPos.x, gridPos.y) : null;
+var gridPos = this.screenToGrid(e.clientX, e.clientY);
+var t = window.GridMap ? window.GridMap.getTerritory(gridPos.x, gridPos.y) : null;
         this.selectedTile = t;
         this.render();
     }
 }
-
-let MapRenderer = null;
+var MapRenderer = null;
 window.GridMapRenderer = GridMapRenderer;
+
+
+

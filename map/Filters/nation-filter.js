@@ -17,28 +17,27 @@ class NationFilter extends BaseMapFilter {
 
     _getNationColor(nationId) {
         if (this._colorCache.has(nationId)) return this._colorCache.get(nationId);
-
-        let color = null;
+var color = null;
 
         // Try enhanced renderer's nation data
-        const sys = this.systems;
+var sys = this.systems;
         if (sys.gridMap) {
             // Try to get nation data from the renderer's getNationData
             if (sys.enhancedRenderer && typeof sys.enhancedRenderer.getNationData === 'function') {
-                const nation = sys.enhancedRenderer.getNationData(nationId);
+var nation = sys.enhancedRenderer.getNationData(nationId);
                 if (nation && nation.color) color = nation.color;
             }
         }
 
         // Fallback: deterministic hash color
         if (!color) {
-            const colors = [
+var colors = [
                 '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e',
                 '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6',
                 '#a855f7', '#d946ef', '#ec4899', '#f43f5e'
             ];
-            let hash = 0;
-            const str = String(nationId);
+var hash = 0;
+var str = String(nationId);
             for (let i = 0; i < str.length; i++) {
                 hash = ((hash << 5) - hash) + str.charCodeAt(i);
                 hash = hash & hash;
@@ -56,16 +55,16 @@ class NationFilter extends BaseMapFilter {
     }
 
     getLegend() {
-        const entries = [];
-        const sys = this.systems;
+var entries = [];
+var sys = this.systems;
         if (sys.enhancedRenderer && typeof sys.enhancedRenderer.getAllAlliances === 'function') {
             // Not applicable for nations view; we list nations instead
         }
         // Build from visible nations tracked in color cache
         for (const [nationId, color] of this._colorCache) {
-            let name = `Nation ${nationId}`;
+var name = `Nation ${nationId}`;
             if (sys.enhancedRenderer && typeof sys.enhancedRenderer.getNationData === 'function') {
-                const n = sys.enhancedRenderer.getNationData(nationId);
+var n = sys.enhancedRenderer.getNationData(nationId);
                 if (n && n.name) name = n.name;
             }
             entries.push({ label: name, color });
@@ -75,3 +74,4 @@ class NationFilter extends BaseMapFilter {
 }
 
 window.NationFilter = NationFilter;
+
