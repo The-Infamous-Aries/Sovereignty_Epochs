@@ -27,7 +27,7 @@ if (typeof window !== "undefined" && !window.warSpyDamage) {
 
 function getSpyDamage(warId, nationId) {
   if (typeof window === "undefined" || !window.warSpyDamage) return 0;
-  const byWar = window.warSpyDamage.get(warId);
+var byWar = window.warSpyDamage.get(warId);
   if (!byWar) return 0;
   return byWar.get(nationId) || 0;
 }
@@ -35,14 +35,14 @@ function getSpyDamage(warId, nationId) {
 function addSpyDamage(warId, nationId, damage) {
   if (typeof window === "undefined" || !window.warSpyDamage) return;
   if (!window.warSpyDamage.has(warId)) window.warSpyDamage.set(warId, new Map());
-  const byWar = window.warSpyDamage.get(warId);
-  const current = byWar.get(nationId) || 0;
+var byWar = window.warSpyDamage.get(warId);
+var current = byWar.get(nationId) || 0;
   byWar.set(nationId, current + damage);
 }
 
 function getSideSpyDamage(warId, side, war) {
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  let total = 0;
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var total = 0;
   for (const nationId of sides[side]) {
     total += getSpyDamage(warId, nationId);
   }
@@ -53,7 +53,7 @@ function getSideSpyDamage(warId, side, war) {
    LOCAL UI HELPERS
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
     (c) =>
@@ -65,28 +65,63 @@ const esc = (value) =>
         "'": "&#39;",
       })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const date = (value) => new Date(value).toLocaleString();
+var date = (value) => new Date(value).toLocaleString();
 
-const nationName = (id, state) =>
+var nationName = (id, state) =>
   state?.nations?.find((n) => n.id === id)?.name || "Unknown nation";
 
-const allianceName = (id, state) => {
+/**
+ * Render active advantage icons for a war side.
+ */
+function renderSideAdvantages(war, side) {
+var adv = war.advantages?.[side] || {};
+var icons = [];
+  if (adv.ground) icons.push(icon("War/Advantages", "Ground", "war-adv-icon"));
+  if (adv.air) icons.push(icon("War/Advantages", "Air", "war-adv-icon"));
+  if (adv.sea) icons.push(icon("War/Advantages", "Sea", "war-adv-icon"));
+  if (adv.blockade) icons.push(icon("War/Advantages", "Blockade", "war-adv-icon"));
+  return icons.join("");
+}
+
+/**
+ * Render active user status icons for a nation in a war.
+ */
+function renderNationStatuses(war, nationId) {
+var stats = war.participantStats?.get(nationId);
+  if (!stats || !stats.userStatuses) return "";
+var us = stats.userStatuses;
+var icons = [];
+  if (us.tableTurner) icons.push(icon("War/Statuses", "Table-Turner", "war-status-icon"));
+  if (us.damageLeader) icons.push(icon("War/Statuses", "Damage-Leader", "war-status-icon"));
+  if (us.scavenger) icons.push(icon("War/Statuses", "Scavenger", "war-status-icon"));
+  if (us.fullReserves) icons.push(icon("War/Statuses", "Full-Reserves", "war-status-icon"));
+  if (us.intuitionReady) icons.push(icon("War/Statuses", "Intuition-Ready", "war-status-icon"));
+  return icons.join("");
+}
+
+var allianceName = (id, state) => {
   if (!state || !state.alliances) return "Unknown alliance";
-  const a = state.alliances.find((x) => x.id === id);
+var a = state.alliances.find((x) => x.id === id);
   return a ? a.name : "Unknown alliance";
 };
 
-const badge = (value, style = "") =>
+var badge= (value, style = "") =>
   `<span class="badge ${style}">${esc(value)}</span>`;
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var icon= (group, key, style = "") => {
+var src = (window.EmpiresAssets && window.EmpiresAssets.icon && window.EmpiresAssets.icon(group, key)) || "";
+  if (!src) return "";
+  return `<img class="war-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="24" height="24" loading="lazy" decoding="async">`;
+};
+
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -94,7 +129,7 @@ const button = (label, action, data, enabled = true, style = "primary") =>
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function getUserSide(war, nationId) {
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
   if (sides.attacker.includes(nationId)) return "attacker";
   if (sides.defender.includes(nationId)) return "defender";
   return null;
@@ -102,15 +137,15 @@ function getUserSide(war, nationId) {
 
 function isAllianceGovernment(nationId, state) {
   if (!state || !state.nation || !state.nation.allianceId) return false;
-  const alliance = state.alliances?.find((a) => a.id === state.nation.allianceId);
+var alliance = state.alliances?.find((a) => a.id === state.nation.allianceId);
   if (!alliance) return false;
   if (alliance.founder === nationId) return true;
-  const member = alliance.members?.get?.(nationId) || alliance.members?.[nationId];
+var member = alliance.members?.get?.(nationId) || alliance.members?.[nationId];
   if (member) {
-    const roleId = member.role || member;
-    const roles = alliance.government?.roles;
+var roleId = member.role || member;
+var roles = alliance.government?.roles;
     if (roles && roles.get) {
-      const role = roles.get(roleId);
+var role = roles.get(roleId);
       if (role && role.permissions && role.permissions.includes("all")) return true;
     }
     if (member.permissions && member.permissions.includes("all")) return true;
@@ -123,8 +158,8 @@ function isAllianceGovernment(nationId, state) {
  */
 function canLaunchMissile(nation, player) {
   if (!nation || !player) return false;
-  const hasMissiles = (nation.militaryUnits?.missiles || 0) > 0;
-  const hasIntuition = player.currentIntuition >= 25;
+var hasMissiles = (nation.militaryUnits?.missiles || 0) > 0;
+var hasIntuition = player.currentIntuition >= 25;
   return hasMissiles && hasIntuition;
 }
 
@@ -133,9 +168,9 @@ function canLaunchMissile(nation, player) {
  */
 function canLaunchNuke(nation, player) {
   if (!nation || !player) return false;
-  const hasNukes = (nation.militaryUnits?.nukes || 0) > 0;
-  const hasIntuition = player.currentIntuition >= 50;
-  const notBanned = !nation.motionModifiers?.nuclearBan;
+var hasNukes = (nation.militaryUnits?.nukes || 0) > 0;
+var hasIntuition = player.currentIntuition >= 50;
+var notBanned = !nation.motionModifiers?.nuclearBan;
   return hasNukes && hasIntuition && notBanned;
 }
 
@@ -144,8 +179,8 @@ function canLaunchNuke(nation, player) {
  */
 function canLaunchSpy(nation, player) {
   if (!nation || !player) return false;
-  const hasSpies = (nation.militaryUnits?.spies || 0) > 0;
-  const hasIntuition = player.currentIntuition >= 10;
+var hasSpies = (nation.militaryUnits?.spies || 0) > 0;
+var hasIntuition = player.currentIntuition >= 10;
   return hasSpies && hasIntuition;
 }
 
@@ -154,8 +189,8 @@ function canLaunchSpy(nation, player) {
  * Spy damage is included in the total but NOT attributed per-nation in rankings.
  */
 function getSideDamageIncludingSpy(war, state, side) {
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  let total = 0;
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var total = 0;
   for (const nationId of sides[side]) {
     total += war.damage?.[nationId] || 0;
     total += getSpyDamage(war.id, nationId);
@@ -168,29 +203,27 @@ function getSideDamageIncludingSpy(war, state, side) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function renderWarDetail(state, warId) {
-  const war = (state.wars || []).find((w) => w.id === warId);
+var war = (state.wars || []).find((w) => w.id === warId);
   if (!war) {
     return `
       <div class="empty">War not found.</div>
       <button data-action="warBack" class="primary section">Back to wars</button>
     `;
   }
-
-  const n = state.nation;
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  const userSide = getUserSide(war, n.id);
-  const isParticipating = userSide !== null;
-  const enemySide = userSide ? (userSide === "attacker" ? "defender" : "attacker") : null;
+var n = state.nation;
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var userSide = getUserSide(war, n.id);
+var isParticipating = userSide !== null;
+var enemySide = userSide ? (userSide === "attacker" ? "defender" : "attacker") : null;
 
   // Include spy damage in tug-of-war totals (hidden from per-nation rankings)
-  const attackerDamage = getSideDamageIncludingSpy(war, state, "attacker");
-  const defenderDamage = getSideDamageIncludingSpy(war, state, "defender");
-  const totalDamage = attackerDamage + defenderDamage;
-  const attackerPct = totalDamage > 0 ? Math.round((attackerDamage / totalDamage) * 100) : 50;
-  const defenderPct = totalDamage > 0 ? Math.round((defenderDamage / totalDamage) * 100) : 50;
-
-  const stat = window.warsStatRank || "damage";
-  const statRankings = computeStatRankings(war, state, stat);
+var attackerDamage = getSideDamageIncludingSpy(war, state, "attacker");
+var defenderDamage = getSideDamageIncludingSpy(war, state, "defender");
+var totalDamage = attackerDamage + defenderDamage;
+var attackerPct = totalDamage > 0 ? Math.round((attackerDamage / totalDamage) * 100) : 50;
+var defenderPct = totalDamage > 0 ? Math.round((defenderDamage / totalDamage) * 100) : 50;
+var stat = window.warsStatRank || "damage";
+var statRankings = computeStatRankings(war, state, stat);
 
   return `
     <header class="page-heading">
@@ -213,8 +246,8 @@ function renderWarDetail(state, warId) {
           <div><strong>Declared:</strong> ${date(war.startTime || war.declared || Date.now())}</div>
           <div><strong>Ends:</strong> <span data-deadline="${war.endsAt || 0}"></span></div>
         </div>
-        <p class="muted"><strong>Attackers:</strong> ${sides.attacker.map((id) => esc(nationName(id, state))).join(", ")}</p>
-        <p class="muted"><strong>Defenders:</strong> ${sides.defender.map((id) => esc(nationName(id, state))).join(", ")}</p>
+        <p class="muted"><strong>Attackers:</strong> ${sides.attacker.map((id) => esc(nationName(id, state))).join(", ")}${renderSideAdvantages(war, "attacker")}</p>
+        <p class="muted"><strong>Defenders:</strong> ${sides.defender.map((id) => esc(nationName(id, state))).join(", ")}${renderSideAdvantages(war, "defender")}</p>
       </section>
 
       <!-- Tug of war bar (includes spy damage in totals, hidden per-nation) -->
@@ -273,15 +306,15 @@ function renderWarDetail(state, warId) {
  * Spy damage is intentionally NOT included in per-nation rankings (hidden).
  */
 function computeStatRankings(war, state, stat) {
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  const result = { attacker: [], defender: [] };
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var result = { attacker: [], defender: [] };
 
   for (const side of ["attacker", "defender"]) {
     for (const nationId of sides[side]) {
-      const nation = state.nations?.find((n) => n.id === nationId);
-      const damage = war.damage?.[nationId] || 0;
-      let statValue = 0;
-      let extraInfo = "";
+var nation = state.nations?.find((n) => n.id === nationId);
+var damage = war.damage?.[nationId] || 0;
+var statValue = 0;
+var extraInfo = "";
 
       switch (stat) {
         case "damage":
@@ -289,7 +322,7 @@ function computeStatRankings(war, state, stat) {
           extraInfo = `Damage dealt in this war`;
           break;
         case "unitsLost": {
-          const lost = war.casualties?.[nationId] || {};
+var lost = war.casualties?.[nationId] || {};
           statValue = Object.values(lost).reduce((a, b) => a + b, 0);
           extraInfo = `Total units lost in this war`;
           break;
@@ -330,12 +363,11 @@ function computeStatRankings(war, state, stat) {
  * Render the rankings for one side of the war.
  */
 function renderSideRankings(war, state, side, rankings) {
-  const nations = war.sides?.[side] || [side === "attacker" ? war.attacker : war.defender];
-  const sideDamage = nations.reduce((sum, id) => sum + (war.damage?.[id] || 0), 0);
-
-  const alliancesList = [];
+var nations = war.sides?.[side] || [side === "attacker" ? war.attacker : war.defender];
+var sideDamage = nations.reduce((sum, id) => sum + (war.damage?.[id] || 0), 0);
+var alliancesList = [];
   for (const id of nations) {
-    const nation = state.nations?.find((n) => n.id === id);
+var nation = state.nations?.find((n) => n.id === id);
     if (nation?.allianceId && !alliancesList.includes(nation.allianceId)) {
       alliancesList.push(nation.allianceId);
     }
@@ -352,7 +384,7 @@ function renderSideRankings(war, state, side, rankings) {
         ${rankings.map((r, i) => `
           <div class="war-ranking-row${r.isMe ? " me" : ""}" data-nation-id="${esc(r.nationId)}">
             <div class="war-ranking-rank">${i + 1}</div>
-            <div class="war-ranking-name">${esc(r.name)}${r.isMe ? " <span class='badge me-badge'>You</span>" : ""}${r.allianceName ? ` <small>[${esc(r.allianceName)}]</small>` : ""}</div>
+            <div class="war-ranking-name">${renderNationStatuses(war, r.nationId)}${esc(r.name)}${r.isMe ? " <span class='badge me-badge'>You</span>" : ""}${r.allianceName ? ` <small>[${esc(r.allianceName)}]</small>` : ""}</div>
             <div class="war-ranking-bar">
               <div class="war-ranking-bar-fill" style="width: ${sideDamage > 0 ? Math.round((r.statValue / sideDamage) * 100) : 0}%;"></div>
             </div>
@@ -371,20 +403,20 @@ function renderSideRankings(war, state, side, rankings) {
  * Launch buttons are only shown/interactable if the user can launch at least one type.
  */
 function renderWarAction(war, state, userSide, enemySide) {
-  const n = state.nation;
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  const enemies = sides[enemySide] || [];
-  const player = state.player || {};
-  const energyCost = Math.ceil(10 * (n.motionModifiers?.energyCost || 1));
-  const currentEnergy = player.currentEnergy || 0;
-  const maxEnergy = player.getMaxEnergy ? player.getMaxEnergy() : 100;
-  const canAttack = currentEnergy >= energyCost && n.militaryStrength > 0;
+var n = state.nation;
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var enemies = sides[enemySide] || [];
+var player = state.player || {};
+var energyCost = Math.ceil(10 * (n.motionModifiers?.energyCost || 1));
+var currentEnergy = player.currentEnergy || 0;
+var maxEnergy = player.getMaxEnergy ? player.getMaxEnergy() : 100;
+var canAttack = currentEnergy >= energyCost && n.militaryStrength > 0;
 
   // Launch capability checks
-  const canMissile = canLaunchMissile(n, player);
-  const canNuke = canLaunchNuke(n, player);
-  const canSpy = canLaunchSpy(n, player);
-  const canLaunchAny = canMissile || canNuke || canSpy;
+var canMissile = canLaunchMissile(n, player);
+var canNuke = canLaunchNuke(n, player);
+var canSpy = canLaunchSpy(n, player);
+var canLaunchAny = canMissile || canNuke || canSpy;
 
   if (!userSide || war.status !== "active") {
     return `
@@ -401,12 +433,10 @@ function renderWarAction(war, state, userSide, enemySide) {
       </section>
     `;
   }
-
-  const targetSelect = enemies.length > 0
+var targetSelect = enemies.length > 0
     ? `<select id="warAttackTarget">${enemies.map((id) => `<option value="${esc(id)}">${esc(nationName(id, state))}</option>`).join("")}</select>`
     : "<span class='muted'>No targets available</span>";
-
-  const launchButtons = `
+var launchButtons = `
     <div class="war-launch-group">
       ${button("Missile", "warLaunch", { id: war.id, target: enemies[0] || "", type: "missiles" }, canMissile && canLaunchAny, "")}
       ${button("Nuke", "warLaunch", { id: war.id, target: enemies[0] || "", type: "nukes" }, canNuke && canLaunchAny, "")}
@@ -453,7 +483,7 @@ function renderWarAction(war, state, userSide, enemySide) {
  * Render the battle log for a war.
  */
 function renderWarLog(war, state) {
-  const log = war.log || [];
+var log = war.log || [];
   if (!log.length) {
     return `<section class="card section"><div class="section-title"><h2>Battle Log</h2></div><p class="muted">No engagements yet.</p></section>`;
   }
@@ -497,3 +527,6 @@ if (typeof window !== "undefined") {
     addSpyDamage,
   };
 }
+
+
+

@@ -13,18 +13,17 @@
 
 "use strict";
 
-const esc = (v) =>
+var esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 
-const number = (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (v) => "$" + number(v);
+var number= (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (v) => "$" + number(v);
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items)
       .map(
@@ -35,8 +34,8 @@ const select = (name, items, selected, disabled = false) =>
   }</select>`;
 
 function icon(group, key) {
-  const src =
-    (window.Assets && window.Assets.icon && window.Assets.icon(group, key)) ||
+var src =
+    (window.EmpireAssets && window.EmpireAssets.icon && window.EmpireAssets.icon(group, key)) ||
     "";
   if (src) return `<img class="game-icon" src="${esc(src)}" alt="${esc(key)}" width="24" height="24" loading="lazy" decoding="async">`;
   return "";
@@ -47,20 +46,17 @@ function icon(group, key) {
    ═════════════════════════════════════════════════════════════════════════════ */
 
 function equipmentBuyModalContent(state, type) {
-  const n = state.nation;
-  const equipment = n ? n.equipment : {};
-  const keys = equipment.keys || {};
-  const chests = equipment.chests || {};
-
-  const KEY_TYPES = ["key1", "key2", "key3"];
-  const KEY_NAMES = { key1: "Common Key", key2: "Uncommon Key", key3: "Rare Key" };
-  const CHEST_TYPES = ["chest1", "chest2", "chest3", "chest4"];
-  const CHEST_NAMES = { chest1: "Common Chest", chest2: "Uncommon Chest", chest3: "Rare Chest", chest4: "Sovereign Chest" };
-
-  const prices =
-    window.EQUIPMENT_WORLD_BANK_PRICES || { keys: { key1: 5, key2: 15, key3: 50 }, chests: { chest1: 100, chest2: 500, chest3: 2000, chest4: 10000 } };
-
-  const items = type === "keys"
+var n = state.nation;
+var equipment = n ? n.equipment : {};
+var keys = equipment.keys || {};
+var chests = equipment.chests || {};
+var KEY_TYPES = ["key1", "key2", "key3", "key4", "key5"];
+var KEY_NAMES = { key1: "Frontier Key", key2: "Kingdom Key", key3: "Empire Key", key4: "Sovereign Key", key5: "Skeleton Key" };
+var CHEST_TYPES = ["chest1", "chest2", "chest3", "chest4"];
+var CHEST_NAMES = { chest1: "Frontier Cache", chest2: "Kingdom Vault", chest3: "Empire Chest", chest4: "Sovereign Treasury" };
+var prices =
+    window.EQUIPMENT_WORLD_BANK_PRICES || { keys: { key1: 5, key2: 15, key3: 50, key4: 200, key5: 500 }, chests: { chest1: 100, chest2: 500, chest3: 2000, chest4: 10000 } };
+var items = type === "keys"
     ? KEY_TYPES.map((k) => ({
         id: k,
         name: KEY_NAMES[k] || k,
@@ -75,11 +71,10 @@ function equipmentBuyModalContent(state, type) {
         price: prices.chests[c] || 0,
         icon: `chest-${c}`,
       }));
-
-  const itemsHtml = items
+var itemsHtml = items
     .map(
       (item) => {
-        const affordable = n.money >= item.price;
+var affordable = n.money >= item.price;
         return `<article style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--card-bg,#1e293b);">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <div style="display:flex;align-items:center;gap:8px;">
@@ -92,8 +87,8 @@ function equipmentBuyModalContent(state, type) {
             <div>
               <div class="muted" style="font-size:11px;">Owned: ${number(item.count)}</div>
               <div style="display:flex;align-items:center;gap:6px;">
-                <label>Qty</div>
-                <input type="number" name="qty-${item.id}" value="1" min="1" max="99" style="width:50px;padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--raised);color:var(--text);font-size:11px;">
+                <label for="qty-${item.id}">Qty</label>
+                <input id="qty-${item.id}" type="number" name="qty-${item.id}" value="1" min="1" max="99" style="width:50px;padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--raised);color:var(--text);font-size:11px;">
               </div>
             </div>
             ${button("Buy", type === "keys" ? "buyKey" : "buyChest", type === "keys" ? { keyType: item.id, itemId: item.id } : { chestType: item.id, itemId: item.id }, affordable)}
@@ -121,22 +116,20 @@ function equipmentBuyModalContent(state, type) {
    ═════════════════════════════════════════════════════════════════════════════ */
 
 function chestOpenConfirmContent(state, chestKey) {
-  const n = state.nation;
-  const equipment = n ? n.equipment : {};
-  const keys = equipment.keys || {};
-  const chests = equipment.chests || {};
-
-  const CHEST_NAMES = { chest1: "Common Chest", chest2: "Uncommon Chest", chest3: "Rare Chest", chest4: "Sovereign Chest" };
-  const KEY_REQUIRED = {
+var n = state.nation;
+var equipment = n ? n.equipment : {};
+var keys = equipment.keys || {};
+var chests = equipment.chests || {};
+var CHEST_NAMES = { chest1: "Frontier Cache", chest2: "Kingdom Vault", chest3: "Empire Chest", chest4: "Sovereign Treasury" };
+var KEY_REQUIRED = {
     chest1: ["key1"],
     chest2: ["key2"],
     chest3: ["key3"],
-    chest4: ["key1", "key2", "key3"],
+    chest4: ["key4"],
   };
-
-  const reqKeys = KEY_REQUIRED[chestKey] || [];
-  const hasChest = (chests[chestKey] || 0) > 0;
-  const hasAllKeys = reqKeys.every((k) => (keys[k] || 0) > 0);
+var reqKeys = KEY_REQUIRED[chestKey] || [];
+var hasChest = (chests[chestKey] || 0) > 0;
+var hasAllKeys = reqKeys.every((k) => (keys[k] || 0) > 0);
 
   return `<form method="dialog" id="promotion-chest-confirm-form" data-command="openChest">
     <div class="modal-eyebrow">Open Chest</div>
@@ -168,3 +161,7 @@ window.UserModals = {
   equipmentBuyModalContent,
   chestOpenConfirmContent,
 };
+
+
+
+

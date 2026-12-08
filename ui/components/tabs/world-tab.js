@@ -14,7 +14,7 @@
    LOCAL UI HELPERS
    ═════════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
     (c) =>
@@ -26,21 +26,21 @@ const esc = (value) =>
         "'": "&#39;",
       })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (value) => "$" + number(value);
-const date = (value) => new Date(value).toLocaleString();
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
-const button = (label, action, data, enabled = true, style = "primary") =>
+var money= (value) => "$" + number(value);
+var date = (value) => new Date(value).toLocaleString();
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(
     JSON.stringify(data),
   )}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items)
       .map(
@@ -51,12 +51,11 @@ const select = (name, items, selected, disabled = false) =>
       )
       .join("")
   }</select>`;
-const nationName = (state, id) =>
+var nationName = (state, id) =>
   state?.nations?.find((n) => n.id === id)?.name || "Unknown nation";
-
-const TICKET_COST = 100000;
-const MAX_TICKETS_PER_NATION = 25;
-const PET_ICONS_UNIQUE = [
+var TICKET_COST = 100000;
+var MAX_TICKETS_PER_NATION = 25;
+var PET_ICONS_UNIQUE = [
   'Axolotl','Anteater','Ant','Alligator','Badger','Bat','Beaver','Bee','Beetle','Bison',
   'BlueTang','Camel','Cardinal','Cat','Centipede','Cheetah','Chicken','Clownfish','Cow','Crab',
   'Crow','Deer','Dog','Dolphin','Duck','Eagle','Elephant','Emu','Firefly','Fox',
@@ -77,25 +76,23 @@ const PET_ICONS_UNIQUE = [
  * Sub-tab 1: Global — world rates, disease, forums.
  */
 function renderGlobalTab(state, catalog) {
-  const n = state.nation;
-  const gw = state.globalWorld || {};
-  const avg = gw.globalAverages || {};
-  const ds = gw.diseaseStats || {};
-  const activeDisease = gw.activeGlobalDisease || null;
-  const canColor = !!n.projects.broadcasting;
-  const canWorld = canColor && !!n.wonders.internet;
-
-  const rateCard = (label, key, iconKey, good) => {
-    const value = Number(avg[key] || 0);
-    const cls = good ? (value >= 60 ? "good" : value <= 40 ? "warn" : "") : "";
+var n = state.nation;
+var gw = state.globalWorld || {};
+var avg = gw.globalAverages || {};
+var ds = gw.diseaseStats || {};
+var activeDisease = gw.activeGlobalDisease || null;
+var canColor = !!n.projects.broadcasting;
+var canWorld = canColor && !!n.wonders.internet;
+var rateCard = (label, key, iconKey, good) => {
+var value = Number(avg[key] || 0);
+var cls = good ? (value >= 60 ? "good" : value <= 40 ? "warn" : "") : "";
     return `<div class="metric world-rate"><div class="rate-icon">${icon(
       iconKey,
       "",
       "world-rate-icon",
     )}</div><div><div class="rate-label">${esc(label)}</div><strong class="${cls}">${value.toFixed(1)}</strong><span class="rate-pct">%</span></div></div>`;
   };
-
-  const globalRates = `<section class="card section"><h3>Global Rates</h3><p class="muted">Living-world averages across every nation, updated each turn.</p><div class="grid section">${rateCard(
+var globalRates = `<section class="card section"><h3>Global Rates</h3><p class="muted">Living-world averages across every nation, updated each turn.</p><div class="grid section">${rateCard(
     "Happiness",
     "happiness",
     "Emoji",
@@ -113,62 +110,57 @@ function renderGlobalTab(state, catalog) {
   )}${rateCard("Literacy Rate", "literacyRate", "School", true)}</div><div class="data-list wide section"><div><strong>Total Nations</strong></div><div>${number(ds.totalNations)}</div><div><strong>Minor Disease</strong></div><div>${number(ds.nationsWithMinorDisease)} (${ds.pctWithMinorDisease || 0}%)</div><div><strong>Major Disease</strong></div><div>${number(ds.nationsWithMajorDisease)} (${ds.pctWithMajorDisease || 0}%)</div></div></section>`;
 
   // ── Global Stats: Government/Religion tallies, War stats, Unit averages, Currency usage ──
-  const govTally = gw.governmentTally || {};
-  const relTally = gw.religionTally || {};
-  const warStats = gw.warStats || {};
-  const unitStats = gw.militaryUnitStats || {};
-  const currencyStats = gw.currencyStats || {};
-  const totalNations = gw.totalNations || state.nations?.length || 1;
-
-  const govRows = Object.entries(govTally)
+var govTally = gw.governmentTally || {};
+var relTally = gw.religionTally || {};
+var warStats = gw.warStats || {};
+var unitStats = gw.militaryUnitStats || {};
+var currencyStats = gw.currencyStats || {};
+var totalNations = gw.totalNations || state.nations?.length || 1;
+var govRows = Object.entries(govTally)
     .map(([key, count]) => {
-      const def = catalog?.governments?.[key] || {};
-      const pct = totalNations > 0 ? Math.round((count / totalNations) * 100) : 0;
+var def = catalog?.governments?.[key] || {};
+var pct = totalNations > 0 ? Math.round((count / totalNations) * 100) : 0;
       return `<tr><td>${esc(def.name || human(key))}</td><td>${number(count)}</td><td>${pct}%</td></tr>`;
     })
     .sort((a, b) => {
-      const ca = parseInt(a.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
-      const cb = parseInt(b.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
+var ca = parseInt(a.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
+var cb = parseInt(b.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
       return cb - ca;
     })
     .join('');
-
-  const relRows = Object.entries(relTally)
+var relRows = Object.entries(relTally)
     .map(([key, count]) => {
-      const def = catalog?.religions?.[key] || {};
-      const pct = totalNations > 0 ? Math.round((count / totalNations) * 100) : 0;
+var def = catalog?.religions?.[key] || {};
+var pct = totalNations > 0 ? Math.round((count / totalNations) * 100) : 0;
       return `<tr><td>${esc(def.name || human(key))}</td><td>${number(count)}</td><td>${pct}%</td></tr>`;
     })
     .sort((a, b) => {
-      const ca = parseInt(a.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
-      const cb = parseInt(b.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
+var ca = parseInt(a.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
+var cb = parseInt(b.match(/(\d+)<\/td><td>(\d+)%/)?.[2] || '0');
       return cb - ca;
     })
     .join('');
-
-  const unitRows = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"]
+var unitRows = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"]
     .map((type) => {
-      const s = unitStats[type] || {};
-      const label = human(type);
+var s = unitStats[type] || {};
+var label = human(type);
       return `<tr><td>${esc(label)}</td><td>${number(s.totalWorld || 0)}</td><td>${number(s.avgPerNation || 0)}</td><td>${number(s.nationsWithUnits || 0)}</td></tr>`;
     })
     .join('');
-
-  const currencyRows = Object.entries(currencyStats)
+var currencyRows = Object.entries(currencyStats)
     .filter(([key]) => key !== 'totalNations')
     .map(([key, stats]) => {
-      const def = CURRENCY_DEF[key] || {};
-      const pct = stats.pctOfNations || 0;
+var def = CURRENCY_DEF[key] || {};
+var pct = stats.pctOfNations || 0;
       return `<tr><td>${esc(def.name || human(key))} <span class="currency-sym">${esc(def.symbol || '')}</span></td><td>${number(stats.nationCount || 0)}</td><td>${pct.toFixed(1)}%</td><td>${money(stats.avgBalance || 0)}</td></tr>`;
     })
     .sort((a, b) => {
-      const ca = parseFloat(a.match(/(\d+\.\d+)%/)?.[1] || '0');
-      const cb = parseFloat(b.match(/(\d+\.\d+)%/)?.[1] || '0');
+var ca = parseFloat(a.match(/(\d+\.\d+)%/)?.[1] || '0');
+var cb = parseFloat(b.match(/(\d+\.\d+)%/)?.[1] || '0');
       return cb - ca;
     })
     .join('');
-
-  const globalStats = `<section class="card section global-stats"><h3>Global Stats</h3><p class="muted">World-wide statistics across all ${number(totalNations)} nations.</p><div class="two-column">
+var globalStats = `<section class="card section global-stats"><h3>Global Stats</h3><p class="muted">World-wide statistics across all ${number(totalNations)} nations.</p><div class="two-column">
     <div class="stack">
       <section class="card section">
         <h4>🏛️ Government Types</h4>
@@ -202,7 +194,7 @@ function renderGlobalTab(state, catalog) {
   </div></section>`;
 
   // ── Active global disease & cure funding ──
-  const diseaseSection = activeDisease
+var diseaseSection = activeDisease
     ? `<section class="card section"><div class="row spread"><h3>Active Global Disease</h3><span class="badge ${
         activeDisease.severity === "severe"
           ? "danger"
@@ -231,25 +223,23 @@ function renderGlobalTab(state, catalog) {
     : `<section class="card section"><h3>Global Disease</h3><p class="muted">No active global disease right now.</p><p class="help">Spawn chance: ${gw.globalDiseaseSpawnChance || 0}% per turn (rises with pollution, disease, low happiness and poor environment).</p></section>`;
 
   // ── Forums: Color + World ──
-  const forumScope = state.forumScope || "color";
-  const scopeDef = forumScope === "world" ? { key: "world", label: "World Congress", access: canWorld, lock: "Global Internet Network required", lockMsg: "Build the Broadcasting project and Internet wonder to access world motions and vote in global affairs." } : { key: "color", label: catalog.colors[n.factionKey]?.name || "Color Forum", access: canColor, lock: "Broadcasting Network required", lockMsg: "Build the Broadcasting project to read, propose, and vote on motions in your color forum." };
-
-  const representative = state.congress?.[n.factionKey]?.representatives.includes(n.id) || false;
-  const motions = (state.motions || []).filter((m) => m.scope === forumScope);
-  const definitions = Object.fromEntries(
+var forumScope = state.forumScope || "color";
+var scopeDef = forumScope === "world" ? { key: "world", label: "World Congress", access: canWorld, lock: "Global Internet Network required", lockMsg: "Build the Broadcasting project and Internet wonder to access world motions and vote in global affairs." } : { key: "color", label: catalog.colors[n.factionKey]?.name || "Color Forum", access: canColor, lock: "Broadcasting Network required", lockMsg: "Build the Broadcasting project to read, propose, and vote on motions in your color forum." };
+var representative = state.congress?.[n.factionKey]?.representatives.includes(n.id) || false;
+var motions = (state.motions || []).filter((m) => m.scope === forumScope);
+var definitions = Object.fromEntries(
     Object.entries(catalog.motionTypes || {}).filter(([, d]) => d.scope === forumScope),
   );
-
-  const motionList = motions.length
+var motionList = motions.length
     ? motions
         .slice()
         .reverse()
         .map((m) => {
-          const support = m.factionResults
+var support = m.factionResults
             ? Object.values(m.factionResults || {}).filter((v) => v.position === "for").reduce((s, v) => s + (v.seats || 0), 0)
             : Object.values(m.votes || {}).filter((v) => v.vote === "for").length;
-          const alreadyVoted = Object.prototype.hasOwnProperty.call(m.votes || {}, n.id);
-          const canVote =
+var alreadyVoted = Object.prototype.hasOwnProperty.call(m.votes || {}, n.id);
+var canVote =
             m.status === "faction_voting" &&
             !alreadyVoted &&
             state.serverTime - (n.factionJoinedAt || 0) >= 86400000;
@@ -257,11 +247,9 @@ function renderGlobalTab(state, catalog) {
         })
         .join("")
     : empty("No motions have been proposed in this forum yet.");
-
-  const proposeDisabled =
+var proposeDisabled =
     !scopeDef.access || motions.filter((m) => m.author === n.id && m.status.includes("voting")).length >= 3;
-
-  const forums = `<section class="card section"><div class="row spread"><h3>${scopeDef.label}</h3>${badge(scopeDef.access ? "Access granted" : "Locked", scopeDef.access ? "good" : "")}</div><p class="muted">Debate and vote on motions affecting ${forumScope === "world" ? "the world" : "your color bloc"}.</p>${!scopeDef.access ? `<div class="locked" style="margin-bottom:14px">${scopeDef.lockMsg}</div>` : ""}<div class="two-column section">${motionList}<aside class="stack"><section class="card"><h3>Your standing</h3>${list({
+var forums = `<section class="card section"><div class="row spread"><h3>${scopeDef.label}</h3>${badge(scopeDef.access ? "Access granted" : "Locked", scopeDef.access ? "good" : "")}</div><p class="muted">Debate and vote on motions affecting ${forumScope === "world" ? "the world" : "your color bloc"}.</p>${!scopeDef.access ? `<div class="locked" style="margin-bottom:14px">${scopeDef.lockMsg}</div>` : ""}<div class="two-column section">${motionList}<aside class="stack"><section class="card"><h3>Your standing</h3>${list({
     "Color faction": catalog.colors[n.factionKey]?.name,
     "Forum access": scopeDef.access ? "Granted" : "Locked",
     ...(forumScope === "world"
@@ -286,32 +274,36 @@ function renderGlobalTab(state, catalog) {
  * Sub-tab 2: Bank — World Bank currencies, loans, lottery.
  */
 function renderBankTab(state, catalog) {
-  const n = state.nation;
-  const wb = state.worldBank || {};
-  const lottery = state.lottery || {};
-  const loans = state.loans || [];
-  const activeLoans = loans.filter((l) => l.status === "active");
-  const totalOwed = loans.reduce((s, l) => s + l.owed, 0);
-  const activePrincipal = activeLoans.reduce((s, l) => s + l.principal, 0);
-  const limit = Math.floor((n.taxRevenue || 0) * 52);
-  const canBorrow = activeLoans.length < 3 && limit > 0;
-  const config = wb.currencyRates || {};
-  const currencies = catalog ? Object.entries(config).map(([key, rate]) => ({ key, rate, ...(CURRENCY_DEF[key] || {}) })) : [];
-
-  const currencyRows = currencies
+var n = state.nation;
+var wb = state.worldBank || {};
+var lottery = state.lottery || {};
+var loans = state.loans || [];
+var activeLoans = loans.filter((l) => l.status === "active");
+var totalOwed = loans.reduce((s, l) => s + l.owed, 0);
+var activePrincipal = activeLoans.reduce((s, l) => s + l.principal, 0);
+// spec world-bank-fix Req 4.3: render the server-provided loanLimit verbatim.
+// The old `taxRevenue * 52` client formula is removed here.
+var limit = typeof wb.loanLimit === "number" ? wb.loanLimit : 0;
+var canBorrow = activeLoans.length < 3 && limit > 0;
+var config = wb.currencyRates || {};
+var costMod = wb.costModifier != null ? wb.costModifier : 1.0;
+var costModStr = (costMod >= 1 ? "+" : "") + ((costMod - 1) * 100).toFixed(1) + "%";
+var currencies = catalog ? Object.entries(config).map(([key, rate]) => ({ key, rate, ...(CURRENCY_DEF[key] || {}) })) : [];
+var currencyRows = currencies
     .map(
       (c) => {
-        const inv = (n.currencyInvestments || {})[c.key];
-        const points = inv ? inv.points : 0;
-        const spent = inv ? inv.totalSpent : 0;
-        const currentValue = points * c.rate;
-        const pnl = currentValue - spent;
+var inv = (n.currencyInvestments || {})[c.key];
+var points = inv ? inv.points : 0;
+var spent = inv ? inv.totalSpent : 0;
+var currentValue = points * c.rate;
+var pnl = currentValue - spent;
+var ip = wb.investPressure && wb.investPressure[c.key] != null ? wb.investPressure[c.key] : 0;
         return `<tr><td>${icon("Currency", c.key)}${esc(c.name)} <small>(${c.abbrev})</small></td><td>${number(c.rate)}</td><td>${number(points)}</td><td>${money(spent)}</td><td>${money(currentValue)}</td><td class="${pnl >= 0 ? "good" : ""}">${money(pnl)}</td><td>${button("Invest", "openCurrencyInvest", { currency: c.key, rate: c.rate }, true, "")}</td></tr>`;
       },
     )
     .join("");
 
-  return `${heading("World Bank", "Borrow, invest, and play the National Pet Lottery. Funded by World Bank interest and territory taxes.", "Global finance")}<div class="two-column"><div class="stack"><section class="card section"><div class="metrics"><div class="metric"><small>Pool</small><strong>${money(lottery.pool || 0)}</strong></div><div class="metric"><small>Active loans</small><strong>${activeLoans.length} / 3</strong></div><div class="metric"><small>Principal owed</small><strong>${money(activePrincipal)}</strong></div><div class="metric"><small>Total owed</small><strong>${money(totalOwed)}</strong></div><div class="metric"><small>Loan limit (1yr revenue)</small><strong>${money(limit)}</strong></div></div>${activeLoans.length ? `<div class="table-wrap section"><table><thead><tr><th>Principal</th><th>Owed</th><th>Rate</th><th>Action</th></tr></thead><tbody>${loans
+  return `${heading("World Bank", "Borrow, invest, and play the National Pet Lottery. Funded by World Bank interest and territory taxes.", "Global finance")}<div class="two-column"><div class="stack"><section class="card section"><div class="metrics"><div class="metric"><small>Pool</small><strong>${money(lottery.pool || 0)}</strong></div><div class="metric"><small>Active loans</small><strong>${activeLoans.length} / 3</strong></div><div class="metric"><small>Principal owed</small><strong>${money(activePrincipal)}</strong></div><div class="metric"><small>Total owed</small><strong>${money(totalOwed)}</strong></div><div class="metric"><small>Loan limit</small><strong>${money(limit)}</strong></div></div>${activeLoans.length ? `<div class="table-wrap section"><table><thead><tr><th>Principal</th><th>Owed</th><th>Rate</th><th>Action</th></tr></thead><tbody>${loans
     .map(
       (l) =>
         l.status === "active"
@@ -322,9 +314,10 @@ function renderBankTab(state, catalog) {
     : '<p class="muted">No active World Bank loans.</p>'}${button(
     "Take loan",
     "openLoanModal",
+    {},
     canBorrow,
     "",
-  )}<p class="help">Borrow up to one year of tax revenue. Maximum 3 active loans. Repay with interest over time.</p></section><section class="card section"><h3>World Bank market</h3><p class="muted">Currency exchange rates move with global usage and bank activity.</p><div class="table-wrap"><table><thead><tr><th>Currency</th><th>Rate</th><th>Your points</th><th>Spent</th><th>Value</th><th>P/L</th><th>Action</th></tr></thead><tbody>${currencyRows || '<tr><td colspan="7" class="muted">No currency data.</td></tr>'}</tbody></table></div><p class="help">Buy currency points with your treasury; sell them back at the live rate. P/L is vs your average entry price.</p></section></div><aside class="stack"><section class="card section"><h3>National Pet Lottery</h3><p class="muted">Powerball-style drawing funded by World Bank interest & territory tax. ${money(TICKET_COST)} per ticket, max ${MAX_TICKETS_PER_NATION} per nation per drawing.</p><div class="metrics"><div class="metric"><small>Jackpot pool</small><strong>${money(lottery.pool || 0)}</strong></div><div class="metric"><small>Tickets sold</small><strong>${number(lottery.ticketsSold || 0)}</strong></div><div class="metric"><small>Max per nation</small><strong>${MAX_TICKETS_PER_NATION}</strong></div></div>${lottery.currentDrawing && lottery.currentDrawing.status === "open" ? `<div class="section"><h4>Buy tickets</h4>${form("lottery-form", "lotteryPurchase", `<label>Quick picks<input type="number" name="count" value="1" min="1" max="${MAX_TICKETS_PER_NATION}" required></label>${button("Buy quick picks", "lotteryPurchaseQuick", {}, true, "primary")}</form>`)}<p class="help">Or open the custom picker to choose your own pets.</p>${button("Pick your own pets", "openLotteryPicker", {}, true, "")}</div>` : `<p class="help">No drawing open. A new drawing is scheduled each week.</p>`}${
+  )}<p class="help">Borrow up to your server-computed limit (90× tax revenue, minimum $250,000, minus active-loan balance). Maximum 3 active loans. Repay with interest over time.</p></section><section class="card section"><h3>World Bank market</h3><p class="muted">Currency exchange rates move with global usage and bank activity.</p><div class="table-wrap"><table><thead><tr><th>Currency</th><th>Rate</th><th>Your points</th><th>Spent</th><th>Value</th><th>P/L</th><th>Action</th></tr></thead><tbody>${currencyRows || '<tr><td colspan="7" class="muted">No currency data.</td></tr>'}</tbody></table></div><p class="help">Buy currency points with your treasury; sell them back at the live rate. P/L is vs your average entry price.</p></section></div><aside class="stack"><section class="card section"><h3>National Pet Lottery</h3><p class="muted">Powerball-style drawing funded by World Bank interest & territory tax. ${money(TICKET_COST)} per ticket, max ${MAX_TICKETS_PER_NATION} per nation per drawing.</p><div class="metrics"><div class="metric"><small>Jackpot pool</small><strong>${money(lottery.pool || 0)}</strong></div><div class="metric"><small>Tickets sold</small><strong>${number(lottery.ticketsSold || 0)}</strong></div><div class="metric"><small>Max per nation</small><strong>${MAX_TICKETS_PER_NATION}</strong></div></div>${lottery.currentDrawing && lottery.currentDrawing.status === "open" ? `<div class="section"><h4>Buy tickets</h4>${form("lottery-form", "lotteryPurchase", `<label>Quick picks<input type="number" name="count" value="1" min="1" max="${MAX_TICKETS_PER_NATION}" required></label>${button("Buy quick picks", "lotteryPurchaseQuick", {}, true, "primary")}</form>`)}<p class="help">Or open the custom picker to choose your own pets.</p>${button("Pick your own pets", "openLotteryPicker", {}, true, "")}</div>` : `<p class="help">No drawing open. A new drawing is scheduled each week.</p>`}${
     lottery.unclaimedWinnings && lottery.unclaimedWinnings.length
       ? `<section class="card section"><h3>Unclaimed winnings</h3>${lottery.unclaimedWinnings.map((w) => `<div class="row spread section"><span>${esc(w.nationName)} — ${esc(w.tier)}</span>${money(w.prize)} ${button("Claim", "lotteryClaim", { ticketId: w.ticketId }, true, "")}</div>`).join("")}</section>`
       : ""
@@ -334,8 +327,7 @@ function renderBankTab(state, catalog) {
 /* ═════════════════════════════════════════════════════════════════════════════
    MAIN RENDER
    ═════════════════════════════════════════════════════════════════════════════ */
-
-const CURRENCY_DEF = {
+var CURRENCY_DEF = {
   aurel: { name: "Aurel", abbrev: "AUR", symbol: "₳" },
   velt: { name: "Velt", abbrev: "VLT", symbol: "✦" },
   krona: { name: "Krona", abbrev: "KRN", symbol: "₭" },
@@ -361,8 +353,8 @@ function badge(value, style = "") {
   return `<span class="badge ${style}">${esc(value)}</span>`;
 }
 function icon(group, key, style = "") {
-  if (window.Assets && window.Assets.icon) {
-    const src = window.Assets.icon(group, key);
+  if (window.EmpireAssets && window.EmpireAssets.icon) {
+var src = window.EmpireAssets.icon(group, key);
     if (src) return `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="40" height="40" loading="lazy" decoding="async">`;
   }
   return `<span class="game-icon ${style}">?</span>`;
@@ -383,8 +375,8 @@ function form(id, action, fields, label = "Save", enabled = true) {
 }
 
 function renderWorldTab(state, catalog) {
-  const worldView = state.worldView || "global";
-  const active = worldView === "global" ? "global" : "bank";
+var worldView = state.worldView || "global";
+var active = worldView === "global" ? "global" : "bank";
   return `<div class="world-subtabs"><button data-view="worldView" data-value="global" class="${active === "global" ? "active" : ""}">Global</button><button data-view="worldView" data-value="bank" class="${active === "bank" ? "active" : ""}">World Bank</button></div>${worldView === "global" ? renderGlobalTab(state, catalog) : renderBankTab(state, catalog)}`;
 }
 
@@ -392,3 +384,70 @@ window.renderWorldTab = renderWorldTab;
 window.TICKET_COST = TICKET_COST;
 window.MAX_TICKETS_PER_NATION = MAX_TICKETS_PER_NATION;
 window.PET_ICONS_UNIQUE = PET_ICONS_UNIQUE;
+
+
+
+
+
+/* Task 9: Rankings sub-tab addition */
+(function() {
+  var _origWorldTab = window.renderWorldTab;
+  function renderRankingsContent(state, catalog, metric) {
+    metric = metric || 'militaryStrength';
+    var labels = { militaryStrength:'Military Strength', population:'Population', money:'GDP (Money)', tech:'Technology' };
+    var nations = (state.nations || []).filter(function(n) {
+      return n[metric] !== null && n[metric] !== undefined && Number(n[metric]) >= 0;
+    }).sort(function(a,b) {
+      return (Number(b[metric])||0) - (Number(a[metric])||0);
+    }).slice(0, 50);
+    var selOpts = Object.entries(labels).map(function(e) {
+      return '<option value="' + e[0] + '"' + (e[0]===metric?' selected':'') + '>' + e[1] + '</option>';
+    }).join('');
+    var rows = nations.map(function(nat, i) {
+      var isMine = nat.id === state.nation.id;
+      var faction = catalog && catalog.colors && catalog.colors[nat.factionKey];
+      var hex = (faction && faction.hex) || '#888';
+      var allianceName = 'None';
+      if (nat.allianceId && state.alliances) {
+        var al = state.alliances.find(function(a){return a.id===nat.allianceId;});
+        if (al) allianceName = al.name;
+      }
+      return '<tr' + (isMine?' class="rankings-mine"':'') + '>'
+        + '<td class="rank-num-cell">' + (i+1) + '</td>'
+        + '<td><span class="color-dot-sm" style="background:' + hex + '"></span>' + esc(nat.name) + (isMine?' &#8592; you':'') + '</td>'
+        + '<td style="color:var(--muted);font-size:11.5px">' + esc(allianceName) + '</td>'
+        + '<td class="rank-score-cell">' + number(nat[metric]||0) + '</td>'
+        + '</tr>';
+    }).join('');
+    return '<div class="rank-controls">'
+      + '<select class="rank-select" name="rankingMetric">' + selOpts + '</select>'
+      + '</div>'
+      + '<table class="rankings-table-v2">'
+      + '<thead><tr><th>#</th><th>Nation</th><th>Alliance</th><th>' + (labels[metric]||metric) + '</th></tr></thead>'
+      + '<tbody>' + (rows || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">No data</td></tr>') + '</tbody>'
+      + '</table>';
+  }
+  if (_origWorldTab) {
+    window.renderWorldTab = function(state, catalog) {
+      var worldView = state.worldView || 'global';
+      if (worldView === 'rankings') {
+        var metric = (typeof rankingMetric !== 'undefined') ? rankingMetric : 'militaryStrength';
+        var subnav = '<div class="subnav" role="group">'
+          + '<button data-view="worldView" data-value="global" class="' + (worldView==='global'?'active':'') + '">Global</button>'
+          + '<button data-view="worldView" data-value="bank" class="' + (worldView==='bank'?'active':'') + '">Bank</button>'
+          + '<button data-view="worldView" data-value="rankings" class="active">Rankings</button>'
+          + '</div>';
+        return subnav + renderRankingsContent(state, catalog, metric);
+      }
+      var orig = _origWorldTab(state, catalog);
+      if (typeof orig === 'string') {
+        orig = orig.replace(
+          '</div>',
+          '<button data-view="worldView" data-value="rankings">Rankings</button></div>',
+          );
+      }
+      return orig;
+    };
+  }
+  window.renderRankingsContent = renderRankingsContent;
+})();

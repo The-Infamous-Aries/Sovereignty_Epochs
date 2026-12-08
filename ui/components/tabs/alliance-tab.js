@@ -10,38 +10,38 @@
    LOCAL UI HELPERS
    ════════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (value) => "$" + number(value);
-const button = (label, action, data, enabled = true, style = "primary") =>
+var money= (value) => "$" + number(value);
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-const input = (name, value, type = "text", extra = "") =>
+var input = (name, value, type = "text", extra = "") =>
   `<input name="${esc(name)}" type="${esc(type)}" value="${esc(value)}" ${extra}>`;
-const textarea = (name, value, extra = "") =>
+var textarea = (name, value, extra = "") =>
   `<textarea name="${esc(name)}" ${extra}>${esc(value)}</textarea>`;
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items).map(([k, v]) =>
       `<option value="${esc(k)}" ${k === selected ? "selected" : ""}>${esc(typeof v === "object" ? v.name : v)}</option>`
     ).join("")
   }</select>`;
-const badge = (text, kind = "") =>
+var badge= (text, kind = "") =>
   `<span class="badge ${kind}">${esc(text)}</span>`;
-const empty = (text) => `<p class="muted">${esc(text)}</p>`;
-const heading = (title, desc, icon) =>
+var empty = (text) => `<p class="muted">${esc(text)}</p>`;
+var heading= (title, desc, icon) =>
   `<div class="page-heading"><div class="eyebrow section">${esc(icon)}</div><h1>${esc(title)}</h1>${desc ? `<p class="help">${esc(desc)}</p>` : ""}</div>`;
-const colorSwatch = (color) => `<span class="color-swatch" style="background:${esc(color)};border:1px solid rgba(0,0,0,0.25);display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:6px"></span>`;
+var colorSwatch = (color) => `<span class="color-swatch" style="background:${esc(color)};border:1px solid rgba(0,0,0,0.25);display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:6px"></span>`;
 
 function nationName(id, state) {
-  const x = state.nations?.find((n) => n.id === id);
+var x = state.nations?.find((n) => n.id === id);
   return x ? x.name : "Unknown";
 }
 
@@ -50,24 +50,21 @@ function nationName(id, state) {
    ════════════════════════════════════════════════════════════════════════════ */
 
 function renderAllianceTab(state) {
-  const n = state.nation;
-  const catalog = state.catalog;
-  const a = state.alliances?.find((x) => x.id === n.allianceId) || null;
-  const canFound = state.canFoundAlliance === true;
-  const templates = catalog?.allianceTemplates || {};
-  const subtab = sessionStorage.getItem("allianceSubtab") || "overview";
-
-  const can = (permission) =>
-    a && (a.permissions?.includes("all") || a.permissions?.includes(permission));
-  const isFounder = a ? a.founder === n.id : false;
-  const memberCount = a ? Object.keys(a.members).length : 0;
+var n = state.nation;
+var catalog = state.catalog;
+var a = state.alliances?.find((x) => x.id === n.allianceId) || null;
+var canFound = state.canFoundAlliance === true;
+var templates = catalog?.allianceTemplates || {};
+var subtab = sessionStorage.getItem("allianceSubtab") || "overview";
+var isFounder = a ? a.founder === n.id : false;
+var memberCount = a ? Object.keys(a.members).length : 0;
 
   /* ── No alliance ── */
   if (!a) {
-    const list = state.alliances?.length
+var list = state.alliances?.length
       ? state.alliances
         .map((x) => {
-          const t = templates[x.government];
+var t = templates[x.government];
           return `<article class="card"><div class="row spread"><h2>${esc(x.name)}</h2>${badge(x.open ? "Recruiting" : "Closed")}</div>
           <p>${esc(x.description || "No description.")}</p>
           <p class="muted">${esc((t && t.name) || x.government)} &#8226; ${memberCountOf(x)} / 6 members</p>
@@ -92,39 +89,39 @@ function renderAllianceTab(state) {
   }
 
   /* ── In alliance ── */
-  const t = templates[a.government];
-  const roles = (t && t.roles) || [];
-  const myRoleId = a.members[n.id];
-  const myRole = roles.find((r) => r.id === myRoleId);
-  const govDef = window.AllianceSystem?.governmentTemplates?.[a.government] || t;
-
-  const stats = a.statistics || {};
-  const warRecord = {
+var t = templates[a.government];
+var roles = (t && t.roles) || [];
+var myRoleId = a.members[n.id];
+var myRole = roles.find((r) => r.id === myRoleId);
+var can = (permission) =>
+    myRole && (myRole.permissions?.includes("all") || myRole.permissions?.includes(permission));
+var govDef = window.AllianceSystem?.governmentTemplates?.[a.government] || t;
+var stats = a.statistics || {};
+var warRecord = {
     won: stats.warsWon || 0,
     lost: stats.warsLost || 0,
   };
   warRecord.total = warRecord.won + warRecord.lost;
   warRecord.rate = warRecord.total ? ((warRecord.won / warRecord.total) * 100).toFixed(0) : 0;
-
-  const treaties = a.treaties || [];
+var treaties = a.treaties || [];
 
   /* Combined military units */
-  const unitTypes = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"];
-  const unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", spies: "Spies", missiles: "Missiles", nukes: "Nukes" };
-  const totals = {};
+var unitTypes = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"];
+var unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", spies: "Spies", missiles: "Missiles", nukes: "Nukes" };
+var totals = {};
   unitTypes.forEach((k) => { totals[k] = 0; });
   Object.keys(a.members).forEach((nationId) => {
-    const x = state.nations?.find((m) => m.id === nationId);
+var x = state.nations?.find((m) => m.id === nationId);
     if (!x) return;
-    const units = x.militaryUnits || {};
+var units = x.militaryUnits || {};
     unitTypes.forEach((k) => { totals[k] += Number(units[k] || 0); });
   });
-  const grandTotal = unitTypes.reduce((s, k) => s + totals[k], 0);
+var grandTotal = unitTypes.reduce((s, k) => s + totals[k], 0);
 
   /* Member breakdown */
-  const breakdown = Object.entries(a.members).map(([nationId, roleId]) => {
-    const x = state.nations?.find((m) => m.id === nationId);
-    const role = roles.find((r) => r.id === roleId);
+var breakdown = Object.entries(a.members).map(([nationId, roleId]) => {
+var x = state.nations?.find((m) => m.id === nationId);
+var role = roles.find((r) => r.id === roleId);
     if (!x) return null;
     return {
       nationId, name: x.name, role: role ? role.name : roleId,
@@ -133,21 +130,20 @@ function renderAllianceTab(state) {
       founder: x.id === a.founder
     };
   }).filter(Boolean).sort((a1, b1) => b1.taxRevenue - a1.taxRevenue);
-  const totalPop = breakdown.reduce((s, m) => s + m.population, 0);
-  const totalTax = breakdown.reduce((s, m) => s + m.taxRevenue, 0);
+var totalPop = breakdown.reduce((s, m) => s + m.population, 0);
+var totalTax = breakdown.reduce((s, m) => s + m.taxRevenue, 0);
 
   /* Cooldowns */
-  const now = Date.now();
-  const COLOR_CD = 30 * 24 * 60 * 60 * 1000;
-  const GOV_CD = 90 * 24 * 60 * 60 * 1000;
-  const colorChanged = a.colorChangedAt || 0;
-  const govChanged = a.governmentChangedAt || 0;
-  const colorReady = !colorChanged || now - colorChanged >= COLOR_CD;
-  const govReady = !govChanged || now - govChanged >= GOV_CD;
-  const colorLeft = colorReady ? 0 : Math.ceil((COLOR_CD - (now - colorChanged)) / (1000 * 60 * 60 * 24));
-  const govLeft = govReady ? 0 : Math.ceil((GOV_CD - (now - govChanged)) / (1000 * 60 * 60 * 24));
-
-  const subTabs = [
+var now = Date.now();
+var COLOR_CD = 30 * 24 * 60 * 60 * 1000;
+var GOV_CD = 90 * 24 * 60 * 60 * 1000;
+var colorChanged = a.colorChangedAt || 0;
+var govChanged = a.governmentChangedAt || 0;
+var colorReady = !colorChanged || now - colorChanged >= COLOR_CD;
+var govReady = !govChanged || now - govChanged >= GOV_CD;
+var colorLeft = colorReady ? 0 : Math.ceil((COLOR_CD - (now - colorChanged)) / (1000 * 60 * 60 * 24));
+var govLeft = govReady ? 0 : Math.ceil((GOV_CD - (now - govChanged)) / (1000 * 60 * 60 * 24));
+var subTabs = [
     { key: "overview", label: "Overview" },
     { key: "government", label: "Government" },
     { key: "members", label: "Members" },
@@ -155,8 +151,7 @@ function renderAllianceTab(state) {
     { key: "diplomacy", label: "Diplomacy" },
     { key: "military", label: "Military" },
   ];
-
-  const renderSubTab = () => {
+var renderSubTab = () => {
     switch (subtab) {
       case "overview": return renderOverview();
       case "government": return renderGovernment();
@@ -174,12 +169,12 @@ function renderAllianceTab(state) {
         <div class="overview-section">
           <h4>Alliance</h4>
           <div class="info-grid">
-            <div class="info-item"><label>Name</label><span>${esc(a.name)} ${a.acronym ? `<span class="acronym">[${esc(a.acronym)}]</span>` : ""}</span></div>
-            <div class="info-item"><label>Color</label><span>${colorSwatch(a.color)} ${esc(a.color || "#ffffff")}</span></div>
-            <div class="info-item"><label>Government</label><span>${esc((t && t.name) || a.government)}</span></div>
-            <div class="info-item"><label>Founded</label><span>${new Date(a.createdAt || a.founded || 0).toLocaleDateString()}</span></div>
-            <div class="info-item"><label>Level</label><span>${a.level || 1}</span></div>
-            <div class="info-item"><label>Skill points</label><span>${a.skillPoints || 0}</span></div>
+            <div class="info-item"><span class="info-label">Name</span><span>${esc(a.name)} ${a.acronym ? `<span class="acronym">[${esc(a.acronym)}]</span>` : ""}</span></div>
+            <div class="info-item"><span class="info-label">Color</span><span>${colorSwatch(a.color)} ${esc(a.color || "#ffffff")}</span></div>
+            <div class="info-item"><span class="info-label">Government</span><span>${esc((t && t.name) || a.government)}</span></div>
+            <div class="info-item"><span class="info-label">Founded</span><span>${new Date(a.createdAt || a.founded || 0).toLocaleDateString()}</span></div>
+            <div class="info-item"><span class="info-label">Level</span><span>${a.level || 1}</span></div>
+            <div class="info-item"><span class="info-label">Skill points</span><span>${a.skillPoints || 0}</span></div>
           </div>
           <div class="description"><strong>Charter:</strong> ${esc(a.description || "No description provided.")}</div>
         </div>
@@ -215,21 +210,20 @@ function renderAllianceTab(state) {
   }
 
   function renderGovernment() {
-    let rolesHtml = "";
+var rolesHtml = "";
     roles.forEach((role) => {
-      const membersInRole = Object.entries(a.members)
+var membersInRole = Object.entries(a.members)
         .filter(([, rid]) => rid === role.id)
         .map(([id]) => nationName(id, state));
-      const max = role.unique ? 1 : (role.maxCount || 999);
-      const count = membersInRole.length;
+var max = role.unique ? 1 : (role.maxCount || 999);
+var count = membersInRole.length;
       rolesHtml += `<div class="role-item">
         <div class="role-header"><strong>${esc(role.name)}</strong> <span class="role-count">${count} / ${max === 999 ? "\u221e" : max}</span></div>
         <div class="role-members">${membersInRole.map((m) => `<span class="member-chip">${esc(m)}</span>`).join("") || "<span class=\"muted\">Vacant</span>"}</div>
         <div class="role-perms">${(role.permissions || []).map((p) => badge(human(p))).join("")}</div>
       </div>`;
     });
-
-    const govActions = [];
+var govActions = [];
     if (can("domestic") || isFounder) {
       govActions.push(button("Edit description / acronym / color / government", "openAllianceSettingsModal", {}, govReady || can("all")));
     }
@@ -247,7 +241,7 @@ function renderAllianceTab(state) {
   }
 
   function renderMembers() {
-    let rows = "";
+var rows = "";
     breakdown.forEach((m) => {
       rows += `<tr>
         <td>${esc(m.name)} ${m.founder ? badge("Founder", "good") : ""}</td>
@@ -263,8 +257,7 @@ function renderAllianceTab(state) {
         </td>
       </tr>`;
     });
-
-    const actions = [];
+var actions = [];
     actions.push(button("Member breakdown", "openAllianceMemberModal", {}));
     if (n.allianceId) {
       actions.push(button("Leave alliance", "allianceLeave", {}, isFounder && memberCount > 1 ? false : true, "danger"));
@@ -284,18 +277,17 @@ function renderAllianceTab(state) {
   }
 
   function renderSkills() {
-    const skills = window.AllianceSystem?.allianceSkills || {};
-    const allianceSkills = a.skills || {};
-    const skillPoints = a.skillPoints || 0;
-    const costFor = (def, level) => Math.floor(def.baseCost * Math.pow(def.costMultiplier, level));
-    const canUpgrade = can("all") || can("skills") || isFounder;
-
-    let html = "";
+var skills = window.AllianceSystem?.allianceSkills || {};
+var allianceSkills = a.skills || {};
+var skillPoints = a.skillPoints || 0;
+var costFor = (def, level) => Math.floor(def.baseCost * Math.pow(def.costMultiplier, level));
+var canUpgrade = can("all") || can("skills") || isFounder;
+var html = "";
     Object.entries(skills).forEach(([key, def]) => {
-      const cur = allianceSkills[key] || { level: 0, pointsSpent: 0 };
-      const maxed = cur.level >= def.maxLevel;
-      const cost = maxed ? 0 : costFor(def, cur.level);
-      const affordable = canUpgrade && skillPoints >= cost && !maxed;
+var cur = allianceSkills[key] || { level: 0, pointsSpent: 0 };
+var maxed = cur.level >= def.maxLevel;
+var cost = maxed ? 0 : costFor(def, cur.level);
+var affordable = canUpgrade && skillPoints >= cost && !maxed;
       html += `<div class="skill-item">
         <div class="skill-header"><h5>${esc(def.name)}</h5><span class="skill-level">Level ${cur.level} / ${def.maxLevel}</span></div>
         <div class="skill-desc">${esc(def.description)}</div>
@@ -315,7 +307,7 @@ function renderAllianceTab(state) {
   }
 
   function renderDiplomacy() {
-    const tHtml = treaties.length
+var tHtml = treaties.length
       ? treaties.map((t, ti) => `<div class="treaty-item"><span class="treaty-type">${esc(t.type || "treaty")}</span> <span class="treaty-partner">${esc(t.partnerName || t.partner || "Unknown alliance")}</span> <span class="treaty-status">${esc(t.status || "active")}</span> ${can("diplomacy") || isFounder ? button("Remove", "allianceRemoveTreaty", { treaty: ti }, true, "danger") : ""}</div>`).join("")
       : empty("No alliance treaties.");
     return `<div class="alliance-diplomacy">
@@ -379,3 +371,40 @@ function memberCountOf(x) {
 }
 
 window.renderAllianceTab = renderAllianceTab;
+
+
+
+
+
+
+/* Task 11: Alliance Banner + Member Table addition */
+(function() {
+  var _origAllianceTab = window.renderAllianceTab;
+  window.renderAllianceTab = function(state) {
+    var orig = _origAllianceTab(state);
+    var n = state.nation;
+    var a = state.alliances && state.alliances.find(function(x){return x.id===n.allianceId;});
+    if (!a) return orig;
+    // Build banner using faction color
+    var catalog = state.catalog;
+    var fKey = a.factionKey || n.factionKey;
+    var fHex = (catalog && catalog.colors && catalog.colors[fKey] && catalog.colors[fKey].hex) || '#3b7c5e';
+    var memberCount = Object.keys(a.members || {}).length;
+    var totalStrength = 0;
+    Object.keys(a.members || {}).forEach(function(mid) {
+      var mn = state.nations && state.nations.find(function(x){return x.id===mid;});
+      if (mn) totalStrength += Number(mn.militaryStrength)||0;
+    });
+    var wr = (a.statistics && a.statistics.warRecord) || { wins:0, losses:0 };
+    var banner = '<div class="alliance-banner-v2" style="background:linear-gradient(135deg,' + fHex + '22,' + fHex + '11);border:1px solid ' + fHex + '44;border-radius:var(--radius);padding:16px 20px 14px;margin-bottom:14px;">'
+      + '<h2 style="font-family:Georgia,serif;font-size:21px;margin-bottom:10px">' + (typeof esc === 'function' ? esc(a.name) : a.name) + '</h2>'
+      + '<div style="display:flex;gap:7px;flex-wrap:wrap">'
+      + '<span class="stat-chip"><span class="chip-icon">&#9733;</span><span class="chip-val">' + (typeof number === 'function' ? number(totalStrength) : totalStrength) + '</span><span class="chip-lbl">Score</span></span>'
+      + '<span class="stat-chip"><span class="chip-icon">&#128101;</span><span class="chip-val">' + memberCount + '</span><span class="chip-lbl">Members</span></span>'
+      + '<span class="stat-chip"><span class="chip-icon">&#9876;</span><span class="chip-val">' + (wr.wins||0) + 'W/' + (wr.losses||0) + 'L</span><span class="chip-lbl">Wars</span></span>'
+      + '<span class="stat-chip"><span class="chip-icon">&#128176;</span><span class="chip-val">' + (typeof money === 'function' ? money(a.treasury||0) : (a.treasury||0)) + '</span><span class="chip-lbl">Bank</span></span>'
+      + '</div></div>';
+    // Inject banner before existing content
+    return banner + orig;
+  };
+})();

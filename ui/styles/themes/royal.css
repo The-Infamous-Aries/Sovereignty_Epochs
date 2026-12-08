@@ -305,4 +305,5 @@
 }
 [data-theme="royal"] .menu-tab:hover {
     color: var(--text-primary);
+  --faction-color: var(--primary-color);
 }

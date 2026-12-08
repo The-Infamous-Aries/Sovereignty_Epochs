@@ -413,6 +413,77 @@
   font-style: italic;
 }
 
+/* ── War Icon Overlays ── */
+.war-icon {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+}
+.war-icon.war-adv-icon {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+}
+.war-icon.war-status-icon {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
+  margin-right: 2px;
+}
+
+/* ── War Side Titles with Advantage Icons ── */
+.war-side-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-wrap: wrap;
+}
+
+/* ── War Side Nations with Status Icons ── */
+.war-side-nation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  padding: 4px 0;
+  color: var(--text);
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+/* ── War Detail Side Advantages ── */
+.war-detail p.muted {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ── Ranking Rows with Status Icons ── */
+.war-ranking-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.war-ranking-name .me-badge {
+  font-size: 10px;
+  padding: 1px 4px;
+  margin-left: 6px;
+}
+
 /* ── Mobile adjustments ── */
 @media (max-width: 600px) {
   .war-filter-bar {
@@ -441,3 +512,13 @@
     min-width: auto;
   }
 }
+
+/* Task 12: Wars Tab Overhaul CSS */
+.war-rounds { display:flex; gap:5px; align-items:center; margin-top:4px; }
+.war-round-dot { width:10px; height:10px; border-radius:50%; background:var(--border); flex-shrink:0; }
+.war-round-dot.won  { background:#4ade80; }
+.war-round-dot.lost { background:var(--danger); }
+.damage-comparison-bar { display:flex; height:22px; border-radius:6px; overflow:hidden; border:1px solid var(--border); margin:8px 0; }
+.damage-bar { display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:600; min-width:40px; transition:flex .3s; }
+.damage-bar.attacker { background:rgba(201,97,102,.7); color:#fff; }
+.damage-bar.defender { background:rgba(91,124,166,.6); color:#fff; }

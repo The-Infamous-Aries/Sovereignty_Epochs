@@ -22,28 +22,27 @@
    LOCAL UI HELPERS
    ═════════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
 
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-const money = (value) => "$" + number(value);
+var money= (value) => "$" + number(value);
 
-const date = (value) => new Date(value).toLocaleString();
+var date = (value) => new Date(value).toLocaleString();
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items)
       .map(
@@ -53,17 +52,17 @@ const select = (name, items, selected, disabled = false) =>
       .join("")
   }</select>`;
 
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
 
-const badge = (value, style = "") =>
+var badge= (value, style = "") =>
   `<span class="badge ${style}">${esc(value)}</span>`;
 
-const heading = (title, subtitle, kicker = "Wrestling Promotion") =>
+var heading= (title, subtitle, kicker = "Wrestling Promotion") =>
   `<header class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div></header>`;
 
 function icon(group, key) {
-  const src =
-    (window.Assets && window.Assets.icon && window.Assets.icon(group, key)) ||
+var src =
+    (window.EmpireAssets && window.EmpireAssets.icon && window.EmpireAssets.icon(group, key)) ||
     null;
   if (src) return `<img class="game-icon" src="${esc(src)}" alt="${esc(key)}" width="24" height="24" loading="lazy" decoding="async">`;
   return "";
@@ -91,9 +90,8 @@ function normalizeEntries(raw) {
 /* ═════════════════════════════════════════════════════════════════════════════
    CONSTANTS
    ═════════════════════════════════════════════════════════════════════════════ */
-
-const MATCH_TYPES = ["singles", "tagteam", "trickytrio", "fatalfour"];
-const STIPULATIONS = [
+var MATCH_TYPES = ["singles", "tagteam", "trickytrio", "fatalfour"];
+var STIPULATIONS = [
   "1fall",
   "2of3falls",
   "insanity",
@@ -109,8 +107,7 @@ const STIPULATIONS = [
   "nocountout",
   "nodq",
 ];
-
-const UPGRADE_TYPES = [
+var UPGRADE_TYPES = [
   "Seating",
   "Gym",
   "Medical Center",
@@ -119,8 +116,7 @@ const UPGRADE_TYPES = [
   "Concessions",
   "Technology Center",
 ];
-
-const TITLE_KEYS = [
+var TITLE_KEYS = [
   "insanity",
   "womensMidCard",
   "mensMidCard",
@@ -129,8 +125,7 @@ const TITLE_KEYS = [
   "womensWorld",
   "mensWorld",
 ];
-
-const TITLE_NAMES = {
+var TITLE_NAMES = {
   insanity: "Insanity Championship",
   womensMidCard: "Women's Mid-Card Championship",
   mensMidCard: "Men's Mid-Card Championship",
@@ -139,8 +134,7 @@ const TITLE_NAMES = {
   womensWorld: "Women's World Championship",
   mensWorld: "Men's World Championship",
 };
-
-const TITLE_ICON_KEYS = {
+var TITLE_ICON_KEYS = {
   insanity: "wrestling-title-insanity",
   womensWorld: "wrestling-title-womens-world",
   mensWorld: "wrestling-title-mens-world",
@@ -149,15 +143,13 @@ const TITLE_ICON_KEYS = {
   womensTagTeam: "wrestling-title-womens-tag",
   mensTagTeam: "wrestling-title-mens-tag",
 };
-
-const MATCH_TYPE_ICONS = {
+var MATCH_TYPE_ICONS = {
   singles: "wrestling-singles",
   tagteam: "wrestling-tagteam",
   trickytrio: "wrestling-trickytrio",
   fatalfour: "wrestling-fatalfour",
 };
-
-const STIPULATION_ICONS = {
+var STIPULATION_ICONS = {
   "1fall": "wrestling-1fall",
   "2of3falls": "wrestling-2of3falls",
   insanity: "wrestling-insanity",
@@ -173,16 +165,14 @@ const STIPULATION_ICONS = {
   nocountout: "wrestling-nocountout",
   nodq: "wrestling-nodq",
 };
-
-const WRESTLER_TYPE_ICONS = {
+var WRESTLER_TYPE_ICONS = {
   brawler: "wrestler-brawler",
   highflyer: "wrestler-highflyer",
   tank: "wrestler-tank",
   showboat: "wrestler-showboat",
   icon: "wrestler-icon",
 };
-
-const SUBTABS = [
+var SUBTABS = [
   { key: "overview", label: "Overview", iconKey: "wrestling-promotion" },
   { key: "roster", label: "Roster", iconKey: "wrestler-icon" },
   { key: "booking", label: "Weekly Booking", iconKey: "wrestling-weekly-show" },
@@ -199,10 +189,10 @@ const SUBTABS = [
    ═════════════════════════════════════════════════════════════════════════════ */
 
 function starRating(rating) {
-  const stars = parseFloat(rating || "0.0") || 0.0;
-  const full = Math.floor(stars);
-  const hasHalf = stars % 1 >= 0.5;
-  let html = "";
+var stars = parseFloat(rating || "0.0") || 0.0;
+var full = Math.floor(stars);
+var hasHalf = stars % 1 >= 0.5;
+var html = "";
   for (let i = 1; i <= 5; i++) {
     if (i <= full) {
       html += `<span class="promotion-star promotion-star-full" title="${i} stars"></span>`;
@@ -221,8 +211,8 @@ function starRating(rating) {
    ═════════════════════════════════════════════════════════════════════════════ */
 
 function intensityBar(intensity) {
-  const val = Math.max(0, Math.min(100, Number(intensity || 0)));
-  let cls = "promotion-intensity-low";
+var val = Math.max(0, Math.min(100, Number(intensity || 0)));
+var cls = "promotion-intensity-low";
   if (val >= 60) cls = "promotion-intensity-high";
   else if (val >= 30) cls = "promotion-intensity-medium";
   return `<div class="promotion-intensity-bar"><div class="promotion-intensity-fill ${cls}" style="width:${val}%"></div></div><span class="muted" style="font-size:11px;">${val}</span>`;
@@ -233,21 +223,20 @@ function intensityBar(intensity) {
    ═════════════════════════════════════════════════════════════════════════════ */
 
 function renderPromotionTab(state, catalog, activeSubTab) {
-  const n = state.nation;
-  const w = state.wrestling || {};
-  const promotion = w.promotion || null;
-  const roster = w.roster || [];
-  const weeklyShow = w.weeklyShow || { matches: [], weekStartDay: 0 };
+var n = state.nation;
+var w = state.wrestling || {};
+var promotion = w.promotion || null;
+var roster = w.roster || [];
+var weeklyShow = w.weeklyShow || { matches: [], weekStartDay: 0 };
 
   if (!activeSubTab || !SUBTABS.find((s) => s.key === activeSubTab)) {
     activeSubTab = "overview";
   }
-
-  const hasArena = n.wonders && n.wonders.wrestlingArena > 0;
+var hasArena = n.wonders && n.wonders.wrestlingArena > 0;
 
   // ── No promotion yet ──
   if (!promotion) {
-    const createForm = form(
+var createForm = form(
       "promotion-create-form",
       "wrestlingCreatePromotion",
       `<input type="hidden" name="airingDay" value="friday">${input("Promotion name", "name", "", "text", 'required minlength="3" maxlength="60"')}${select("Airing day", "airingDay", "friday", false)}`,
@@ -259,32 +248,30 @@ function renderPromotionTab(state, catalog, activeSubTab) {
       "Build a Wrestling Arena Wonder, then establish your promotion to begin managing wrestlers, booking shows, and running PPVs.",
     )}${hasArena ? createForm : '<div class="locked">Build the Wrestling Arena Wonder to unlock wrestling promotion management.</div>'}`;
   }
-
-  const fans = promotion.fans || 0;
-  const maxFansEver = promotion.maxFansEver || 0;
-  const population = n.population || 0;
-  const fanPercent = population > 0 ? (maxFansEver / population) * 100 : 0;
-  const ticketPrice = promotion.ticketPrice || { weekly: 25, monthlyPPV: 50 };
-  const arena = promotion.arena || {};
-  const championships = promotion.championships || { unlocked: [], titles: {}, vacantTitles: [], blockedTitles: [] };
-  const statistics = promotion.statistics || {};
-  const titles = championships.titles || {};
+var fans = promotion.fans || 0;
+var maxFansEver = promotion.maxFansEver || 0;
+var population = n.population || 0;
+var fanPercent = population > 0 ? (maxFansEver / population) * 100 : 0;
+var ticketPrice = promotion.ticketPrice || { weekly: 25, monthlyPPV: 50 };
+var arena = promotion.arena || {};
+var championships = promotion.championships || { unlocked: [], titles: {}, vacantTitles: [], blockedTitles: [] };
+var statistics = promotion.statistics || {};
+var titles = championships.titles || {};
 
   // ── Sub-tabs ──
-  const subTabsHtml = SUBTABS.map(
+var subTabsHtml = SUBTABS.map(
     (s) =>
       `<button class="promotion-subtab-btn ${s.key === activeSubTab ? "active" : ""}" data-view="promotion" data-value="${esc(s.key)}">${icon("Wrestling", s.iconKey)}${esc(s.label)}</button>`,
   ).join("");
 
   // ── Overview ──
   if (activeSubTab === "overview") {
-    const unlockedTitles = TITLE_KEYS.filter((k) => titles[k] && titles[k].unlocked).length;
-    const totalTitles = TITLE_KEYS.length;
-    const champCount = TITLE_KEYS.filter(
+var unlockedTitles = TITLE_KEYS.filter((k) => titles[k] && titles[k].unlocked).length;
+var totalTitles = TITLE_KEYS.length;
+var champCount = TITLE_KEYS.filter(
       (k) => titles[k] && titles[k].championId,
     ).length;
-
-    const overviewSection = `
+var overviewSection = `
       <section class="card promotion-card">
         <div class="row spread">
           <h2>${icon("Wrestling", "wrestling-promotion")}${esc(promotion.name)}</h2>
@@ -349,8 +336,8 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         <div class="grid section">
           ${UPGRADE_TYPES.map(
             (key) => {
-              const level = arena[key] || 0;
-              const cost = Math.floor(
+var level = arena[key] || 0;
+var cost = Math.floor(
                 {
                   Seating: 1000000,
                   Gym: 2000000,
@@ -361,11 +348,11 @@ function renderPromotionTab(state, catalog, activeSubTab) {
                   "Technology Center": 5000000,
                 }[key] * Math.pow(1.5, level),
               );
-              const canUpgrade =
+var canUpgrade =
                 level < 10 && n.money >= cost;
-              let techNote = "";
+var techNote = "";
               if (key === "Technology Center") {
-                const reqTech = (level + 1) * 100;
+var reqTech = (level + 1) * 100;
                 techNote = ` (requires ${reqTech} nation tech)`;
               }
               return `<article class="promotion-card"><div class="promotion-upgrade-row"><div class="promotion-upgrade-info"><h4>${esc(key)}</h4><p class="muted">Level ${level}/10${techNote}</p></div><span class="badge">Lv ${level}</span>${button(`Upgrade • ${money(cost)}`, "wrestlingUpgradeArena", { upgradeType: key }, canUpgrade && level < 10)}</div></article>`;
@@ -379,10 +366,10 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         <div class="promotion-grid">
           ${TITLE_KEYS.map(
             (key) => {
-              const t = titles[key];
-              const unlocked = t && t.unlocked;
-              const champion = t && t.championId ? t.championName : "Vacant";
-              const reigns = t ? t.reigns : 0;
+var t = titles[key];
+var unlocked = t && t.unlocked;
+var champion = t && t.championId ? t.championName : "Vacant";
+var reigns = t ? t.reigns : 0;
               return `<article class="promotion-card ${!unlocked ? "promotion-title-chip vacant" : "promotion-title-chip champion"}"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><h4 style="margin:0;">${icon("Wrestling", TITLE_ICON_KEYS[key])}${esc(TITLE_NAMES[key])}</h4>${unlocked ? badge("Unlocked", "good") : badge("Locked", "locked")}</div><p class="muted" style="margin:4px 0;"><strong>Champion:</strong> ${esc(champion)}</p><p class="muted" style="margin:0;"><strong>Reigns:</strong> ${reigns} • <strong>Defenses:</strong> ${t ? t.titleDefenses : 0}</p></article>`;
             },
           ).join("")}
@@ -397,28 +384,27 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Roster ──
   if (activeSubTab === "roster") {
-    const draftable = roster.filter((w) => !w.isRetired && !w.isInjured);
-    const injuredCount = roster.filter((w) => w.isInjured).length;
-    const retiredCount = roster.filter((w) => w.isRetired).length;
-    const contractExpiring = roster.filter((w) => (w.contractWeeksRemaining || 0) <= 2);
-
-    const playerRows = roster
+var draftable = roster.filter((w) => !w.isRetired && !w.isInjured);
+var injuredCount = roster.filter((w) => w.isInjured).length;
+var retiredCount = roster.filter((w) => w.isRetired).length;
+var contractExpiring = roster.filter((w) => (w.contractWeeksRemaining || 0) <= 2);
+var playerRows = roster
       .map(
         (wr) => {
-          const rating =
+var rating =
             ((wr.strength || 0) +
               (wr.agility || 0) +
               (wr.endurance || 0) +
               (wr.charisma || 0)) /
             4;
-          const status = wr.isRetired
+var status = wr.isRetired
             ? "Retired"
             : wr.isInjured
               ? `Injured (${wr.injuryWeeksLeft || 0}w)`
               : "Active";
-          const statusClass = wr.isRetired ? "bad" : wr.isInjured ? "bad" : "good";
-          const tagTeam = wr.tagTeamId ? `Tag: ${wr.tagTeamId}` : "—";
-          const featured = wr.featuredMatch
+var statusClass = wr.isRetired ? "bad" : wr.isInjured ? "bad" : "good";
+var tagTeam = wr.tagTeamId ? `Tag: ${wr.tagTeamId}` : "—";
+var featured = wr.featuredMatch
             ? `${human(wr.featuredMatch.matchType)} / ${human(wr.featuredMatch.stipulation)}`
             : "—";
           return `<tr>
@@ -447,8 +433,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         },
       )
       .join("");
-
-    const rosterSection = `
+var rosterSection = `
       <section class="card promotion-card">
         <div class="row spread">
           <h2>${icon("Wrestling", "wrestler-icon")}Roster</h2>
@@ -478,15 +463,14 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Weekly Booking ──
   if (activeSubTab === "booking") {
-    const matches = weeklyShow.matches || [];
-    const daysUntilShow = 7;
-    const bookingOpen = daysUntilShow > 1;
-    const availableWrestlers = roster.filter((w) => !w.isInjured && !w.isRetired);
-    const availableWrestlersJson = JSON.stringify(availableWrestlers.map(w => ({id:w.id, name:w.name, type:w.wrestlerType, gender:w.gender, strength:w.strength||0, agility:w.agility||0, endurance:w.endurance||0, charisma:w.charisma||0, featuredMatch:w.featuredMatch})));
-    const bookedIds = new Set();
+var matches = weeklyShow.matches || [];
+var daysUntilShow = 7;
+var bookingOpen = daysUntilShow > 1;
+var availableWrestlers = roster.filter((w) => !w.isInjured && !w.isRetired);
+var availableWrestlersJson = JSON.stringify(availableWrestlers.map(w => ({id:w.id, name:w.name, type:w.wrestlerType, gender:w.gender, strength:w.strength||0, agility:w.agility||0, endurance:w.endurance||0, charisma:w.charisma||0, featuredMatch:w.featuredMatch})));
+var bookedIds = new Set();
     matches.forEach((m) => (m.participants || []).forEach((p) => bookedIds.add(p.wrestlerId)));
-
-    const lastShowHtml = weeklyShow.matches && weeklyShow.matches.length > 0
+var lastShowHtml = weeklyShow.matches && weeklyShow.matches.length > 0
       ? `
         <section class="card promotion-card">
           <h3 style="margin:0 0 8px 0;">Last Show Results</h3>
@@ -498,8 +482,8 @@ function renderPromotionTab(state, catalog, activeSubTab) {
             <div class="promotion-result-matches">
               ${weeklyShow.matches.map(
                 (m) => {
-                  const winner = (m.participants || []).find((p) => p.wrestlerId === m.winnerId);
-                  const stars = starRating(m.matchGrade || "0.0");
+var winner = (m.participants || []).find((p) => p.wrestlerId === m.winnerId);
+var stars = starRating(m.matchGrade || "0.0");
                   return `<div class="promotion-match-chip"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted-color,#94a3b8);margin-bottom:4px;"><span>${human(m.matchType)}</span><span>${human(m.stipulation)}</span></div><div style="font-size:12px;">${esc((m.participants || []).map((p) => p.wrestlerName).join(" vs "))}</div><div style="display:flex;gap:4px;"><span class="${m.winnerId ? "promotion-win" : "promotion-loss"}">${winner ? esc(winner.wrestlerName) : "—"} won</span>${stars}</div></div>`;
                 },
               ).join("")}
@@ -508,11 +492,10 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         </section>
       `
       : "";
-
-    const matchRows = matches
+var matchRows = matches
       .map(
         (m) => {
-          const participants = (m.participants || [])
+var participants = (m.participants || [])
             .map((p) => p.wrestlerName)
             .join(" vs ");
           return `<div class="promotion-match-row">
@@ -531,8 +514,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         },
       )
       .join("");
-
-    const bookingSection = `
+var bookingSection = `
       ${lastShowHtml}
       <section class="card promotion-card">
         <div class="row spread">
@@ -558,13 +540,12 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Monthly PPV ──
   if (activeSubTab === "ppv") {
-    const lastPpv = promotion.monthlyPpvHistory && promotion.monthlyPpvHistory.length > 0 ? promotion.monthlyPpvHistory[promotion.monthlyPpvHistory.length - 1] : null;
-    const ppvHistory = promotion.monthlyPpvHistory || [];
-
-    const ppvHistoryHtml = ppvHistory
+var lastPpv = promotion.monthlyPpvHistory && promotion.monthlyPpvHistory.length > 0 ? promotion.monthlyPpvHistory[promotion.monthlyPpvHistory.length - 1] : null;
+var ppvHistory = promotion.monthlyPpvHistory || [];
+var ppvHistoryHtml = ppvHistory
       .map(
         (ppv) => {
-          const stars = starRating(ppv.showRating || "0.0");
+var stars = starRating(ppv.showRating || "0.0");
           return `<div class="promotion-result-item">
             <div class="promotion-result-header">
               <strong>Monthly PPV • Day ${ppv.day || 0}</strong>
@@ -573,7 +554,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
             <div class="promotion-result-matches">
               ${(ppv.matches || []).map(
                 (m) => {
-                  const winner = (m.participants || []).find((p) => p.wrestlerId === m.winnerId);
+var winner = (m.participants || []).find((p) => p.wrestlerId === m.winnerId);
                   return `<div class="promotion-match-chip"><div style="font-size:12px;">${esc((m.participants || []).map((p) => p.wrestlerName).join(" vs "))}</div><div style="display:flex;gap:4px;margin-top:4px;"><span class="${m.winnerId ? "promotion-win" : "promotion-loss"}">${winner ? esc(winner.wrestlerName) : "—"} won</span>${starRating(m.matchGrade || "0.0")}</div></div>`;
                 },
               ).join("")}
@@ -588,8 +569,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         },
       )
       .join("");
-
-    const ppvSection = `
+var ppvSection = `
       <section class="card promotion-card">
         <div class="row spread">
           <h2>${icon("Wrestling", "wrestling-monthly-ppv")}Monthly PPV</h2>
@@ -607,7 +587,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
             <div class="promotion-result-matches">
               ${(lastPpv.matches || []).map(
                 (m) => {
-                  const winner = (m.participants || []).find((p) => p.wrestlerId === m.winnerId);
+var winner = (m.participants || []).find((p) => p.wrestlerId === m.winnerId);
                   return `<div class="promotion-match-chip"><div style="font-size:12px;">${esc((m.participants || []).map((p) => p.wrestlerName).join(" vs "))}</div><div style="display:flex;gap:4px;margin-top:4px;"><span class="${m.winnerId ? "promotion-win" : "promotion-loss"}">${winner ? esc(winner.wrestlerName) : "—"} won</span>${starRating(m.matchGrade || "0.0")}</div></div>`;
                 },
               ).join("")}
@@ -629,14 +609,13 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Mass PPV ──
   if (activeSubTab === "massppv") {
-    const massPpvHistory = promotion.massPpvHistory || [];
-    const massPpvRegistrations = w.massPpvRegistrations || [];
-    const isRegistered = massPpvRegistrations.some((r) => r.nationId === n.id);
-
-    const massPpvHistoryHtml = massPpvHistory
+var massPpvHistory = promotion.massPpvHistory || [];
+var massPpvRegistrations = w.massPpvRegistrations || [];
+var isRegistered = massPpvRegistrations.some((r) => r.nationId === n.id);
+var massPpvHistoryHtml = massPpvHistory
       .map(
         (h) => {
-          const resultClass = h.result === "win" ? "promotion-win" : "promotion-loss";
+var resultClass = h.result === "win" ? "promotion-win" : "promotion-loss";
           return `<div class="promotion-result-item">
             <div class="promotion-result-header">
               <strong>Mass PPV • Day ${h.day || 0}</strong>
@@ -653,8 +632,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         },
       )
       .join("");
-
-    const massppvSection = `
+var massppvSection = `
       <section class="card promotion-card">
         <div class="row spread">
           <h2>${icon("Wrestling", "wrestling-mass-ppv")}Mass PPV (Quarterly)</h2>
@@ -678,18 +656,18 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Arena & Upgrades ──
   if (activeSubTab === "arena") {
-    const upgradeRows = UPGRADE_TYPES.map(
+var upgradeRows = UPGRADE_TYPES.map(
       (key) => {
-        const level = arena[key] || 0;
-        const baseCost = { Seating: 1000000, Gym: 2000000, "Medical Center": 3000000, "Youth Academy": 2500000, "Fan Experience": 1500000, Concessions: 2000000, "Technology Center": 5000000 }[key] || 0;
-        const cost = Math.floor(baseCost * Math.pow(1.5, level));
-        const canUpgrade = level < 10 && n.money >= cost;
-        let techNote = "";
+var level = arena[key] || 0;
+var baseCost = { Seating: 1000000, Gym: 2000000, "Medical Center": 3000000, "Youth Academy": 2500000, "Fan Experience": 1500000, Concessions: 2000000, "Technology Center": 5000000 }[key] || 0;
+var cost = Math.floor(baseCost * Math.pow(1.5, level));
+var canUpgrade = level < 10 && n.money >= cost;
+var techNote = "";
         if (key === "Technology Center") {
-          const reqTech = (level + 1) * 100;
+var reqTech = (level + 1) * 100;
           techNote = ` (requires ${reqTech} nation tech)`;
         }
-        const bonusText = {
+var bonusText = {
           Seating: `+${level * 5000} capacity`,
           Gym: `+${Math.round(level * 10)}% training`,
           "Medical Center": `+${Math.round(level * 10)}% injury recovery`,
@@ -701,8 +679,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         return `<div class="promotion-upgrade-row"><div class="promotion-upgrade-info"><h4>${esc(key)}</h4><p class="muted">Level ${level}/10 • ${bonusText}${techNote}</p></div><span class="badge">Lv ${level}</span><span class="muted" style="margin:0 8px;">${money(cost)}</span>${button("Upgrade", "wrestlingUpgradeArena", { upgradeType: key }, canUpgrade && level < 10)}</div>`;
       },
     ).join("");
-
-    const arenaSection = `
+var arenaSection = `
       <section class="card promotion-card">
         <div class="row spread">
           <h2>${icon("Wrestling", "wrestling-arena")}Arena & Upgrades</h2>
@@ -720,17 +697,17 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Championships ──
   if (activeSubTab === "championships") {
-    const champSection = `
+var champSection = `
       <section class="card promotion-card">
         <h2>${icon("Wrestling", "wrestling-title-mens-world")}Championships</h2>
         <p class="muted">Titles unlock based on fan percentage of population: 10% / 25% / 33% / 50%. Current: ${fanPercent.toFixed(1)}%.</p>
         <div class="promotion-grid">
           ${TITLE_KEYS.map(
             (key) => {
-              const t = titles[key];
-              const unlocked = t && t.unlocked;
-              const champion = t && t.championId ? t.championName : "Vacant";
-              const isVacant = t && !t.championId;
+var t = titles[key];
+var unlocked = t && t.unlocked;
+var champion = t && t.championId ? t.championName : "Vacant";
+var isVacant = t && !t.championId;
               return `<article class="promotion-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><h4 style="margin:0;display:flex;align-items:center;gap:6px;">${icon("Wrestling", TITLE_ICON_KEYS[key])}${esc(TITLE_NAMES[key])}</h4>${unlocked ? badge("Unlocked", "good") : badge("Locked", "locked")}</div><p class="muted" style="margin:4px 0;"><strong>Champion:</strong> ${esc(champion)}</p><p class="muted" style="margin:0 0 8px 0;"><strong>Reigns:</strong> ${t ? t.reigns : 0} • <strong>Defenses:</strong> ${t ? t.titleDefenses : 0} • <strong>Prestige:</strong> ${t ? t.prestigeLevel : 1}</p>${unlocked && !isVacant ? button("Vacate Title", "wrestlingVacateTitle", { titleKey: key }, true, "danger") : ""}${unlocked && isVacant ? '<span class="badge">Vacant</span>' : ""}</article>`;
             },
           ).join("")}
@@ -743,7 +720,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
               <tbody>
               ${TITLE_KEYS.map(
                 (key) => {
-                  const t = titles[key];
+var t = titles[key];
                   if (!t) return "";
                   return `<tr><td>${esc(TITLE_NAMES[key])}</td><td>${esc(t.championName || "Vacant")}</td><td>${t.reigns}</td><td>${t.titleDefenses}</td></tr>`;
                 },
@@ -762,12 +739,12 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Rivalries & Storylines ──
   if (activeSubTab === "rivalries") {
-    const rivalryRows = roster
+var rivalryRows = roster
       .flatMap((wr) => {
-        const rivalries = wr.rivalries || [];
+var rivalries = wr.rivalries || [];
         return rivalries.map((r) => {
-          const target = roster.find((x) => x.id === r.targetId || x.id === r.wrestlerId);
-          const intensity = r.intensity || 0;
+var target = roster.find((x) => x.id === r.targetId || x.id === r.wrestlerId);
+var intensity = r.intensity || 0;
           return `<tr>
             <td>${esc(wr.name)}</td>
             <td>${esc(target ? target.name : "Unknown")}</td>
@@ -777,8 +754,7 @@ function renderPromotionTab(state, catalog, activeSubTab) {
         });
       })
       .join("");
-
-    const rivalrySection = `
+var rivalrySection = `
       <section class="card promotion-card">
         <h2>${icon("Wrestling", "wrestler-showboat")}Rivalries & Storylines</h2>
         <p class="muted">Rivalry intensity grows when wrestlers compete against each other, especially in title matches and high-rated bouts. Intensity decays over time if wrestlers don't face each other.</p>
@@ -806,10 +782,9 @@ function renderPromotionTab(state, catalog, activeSubTab) {
 
   // ── Stats & History ──
   if (activeSubTab === "stats") {
-    const showHistory = promotion.showHistory || [];
-    const recentShows = showHistory.slice(-5).reverse();
-
-    const statsSection = `
+var showHistory = promotion.showHistory || [];
+var recentShows = showHistory.slice(-5).reverse();
+var statsSection = `
       <section class="card promotion-card">
         <div class="row spread">
           <h2>${icon("Wrestling", "wrestling-arena")}Promotion Statistics</h2>
@@ -872,3 +847,8 @@ function input(label, name, value = "", type = "text", extra = "") {
 }
 
 window.PromotionTab = { render: renderPromotionTab };
+
+
+
+
+

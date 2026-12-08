@@ -15,11 +15,11 @@
  *   Click handlers for data-action="resolveSituation" already exist.
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
@@ -27,22 +27,22 @@ const human = (value) =>
 
 /* Look up a situation definition by type and definitionId from client globals */
 function getSituationDefinition(type, definitionId) {
-  const globals = {
+var globals = {
     population: window.PopulationSituations,
     nation: window.NationSituations,
     military: window.MilitarySituations,
   };
-  const catMap = globals[type];
+var catMap = globals[type];
   if (!catMap) return null;
   for (const [cat, events] of Object.entries(catMap || {})) {
-    const found = events.find((e) => e.id === definitionId);
+var found = events.find((e) => e.id === definitionId);
     if (found) return found;
   }
   // Also check catalog.situationDefinitions if available
-  const catDefs = window.state?.catalog?.situationDefinitions?.[type];
+var catDefs = window.state?.catalog?.situationDefinitions?.[type];
   if (catDefs) {
     for (const [cat, events] of Object.entries(catDefs || {})) {
-      const found = events.find((e) => e.id === definitionId);
+var found = events.find((e) => e.id === definitionId);
       if (found) return found;
     }
   }
@@ -51,10 +51,10 @@ function getSituationDefinition(type, definitionId) {
 
 function formatEffectPreview(effects) {
   if (!effects) return "";
-  const parts = [];
+var parts = [];
   for (const [k, v] of Object.entries(effects)) {
-    const sign = v > 0 ? "+" : "";
-    const label = human(k);
+var sign = v > 0 ? "+" : "";
+var label = human(k);
     parts.push(`${sign}${v} ${label}`);
   }
   return parts.join(" • ");
@@ -70,21 +70,18 @@ class SituationsModalSystem {
         this.situation = situation;
         this.catalog = catalog;
         if (!situation) return '<div class="empty">No situation data.</div>';
-
-        const def = getSituationDefinition(situation.situationType, situation.definitionId);
-        const title = def ? def.title : situation.title || "Situation";
-        const description = def ? def.description : situation.description || "";
-        const choices = def ? def.choices : [];
-
-        const typeLabel = human(situation.situationType || "situation");
-        const typeColor = situation.situationType === "nation"
+var def = getSituationDefinition(situation.situationType, situation.definitionId);
+var title = def ? def.title : situation.title || "Situation";
+var description = def ? def.description : situation.description || "";
+var choices = def ? def.choices : [];
+var typeLabel = human(situation.situationType || "situation");
+var typeColor = situation.situationType === "nation"
           ? "#8cc7f7"
           : situation.situationType === "population"
             ? "#fbbf24"
             : "#ef4444";
-
-        const choicesHtml = choices.map((choice, idx) => {
-          const effectsHtml = formatEffectPreview(choice.effects);
+var choicesHtml = choices.map((choice, idx) => {
+var effectsHtml = formatEffectPreview(choice.effects);
           return `<label class="situation-choice">
             <input type="radio" name="situationChoice" value="${idx}" ${idx === 0 ? "checked" : ""}>
             <div class="situation-choice-content">
@@ -114,9 +111,9 @@ class SituationsModalSystem {
     }
 
     updateChoiceIndex(index) {
-      const form = document.getElementById("situation-modal-form");
+var form = document.getElementById("situation-modal-form");
       if (!form) return;
-      const payloadBtn = form.querySelector('[data-action="resolveSituation"]');
+var payloadBtn = form.querySelector('[data-action="resolveSituation"]');
       if (payloadBtn) {
         payloadBtn.dataset.payload = JSON.stringify({
           situationId: this.situation ? this.situation.id : "",
@@ -127,3 +124,5 @@ class SituationsModalSystem {
 }
 
 window.SituationsModal = new SituationsModalSystem();
+
+

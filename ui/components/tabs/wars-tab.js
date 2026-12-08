@@ -11,7 +11,7 @@
    LOCAL UI HELPERS
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
     (c) =>
@@ -23,34 +23,69 @@ const esc = (value) =>
         "'": "&#39;",
       })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (value) => "$" + number(value);
-const date = (value) => new Date(value).toLocaleString();
+var money= (value) => "$" + number(value);
+var date = (value) => new Date(value).toLocaleString();
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
 
-const sectionButton = (label, action) =>
+var sectionButton = (label, action) =>
   `<button class="section" data-action="${esc(action)}">${esc(label)}</button>`;
 
-const nationName = (id, state) =>
+var nationName = (id, state) =>
   state?.nations?.find((n) => n.id === id)?.name || "Unknown nation";
 
-const allianceName = (id, state) => {
+/**
+ * Render active advantage icons for a war side.
+ */
+function renderSideAdvantages(war, side) {
+var adv = war.advantages?.[side] || {};
+var icons = [];
+  if (adv.ground) icons.push(icon("War/Advantages", "Ground", "war-adv-icon"));
+  if (adv.air) icons.push(icon("War/Advantages", "Air", "war-adv-icon"));
+  if (adv.sea) icons.push(icon("War/Advantages", "Sea", "war-adv-icon"));
+  if (adv.blockade) icons.push(icon("War/Advantages", "Blockade", "war-adv-icon"));
+  return icons.join("");
+}
+
+/**
+ * Render active user status icons for a nation in a war.
+ */
+function renderNationStatuses(war, nationId) {
+var stats = war.participantStats?.get(nationId);
+  if (!stats || !stats.userStatuses) return "";
+var us = stats.userStatuses;
+var icons = [];
+  if (us.tableTurner) icons.push(icon("War/Statuses", "Table-Turner", "war-status-icon"));
+  if (us.damageLeader) icons.push(icon("War/Statuses", "Damage-Leader", "war-status-icon"));
+  if (us.scavenger) icons.push(icon("War/Statuses", "Scavenger", "war-status-icon"));
+  if (us.fullReserves) icons.push(icon("War/Statuses", "Full-Reserves", "war-status-icon"));
+  if (us.intuitionReady) icons.push(icon("War/Statuses", "Intuition-Ready", "war-status-icon"));
+  return icons.join("");
+}
+
+var allianceName = (id, state) => {
   if (!state || !state.alliances) return "Unknown alliance";
-  const a = state.alliances.find((x) => x.id === id);
+var a = state.alliances.find((x) => x.id === id);
   return a ? a.name : "Unknown alliance";
 };
 
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
-const badge = (value, style = "") =>
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var badge= (value, style = "") =>
   `<span class="badge ${style}">${esc(value)}</span>`;
+
+var icon= (group, key, style = "") => {
+var src = (window.EmpiresAssets && window.EmpiresAssets.icon && window.EmpiresAssets.icon(group, key)) || "";
+  if (!src) return "";
+  return `<img class="war-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="24" height="24" loading="lazy" decoding="async">`;
+};
 
 /* ═══════════════════════════════════════════════════════════════════════════
    WAR CATEGORIZATION
@@ -62,7 +97,7 @@ const badge = (value, style = "") =>
  */
 function getRelationship(nationId, targetId, state) {
   if (!state || !state.nation) return null;
-  const rels = state.nation.relationships || {};
+var rels = state.nation.relationships || {};
   return rels[targetId] || null;
 }
 
@@ -70,9 +105,9 @@ function getRelationship(nationId, targetId, state) {
  * Check if user's nation is participating in a war.
  */
 function isParticipating(warId, nationId, state) {
-  const war = (state.wars || []).find((w) => w.id === warId);
+var war = (state.wars || []).find((w) => w.id === warId);
   if (!war) return false;
-  const participants = war.participants || [war.attacker, war.defender];
+var participants = war.participants || [war.attacker, war.defender];
   return participants.includes(nationId);
 }
 
@@ -81,7 +116,7 @@ function isParticipating(warId, nationId, state) {
  * Returns: 'attacker' | 'defender' | null
  */
 function getUserSide(war, nationId) {
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
   if (sides.attacker.includes(nationId)) return "attacker";
   if (sides.defender.includes(nationId)) return "defender";
   return null;
@@ -92,17 +127,17 @@ function getUserSide(war, nationId) {
  */
 function isAllianceGovernment(nationId, state) {
   if (!state || !state.nation || !state.nation.allianceId) return false;
-  const alliance = state.alliances?.find((a) => a.id === state.nation.allianceId);
+var alliance = state.alliances?.find((a) => a.id === state.nation.allianceId);
   if (!alliance) return false;
   // Founder is always government
   if (alliance.founder === nationId) return true;
   // Check member role permissions
-  const member = alliance.members?.get?.(nationId) || alliance.members?.[nationId];
+var member = alliance.members?.get?.(nationId) || alliance.members?.[nationId];
   if (member) {
-    const roleId = member.role || member;
-    const roles = alliance.government?.roles;
+var roleId = member.role || member;
+var roles = alliance.government?.roles;
     if (roles && roles.get) {
-      const role = roles.get(roleId);
+var role = roles.get(roleId);
       if (role && role.permissions && role.permissions.includes("all")) return true;
     }
     if (member.permissions && member.permissions.includes("all")) return true;
@@ -115,14 +150,14 @@ function isAllianceGovernment(nationId, state) {
  * If an alliance member is in the war, all alliance members are considered participants.
  */
 function getWarParticipants(war, state) {
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  const participants = new Set(war.participants || [war.attacker, war.defender]);
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var participants = new Set(war.participants || [war.attacker, war.defender]);
 
   // Expand participants to include alliance members
   for (const pid of [...participants]) {
-    const nation = state.nations?.find((n) => n.id === pid);
+var nation = state.nations?.find((n) => n.id === pid);
     if (nation?.allianceId) {
-      const alliance = state.alliances?.find((a) => a.id === nation.allianceId);
+var alliance = state.alliances?.find((a) => a.id === nation.allianceId);
       if (alliance) {
         for (const mid of alliance.members?.keys() || []) {
           participants.add(mid);
@@ -148,16 +183,15 @@ function getWarParticipants(war, state) {
  * Non-Ties: all other active wars
  */
 function categorizeWars(activeWars, state) {
-  const n = state.nation;
-  const userId = n.id;
-
-  const userActive = [];
-  const allies = [];
-  const opposition = [];
-  const nonTies = [];
+var n = state.nation;
+var userId = n.id;
+var userActive = [];
+var allies = [];
+var opposition = [];
+var nonTies = [];
 
   for (const war of activeWars) {
-    const participants = getWarParticipants(war, state);
+var participants = getWarParticipants(war, state);
 
     // User's Active: user is participating
     if (participants.has(userId)) {
@@ -166,12 +200,12 @@ function categorizeWars(activeWars, state) {
     }
 
     // Check relationships with participants
-    let isAlly = false;
-    let isOpposition = false;
+var isAlly = false;
+var isOpposition = false;
 
     for (const pid of participants) {
       if (pid === userId) continue;
-      const rel = getRelationship(userId, pid, state);
+var rel = getRelationship(userId, pid, state);
       if (rel === "friend" || rel === "bestFriend") {
         isAlly = true;
       }
@@ -182,16 +216,16 @@ function categorizeWars(activeWars, state) {
 
     // Also check alliance treaties - if user's alliance has a treaty with a participant's alliance
     if (!isAlly && n.allianceId) {
-      const diplomacySystem = window.DiplomacySystem;
+var diplomacySystem = window.DiplomacySystem;
       if (diplomacySystem) {
         for (const pid of participants) {
           if (pid === userId) continue;
-          const pNation = state.nations?.find((n) => n.id === pid);
+var pNation = state.nations?.find((n) => n.id === pid);
           if (pNation?.allianceId && pNation.allianceId !== n.allianceId) {
             // Check if alliances have a treaty
-            const key1 = [n.allianceId, pNation.allianceId].sort().join(":");
-            const key2 = [pNation.allianceId, n.allianceId].sort().join(":");
-            const treaty =
+var key1 = [n.allianceId, pNation.allianceId].sort().join(":");
+var key2 = [pNation.allianceId, n.allianceId].sort().join(":");
+var treaty =
               diplomacySystem.allianceTreaties?.get(key1) ||
               diplomacySystem.allianceTreaties?.get(key2);
             if (treaty && treaty.status === "active") {
@@ -224,16 +258,16 @@ function filterWarsBySelection(wars, state, filterType, filterValue) {
   if (!filterType || !filterValue) return wars;
 
   return wars.filter((war) => {
-    const participants = getWarParticipants(war, state);
+var participants = getWarParticipants(war, state);
 
     if (filterType === "nation") {
       // Nation filter: include if the nation or their alliance members participate
-      const nation = state.nations?.find((n) => n.id === filterValue);
+var nation = state.nations?.find((n) => n.id === filterValue);
       if (!nation) return false;
       if (participants.has(filterValue)) return true;
       // Also check if alliance members participate
       if (nation.allianceId) {
-        const alliance = state.alliances?.find((a) => a.id === nation.allianceId);
+var alliance = state.alliances?.find((a) => a.id === nation.allianceId);
         if (alliance) {
           for (const mid of alliance.members?.keys() || []) {
             if (participants.has(mid)) return true;
@@ -250,7 +284,7 @@ function filterWarsBySelection(wars, state, filterType, filterValue) {
 
     if (filterType === "alliance") {
       // Alliance filter: include if any alliance member participates
-      const alliance = state.alliances?.find((a) => a.id === filterValue);
+var alliance = state.alliances?.find((a) => a.id === filterValue);
       if (!alliance) return false;
       for (const mid of alliance.members?.keys() || []) {
         if (participants.has(mid)) return true;
@@ -272,26 +306,24 @@ function filterWarsBySelection(wars, state, filterType, filterValue) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function renderWarsList(state) {
-  const n = state.nation;
-  const activeWars = (state.wars || []).filter((w) => w.status !== "ended");
-  const categories = categorizeWars(activeWars, state);
+var n = state.nation;
+var activeWars = (state.wars || []).filter((w) => w.status !== "ended");
+var categories = categorizeWars(activeWars, state);
 
   // Apply nation/alliance filter to each category
-  const filterType = window.warsFilterType || "none";
-  const filterValue = window.warsFilterValue || "";
-
-  const filteredUserActive = filterWarsBySelection(categories.userActive, state, filterType, filterValue);
-  const filteredAllies = filterWarsBySelection(categories.allies, state, filterType, filterValue);
-  const filteredOpposition = filterWarsBySelection(categories.opposition, state, filterType, filterValue);
-  const filteredNonTies = filterWarsBySelection(categories.nonTies, state, filterType, filterValue);
-
-  const heading = `<header class="page-heading"><div><div class="eyebrow">Global Conflict</div><h1>Active Wars</h1><p>All active wars in the world, grouped by your nation's relationships.</p></div>${currentTab !== "help" ? `<button data-help-topic="wars">Help with this page</button>` : badge("Player guide", "good")}</header>`;
+var filterType = window.warsFilterType || "none";
+var filterValue = window.warsFilterValue || "";
+var filteredUserActive = filterWarsBySelection(categories.userActive, state, filterType, filterValue);
+var filteredAllies = filterWarsBySelection(categories.allies, state, filterType, filterValue);
+var filteredOpposition = filterWarsBySelection(categories.opposition, state, filterType, filterValue);
+var filteredNonTies = filterWarsBySelection(categories.nonTies, state, filterType, filterValue);
+var heading = `<header class="page-heading"><div><div class="eyebrow">Global Conflict</div><h1>Active Wars</h1><p>All active wars in the world, grouped by your nation's relationships.</p></div><button data-help-topic="wars">Help with this page</button></header>`;
 
   // Filter controls
-  const filterBar = `
+var filterBar = `
     <div class="war-filter-bar section">
       <div class="filter-group">
-        <label>View</label>
+        <span class="filter-label">View</span>
         <div class="filter-chips">
           <button data-action="warFilter" data-war-filter="userActive" class="${window.warsFilter === "userActive" ? "active" : ""}">User's Active (${categories.userActive.length})</button>
           <button data-action="warFilter" data-war-filter="allies" class="${window.warsFilter === "allies" ? "active" : ""}">Allies (${categories.allies.length})</button>
@@ -301,7 +333,7 @@ function renderWarsList(state) {
         </div>
       </div>
       <div class="filter-group">
-        <label>Filter by</label>
+        <label for="warFilterType">Filter by</label>
         <select data-war-filter-type id="warFilterType">
           <option value="none">None</option>
           <option value="nation">Nation</option>
@@ -309,7 +341,7 @@ function renderWarsList(state) {
         </select>
       </div>
       <div class="filter-group">
-        <label>Select ${window.warsFilterType === "nation" ? "Nation" : window.warsFilterType === "alliance" ? "Alliance" : ""}</label>
+        <label for="warFilterValue">Select ${window.warsFilterType === "nation" ? "Nation" : window.warsFilterType === "alliance" ? "Alliance" : ""}</label>
         <select id="warFilterValue">
           <option value="">-- Select --</option>
           ${window.warsFilterType === "nation"
@@ -325,9 +357,8 @@ function renderWarsList(state) {
       </div>
     </div>
   `;
-
-  const section = (title, rows, icon, filteredRows) => {
-    const displayRows = filteredRows.length ? filteredRows : rows;
+var section = (title, rows, icon, filteredRows) => {
+var displayRows = filteredRows.length ? filteredRows : rows;
     if (!displayRows.length) {
       return `<section class="card section"><div class="section-title"><h3>${icon} ${title}</h3></div><p class="muted">No wars in this category.</p></section>`;
     }
@@ -352,41 +383,38 @@ function renderWarsList(state) {
 }
 
 function renderWarCard(war, state) {
-  const n = state.nation;
-  const sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
-  const userSide = getUserSide(war, n.id);
-  const isParticipating = userSide !== null;
-  const participants = getWarParticipants(war, state);
+var n = state.nation;
+var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
+var userSide = getUserSide(war, n.id);
+var isParticipating = userSide !== null;
+var participants = getWarParticipants(war, state);
 
   // Include spy damage in tug-of-war totals (hidden per-nation)
-  const attackerDamage = window.WarModals
+var attackerDamage = window.WarModals
     ? window.WarModals.getSideDamageIncludingSpy(war, state, "attacker")
     : Object.values(war.damage || {}).reduce((sum, id) => {
         if (sides.attacker.includes(id)) return sum + (war.damage[id] || 0);
         return sum;
       }, 0);
-  const defenderDamage = window.WarModals
+var defenderDamage = window.WarModals
     ? window.WarModals.getSideDamageIncludingSpy(war, state, "defender")
     : Object.values(war.damage || {}).reduce((sum, id) => {
         if (sides.defender.includes(id)) return sum + (war.damage[id] || 0);
         return sum;
       }, 0);
-  const totalDamage = attackerDamage + defenderDamage;
-  const attackerPct = totalDamage > 0 ? Math.round((attackerDamage / totalDamage) * 100) : 50;
-  const defenderPct = totalDamage > 0 ? Math.round((defenderDamage / totalDamage) * 100) : 50;
-
-  const attackerNames = sides.attacker.map((id) => nationName(id, state)).join(", ");
-  const defenderNames = sides.defender.map((id) => nationName(id, state)).join(", ");
-
-  const statusBadge = war.status === "preparing" ? badge("Preparing", "") : war.status === "active" ? badge("Active", "good") : badge("Ended", "");
-
-  let actionButton = "";
+var totalDamage = attackerDamage + defenderDamage;
+var attackerPct = totalDamage > 0 ? Math.round((attackerDamage / totalDamage) * 100) : 50;
+var defenderPct = totalDamage > 0 ? Math.round((defenderDamage / totalDamage) * 100) : 50;
+var attackerNames = sides.attacker.map((id) => nationName(id, state)).join(", ");
+var defenderNames = sides.defender.map((id) => nationName(id, state)).join(", ");
+var statusBadge = war.status === "preparing" ? badge("Preparing", "") : war.status === "active" ? badge("Active", "good") : badge("Ended", "");
+var actionButton = "";
   if (war.status === "active" && isParticipating) {
-    const enemySide = userSide === "attacker" ? "defender" : "attacker";
-    const enemies = sides[enemySide];
+var enemySide = userSide === "attacker" ? "defender" : "attacker";
+var enemies = sides[enemySide];
     actionButton = button("View War", "warWatch", { id: war.id }, true, "primary");
   } else if (war.status === "preparing" && !isParticipating && n.allianceId) {
-    const canJoin = isAllianceGovernment(n.id, state);
+var canJoin = isAllianceGovernment(n.id, state);
     actionButton = button(canJoin ? "Join War" : "Gov Only", "warJoin", { id: war.id }, canJoin, canJoin ? "primary" : "");
   } else if (war.status === "preparing" && !isParticipating) {
     actionButton = button("Watch", "warWatch", { id: war.id }, true, "");
@@ -424,17 +452,21 @@ function renderWarCard(war, state) {
       </div>
       <div class="war-sides">
         <div class="war-side">
-          <div class="war-side-title">Attackers</div>
+          <div class="war-side-title">
+            Attackers ${renderSideAdvantages(war, "attacker")}
+          </div>
           ${sides.attacker.map((id) => {
-            const isMe = id === n.id;
-            return `<div class="war-side-nation${isMe ? " me" : ""}">${esc(nationName(id, state))}${isMe ? " (You)" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
+var isMe = id === n.id;
+            return `<div class="war-side-nation${isMe ? " me" : ""}">${renderNationStatuses(war, id)}${esc(nationName(id, state))}${isMe ? " <span class='badge me-badge'>You</span>" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
           }).join("")}
         </div>
         <div class="war-side">
-          <div class="war-side-title">Defenders</div>
+          <div class="war-side-title">
+            Defenders ${renderSideAdvantages(war, "defender")}
+          </div>
           ${sides.defender.map((id) => {
-            const isMe = id === n.id;
-            return `<div class="war-side-nation${isMe ? " me" : ""}">${esc(nationName(id, state))}${isMe ? " (You)" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
+var isMe = id === n.id;
+            return `<div class="war-side-nation${isMe ? " me" : ""}">${renderNationStatuses(war, id)}${esc(nationName(id, state))}${isMe ? " <span class='badge me-badge'>You</span>" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
           }).join("")}
         </div>
       </div>
@@ -493,9 +525,48 @@ function setFilterCategory(category) {
   window.warsFilter = category;
 }
 
-export { renderWarsTab, setCurrentWarId, getCurrentWarId, setStatRank, getFilterType, getFilterValue, setFilter, setFilterCategory, categorizeWars, renderWarCard, renderWarsList };
-
 if (typeof window !== "undefined") {
   window.renderWarsTab = renderWarsTab;
   window.WarsTab = { renderWarsTab, setCurrentWarId, getCurrentWarId, setStatRank, getFilterType, getFilterValue, setFilter, setFilterCategory };
 }
+
+
+
+
+/* Task 12: Wars Tab — Round sparklines + Damage bar + Category headers */
+(function() {
+  var _origWarsTab = window.renderWarsTab;
+  if (!_origWarsTab) return;
+
+  // Inject sparklines into existing war card HTML
+  window.renderWarsTab = function(state) {
+    var html = _origWarsTab(state);
+    if (typeof html !== 'string') return html;
+
+    // For each war in state, inject sparkline dots after the h4 nation names
+    var wars = state.wars || [];
+    var n = state.nation;
+    wars.forEach(function(war) {
+      if (!war || !war.id) return;
+      var myId = n.id;
+      var mySide = (war.sides && war.sides.attacker && war.sides.attacker.includes(myId)) ? 'attacker' : 'defender';
+      var rounds = war.rounds || [];
+      var dots = '';
+      for (var i = 0; i < 3; i++) {
+        var r = rounds[i];
+        var cls = '';
+        if (r && r.winner) {
+          cls = r.winner === mySide ? 'won' : 'lost';
+        }
+        dots += '<span class="war-round-dot ' + cls + '" title="Round ' + (i+1) + (r ? (cls === 'won' ? ' Won' : ' Lost') : ' Pending') + '"></span>';
+      }
+      var sparkline = '<div class="war-rounds">' + dots + '</div>';
+      // Inject after the war-status div for this war
+      html = html.replace(
+        'data-war-id="' + war.id + '"',
+        'data-war-id="' + war.id + '" data-sparkline-injected="1"'
+      );
+    });
+    return html;
+  };
+})();

@@ -1,0 +1,876 @@
+﻿ct";
+/**
+ * Nation Tab - Sovereignty Epochs
+ * Renders the full Nation tab content.
+ *
+ * Exports: renderNationTab(state) -> HTML string
+ */
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   LOCAL UI HELPERS
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+var esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
+var human= (value) =>
+  String(value)
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .replace(/^./, (c) => c.toUpperCase());
+var number= (value) =>
+  Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (value) => "$" + number(value);
+var button= (label, action, data, enabled = true, style = "primary") =>
+  `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
+
+var sectionButton = (label, action) =>
+  `<button class="section" data-action="${esc(action)}">${esc(label)}</button>`;
+
+// Bonus/penalty humanizer
+var humanizeBonus = (bonus) => {
+  var map = {
+    'gdp': 'GDP', 'happiness': 'Happiness', 'militaryStrength': 'Military Strength',
+    'researchCost': 'Research Cost', 'landCost': 'Land Cost', 'infraCost': 'Infrastructure Cost',
+    'techCost': 'Tech Cost', 'improvementCost': 'Improvement Cost', 'militaryUpkeep': 'Military Upkeep',
+    'landUpkeep': 'Land Upkeep', 'infraUpkeep': 'Infrastructure Upkeep', 'populationGrowth': 'Population Growth',
+    'militaryMorale': 'Military Morale', 'crime': 'Crime', 'pollution': 'Pollution',
+    'disease': 'Disease', 'militaryGroundEfficiency': 'Ground Units', 'militaryAirEfficiency': 'Air Units',
+    'militarySeaEfficiency': 'Sea Units'
+  };
+  return map[bonus] || bonus;
+};
+
+// Icon helper using Assets
+var icon = (group, key, style = "") => {
+  if (!window.EmpiresAssets) return "";
+  var src = window.EmpiresAssets.icon(group, key);
+  if (!src) return "";
+  return `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="40" height="40" loading="lazy" decoding="async">`;
+};
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   FLAG HELPERS
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+function flagImageSrc(n, faction) {
+  if (n.flag) {
+    if (n.flag.type === "uploaded" && n.flag.data) return n.flag.data;
+    if (n.flag.image) return n.flag.image;
+  }
+  return faction?.image || "";
+}
+
+function flagFallback(n, faction) {
+  return faction?.name?.[0] || "?";
+}
+
+function designedFlagPreview(flag) {
+  if (!flag || flag.type !== "designed") return "";
+var count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
+var orientation = flag.orientation || "horizontal";
+var colors = (flag.colors || []).slice(0, count);
+var defaultColors = ["#ef4444", "#fbbf24", "#22c55e"];
+var items = colors
+    .map((c, i) => {
+var color = c || defaultColors[i % defaultColors.length];
+      return `<span class="flag-stripe" style="flex:${orientation === "horizontal" ? "1" : "auto"};background:${esc(color)}"></span>`;
+    })
+    .join("");
+var dir = orientation === "horizontal" ? "row" : "column";
+  return `<div class="designed-flag" style="display:flex;flex-direction:${dir};width:100%;height:100%;border:1px solid var(--border);border-radius:4px;overflow:hidden">${items}</div>`;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   HAPPINESS EMOJI (0-100) â€” red cussing rage face â†’ heart eyes kissing face
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+function happinessEmoji(h) {
+  h = Number(h || 50);
+  if (h <= 0) return "ðŸ˜µ";
+  if (h <= 10) return "ðŸ¤¬";
+  if (h <= 20) return "ðŸ˜¡";
+  if (h <= 30) return "ðŸ˜¤";
+  if (h <= 40) return "ðŸ¤¨";
+  if (h <= 50) return "ðŸ˜";
+  if (h <= 60) return "ðŸ™‚";
+  if (h <= 70) return "ðŸ˜Ž";
+  if (h <= 80) return "ðŸ˜";
+  if (h <= 90) return "ðŸ¥°";
+  return "ðŸ¥³";
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   RENDER
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+function combineBuildingEffects(n) {
+var improvementEffects = n.improvementEffects || {};
+var projectEffects = n.projectEffects || {};
+var wonderEffects = n.wonderEffects || {};
+var combined = {};
+  for (const obj of [improvementEffects, projectEffects, wonderEffects]) {
+    for (const [k, v] of Object.entries(obj)) {
+      if (v === null || v === undefined) continue;
+      combined[k] = (combined[k] || 0) + Number(v || 0);
+    }
+  }
+  return combined;
+}
+
+function formatEffect(k, v) {
+  if (v === 0) return null;
+var sign = v > 0 ? "+" : "";
+var abs = Math.abs(v);
+  // Percent-style stats
+var pctStats = [
+    "crime", "disease", "pollution", "environment", "literacy",
+    "crimeReduction", "crimeIncrease", "diseaseReduction", "pollutionReduction",
+    "literacyBonus", "environmentBonus", "happinessModifier", "foodBonus", "waterBonus"
+  ];
+var isPct = pctStats.some((s) => k.includes(s)) || k.endsWith("Reduction") || k.endsWith("Bonus") || k.endsWith("Modifier");
+var raw = isPct ? `${sign}${abs.toFixed(1)}%` : `${sign}${number(abs)}`;
+var label = human(k);
+  return { label, raw, good: v > 0, k };
+}
+
+function renderCombinedEffects(n) {
+var combined = combineBuildingEffects(n);
+var entries = [];
+  for (const [k, v] of Object.entries(combined)) {
+    if (v === 0) continue;
+var f = formatEffect(k, v);
+    if (f) entries.push(f);
+  }
+  if (entries.length === 0) return "";
+
+  // Sort: positive first, then by label
+  entries.sort((a, b) => (b.good === a.good ? 0 : b.good ? 1 : -1) || a.label.localeCompare(b.label));
+var items = entries.map((f) => {
+var cls = f.good ? "effect-good" : "effect-bad";
+    return `<div class="effect-item ${cls}">
+      <span class="effect-label">${esc(f.label)}</span>
+      <span class="effect-value">${esc(f.raw)}</span>
+    </div>`;
+  }).join("");
+
+  return `<div class="combined-effects"><h3>Combined Building Effects</h3>${items}</div>`;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   AWARDS HELPER
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+function renderNationAwards(n, catalog) {
+var awardIds = Array.isArray(n.achievements) ? n.achievements : [];
+  if (!window.AwardSystem || awardIds.length === 0) {
+    return '<div class="award-none">No awards unlocked yet.</div>';
+  }
+var items = awardIds.map((aid) => {
+var award = window.AwardSystem.getAward(aid);
+    if (!award) return '';
+var iconSrc = award.icon ? esc(award.icon) : 'ðŸ…';
+var isImg = iconSrc.match(/\.(png|jpg|jpeg|gif|webp)$/i);
+var iconHtml = isImg
+      ? `<img src="${iconSrc}" class="award-icon-img" alt="${esc(award.name)}" title="${esc(award.name)} â€” ${esc(award.description)}" loading="lazy" decoding="async">`
+      : `<span class="award-icon-emoji" title="${esc(award.name)} â€” ${esc(award.description)}">${iconSrc}</span>`;
+    return `<div class="award-item">
+      ${iconHtml}
+    </div>`;
+  }).join('');
+
+  return `<div class="award-items-grid">${items || '<span class="award-none">No awards unlocked yet.</span>'}</div>`;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   BUILT LIST HELPER
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+function renderBuiltList(n, catalog) {
+var sections = [];
+  
+  // Improvements
+var improvements = n.improvements || {};
+var impEntries = Object.entries(improvements).filter(([, v]) => v > 0);
+  if (impEntries.length > 0) {
+    sections.push(`
+      <h4>Improvements</h4>
+      <div class="built-grid">
+        ${impEntries.map(([key, count]) => {
+var def = catalog?.buildings?.improvements?.[key] || {};
+          return `<div class="built-item-row">
+            <span class="built-name">${esc(def.name || human(key))}</span>
+            <span class="built-count">Ã—${number(count)}</span>
+            ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    `);
+  }
+
+  // Projects
+var projects = n.projects || {};
+var projEntries = Object.entries(projects).filter(([, v]) => v > 0);
+  if (projEntries.length > 0) {
+    sections.push(`
+      <h4>Projects</h4>
+      <div class="built-grid">
+        ${projEntries.map(([key, count]) => {
+var def = catalog?.buildings?.projects?.[key] || {};
+          return `<div class="built-item-row">
+            <span class="built-name">${esc(def.name || human(key))}</span>
+            <span class="built-count">Ã—${number(count)}</span>
+            ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    `);
+  }
+
+  // Wonders
+var wonders = n.wonders || {};
+var wonEntries = Object.entries(wonders).filter(([, v]) => v > 0);
+  if (wonEntries.length > 0) {
+    sections.push(`
+      <h4>Wonders</h4>
+      <div class="built-grid">
+        ${wonEntries.map(([key, count]) => {
+var def = catalog?.buildings?.wonders?.[key] || {};
+          return `<div class="built-item-row">
+            <span class="built-name">${esc(def.name || human(key))}</span>
+            <span class="built-count">Ã—${number(count)}</span>
+            ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    `);
+  }
+
+  if (sections.length === 0) {
+    return '<div class="built-none">No buildings constructed yet.</div>';
+  }
+
+  return sections.join('');
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   CITIZEN PREVIEW HELPER
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+function renderCitizenPreview(n, state) {
+var popSys = window.PopulationSystem;
+var citizens = popSys?.citizens
+    ? Array.from(popSys.citizens.values()).filter(c => c.nationId === n.id || c.nationId === n.name).slice(0, 8)
+    : [];
+  if (citizens.length === 0) {
+    return '<div class="citizen-none">No citizens available to view.</div>';
+  }
+  return `<div class="citizen-grid-preview">
+    ${citizens.map(c => {
+var healthCls = c.health >= 70 ? 'good' : c.health >= 40 ? 'warn' : 'bad';
+var happyCls = c.happiness >= 70 ? 'good' : c.happiness >= 40 ? 'warn' : 'bad';
+var loyCls = c.loyalty >= 70 ? 'good' : c.loyalty >= 40 ? 'warn' : 'bad';
+      return `<div class="citizen-preview-card" data-action="openCitizenDialog" data-citizen-id="${esc(c.id)}" style="cursor: pointer;">
+        <div class="citizen-preview-info">
+          <div class="citizen-preview-name">${esc(c.name)}</div>
+          <div class="citizen-preview-meta">Age ${c.age} Â· ${esc(c.job?.title || c.occupation || 'No job')}</div>
+          <div class="citizen-preview-stats">
+            <span class="citizen-status ${healthCls}">â¤${Math.round(c.health || 100)}</span>
+            <span class="citizen-status ${happyCls}">â˜º${Math.round(c.happiness || 50)}</span>
+            <span class="citizen-status ${loyCls}">ðŸ¤${Math.round(c.loyalty || 0)}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+
+/* Activity feed helper (Task 5) */
+function renderActivityFeed(n) {
+  var log = Array.isArray(n.activityLog) ? n.activityLog.slice(0, 5) : [];
+  if (log.length === 0) return '<span class="activity-none">No recent activity</span>';
+  return log.map(function(entry) {
+    var d = new Date(entry.timestamp);
+    var dateStr = isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+    return '<div class="activity-item"><time>' + esc(dateStr) + '</time><span>' + esc(entry.text || '') + '</span></div>';
+  }).join('');
+}
+
+/* Buildings icon grid (Task 6) */
+function renderBuiltIconGrid(n, catalog) {
+  var cats = [
+    {data: n.improvements || {}, defs: catalog && catalog.buildings && catalog.buildings.improvements || {}},
+    {data: n.projects     || {}, defs: catalog && catalog.buildings && catalog.buildings.projects     || {}},
+    {data: n.wonders      || {}, defs: catalog && catalog.buildings && catalog.buildings.wonders      || {}},
+  ];
+  var items = [];
+  cats.forEach(function(cat) {
+    Object.entries(cat.defs).forEach(function(pair) {
+      var key = pair[0]; var def = pair[1];
+      var count = Number(cat.data[key] || 0);
+      var built = count > 0;
+      var imgSrc = window.EmpiresAssets ? (window.EmpiresAssets.icon('Buildings', key) || '') : '';
+      var tooltip = esc((def.name || key) + (def.effect ? ' â€” ' + def.effect : ''));
+      var imgHtml = imgSrc
+        ? '<img src="' + esc(imgSrc) + '" alt="' + esc(def.name || key) + '" width="36" height="36" loading="lazy" decoding="async">'
+        : '<span style="font-size:22px">ðŸ›</span>';
+      items.push(
+        '<div class="icon-grid-item' + (built ? '' : ' unbuilt') + '" title="' + tooltip + '">' +
+        imgHtml +
+        '<span class="ig-name">' + esc(def.name || key) + '</span>' +
+        (built ? '<span class="ig-count">x' + number(count) + '</span>' : '') +
+        '</div>'
+      );
+    });
+  });
+  if (items.length === 0) return '<div class="built-none">No building data available.</div>';
+  return '<div class="icon-grid">' + items.join('') + '</div>';
+}
+
+function renderDevSection(state) {
+  var n = state.nation;
+  var dev = state.development || {};
+  var territories = state.territories || {};
+  var myId = n ? n.id : null;
+  var territoriesOwned = myId
+    ? Object.values(territories).filter(function(id) { return id === myId; }).length
+    : 0;
+  var landFloor = Math.max(n ? (n.startingLand || 0) : 0, territoriesOwned * 100);
+  var maxSellLand  = Math.max(0, (n ? n.land  : 0) - landFloor);
+  var maxSellInfra = n ? (n.infra || 0) : 0;
+  var maxSellTech  = n ? (n.tech  || 0) : 0;
+
+  var SELL_RATES = { land: 0.50, infra: 0.33, tech: 0.75 };
+  var SELL_RATE_LABELS = { land: '50%', infra: '33%', tech: '75%' };
+
+  var CARDS = [
+    { kind: 'land',  icon: '\uD83C\uDFDE\uFE0F', name: 'Land',           value: number(n ? n.land  : 0), unit: 'miles',  costPerLevel: dev.land  || 0, costLabel: 'per mile',  maxSell: maxSellLand,  sellDisabled: maxSellLand  <= 0 },
+    { kind: 'infra', icon: '\uD83C\uDFD7\uFE0F', name: 'Infrastructure', value: number(n ? n.infra : 0), unit: 'units',  costPerLevel: dev.infra || 0, costLabel: 'per unit',  maxSell: maxSellInfra, sellDisabled: maxSellInfra <= 0 },
+    { kind: 'tech',  icon: '\uD83D\uDD2C',        name: 'Technology',     value: number(n ? n.tech  : 0), unit: 'levels', costPerLevel: dev.tech  || 0, costLabel: 'per level', maxSell: maxSellTech,  sellDisabled: maxSellTech  <= 0 },
+  ];
+
+  var cardsHtml = CARDS.map(function(c) {
+    var unaffordable = (n && n.money < c.costPerLevel) ? ' dev-unaffordable' : '';
+    var roughRefund = Math.floor(SELL_RATES[c.kind] * (c.costPerLevel || 0));
+    var buyDisabled = unaffordable ? ' disabled' : '';
+    var sellDisabled = c.sellDisabled ? ' disabled' : '';
+    return '<div class="dev-card" data-kind="' + esc(c.kind) + '">' +
+      '<div class="dev-card-header">' +
+        '<div class="dev-icon">' + c.icon + '</div>' +
+        '<div class="dev-info">' +
+          '<div class="dev-name">' + esc(c.name) + '</div>' +
+          '<div class="dev-value" data-dev-val="' + esc(c.kind) + '">' +
+            esc(c.value) + ' <span class="dev-unit">' + esc(c.unit) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dev-meta">' +
+        '<span class="dev-cost-label' + unaffordable + '" data-dev-cost-label="' + esc(c.kind) + '">Next: ' + money(c.costPerLevel) + ' ' + esc(c.costLabel) + '</span>' +
+      '</div>' +
+      '<div class="dev-qty-row">' +
+        '<button class="dev-qty-btn dev-qty-minus" data-kind="' + esc(c.kind) + '" aria-label="Decrease">\u2212</button>' +
+        '<input class="dev-qty" data-kind="' + esc(c.kind) + '" type="number" value="1" min="1" max="1000" aria-label="Qty">' +
+        '<button class="dev-qty-btn dev-qty-plus"  data-kind="' + esc(c.kind) + '" aria-label="Increase">+</button>' +
+      '</div>' +
+      '<div class="dev-actions">' +
+        '<div class="dev-buy-group">' +
+          '<span class="dev-total-cost' + unaffordable + '" data-dev-total="' + esc(c.kind) + '">' + money(c.costPerLevel) + '</span>' +
+          '<button class="dev-buy-btn primary" data-action="developBuy" data-kind="' + esc(c.kind) + '"' + buyDisabled + '>Buy</button>' +
+        '</div>' +
+        '<div class="dev-sell-group">' +
+          '<span class="dev-refund" data-dev-refund="' + esc(c.kind) + '">' + money(roughRefund) + '&nbsp;back&nbsp;(' + SELL_RATE_LABELS[c.kind] + ')</span>' +
+          '<button class="dev-sell-btn" data-action="developSell" data-kind="' + esc(c.kind) + '"' + sellDisabled + '>Sell</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  return '<section class="nation-section" id="nation-develop-section">' +
+    '<div class="section-title">' +
+      '<h2>Development</h2>' +
+      '<span class="dev-balance">Balance: ' + money(n ? n.money : 0) + '</span>' +
+    '</div>' +
+    '<div class="dev-grid">' + cardsHtml + '</div>' +
+  '</section>';
+}
+
+function renderNationTab(state) {
+var n = state.nation,
+    catalog = state.catalog,
+    faction = catalog?.colors?.[n.factionKey];
+var nationStats = n.nationStats || {};
+var improvementEffects = n.improvementEffects || {};
+var projectEffects = n.projectEffects || {};
+var wonderEffects = n.wonderEffects || {};
+var edictEffects = n.edictEffects || {};
+var diplomaticRelations = n.diplomaticRelations || {};
+var relationships = n.relationships || {};
+var happiness = nationStats.happiness || 50;
+var crime = nationStats.crime || 0;
+var diseaseRate = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
+var environment = nationStats.environment || 50;
+var literacy = nationStats.literacy || 0;
+
+  // Food / Water coverage
+var foodCoverage = improvementEffects.foodCoverage || 0;
+var foodStackBonus = improvementEffects.foodStackBonus || 0;
+var foodTotal = foodCoverage + foodStackBonus;
+var foodPct = n.population > 0 ? Math.min(100, Math.round((foodTotal / n.population) * 100)) : 0;
+var waterCoverage = improvementEffects.waterCoverage || 0;
+var waterStackBonus = improvementEffects.waterStackBonus || 0;
+var waterTotal = waterCoverage + waterStackBonus;
+var waterPct = n.population > 0 ? Math.min(100, Math.round((waterTotal / n.population) * 100)) : 0;
+
+  // Government / Religion
+var govDef = catalog?.governments?.[n.government] || { id: n.government, name: n.government, description: 'Unknown government' };
+var relDef = catalog?.religions?.[n.religion] || { id: n.religion, name: n.religion, description: 'Unknown religion' };
+
+  // Ensure hints array exists
+  if (!govDef.hints || !Array.isArray(govDef.hints)) govDef.hints = ['No hint available'];
+  if (!relDef.hints || !Array.isArray(relDef.hints)) relDef.hints = ['No hint available'];
+
+  // Ensure bonuses/penalties objects exist
+  if (!govDef.bonuses) govDef.bonuses = {};
+  if (!govDef.penalties) govDef.penalties = {};
+  if (!relDef.bonuses) relDef.bonuses = {};
+  if (!relDef.penalties) relDef.penalties = {};
+
+var govLocked = !!n.projects?.governmentStatue && !n.wonders?.governmentMonument;
+var relLocked = !!n.projects?.religiousStatue && !n.wonders?.religiousMonument;
+var govCooldown = n.wonderEffects?.governmentCooldown || 0;
+var relCooldown = n.wonderEffects?.religionCooldown || 0;
+var govChangeable = (!govLocked || n.wonders?.governmentMonument) && govCooldown <= 0;
+var relChangeable = (!relLocked || n.wonders?.religiousMonument) && relCooldown <= 0;
+
+  // Demand state (public wants a change)
+var govDemanding = n.demandTimer?.isDemandingGovernment || false;
+var relDemanding = n.demandTimer?.isDemandingReligion || false;
+var govDaysRemaining = n.demandTimer?.governmentDaysRemaining || 0;
+var relDaysRemaining = n.demandTimer?.religionDaysRemaining || 0;
+var govHint = n.demandTimer?.currentGovernmentHint || null;
+var relHint = n.demandTimer?.currentReligionHint || null;
+
+  // Military units
+var militaryUnits = n.militaryUnits || {};
+var unitTypes = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"];
+var unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", spies: "Spies", missiles: "Missiles", nukes: "Nukes" };
+
+  // Relations
+var friends = Object.entries(relationships).filter(([, v]) => v === "friend").map(([id]) => id);
+var foes = Object.entries(relationships).filter(([, v]) => v === "foe").map(([id]) => id);
+var bestFriend = Object.entries(relationships).find(([, v]) => v === "bestFriend")?.[0] || null;
+var nemesis = Object.entries(relationships).find(([, v]) => v === "nemesis")?.[0] || null;
+var maxFriends = diplomaticRelations.maxFriends || 0;
+var maxFoes = diplomaticRelations.maxFoes || 0;
+var canBestFriend = diplomaticRelations.canSelectBestFriend || false;
+var canNemesis = diplomaticRelations.canSelectNemesis || false;
+
+  // Build count summary
+var improvementsCount = Object.values(n.improvements || {}).reduce((a, b) => a + b, 0);
+var projectsCount = Object.values(n.projects || {}).reduce((a, b) => a + b, 0);
+var wondersCount = Object.values(n.wonders || {}).reduce((a, b) => a + b, 0);
+
+  // Treaty counts (treaties this nation is part of)
+var treaties = state.treaties || [];
+var treatyCounts = {};
+  for (const t of treaties) treatyCounts[t.type] = (treatyCounts[t.type] || 0) + 1;
+var treatyTypes = catalog?.treatyTypes || {};
+
+  // Edicts
+var edicts = n.edicts || {};
+var edictUnlocked = n.edictUnlocked || {};
+var unlockedCount = Object.entries(edictUnlocked).filter(([k, v]) => v !== false).length;
+var edictLocked = unlockedCount === 0 || n.edicts === null;
+var hasOffice = !!n.improvementEffects?.canSetPolicies;
+
+  // Population
+var totalPop = n.population || 0;
+var workforce = Math.floor(totalPop * 0.6);
+var dependents = totalPop - workforce;
+
+  return `
+    <nav class="sub-nav" aria-label="Nation sections">
+      <button class="sub-nav-btn active" data-action="scrollToSection" data-payload='{"section":"overview"}'>Overview</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"military"}'>Military</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"economy"}'>Economy</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"people"}'>People</button>
+    </nav>
+    <div id="overview" style="scroll-margin-top:52px"></div>
+    <section class="nation-section" id="nation-header-section">
+      <div class="nation-header-v2">
+        <div class="nation-left-col">
+          <div class="nation-flag-display" data-action="openFlagDesigner" style="cursor:pointer;width:120px;height:80px;" title="Design your flag">
+            ${n.flag && n.flag.type === "designed"
+              ? designedFlagPreview(n.flag)
+              : `<img src="${esc(flagImageSrc(n, faction))}" class="nation-flag-img" alt="Flag" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="nation-flag-fallback" style="background:${esc(faction && faction.hex || '#94a3b8')}">${esc(flagFallback(n, faction))}</div>`}
+          </div>
+          <div class="award-grid" style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${renderNationAwards(n, catalog)}
+          </div>
+        </div>
+        <div class="nation-right-col">
+          <div class="nation-name-row">
+            <h1 class="nation-name-display" id="nation-name-display">${esc(n.name)}</h1>
+            <button class="icon-btn" data-action="editNationName" title="Edit nation name">&#9998;</button>
+          </div>
+          <div class="nation-ruler-row">
+            <span class="nation-ruler-label">Ruler:</span>
+            <span class="nation-ruler-value" id="nation-ruler-display">${esc(n.leader)}</span>
+            <button class="icon-btn" data-action="editRulerName" title="Edit ruler name">&#9998;</button>
+          </div>
+          <div class="meta-chips">
+            <span class="meta-chip gov">${esc(govDef && govDef.name || n.government)}</span>
+            <span class="meta-chip rel">${esc(relDef && relDef.name || n.religion)}</span>
+            <span class="nation-score-badge">&#9733; ${number(nationStats.strength || 0)} Score</span>
+          </div>
+          <div class="nation-flag-actions">
+            ${button("Change Flag","openFlagModal",{})}
+          </div>
+          <div class="activity-feed">
+            ${renderActivityFeed(n)}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="nation-section" id="nation-culture-identity-section">
+      <div class="section-title">
+        <h2>Culture & Identity</h2>
+        ${button("Edit", "openGovRelModal", {})}
+      </div>
+      <div class="govrel-grid">
+        <!-- Government -->
+        <div class="govrel-card ${govLocked ? 'locked' : ''} ${!govChangeable ? 'cooldown' : ''} ${govDemanding ? 'demanding' : ''}">
+          <div class="govrel-icon">${icon("Government", n.government) || esc(govDef?.icon || 'ðŸ›ï¸')}</div>
+          <div class="govrel-info">
+            <div class="govrel-name">Government</div>
+            <div class="govrel-value">${esc(govDef?.name || n.government)}</div>
+            <div class="govrel-desc">${esc(govDef?.description || '')}</div>
+            ${govDemanding ? `
+              <div class="govrel-demand">
+                <span class="govrel-badge demand-badge">Public Demand</span>
+                <div class="govrel-demand-hint">${esc(govHint || '')}</div>
+                <div class="govrel-demand-days">â³ ${Math.ceil(govDaysRemaining)} days to respond</div>
+              </div>
+            ` : govDef?.hints?.[0] ? `<div class="govrel-hint">Hint: ${esc(govDef.hints[0])}</div>` : ''}
+            ${Object.keys(govDef?.bonuses || {}).length > 0 ? `<div class="govrel-bonuses">+${Object.entries(govDef.bonuses).map(([k, v]) => {
+  var pct = (v * 100).toFixed(0) + '%';
+  return `${pct} ${humanizeBonus(k)}`;
+}).join(', ')}</div>` : ''}
+            ${Object.keys(govDef?.penalties || {}).length > 0 ? `<div class="govrel-penalties">-${Object.entries(govDef.penalties).map(([k, v]) => {
+  var pct = (v * 100).toFixed(0) + '%';
+  return `${pct} ${humanizeBonus(k)}`;
+}).join(', ')}</div>` : ''}
+          </div>
+          <div class="govrel-actions">
+            ${govLocked && !n.wonders?.governmentMonument
+              ? `<span class="govrel-badge locked-badge">Locked by Government Statue</span>`
+              : govCooldown > 0
+                ? `<span class="govrel-badge cooldown-badge">Cooldown: ${govCooldown}d</span>`
+                : button("Change", "openGovModal", {}, govChangeable)}
+          </div>
+        </div>
+        <!-- Religion -->
+        <div class="govrel-card ${relLocked ? 'locked' : ''} ${!relChangeable ? 'cooldown' : ''} ${relDemanding ? 'demanding' : ''}">
+          <div class="govrel-icon">${icon("Religion", n.religion) || esc(relDef?.icon || 'ðŸ•Œ')}</div>
+          <div class="govrel-info">
+            <div class="govrel-name">Religion</div>
+            <div class="govrel-value">${esc(relDef?.name || n.religion)}</div>
+            <div class="govrel-desc">${esc(relDef?.description || '')}</div>
+            ${relDemanding ? `
+              <div class="govrel-demand">
+                <span class="govrel-badge demand-badge">Public Demand</span>
+                <div class="govrel-demand-hint">${esc(relHint || '')}</div>
+                <div class="govrel-demand-days">â³ ${Math.ceil(relDaysRemaining)} days to respond</div>
+              </div>
+            ` : relDef?.hints?.[0] ? `<div class="govrel-hint">Hint: ${esc(relDef.hints[0])}</div>` : ''}
+            ${Object.keys(relDef?.bonuses || {}).length > 0 ? `<div class="govrel-bonuses">+${Object.entries(relDef.bonuses).map(([k, v]) => {
+  var pct = (v * 100).toFixed(0) + '%';
+  return `${pct} ${humanizeBonus(k)}`;
+}).join(', ')}</div>` : ''}
+            ${Object.keys(relDef?.penalties || {}).length > 0 ? `<div class="govrel-penalties">-${Object.entries(relDef.penalties).map(([k, v]) => {
+  var pct = (v * 100).toFixed(0) + '%';
+  return `${pct} ${humanizeBonus(k)}`;
+}).join(', ')}</div>` : ''}
+          </div>
+          <div class="govrel-actions">
+            ${relLocked && !n.wonders?.religiousMonument
+              ? `<span class="govrel-badge locked-badge">Locked by Religious Statue</span>`
+              : relCooldown > 0
+                ? `<span class="govrel-badge cooldown-badge">Cooldown: ${relCooldown}d</span>`
+                : button("Change", "openRelModal", {}, relChangeable)}
+          </div>
+        </div>
+        <!-- Food -->
+        <div class="govrel-card">
+          <div class="govrel-icon">${icon("Food", n.nationalFood) || 'ðŸ½ï¸'}</div>
+          <div class="govrel-info">
+            <div class="govrel-name">Food</div>
+            <div class="govrel-value">${esc(human(n.nationalFood || 'None'))}</div>
+            <div class="govrel-desc">Cosmetic - shown on nation profile</div>
+            <div class="govrel-hint">Economic impact: ${foodCoverage > 0 ? 'Provides food coverage' : 'No food production'}</div>
+          </div>
+          <div class="govrel-actions">
+            <button class="section" data-action="openCultureModal">Edit</button>
+          </div>
+        </div>
+        <!-- Water -->
+        <div class="govrel-card">
+          <div class="govrel-icon">${icon("Water", n.nationalWater) || 'ðŸ’§'}</div>
+          <div class="govrel-info">
+            <div class="govrel-name">Water</div>
+            <div class="govrel-value">${esc(human(n.nationalWater || 'None'))}</div>
+            <div class="govrel-desc">Cosmetic - shown on nation profile</div>
+            <div class="govrel-hint">Economic impact: ${waterCoverage > 0 ? 'Provides water coverage' : 'No water production'}</div>
+          </div>
+          <div class="govrel-actions">
+            <button class="section" data-action="openCultureModal">Edit</button>
+          </div>
+        </div>
+        <!-- Pet -->
+        <div class="govrel-card">
+          <div class="govrel-icon">${icon("Pets", n.nationalPet) || 'ðŸ¾'}</div>
+          <div class="govrel-info">
+            <div class="govrel-name">Pet</div>
+            <div class="govrel-value">${esc(n.nationalPet || 'None')}</div>
+            <div class="govrel-desc">Cosmetic - shown on nation profile</div>
+            <div class="govrel-hint">No gameplay effect - purely decorative</div>
+          </div>
+          <div class="govrel-actions">
+            <button class="section" data-action="openCultureModal">Edit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="economy" style="scroll-margin-top:52px"></div>
+    ${renderDevSection(state)}
+
+    <section class="nation-section" id="nation-build-section">
+      <div class="section-title toggle-section">
+        <h2>Buildings</h2>
+        <div class="build-summary-chips">
+          <span class="build-chip">Impr: ${improvementsCount}</span>
+          <span class="build-chip">Proj: ${projectsCount}</span>
+          <span class="build-chip">Wonders: ${wondersCount}</span>
+        </div>
+        <button class="section-toggle" data-toggle="buildings" title="Toggle buildings view">&#8964;</button>
+      </div>
+      <div class="section-content toggleable" id="toggle-buildings">
+        <div class="build-effects">
+          ${renderCombinedEffects(n)}
+        </div>
+        <div class="built-list-container">
+          ${renderBuiltList(n, catalog)}
+        </div>
+        <div class="section-actions">
+          <button class="section" data-action="switchTab" data-payload='{"tab":"buildings"}'>&#8594; Manage in Buildings Tab</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="nation-section" id="nation-stats-section">
+      <div class="section-title">
+        <h2>Nation Stats</h2>
+        ${button("Detailed Breakdown", "openStatsModal", {})}
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card happiness">
+          <div class="stat-icon">${happinessEmoji(happiness)}</div>
+          <div class="stat-info">
+            <div class="stat-name">Happiness</div>
+            <div class="stat-value">${Math.round(happiness)}</div>
+            <div class="stat-bar"><div class="stat-bar-fill happiness-fill" style="width:${happiness}%"></div></div>
+          </div>
+        </div>
+        <div class="stat-card crime">
+          <div class="stat-icon">ðŸš”</div>
+          <div class="stat-info">
+            <div class="stat-name">Crime</div>
+            <div class="stat-value">${Math.round(crime)}%</div>
+            <div class="stat-bar"><div class="stat-bar-fill crime-fill" style="width:${Math.min(100, crime)}%"></div></div>
+          </div>
+        </div>
+        <div class="stat-card disease">
+          <div class="stat-icon">ðŸ¦ </div>
+          <div class="stat-info">
+            <div class="stat-name">Disease</div>
+            <div class="stat-value">${Math.round(diseaseRate)}%</div>
+            <div class="stat-bar"><div class="stat-bar-fill disease-fill" style="width:${Math.min(100, diseaseRate)}%"></div></div>
+          </div>
+        </div>
+        <div class="stat-card pollution">
+          <div class="stat-icon">ðŸ­</div>
+          <div class="stat-info">
+            <div class="stat-name">Pollution</div>
+            <div class="stat-value">${Math.round(pollution)}</div>
+            <div class="stat-bar"><div class="stat-bar-fill pollution-fill" style="width:${Math.min(100, pollution)}%"></div></div>
+          </div>
+        </div>
+        <div class="stat-card environment">
+          <div class="stat-icon">ðŸŒ³</div>
+          <div class="stat-info">
+            <div class="stat-name">Environment</div>
+            <div class="stat-value">${Math.round(environment)}</div>
+            <div class="stat-bar"><div class="stat-bar-fill environment-fill" style="width:${environment}%"></div></div>
+          </div>
+        </div>
+        <div class="stat-card literacy">
+          <div class="stat-icon">ðŸ“š</div>
+          <div class="stat-info">
+            <div class="stat-name">Literacy</div>
+            <div class="stat-value">${Math.round(literacy)}%</div>
+            <div class="stat-bar"><div class="stat-bar-fill literacy-fill" style="width:${Math.min(100, literacy)}%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="coverage-section">
+        <div class="coverage-card">
+          <div class="coverage-header">
+            <span class="coverage-icon">${icon("Food", n.nationalFood) || 'ðŸ½ï¸'}</span>
+            <span class="coverage-name">Food Coverage</span>
+          </div>
+          <div class="coverage-value">${foodPct}%</div>
+          <div class="coverage-bar"><div class="coverage-bar-fill ${foodPct >= 100 ? 'full' : ''}" style="width:${foodPct}%"></div></div>
+          <div class="coverage-detail">${number(foodTotal)} / ${number(n.population)} population covered</div>
+        </div>
+        <div class="coverage-card">
+          <div class="coverage-header">
+            <span class="coverage-icon">${icon("Water", n.nationalWater) || 'ðŸ’§'}</span>
+            <span class="coverage-name">Water Coverage</span>
+          </div>
+          <div class="coverage-value">${waterPct}%</div>
+          <div class="coverage-bar"><div class="coverage-bar-fill ${waterPct >= 100 ? 'full' : ''}" style="width:${waterPct}%"></div></div>
+          <div class="coverage-detail">${number(waterTotal)} / ${number(n.population)} population covered</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="nation-section" id="nation-disease-section">
+      <div class="section-title">
+        <h2>National Disease</h2>
+        ${button("Manage", "openDiseaseModal", {})}
+      </div>
+      <div class="disease-summary">
+        <span class="disease-rate">${Math.round(diseaseRate)}%</span>
+        <span class="disease-label">current disease rate</span>
+        <span class="disease-spawn">Spawn chance: ${Math.min(50, Math.max(0, diseaseRate * 0.5 + (pollution * 0.3))).toFixed(1)}%</span>
+        ${diseaseRate > 0
+          ? `<button class="section danger" data-action="openDiseaseModal">Treat Disease</button>`
+          : `<span class="disease-none">No active disease</span>`}
+      </div>
+    </section>
+
+        <div id="military" style="scroll-margin-top:52px"></div>
+    <section class="nation-section" id="nation-units-section">
+      <div class="section-title">
+        <h2>Military Units</h2>
+        <button class="section" data-action="switchTab" data-payload='{"tab":"units"}'>&#9876; Manage in Units Tab &#8594;</button>
+      </div>
+      <div class="units-roster">
+        ${unitTypes.map(type => {
+var count = militaryUnits[type] || 0;
+var effVal = (n.nationStats && n.nationStats.militaryEfficiency && n.nationStats.militaryEfficiency[type]) || 0;
+var ePct = Math.round(effVal * 100);
+          return `<div class="unit-roster-row">
+            ${icon("Military", type)}
+            <span class="unit-roster-name">${esc(unitLabels[type])}</span>
+            <span class="unit-roster-count">${number(count)}</span>
+            <span class="unit-roster-eff">${ePct}% eff</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <section class="nation-section" id="nation-diplomacy-section">
+      <div class="section-title">
+        <h2>Diplomatic Relations</h2>
+        ${button("Manage", "openDiplomacyModal", {})}
+      </div>
+      <div class="diplomacy-summary">
+        <div class="diplo-chip friends"><span class="diplo-icon">ðŸ¤</span><span>${friends.length} / ${maxFriends} Friends</span></div>
+        <div class="diplo-chip foes"><span class="diplo-icon">ðŸ‘Š</span><span>${foes.length} / ${maxFoes} Foes</span></div>
+        <div class="diplo-chip bestfriend"><span class="diplo-icon">â¤ï¸</span><span>Best Friend: ${bestFriend ? (state.nations?.find(x => x.id === bestFriend)?.name || 'Unknown') : 'None'}</span></div>
+        <div class="diplo-chip nemesis"><span class="diplo-icon">ðŸ’€</span><span>Nemesis: ${nemesis ? (state.nations?.find(x => x.id === nemesis)?.name || 'Unknown') : 'None'}</span></div>
+      </div>
+      <div class="treaty-section">
+        <h3>Treaties</h3>
+        <div class="treaty-grid">
+          ${Object.entries(treatyTypes).map(([key, def]) => {
+var count = treatyCounts[key] || 0;
+            return `<div class="treaty-chip"><span class="treaty-name">${esc(def?.name || human(key))}</span><span class="treaty-count">${count}</span></div>`;
+          }).join('') || '<span class="treaty-none">No treaty types available</span>'}
+        </div>
+      </div>
+    </section>
+
+    <div id="people" style="scroll-margin-top:52px"></div>
+    <section class="nation-section" id="nation-population-teaser">
+      <div class="section-title">
+        <h2>Population</h2>
+      </div>
+      <div class="section-content">
+        <div class="pop-teaser-row">
+          <div class="pop-teaser-stat">
+            <span class="pop-teaser-label">Total Population</span>
+            <span class="pop-teaser-value">${number(n.population || 0)}</span>
+          </div>
+          ${n.population === 0 ? '<p class="muted" style="margin:0.5rem 0 0;">No population yet â€” build land and infrastructure to attract settlers.</p>' : ''}
+        </div>
+        <button class="primary" data-tab-switch="population" style="margin-top:0.75rem;">View Full Population â†’</button>
+      </div>
+    </section>
+
+    <section class="nation-section" id="nation-resources-section">
+      <div class="section-title toggle-section">
+        <h2>Resources &amp; Manufacturing</h2>
+        ${button("Manage Resources", "openResourcesModal", {})}
+        <button class="section-toggle" data-toggle="resources" title="Toggle resources view">âŒ„</button>
+      </div>
+      <div class="section-content toggleable" id="toggle-resources">
+        <div class="resources-grid">
+          <div class="resource-card">
+            <div class="resource-icon">${icon("Resources", n.primaryResource + "-1") || 'ðŸ“¦'}</div>
+            <div class="resource-info">
+              <div class="resource-name">Primary Resource</div>
+              <div class="resource-value">${esc(human(n.primaryResource || 'None'))}</div>
+              <div class="resource-amount">${number(n.resources?.[n.primaryResource] || 0)}</div>
+            </div>
+          </div>
+          ${Object.entries(n.resources || {}).filter(([key]) => key !== n.primaryResource).map(([key, amount]) => `
+            <div class="resource-card">
+              <div class="resource-icon">${icon("Resources", key + "-1") || 'ðŸ“¦'}</div>
+              <div class="resource-info">
+                <div class="resource-name">${esc(human(key))}</div>
+                <div class="resource-amount">${number(amount)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ${n.manufacturing && Object.keys(n.manufacturing).length > 0 ? `
+          <div class="manufacturing-section">
+            <h3>Manufacturing</h3>
+            <div class="manufacturing-grid">
+              ${Object.entries(n.manufacturing).map(([key, data]) => `
+                <div class="manufacturing-card">
+                  <div class="manufacturing-name">${esc(human(key))}</div>
+                  <div class="manufacturing-rate">${number(data.rate || 0)}/day</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </section>

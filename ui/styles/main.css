@@ -276,6 +276,13 @@ html, body {
     z-index: var(--z-map);
 }
 
+/* UI Layering — overlays must paint above the map canvas.
+   Auth (#app) sits above sidebars so the login screen is never overlapped. */
+#app { position: fixed; z-index: 9999; }
+#user-bar { position: fixed; z-index: var(--z-nav); }
+#tab-panels { position: fixed; z-index: var(--z-menu); }
+#bottom-tabs { position: fixed; z-index: var(--z-menu); }
+
 /* Side panel (legacy) — hidden in the new layout */
 .side-panel { display: none; }
 

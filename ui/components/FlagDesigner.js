@@ -354,7 +354,7 @@ class FlagDesigner {
      * Create patterns tab content
      */
     createPatternsTab() {
-        const categories = [...new Set(this.patterns.map(p => p.category))];
+var categories = [...new Set(this.patterns.map(p => p.category))];
         
         return `
             <div class="editor-tab-pane" data-tab="patterns">
@@ -363,7 +363,7 @@ class FlagDesigner {
                 
                 <div class="pattern-controls">
                     <div class="pattern-slot-selector">
-                        <label>Apply to:</label>
+                        <label for="pattern-slot-select">Apply to:</label>
                         <select id="pattern-slot-select">
                             <option value="pattern1">Pattern Layer 1</option>
                             <option value="pattern2">Pattern Layer 2</option>
@@ -371,7 +371,7 @@ class FlagDesigner {
                     </div>
                     
                     <div class="pattern-category-filter">
-                        <label>Category:</label>
+                        <label for="pattern-category-filter">Category:</label>
                         <select id="pattern-category-filter">
                             <option value="all">All Categories</option>
                             ${categories.map(cat => `
@@ -397,11 +397,11 @@ class FlagDesigner {
                     <div class="current-pattern-list">
                         <div class="current-pattern" id="current-pattern1">
                             <strong>Pattern 1:</strong> <span id="pattern1-name">None</span>
-                            <button class="btn-small btn-danger" onclick="flagDesigner.clearPattern('pattern1')">Remove</button>
+                            <button class="btn-small btn-danger" data-action="flagClearPattern" data-payload='{"slot":"pattern1"}'>Remove</button>
                         </div>
                         <div class="current-pattern" id="current-pattern2">
                             <strong>Pattern 2:</strong> <span id="pattern2-name">None</span>
-                            <button class="btn-small btn-danger" onclick="flagDesigner.clearPattern('pattern2')">Remove</button>
+                            <button class="btn-small btn-danger" data-action="flagClearPattern" data-payload='{"slot":"pattern2"}'>Remove</button>
                         </div>
                     </div>
                 </div>
@@ -412,7 +412,7 @@ class FlagDesigner {
      * Create symbols tab content
      */
     createSymbolsTab() {
-        const categories = [...new Set(this.symbols.map(s => s.category))];
+var categories = [...new Set(this.symbols.map(s => s.category))];
         
         return `
             <div class="editor-tab-pane" data-tab="symbols">
@@ -421,7 +421,7 @@ class FlagDesigner {
                 
                 <div class="symbol-controls">
                     <div class="symbol-category-filter">
-                        <label>Category:</label>
+                        <label for="symbol-category-filter">Category:</label>
                         <select id="symbol-category-filter">
                             <option value="all">All Categories</option>
                             ${categories.map(cat => `
@@ -431,7 +431,7 @@ class FlagDesigner {
                     </div>
                     
                     <div class="symbol-size-control">
-                        <label>Size:</label>
+                        <label for="symbol-size">Size:</label>
                         <input type="range" id="symbol-size" min="0.3" max="1.5" step="0.1" value="0.8">
                         <span id="symbol-size-display">80%</span>
                     </div>
@@ -452,7 +452,7 @@ class FlagDesigner {
                     <h5>Current Symbol:</h5>
                     <div class="current-symbol-display">
                         <strong>Symbol:</strong> <span id="current-symbol-name">None</span>
-                        <button class="btn-small btn-danger" onclick="flagDesigner.clearSymbol()">Remove</button>
+                        <button class="btn-small btn-danger" data-action="flagClearSymbol">Remove</button>
                     </div>
                 </div>
             </div>
@@ -462,7 +462,7 @@ class FlagDesigner {
      * Create colors tab content
      */
     createColorsTab() {
-        const commonColors = [
+var commonColors = [
             '#ffffff', '#000000', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff',
             '#800000', '#008000', '#000080', '#808000', '#800080', '#008080', '#c0c0c0', '#808080',
             '#ffa500', '#a52a2a', '#daa520', '#006400', '#4b0082', '#dc143c', '#00ced1', '#ff1493',
@@ -527,9 +527,9 @@ class FlagDesigner {
                 <div class="color-tools">
                     <h5>🛠️ Color Tools</h5>
                     <div class="color-tool-buttons">
-                        <button class="btn btn-outline" onclick="flagDesigner.generateRandomColors()">🎲 Random Colors</button>
-                        <button class="btn btn-outline" onclick="flagDesigner.generateHarmoniousColors()">🎨 Harmonious Palette</button>
-                        <button class="btn btn-outline" onclick="flagDesigner.resetColors()">↩️ Reset Colors</button>
+                        <button class="btn btn-outline" data-action="flagRandomColors">🎲 Random Colors</button>
+                        <button class="btn btn-outline" data-action="flagHarmoniousColors">🎨 Harmonious Palette</button>
+                        <button class="btn btn-outline" data-action="flagResetColors">↩️ Reset Colors</button>
                     </div>
                 </div>
             </div>
@@ -551,10 +551,10 @@ class FlagDesigner {
      * Setup pattern preview canvases
      */
     setupPatternPreviews() {
-        const patternCanvases = this.element.querySelectorAll('.pattern-canvas');
+var patternCanvases = this.element.querySelectorAll('.pattern-canvas');
         patternCanvases.forEach(canvas => {
-            const patternId = canvas.dataset.pattern;
-            const ctx = canvas.getContext('2d');
+var patternId = canvas.dataset.pattern;
+var ctx = canvas.getContext('2d');
             this.drawPatternPreview(ctx, patternId, 60, 40);
         });
     }
@@ -563,10 +563,10 @@ class FlagDesigner {
      * Setup symbol preview canvases
      */
     setupSymbolPreviews() {
-        const symbolCanvases = this.element.querySelectorAll('.symbol-canvas');
+var symbolCanvases = this.element.querySelectorAll('.symbol-canvas');
         symbolCanvases.forEach(canvas => {
-            const symbolId = canvas.dataset.symbol;
-            const ctx = canvas.getContext('2d');
+var symbolId = canvas.dataset.symbol;
+var ctx = canvas.getContext('2d');
             this.drawSymbolPreview(ctx, symbolId, 50, 50);
         });
     }
@@ -585,8 +585,8 @@ class FlagDesigner {
         // Pattern selection
         this.element.addEventListener('click', (e) => {
             if (e.target.closest('.pattern-item')) {
-                const patternId = e.target.closest('.pattern-item').dataset.pattern;
-                const slot = this.element.querySelector('#pattern-slot-select').value;
+var patternId = e.target.closest('.pattern-item').dataset.pattern;
+var slot = this.element.querySelector('#pattern-slot-select').value;
                 this.selectPattern(patternId, slot);
             }
         });
@@ -594,7 +594,7 @@ class FlagDesigner {
         // Symbol selection
         this.element.addEventListener('click', (e) => {
             if (e.target.closest('.symbol-item')) {
-                const symbolId = e.target.closest('.symbol-item').dataset.symbol;
+var symbolId = e.target.closest('.symbol-item').dataset.symbol;
                 this.selectSymbol(symbolId);
             }
         });
@@ -602,7 +602,7 @@ class FlagDesigner {
         // Color changes
         this.element.addEventListener('input', (e) => {
             if (e.target.type === 'color') {
-                const colorType = e.target.id.replace('-color', '');
+var colorType = e.target.id.replace('-color', '');
                 this.updateColor(colorType, e.target.value);
             }
             
@@ -616,8 +616,8 @@ class FlagDesigner {
         // Color presets
         this.element.addEventListener('click', (e) => {
             if (e.target.classList.contains('color-preset')) {
-                const color = e.target.dataset.color;
-                const target = e.target.dataset.target;
+var color = e.target.dataset.color;
+var target = e.target.dataset.target;
                 this.updateColor(target, color);
                 this.element.querySelector(`#${target}-color`).value = color;
             }
@@ -677,7 +677,7 @@ class FlagDesigner {
      * Select a pattern for a specific slot
      */
     selectPattern(patternId, slot) {
-        const pattern = this.patterns.find(p => p.id === patternId);
+var pattern = this.patterns.find(p => p.id === patternId);
         if (!pattern) return;
         
         this.currentFlag[slot] = patternId;
@@ -690,7 +690,7 @@ class FlagDesigner {
      * Select a symbol
      */
     selectSymbol(symbolId) {
-        const symbol = this.symbols.find(s => s.id === symbolId);
+var symbol = this.symbols.find(s => s.id === symbolId);
         if (!symbol) return;
         
         this.currentFlag.symbol = symbolId;
@@ -739,7 +739,7 @@ class FlagDesigner {
      * Filter patterns by category
      */
     filterPatterns(category) {
-        const patterns = this.element.querySelectorAll('.pattern-item');
+var patterns = this.element.querySelectorAll('.pattern-item');
         patterns.forEach(pattern => {
             if (category === 'all' || pattern.dataset.category === category) {
                 pattern.style.display = 'block';
@@ -753,7 +753,7 @@ class FlagDesigner {
      * Filter symbols by category  
      */
     filterSymbols(category) {
-        const symbols = this.element.querySelectorAll('.symbol-item');
+var symbols = this.element.querySelectorAll('.symbol-item');
         symbols.forEach(symbol => {
             if (category === 'all' || symbol.dataset.category === category) {
                 symbol.style.display = 'block';
@@ -767,9 +767,8 @@ class FlagDesigner {
      */
     updatePreview() {
         if (!this.previewCtx) return;
-        
-        const canvas = this.previewCanvas;
-        const ctx = this.previewCtx;
+var canvas = this.previewCanvas;
+var ctx = this.previewCtx;
         
         // Clear canvas
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -863,7 +862,7 @@ class FlagDesigner {
                 
             // Crosses and religious
             case 'cross':
-                const crossWidth = Math.min(width, height) / 8;
+var crossWidth = Math.min(width, height) / 8;
                 ctx.fillRect(width/2 - crossWidth/2, 0, crossWidth, height);
                 ctx.fillRect(0, height/2 - crossWidth/2, width, crossWidth);
                 break;
@@ -877,22 +876,22 @@ class FlagDesigner {
                 ctx.stroke();
                 break;
             case 'nordic-cross':
-                const nordicWidth = Math.min(width, height) / 6;
+var nordicWidth = Math.min(width, height) / 6;
                 ctx.fillRect(width/3 - nordicWidth/2, 0, nordicWidth, height);
                 ctx.fillRect(0, height/2 - nordicWidth/2, width, nordicWidth);
                 break;
             case 'greek-cross':
-                const armLength = Math.min(width, height) / 3;
-                const armWidth = armLength / 2;
-                const centerX = width / 2;
-                const centerY = height / 2;
+var armLength = Math.min(width, height) / 3;
+var armWidth = armLength / 2;
+var centerX = width / 2;
+var centerY = height / 2;
                 // Horizontal arm
                 ctx.fillRect(centerX - armLength, centerY - armWidth/2, armLength*2, armWidth);
                 // Vertical arm
                 ctx.fillRect(centerX - armWidth/2, centerY - armLength, armWidth, armLength*2);
                 break;
             case 'orthodox-cross':
-                const orthoWidth = Math.min(width, height) / 12;
+var orthoWidth = Math.min(width, height) / 12;
                 // Main vertical bar
                 ctx.fillRect(width/2 - orthoWidth/2, height/6, orthoWidth, height*2/3);
                 // Top horizontal bar
@@ -959,7 +958,7 @@ class FlagDesigner {
                 
             // Complex patterns
             case 'checkered':
-                const squareSize = Math.min(width, height) / 8;
+var squareSize = Math.min(width, height) / 8;
                 for (let x = 0; x < width; x += squareSize) {
                     for (let y = 0; y < height; y += squareSize) {
                         if ((Math.floor(x/squareSize) + Math.floor(y/squareSize)) % 2 === 0) {
@@ -970,8 +969,8 @@ class FlagDesigner {
                 break;
             case 'zigzag':
                 ctx.beginPath();
-                const zigzagHeight = height / 4;
-                const zigzagWidth = width / 8;
+var zigzagHeight = height / 4;
+var zigzagWidth = width / 8;
                 ctx.moveTo(0, height/2);
                 for (let x = 0; x < width; x += zigzagWidth) {
                     ctx.lineTo(x + zigzagWidth/2, height/2 + (x % (zigzagWidth*2) === 0 ? -zigzagHeight : zigzagHeight));
@@ -982,10 +981,10 @@ class FlagDesigner {
                 break;
             case 'wavy-horizontal':
                 ctx.beginPath();
-                const waveHeight = height / 6;
+var waveHeight = height / 6;
                 ctx.moveTo(0, height/2);
                 for (let x = 0; x <= width; x += 10) {
-                    const y = height/2 + Math.sin(x * Math.PI / (width/4)) * waveHeight;
+var y = height/2 + Math.sin(x * Math.PI / (width/4)) * waveHeight;
                     ctx.lineTo(x, y);
                 }
                 ctx.lineWidth = Math.min(width, height) / 15;
@@ -993,10 +992,10 @@ class FlagDesigner {
                 break;
             case 'wavy-vertical':
                 ctx.beginPath();
-                const waveWidth = width / 6;
+var waveWidth = width / 6;
                 ctx.moveTo(width/2, 0);
                 for (let y = 0; y <= height; y += 10) {
-                    const x = width/2 + Math.sin(y * Math.PI / (height/4)) * waveWidth;
+var x = width/2 + Math.sin(y * Math.PI / (height/4)) * waveWidth;
                     ctx.lineTo(x, y);
                 }
                 ctx.lineWidth = Math.min(width, height) / 15;
@@ -1004,7 +1003,7 @@ class FlagDesigner {
                 break;
             case 'serrated-edge':
                 ctx.beginPath();
-                const serrateSize = width / 10;
+var serrateSize = width / 10;
                 ctx.moveTo(0, height/2);
                 for (let x = 0; x < width; x += serrateSize) {
                     ctx.lineTo(x + serrateSize/2, height/2 - height/8);
@@ -1019,26 +1018,26 @@ class FlagDesigner {
                 
             // Borders and frames
             case 'border-thick':
-                const thickBorder = Math.min(width, height) / 8;
+var thickBorder = Math.min(width, height) / 8;
                 ctx.strokeRect(thickBorder/2, thickBorder/2, width - thickBorder, height - thickBorder);
                 ctx.lineWidth = thickBorder;
                 ctx.stroke();
                 break;
             case 'border-thin':
-                const thinBorder = Math.min(width, height) / 20;
+var thinBorder = Math.min(width, height) / 20;
                 ctx.strokeRect(thinBorder/2, thinBorder/2, width - thinBorder, height - thinBorder);
                 ctx.lineWidth = thinBorder;
                 ctx.stroke();
                 break;
             case 'border-double':
-                const outerBorder = Math.min(width, height) / 12;
-                const innerBorder = outerBorder / 3;
+var outerBorder = Math.min(width, height) / 12;
+var innerBorder = outerBorder / 3;
                 ctx.lineWidth = innerBorder;
                 ctx.strokeRect(outerBorder, outerBorder, width - outerBorder*2, height - outerBorder*2);
                 ctx.strokeRect(innerBorder/2, innerBorder/2, width - innerBorder, height - innerBorder);
                 break;
             case 'corner-triangles':
-                const cornerSize = Math.min(width, height) / 4;
+var cornerSize = Math.min(width, height) / 4;
                 // Top-left
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
@@ -1069,7 +1068,7 @@ class FlagDesigner {
                 ctx.fill();
                 break;
             case 'frame-ornate':
-                const frameWidth = Math.min(width, height) / 6;
+var frameWidth = Math.min(width, height) / 6;
                 // Outer frame
                 ctx.fillRect(0, 0, width, frameWidth);
                 ctx.fillRect(0, height - frameWidth, width, frameWidth);
@@ -1078,7 +1077,7 @@ class FlagDesigner {
                 // Inner decorative elements
                 ctx.save();
                 ctx.globalAlpha = 0.5;
-                const ornateSize = frameWidth / 3;
+var ornateSize = frameWidth / 3;
                 for (let i = frameWidth; i < width - frameWidth; i += ornateSize*2) {
                     ctx.fillRect(i, frameWidth/3, ornateSize, ornateSize);
                     ctx.fillRect(i, height - frameWidth*2/3 - ornateSize, ornateSize, ornateSize);
@@ -1108,8 +1107,8 @@ class FlagDesigner {
                 
             // Artistic patterns
             case 'sunburst':
-                const rays = 12;
-                const rayLength = Math.min(width, height) / 3;
+var rays = 12;
+var rayLength = Math.min(width, height) / 3;
                 ctx.save();
                 ctx.translate(width/2, height/2);
                 for (let i = 0; i < rays; i++) {
@@ -1123,32 +1122,32 @@ class FlagDesigner {
                 ctx.restore();
                 break;
             case 'gradient-horizontal':
-                const gradientH = ctx.createLinearGradient(0, 0, width, 0);
+var gradientH = ctx.createLinearGradient(0, 0, width, 0);
                 gradientH.addColorStop(0, color);
                 gradientH.addColorStop(1, 'transparent');
                 ctx.fillStyle = gradientH;
                 ctx.fillRect(0, 0, width, height);
                 break;
             case 'gradient-vertical':
-                const gradientV = ctx.createLinearGradient(0, 0, 0, height);
+var gradientV = ctx.createLinearGradient(0, 0, 0, height);
                 gradientV.addColorStop(0, color);
                 gradientV.addColorStop(1, 'transparent');
                 ctx.fillStyle = gradientV;
                 ctx.fillRect(0, 0, width, height);
                 break;
             case 'gradient-radial':
-                const gradientR = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, Math.min(width, height)/2);
+var gradientR = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, Math.min(width, height)/2);
                 gradientR.addColorStop(0, color);
                 gradientR.addColorStop(1, 'transparent');
                 ctx.fillStyle = gradientR;
                 ctx.fillRect(0, 0, width, height);
                 break;
             case 'stars-field':
-                const starCount = 20;
+var starCount = 20;
                 for (let i = 0; i < starCount; i++) {
-                    const x = Math.random() * width;
-                    const y = Math.random() * height;
-                    const size = Math.random() * 3 + 2;
+var x = Math.random() * width;
+var y = Math.random() * height;
+var size = Math.random() * 3 + 2;
                     this.drawStar(ctx, x, y, 5, size, size/2);
                 }
                 break;
@@ -1181,7 +1180,7 @@ class FlagDesigner {
                 ctx.beginPath();
                 ctx.moveTo(0, height/2);
                 for (let x = 0; x < width; x += 10) {
-                    const flameHeight = Math.random() * height/4 + height/8;
+var flameHeight = Math.random() * height/4 + height/8;
                     ctx.lineTo(x, height/2 - flameHeight);
                 }
                 ctx.lineTo(width, height);
@@ -1193,7 +1192,7 @@ class FlagDesigner {
                 ctx.beginPath();
                 ctx.moveTo(0, height/3);
                 for (let x = 0; x < width; x += 15) {
-                    const tearHeight = Math.random() * height/6 + height/6;
+var tearHeight = Math.random() * height/6 + height/6;
                     ctx.lineTo(x + Math.random() * 10 - 5, height/3 + tearHeight);
                 }
                 ctx.lineTo(width, height);
@@ -1202,8 +1201,8 @@ class FlagDesigner {
                 ctx.fill();
                 break;
             case 'dotted-pattern':
-                const dotSize = Math.min(width, height) / 30;
-                const spacing = dotSize * 3;
+var dotSize = Math.min(width, height) / 30;
+var spacing = dotSize * 3;
                 for (let x = spacing; x < width; x += spacing) {
                     for (let y = spacing; y < height; y += spacing) {
                         ctx.beginPath();
@@ -1214,7 +1213,7 @@ class FlagDesigner {
                 break;
             case 'crosshatch':
                 ctx.lineWidth = 2;
-                const hatchSpacing = Math.min(width, height) / 15;
+var hatchSpacing = Math.min(width, height) / 15;
                 // Diagonal lines
                 for (let i = 0; i < width + height; i += hatchSpacing) {
                     ctx.beginPath();
@@ -1253,10 +1252,9 @@ class FlagDesigner {
     drawSymbol(ctx, symbolId, color, width, height) {
         ctx.fillStyle = color;
         ctx.strokeStyle = color;
-        
-        const centerX = width / 2;
-        const centerY = height / 2;
-        const size = (this.currentFlag.symbolSize || 0.8) * Math.min(width, height) / 4;
+var centerX = width / 2;
+var centerY = height / 2;
+var size = (this.currentFlag.symbolSize || 0.8) * Math.min(width, height) / 4;
         
         switch(symbolId) {
             // Celestial symbols
@@ -1312,7 +1310,7 @@ class FlagDesigner {
                 break;
             case 'constellation':
                 // Draw several small stars
-                const stars = [
+var stars = [
                     {x: centerX - size/2, y: centerY - size/2},
                     {x: centerX, y: centerY - size},
                     {x: centerX + size/2, y: centerY - size/3},
@@ -1344,9 +1342,9 @@ class FlagDesigner {
                 ctx.arc(centerX, centerY, size/2, 0, Math.PI * 2);
                 // Mane
                 for (let i = 0; i < 8; i++) {
-                    const angle = (i * Math.PI * 2) / 8;
-                    const x = centerX + Math.cos(angle) * size/3;
-                    const y = centerY + Math.sin(angle) * size/3;
+var angle = (i * Math.PI * 2) / 8;
+var x = centerX + Math.cos(angle) * size/3;
+var y = centerY + Math.sin(angle) * size/3;
                     ctx.moveTo(x, y);
                     ctx.arc(x, y, size/6, 0, Math.PI * 2);
                 }
@@ -1377,14 +1375,14 @@ class FlagDesigner {
      * Draw a star symbol
      */
     drawStar(ctx, cx, cy, points, outerRadius, innerRadius) {
-        let angle = -Math.PI / 2;
-        const angleStep = Math.PI / points;
+var angle = -Math.PI / 2;
+var angleStep = Math.PI / points;
         
         ctx.beginPath();
         for (let i = 0; i < points * 2; i++) {
-            const radius = i % 2 === 0 ? outerRadius : innerRadius;
-            const x = cx + radius * Math.cos(angle);
-            const y = cy + radius * Math.sin(angle);
+var radius = i % 2 === 0 ? outerRadius : innerRadius;
+var x = cx + radius * Math.cos(angle);
+var y = cy + radius * Math.sin(angle);
             
             if (i === 0) {
                 ctx.moveTo(x, y);
@@ -1440,10 +1438,9 @@ class FlagDesigner {
             alert('File too large. Please choose an image under 2MB.');
             return;
         }
-        
-        const reader = new FileReader();
+var reader = new FileReader();
         reader.onload = (e) => {
-            const img = new Image();
+var img = new Image();
             img.onload = () => {
                 this.currentFlag.uploadedImage = img;
                 this.element.querySelector('#clear-uploaded-flag').style.display = 'block';
@@ -1470,18 +1467,18 @@ class FlagDesigner {
     randomizeFlag() {
         // Random patterns
         if (Math.random() > 0.3) {
-            const randomPattern1 = this.patterns[Math.floor(Math.random() * this.patterns.length)];
+var randomPattern1 = this.patterns[Math.floor(Math.random() * this.patterns.length)];
             this.selectPattern(randomPattern1.id, 'pattern1');
         }
         
         if (Math.random() > 0.6) {
-            const randomPattern2 = this.patterns[Math.floor(Math.random() * this.patterns.length)];
+var randomPattern2 = this.patterns[Math.floor(Math.random() * this.patterns.length)];
             this.selectPattern(randomPattern2.id, 'pattern2');
         }
         
         // Random symbol
         if (Math.random() > 0.4) {
-            const randomSymbol = this.symbols[Math.floor(Math.random() * this.symbols.length)];
+var randomSymbol = this.symbols[Math.floor(Math.random() * this.symbols.length)];
             this.selectSymbol(randomSymbol.id);
         }
         
@@ -1510,7 +1507,7 @@ class FlagDesigner {
      * Generate harmonious color palette
      */
     generateHarmoniousColors() {
-        const baseHue = Math.random() * 360;
+var baseHue = Math.random() * 360;
         
         // Generate complementary and analogous colors
         this.currentFlag.background = this.hslToHex(baseHue, 20, 90);
@@ -1571,8 +1568,8 @@ class FlagDesigner {
      * Setup layer drag and drop
      */
     setupLayerDragDrop() {
-        const layerList = this.element.querySelector('#layer-list');
-        let draggedElement = null;
+var layerList = this.element.querySelector('#layer-list');
+var draggedElement = null;
         
         layerList.addEventListener('dragstart', (e) => {
             if (e.target.classList.contains('layer-item') && !e.target.classList.contains('background-layer')) {
@@ -1596,11 +1593,10 @@ class FlagDesigner {
             e.preventDefault();
             if (draggedElement && e.target.closest('.layer-item') && 
                 !e.target.closest('.layer-item').classList.contains('background-layer')) {
-                
-                const targetElement = e.target.closest('.layer-item');
-                const allItems = Array.from(layerList.children);
-                const draggedIndex = allItems.indexOf(draggedElement);
-                const targetIndex = allItems.indexOf(targetElement);
+var targetElement = e.target.closest('.layer-item');
+var allItems = Array.from(layerList.children);
+var draggedIndex = allItems.indexOf(draggedElement);
+var targetIndex = allItems.indexOf(targetElement);
                 
                 if (draggedIndex > targetIndex) {
                     layerList.insertBefore(draggedElement, targetElement);
@@ -1617,12 +1613,12 @@ class FlagDesigner {
      * Update layer rendering order based on DOM position
      */
     updateLayerOrder() {
-        const layerItems = this.element.querySelectorAll('.layer-item');
-        const newOrder = [];
+var layerItems = this.element.querySelectorAll('.layer-item');
+var newOrder = [];
         
         // Build order from DOM (reverse since we want top items to render last)
         for (let i = layerItems.length - 1; i >= 0; i--) {
-            const layer = layerItems[i].dataset.layer;
+var layer = layerItems[i].dataset.layer;
             if (layer) {
                 newOrder.push(layer);
             }
@@ -1636,8 +1632,8 @@ class FlagDesigner {
      * Get random color
      */
     getRandomColor() {
-        const letters = '0123456789ABCDEF';
-        let color = '#';
+var letters = '0123456789ABCDEF';
+var color = '#';
         for (let i = 0; i < 6; i++) {
             color += letters[Math.floor(Math.random() * 16)];
         }
@@ -1651,11 +1647,10 @@ class FlagDesigner {
         h /= 360;
         s /= 100;
         l /= 100;
-        
-        const c = (1 - Math.abs(2 * l - 1)) * s;
-        const x = c * (1 - Math.abs(((h * 6) % 2) - 1));
-        const m = l - c / 2;
-        let r = 0, g = 0, b = 0;
+var c = (1 - Math.abs(2 * l - 1)) * s;
+var x = c * (1 - Math.abs(((h * 6) % 2) - 1));
+var m = l - c / 2;
+var r = 0, g = 0, b = 0;
         
         if (0 <= h && h < 1/6) {
             r = c; g = x; b = 0;
@@ -1719,14 +1714,14 @@ class FlagDesigner {
      */
     loadFlagData(flagData) {
         if (flagData.type === 'uploaded') {
-            const img = new Image();
+var img = new Image();
             img.onload = () => {
                 this.currentFlag.uploadedImage = img;
                 this.updatePreview();
             };
             img.src = flagData.data;
         } else if (flagData.type === 'designed') {
-            const data = flagData.data;
+var data = flagData.data;
             this.currentFlag.background = data.background || '#ffffff';
             this.currentFlag.pattern1 = data.pattern1 || null;
             this.currentFlag.pattern1Color = data.pattern1Color || '#ff0000';
@@ -1755,7 +1750,7 @@ class FlagDesigner {
         
         // Update pattern displays
         if (this.currentFlag.pattern1) {
-            const pattern1 = this.patterns.find(p => p.id === this.currentFlag.pattern1);
+var pattern1 = this.patterns.find(p => p.id === this.currentFlag.pattern1);
             if (pattern1) {
                 this.element.querySelector('#pattern1-name').textContent = pattern1.name;
                 this.element.querySelector('#pattern1-status').textContent = pattern1.name;
@@ -1763,7 +1758,7 @@ class FlagDesigner {
         }
         
         if (this.currentFlag.pattern2) {
-            const pattern2 = this.patterns.find(p => p.id === this.currentFlag.pattern2);
+var pattern2 = this.patterns.find(p => p.id === this.currentFlag.pattern2);
             if (pattern2) {
                 this.element.querySelector('#pattern2-name').textContent = pattern2.name;
                 this.element.querySelector('#pattern2-status').textContent = pattern2.name;
@@ -1772,7 +1767,7 @@ class FlagDesigner {
         
         // Update symbol display
         if (this.currentFlag.symbol) {
-            const symbol = this.symbols.find(s => s.id === this.currentFlag.symbol);
+var symbol = this.symbols.find(s => s.id === this.currentFlag.symbol);
             if (symbol) {
                 this.element.querySelector('#current-symbol-name').textContent = symbol.name;
                 this.element.querySelector('#symbol-status').textContent = symbol.name;
@@ -1780,8 +1775,8 @@ class FlagDesigner {
         }
         
         // Update symbol size
-        const sizeSlider = this.element.querySelector('#symbol-size');
-        const sizeDisplay = this.element.querySelector('#symbol-size-display');
+var sizeSlider = this.element.querySelector('#symbol-size');
+var sizeDisplay = this.element.querySelector('#symbol-size-display');
         if (sizeSlider && sizeDisplay) {
             sizeSlider.value = this.currentFlag.symbolSize || 0.8;
             sizeDisplay.textContent = Math.round((this.currentFlag.symbolSize || 0.8) * 100) + '%';

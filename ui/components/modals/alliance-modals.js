@@ -12,34 +12,31 @@
    HELPERS
    ════════════════════════════════════════════════════════════════════════════ */
 
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+var esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const number = (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (v) => "$" + number(v);
-const human = (s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+var number= (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (v) => "$" + number(v);
+var human= (s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
 
-const input = (name, value, type = "text", extra = "") =>
+var input = (name, value, type = "text", extra = "") =>
   `<input name="${esc(name)}" type="${esc(type)}" value="${esc(value)}" ${extra}>`;
-
-const textarea = (name, value, extra = "") =>
+var textarea = (name, value, extra = "") =>
   `<textarea name="${esc(name)}" ${extra}>${esc(value)}</textarea>`;
-
-const select = (name, items, selected) => `<select name="${esc(name)}">${
+var select = (name, items, selected) => `<select name="${esc(name)}">${
   Object.entries(items).map(([k, v]) =>
     `<option value="${esc(k)}" ${k === selected ? "selected" : ""}>${esc(typeof v === "object" ? v.name : v)}</option>`
   ).join("")
 }</select>`;
-
-const colorSwatch = (color) => `<span class="color-swatch" style="background:${esc(color)};border:1px solid rgba(0,0,0,0.35);display:inline-block;width:20px;height:20px;border-radius:4px"></span>`;
+var colorSwatch = (color) => `<span class="color-swatch" style="background:${esc(color)};border:1px solid rgba(0,0,0,0.35);display:inline-block;width:20px;height:20px;border-radius:4px"></span>`;
 
 /* ═════════════════════════════════════════════════════════════════════════════
    FOUND ALLIANCE MODAL
    ════════════════════════════════════════════════════════════════════════════ */
 
 function allianceCreateModalContent(state) {
-  const n = state.nation;
-  const catalog = state.catalog;
-  const defaultColor = catalog?.colors?.[n.factionKey]?.hex || "#ffffff";
+var n = state.nation;
+var catalog = state.catalog;
+var defaultColor = catalog?.colors?.[n.factionKey]?.hex || "#ffffff";
 
   return `<form method="dialog" id="alliance-create-form" data-command="allianceCreate">
     <div class="modal-eyebrow">Found a new alliance</div>
@@ -49,23 +46,19 @@ function allianceCreateModalContent(state) {
     <div class="modal-body">
       <div class="form-stack">
         <div class="form-group">
-          <label>Alliance name</label>
           ${input("name", "", "text", 'required minlength="3" maxlength="60" placeholder="Alliance name"')}
         </div>
 
         <div class="form-group">
-          <label>Acronym</label>
           ${input("acronym", "", "text", 'maxlength="10" placeholder="e.g. TEST"')}
           <p class="help">Short tag shown next to the alliance name.</p>
         </div>
 
         <div class="form-group">
-          <label>Charter &amp; description</label>
           ${textarea("description", "", 'maxlength="2000" placeholder="Describe your alliance."')}
         </div>
 
         <div class="form-group">
-          <label>Government structure</label>
           ${select("government", {
             democratic: "Democratic Alliance",
             trio: "Triumvirate",
@@ -74,7 +67,6 @@ function allianceCreateModalContent(state) {
         </div>
 
         <div class="form-group">
-          <label>Alliance color</label>
           ${input("color", defaultColor, "color")}
           <p class="help">Your alliance color. Nations whose faction color matches this color gain +5% tax revenue.</p>
         </div>
@@ -93,19 +85,18 @@ function allianceCreateModalContent(state) {
    ════════════════════════════════════════════════════════════════════════════ */
 
 function allianceSettingsModalContent(state, a) {
-  const catalog = state.catalog;
-  const templates = catalog?.allianceTemplates || {};
-  const colorChanged = a.colorChangedAt;
-  const govChanged = a.governmentChangedAt;
-  const now = Date.now();
-  const COLOR_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
-  const GOV_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
-  const colorReady = !colorChanged || (now - colorChanged) >= COLOR_COOLDOWN_MS;
-  const govReady = !govChanged || (now - govChanged) >= GOV_COOLDOWN_MS;
-  const colorLeft = colorReady ? 0 : Math.ceil(COLOR_COOLDOWN_MS - (now - colorChanged)) / (1000 * 60 * 60 * 24);
-  const govLeft = govReady ? 0 : Math.ceil(GOV_COOLDOWN_MS - (now - govChanged)) / (1000 * 60 * 60 * 24);
-
-  const govOptions = {};
+var catalog = state.catalog;
+var templates = catalog?.allianceTemplates || {};
+var colorChanged = a.colorChangedAt;
+var govChanged = a.governmentChangedAt;
+var now = Date.now();
+var COLOR_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+var GOV_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
+var colorReady = !colorChanged || (now - colorChanged) >= COLOR_COOLDOWN_MS;
+var govReady = !govChanged || (now - govChanged) >= GOV_COOLDOWN_MS;
+var colorLeft = colorReady ? 0 : Math.ceil((COLOR_COOLDOWN_MS - (now - colorChanged)) / (1000 * 60 * 60 * 24));
+var govLeft = govReady ? 0 : Math.ceil((GOV_COOLDOWN_MS - (now - govChanged)) / (1000 * 60 * 60 * 24));
+var govOptions = {};
   Object.entries(templates).forEach(([key, t]) => {
     if (key === "hiveMind") return;
     govOptions[key] = t.name || human(key);
@@ -118,29 +109,24 @@ function allianceSettingsModalContent(state, a) {
     <div class="modal-body">
       <div class="form-stack">
         <div class="form-group">
-          <label>Alliance name</label>
           ${input("name", a.name, "text", 'required minlength="3" maxlength="60"')}
         </div>
 
         <div class="form-group">
-          <label>Acronym</label>
           ${input("acronym", a.acronym || "", "text", 'maxlength="10"')}
         </div>
 
         <div class="form-group">
-          <label>Charter &amp; description</label>
           ${textarea("description", a.description || "", 'maxlength="2000"')}
         </div>
 
         <div class="form-group">
-          <label>Alliance color</label>
           ${input("color", a.color || "#ffffff", "color")}
           <div class="row">${colorSwatch(a.color || "#ffffff")} <small>${esc(a.color || "#ffffff")}</small></div>
           <p class="help">${colorReady ? "Ready to change." : `Color change on cooldown — ${Math.ceil(colorLeft)} day(s) remaining.`}</p>
         </div>
 
         <div class="form-group">
-          <label>Government structure</label>
           ${select("government", govOptions, a.government || "democratic")}
           <p class="help">${govReady ? "Ready to change." : `Government change on cooldown — ${Math.ceil(govLeft)} day(s) remaining.`}</p>
         </div>
@@ -165,19 +151,17 @@ function allianceSettingsModalContent(state, a) {
    ════════════════════════════════════════════════════════════════════════════ */
 
 function allianceSkillsModalContent(state, a) {
-  const skills = window.AllianceSystem?.allianceSkills || {};
-  const allianceSkills = a.skills || {};
-  const skillPoints = a.skillPoints || 0;
-
-  const costFor = (def, level) => Math.floor(def.baseCost * Math.pow(def.costMultiplier, level));
-
-  let rows = "";
+var skills = window.AllianceSystem?.allianceSkills || {};
+var allianceSkills = a.skills || {};
+var skillPoints = a.skillPoints || 0;
+var costFor = (def, level) => Math.floor(def.baseCost * Math.pow(def.costMultiplier, level));
+var rows = "";
   Object.entries(skills).forEach(([key, def]) => {
-    const cur = allianceSkills[key] || { level: 0, pointsSpent: 0 };
-    const nextLevel = cur.level + 1;
-    const maxed = cur.level >= def.maxLevel;
-    const cost = maxed ? 0 : costFor(def, cur.level);
-    const affordable = skillPoints >= cost && !maxed;
+var cur = allianceSkills[key] || { level: 0, pointsSpent: 0 };
+var nextLevel = cur.level + 1;
+var maxed = cur.level >= def.maxLevel;
+var cost = maxed ? 0 : costFor(def, cur.level);
+var affordable = skillPoints >= cost && !maxed;
 
     rows += `<div class="skill-row">
       <div class="skill-info">
@@ -204,14 +188,14 @@ function allianceSkillsModalContent(state, a) {
    ════════════════════════════════════════════════════════════════════════════ */
 
 function allianceMemberBreakdownModalContent(state, a) {
-  const catalog = state.catalog;
-  const members = Object.entries(a.members || {});
-  let rows = "";
-  let totalPop = 0, totalTax = 0, totalMoney = 0;
+var catalog = state.catalog;
+var members = Object.entries(a.members || {});
+var rows = "";
+var totalPop = 0, totalTax = 0, totalMoney = 0;
   members.forEach(([nationId, roleId]) => {
-    const nation = state.nations?.find(x => x.id === nationId);
+var nation = state.nations?.find(x => x.id === nationId);
     if (!nation) return;
-    const role = (catalog?.allianceTemplates?.[a.government]?.roles || []).find(r => r.id === roleId);
+var role = (catalog?.allianceTemplates?.[a.government]?.roles || []).find(r => r.id === roleId);
     totalPop += nation.population || 0;
     totalTax += nation.taxRevenue || 0;
     totalMoney += nation.money || 0;
@@ -258,3 +242,7 @@ window.AllianceModals = {
   allianceSkillsModalContent,
   allianceMemberBreakdownModalContent
 };
+
+
+
+

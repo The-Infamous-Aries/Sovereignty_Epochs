@@ -10,17 +10,16 @@
  * Sets: window.renderFortuneTab
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const money = (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var money= (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items)
       .map(
@@ -32,10 +31,9 @@ const select = (name, items, selected, disabled = false) =>
       .join("")
   }</select>`;
 
-const heading = (title, subtitle, kicker = "Fortune") =>
+var heading= (title, subtitle, kicker = "Fortune") =>
   `<header class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div></header>`;
-
-const CASINO_GAMES = [
+var CASINO_GAMES = [
   {
     key: "scratchOff",
     name: "Scratch-off",
@@ -79,12 +77,12 @@ const CASINO_GAMES = [
 ];
 
 function casinoBalance(state) {
-  const casino = state?.nation?.casino || {};
-  const games = casino.games || {};
-  let totalSpent = 0;
-  let totalWon = 0;
+var casino = state?.nation?.casino || {};
+var games = casino.games || {};
+var totalSpent = 0;
+var totalWon = 0;
   for (const key of Object.keys(games)) {
-    const g = games[key];
+var g = games[key];
     if (g && typeof g === "object") {
       totalSpent += g.spent || 0;
       totalWon += g.wonAmount || 0;
@@ -95,7 +93,7 @@ function casinoBalance(state) {
 
 function gameTile(game) {
   const { key, name, icon, desc, minBet, maxBet } = game;
-  const betLine =
+var betLine =
     minBet > 0 || maxBet > 0
       ? `<div class="fortune-bet-line">${money(minBet)} – ${money(maxBet)}</div>`
       : `<div class="fortune-bet-line fortune-free">Free daily spin</div>`;
@@ -114,9 +112,8 @@ function gameTile(game) {
 
 window.renderFortuneTab = (state, catalog) => {
   if (!state) return empty("Loading fortune data…");
-  const bal = casinoBalance(state);
-
-  const casinoSection = `
+var bal = casinoBalance(state);
+var casinoSection = `
     <section class="fortune-casino-section">
       <div class="fortune-section-title">
         <h2>🎰 Casino</h2>
@@ -133,19 +130,18 @@ window.renderFortuneTab = (state, catalog) => {
       </div>
     </section>
   `;
-
-  const tarotSection = `
+var tarotSection = `
     <section class="fortune-tarot-section">
       <div class="fortune-section-title">
         <h2>🔮 Tarot Reading</h2>
       </div>
       <div class="fortune-tarot-controls">
-        <label class="fortune-control-label">Reading:</label>
-        ${select("fortune-tarot-type", { single: "1 Card · The Moment", three: "3 Cards · The Journey", five: "5 Cards · The Crossroads" }, "three")}
-        <label class="fortune-control-label">Deck:</label>
-        ${select("fortune-tarot-deck", { traditional: "Traditional (78)", cat: "Cat Arcana (22)" }, "traditional")}
-        ${button("Shuffle Deck", "openFortuneModal", { game: "tarot" }, true, "secondary")}
-        ${button("Deal", "openFortuneModal", { game: "tarot" }, true, "primary")}
+        <label class="fortune-control-label" for="fortune-tarot-type">Reading:</label>
+        ${select("fortune-tarot-type", { single: "1 Card · The Moment", three: "3 Cards · The Journey", five: "5 Cards · The Crossroads" }, "three").replace('<select ', '<select id="fortune-tarot-type" data-tarot-type-select ')}
+        <label class="fortune-control-label" for="fortune-tarot-deck">Deck:</label>
+        ${select("fortune-tarot-deck", { traditional: "Traditional (78)", cat: "Cat Arcana (22)" }, "traditional").replace('<select ', '<select id="fortune-tarot-deck" data-tarot-deck-select ')}
+        ${button("Shuffle Deck", "fortune:tarot:shuffle", {}, true, "secondary")}
+        ${button("Deal", "fortune:tarot:deal", {}, true, "primary")}
       </div>
       <div class="fortune-tarot-spread" id="fortune-tarot-spread">
         <div class="fortune-tarot-empty">Select reading type, shuffle, then deal.</div>
@@ -162,3 +158,8 @@ window.renderFortuneTab = (state, catalog) => {
 };
 
 window.renderFortuneTab.displayName = "renderFortuneTab";
+
+
+
+
+

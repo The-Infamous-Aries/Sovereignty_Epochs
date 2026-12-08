@@ -1,7 +1,7 @@
 "use strict";
 // Player-facing descriptions of the persistent server's mechanics. No formulas.
 (function (root) {
-  const topics = [
+var topics = [
     {
       id: "nation",
       title: "Your nation & the living clock",
@@ -146,7 +146,7 @@
     },
   ];
   function tips(state) {
-    const n = state.nation,
+var n = state.nation,
       result = [];
     if (n.militaryMaintenanceDeficit)
       result.push({
@@ -184,7 +184,8 @@
       });
     return result;
   }
-  const help = { topics, tips };
+var help = { topics, tips };
   if (typeof module !== "undefined" && module.exports) module.exports = help;
   else root.EmpiresHelp = help;
 })(globalThis);
+

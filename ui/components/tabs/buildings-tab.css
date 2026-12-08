@@ -1,0 +1,190 @@
+/* ----------------------------------------------------------------------
+   Buildings Tab — buildings-tab.css
+   Sovereignty Epochs
+   New classes only. All .build-card family classes inherited from nation-tab.css.
+   ---------------------------------------------------------------------- */
+
+/* -- Slot Bar ----------------------------------------------------------- */
+.btab-slot-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.btab-slot-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 90px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  gap: 2px;
+}
+
+.btab-slot-item.warning {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.btab-slot-val {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.btab-slot-item.warning .btab-slot-val {
+  color: var(--accent);
+}
+
+.btab-slot-label {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+
+.btab-slot-rule {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0 0 14px;
+  font-style: italic;
+}
+
+/* -- Category Tabs ------------------------------------------------------ */
+.btab-cat-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+
+.btab-cat-btn {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  position: relative;
+  bottom: -1px;
+}
+
+.btab-cat-btn:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.btab-cat-btn.active {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--surface);
+  border-color: var(--border);
+  border-bottom-color: var(--surface);
+}
+
+/* -- Building Grid ------------------------------------------------------ */
+.btab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.btab-grid.hidden {
+  display: none;
+}
+
+/* -- Refund Preview ----------------------------------------------------- */
+.build-refund {
+  font-size: 11px;
+  color: var(--accent);
+  padding: 5px 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  margin-top: 4px;
+  border-left: 2px solid var(--accent);
+}
+
+.build-refund.no-salvage {
+  color: var(--muted);
+  font-style: italic;
+  border-left-color: var(--border);
+}
+
+/* -- Permanent Badge ---------------------------------------------------- */
+.build-permanent-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* -- At-Maximum Badge --------------------------------------------------- */
+.build-max-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* -- Category Badge on card --------------------------------------------- */
+.build-cat-badge {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+/* -- Empty state -------------------------------------------------------- */
+.btab-empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 24px;
+  text-align: center;
+}
+/* -- Building sub-groups (grouped by def.category within a building category) -- */
+.btab-group {
+  margin-bottom: 24px;
+}
+
+.btab-group-header {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.btab-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}

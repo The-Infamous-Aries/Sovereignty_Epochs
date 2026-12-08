@@ -7,17 +7,16 @@
  * Sets: window.BlackjackModal
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const money = (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const SUIT_FOLDER = { hearts: "Hearts", diamonds: "Diamond", clubs: "Clover", spades: "Spades" };
-const RANK_NAME = { A: "Ace", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", J: "Jack", Q: "Queen", K: "King" };
+var SUIT_FOLDER = { hearts: "Hearts", diamonds: "Diamond", clubs: "Clover", spades: "Spades" };
+var RANK_NAME = { A: "Ace", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", J: "Jack", Q: "Queen", K: "King" };
 
 // Per-card-set image path builders. Different sets use different naming conventions.
 // Classic:   Classic/Hearts/Ace-Of-Hearts.png      (suit subfolder, full names, "-Of-")
@@ -26,57 +25,57 @@ const RANK_NAME = { A: "Ace", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Si
 // Off-White: Off-White/A-S.png                     (flat, rank+suit letter, S=Spades)
 // Artistic:  Artistic/heart_0001.png               (flat, suit_lower + rank 2-digit)
 // White&Red: White & Red tinted/ace_hearts.png     (flat, rank_lower_suit_lower, optional _white)
-const RANK_NUM = { A: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, J: 11, Q: 12, K: 13 };
-const SUIT_LETTER = { hearts: "H", diamonds: "D", clubs: "C", spades: "P" }; // Dark/Light use P for Spades
-const SUIT_LETTER_OFFWHITE = { hearts: "H", diamonds: "D", clubs: "C", spades: "S" }; // Off-White uses S
-const SUIT_LOWER = { hearts: "heart", diamonds: "diamond", clubs: "club", spades: "spade" }; // Artistic
-const SUIT_LOWER_WR = { hearts: "hearts", diamonds: "diamonds", clubs: "clubs", spades: "spades" }; // White & Red tinted
-const RANK_LOWER_WR = { A: "ace", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10", J: "jack", Q: "queen", K: "king" }; // White & Red tinted
+var RANK_NUM = { A: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, J: 11, Q: 12, K: 13 };
+var SUIT_LETTER = { hearts: "H", diamonds: "D", clubs: "C", spades: "P" }; // Dark/Light use P for Spades
+var SUIT_LETTER_OFFWHITE = { hearts: "H", diamonds: "D", clubs: "C", spades: "S" }; // Off-White uses S
+var SUIT_LOWER = { hearts: "heart", diamonds: "diamond", clubs: "club", spades: "spade" }; // Artistic
+var SUIT_LOWER_WR = { hearts: "hearts", diamonds: "diamonds", clubs: "clubs", spades: "spades" }; // White & Red tinted
+var RANK_LOWER_WR = { A: "ace", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10", J: "jack", Q: "queen", K: "king" }; // White & Red tinted
 
 function cardImg(cardSet, card) {
   if (!card) return "";
-  const suit = card.suit;
-  const rank = card.rank;
-  const setLower = String(cardSet).toLowerCase();
+var suit = card.suit;
+var rank = card.rank;
+var setLower = String(cardSet).toLowerCase();
 
   // Classic: suit subfolder + full names + "-Of-"
   if (setLower === "classic") {
-    const suitFolder = SUIT_FOLDER[suit] || "Spades";
-    const rankLabel = RANK_NAME[rank] ?? rank;
+var suitFolder = SUIT_FOLDER[suit] || "Spades";
+var rankLabel = RANK_NAME[rank] ?? rank;
     return `assets/images/Cards/${esc(cardSet)}/${suitFolder}/${esc(rankLabel)}-Of-${suitFolder}.png`;
   }
   // Artistic: suit_lower + rank 2-digit
   if (setLower === "artistic") {
-    const suitName = SUIT_LOWER[suit] || "spade";
-    const rankNum = String(RANK_NUM[rank] || 1).padStart(4, "0");
+var suitName = SUIT_LOWER[suit] || "spade";
+var rankNum = String(RANK_NUM[rank] || 1).padStart(4, "0");
     return `assets/images/Cards/${esc(cardSet)}/${suitName}_${rankNum}.png`;
   }
   // White & Red tinted: rank_lower_suit_lower[_white].png
   if (setLower.includes("white") || setLower.includes("red") || setLower.includes("tinted")) {
-    const suitName = SUIT_LOWER_WR[suit] || "spades";
-    const rankName = RANK_LOWER_WR[rank] ?? rank;
+var suitName = SUIT_LOWER_WR[suit] || "spades";
+var rankName = RANK_LOWER_WR[rank] ?? rank;
     return `assets/images/Cards/${esc(cardSet)}/${rankName}_${suitName}.png`;
   }
   // Off-White: flat rank+suit letter, S=Spades
   if (setLower.includes("off")) {
-    const suitLetter = SUIT_LETTER_OFFWHITE[suit] || "S";
-    const rankLabel = rank === 10 ? "10" : (RANK_NAME[rank] ?? rank).charAt(0).toUpperCase();
+var suitLetter = SUIT_LETTER_OFFWHITE[suit] || "S";
+var rankLabel = rank === 10 ? "10" : (RANK_NAME[rank] ?? rank).charAt(0).toUpperCase();
     return `assets/images/Cards/${esc(cardSet)}/${rankLabel}${suitLetter}.png`;
   }
   // Dark / Light (default): flat rank+suit letter, P=Spades
-  const suitLetter = SUIT_LETTER[suit] || "P";
-  const rankLabel = rank === 10 ? "10" : (RANK_NAME[rank] ?? rank).charAt(0).toUpperCase();
+var suitLetter = SUIT_LETTER[suit] || "P";
+var rankLabel = rank === 10 ? "10" : (RANK_NAME[rank] ?? rank).charAt(0).toUpperCase();
   return `assets/images/Cards/${esc(cardSet)}/${rankLabel}${suitLetter}.png`;
 }
 
 function rankSymbol(card) {
   if (!card) return "";
-  const sym = { A: "A", J: "J", Q: "Q", K: "K" };
+var sym = { A: "A", J: "J", Q: "Q", K: "K" };
   return sym[card.rank] ?? card.rank;
 }
 
 // Client-side blackjack modal state (persists within a session).
-const bjModalState = {
+var bjModalState = {
   tableId: null,
   seatIndex: null,
   cardSet: "Classic",
@@ -91,10 +90,10 @@ const bjModalState = {
    ═════════════════════════════════════════════════════════════════════════════════════════════ */
 
 function cardEl(card, cardSet, faceDown = false, animated = false) {
-  const suitClass = card ? card.suit : "";
-  const isRed = suitClass === "hearts" || suitClass === "diamonds";
-  const colorCls = isRed ? "bj-card-red" : "bj-card-black";
-  const aniCls = animated ? "bj-deal-animate" : "";
+var suitClass = card ? card.suit : "";
+var isRed = suitClass === "hearts" || suitClass === "diamonds";
+var colorCls = isRed ? "bj-card-red" : "bj-card-black";
+var aniCls = animated ? "bj-deal-animate" : "";
   if (faceDown) {
     return `<div class="bj-card bj-card-face-down ${aniCls}">
       <div class="bj-card-back"></div>
@@ -121,7 +120,7 @@ function cardEl(card, cardSet, faceDown = false, animated = false) {
 }
 
 function suitSymbol(suit) {
-  const s = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
+var s = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
   return s[suit] ?? suit;
 }
 
@@ -131,38 +130,37 @@ function suitSymbol(suit) {
 
 window.BlackjackModal = {
   render(state, catalog) {
-    const n = state?.nation;
-    const moneyVal = n?.money || 0;
-    const ui = state?.player?.settings?.ui || {};
-    const cardSet = ui.cardSet || "Classic";
+var n = state?.nation;
+var moneyVal = n?.money || 0;
+var ui = state?.player?.settings?.ui || {};
+var cardSet = ui.cardSet || "Classic";
     bjModalState.cardSet = cardSet;
-
-    const ts = bjModalState.tableState;
-    const inTable = !!ts;
-    const status = ts ? ts.status : "waiting";
-    const minBet = ts ? ts.minBet : 100;
-    const maxBet = ts ? ts.maxBet : 100000;
-    const dealerUp = ts ? ts.dealerUpCard : null;
-    const dealerHole = ts ? ts.dealerHoleCard : null;
-    const dealerHoleRevealed = ts ? ts.dealerHoleCardRevealed : false;
-    const seats = ts ? ts.seats : [];
-    const currentSeatIndex = ts ? ts.currentSeatIndex : -1;
-    const shoeRemaining = ts ? ts.shoeCardsRemaining : 0;
+var ts = bjModalState.tableState;
+var inTable = !!ts;
+var status = ts ? ts.status : "waiting";
+var minBet = ts ? ts.minBet : 100;
+var maxBet = ts ? ts.maxBet : 100000;
+var dealerUp = ts ? ts.dealerUpCard : null;
+var dealerHole = ts ? ts.dealerHoleCard : null;
+var dealerHoleRevealed = ts ? ts.dealerHoleCardRevealed : false;
+var seats = ts ? ts.seats : [];
+var currentSeatIndex = ts ? ts.currentSeatIndex : -1;
+var shoeRemaining = ts ? ts.shoeCardsRemaining : 0;
 
     // Determine if this client is at the table
-    const mySeatIndex = bjModalState.seatIndex;
-    const mySeat = mySeatIndex !== null ? seats[mySeatIndex] : null;
-    const myTurn = mySeatIndex !== null && currentSeatIndex === mySeatIndex && mySeat && mySeat.status === "playing";
+var mySeatIndex = bjModalState.seatIndex;
+var mySeat = mySeatIndex !== null ? seats[mySeatIndex] : null;
+var myTurn = mySeatIndex !== null && currentSeatIndex === mySeatIndex && mySeat && mySeat.status === "playing";
 
     // Bet phase UI
-    let betUI = "";
+var betUI = "";
     if (inTable && (status === "waiting" || status === "betting")) {
-      const canBet = mySeat && mySeat.status !== "betting" && mySeat.bet === 0 && moneyVal >= minBet;
-      const rebetEnabled = bjModalState.rebetAmount > 0 && moneyVal >= bjModalState.rebetAmount;
+var canBet = mySeat && mySeat.status !== "betting" && mySeat.bet === 0 && moneyVal >= minBet;
+var rebetEnabled = bjModalState.rebetAmount > 0 && moneyVal >= bjModalState.rebetAmount;
       betUI = `
         <div class="bj-bet-phase">
           <div class="bj-bet-row">
-            <label class="bj-bet-label">Bet (${money(minBet)}–${money(maxBet)}):</label>
+            <label class="bj-bet-label" for="bj-bet-input">Bet (${money(minBet)}–${money(maxBet)}):</label>
             <input type="number" id="bj-bet-input" value="${bjModalState.rebetAmount || minBet}" min="${minBet}" max="${maxBet}" step="100" class="bj-bet-input" />
             ${button("Bet", "fortune:blackjack:placeBet", {}, canBet, "primary", "bj-bet-btn")}
             ${button("Rebet", "fortune:blackjack:rebet", {}, rebetEnabled, "secondary", "bj-rebet-btn")}
@@ -175,7 +173,7 @@ window.BlackjackModal = {
     }
 
     // Table view
-    let tableUI = "";
+var tableUI = "";
     if (inTable) {
       tableUI = `
         <div class="bj-table">
@@ -195,7 +193,7 @@ window.BlackjackModal = {
     }
 
     // Action buttons (your turn)
-    let actionsUI = "";
+var actionsUI = "";
     if (myTurn && mySeat) {
       const { canHit, canStand, canDouble, canSplit, canSurrender } = mySeat;
       actionsUI = `
@@ -210,10 +208,10 @@ window.BlackjackModal = {
     }
 
     // Turn indicator
-    let turnUI = "";
+var turnUI = "";
     if (inTable && status === "playerTurn") {
-      const actingSeat = seats[currentSeatIndex];
-      const isMe = currentSeatIndex === mySeatIndex;
+var actingSeat = seats[currentSeatIndex];
+var isMe = currentSeatIndex === mySeatIndex;
       turnUI = `<div class="bj-turn">
         ${isMe ? "Your turn" : esc(actingSeat.nationId || actingSeat.userId || "Player") + "'s turn"}
         ${actingSeat.turnTimerRemaining > 0 ? ` (${Math.ceil(actingSeat.turnTimerRemaining / 1000)}s)` : ""}
@@ -221,12 +219,11 @@ window.BlackjackModal = {
     }
 
     // Result / message
-    let resultUI = "";
+var resultUI = "";
     if (inTable && (status === "settling" || status === "dealerTurn")) {
       resultUI = `<div class="bj-result">Dealer playing…</div>`;
     }
-
-    const joinUI = !inTable ? `
+var joinUI = !inTable ? `
       <div class="bj-join">
         <div class="bj-join-title">Blackjack Tables</div>
         <div class="bj-table-list">
@@ -262,12 +259,12 @@ window.BlackjackModal = {
 window.BlackjackModal.displayName = "BlackjackModal";
 
 function seatEl(seat, seatIndex, cardSet, mySeatIndex, myTurn, status) {
-  const empty = !s || typeof s.isEmpty === "function" ? s.isEmpty() : !s || Object.keys(s).length === 0;
-  const isMe = seatIndex === mySeatIndex;
-  const playing = seat.status === "playing" || seat.status === "stood" || seat.status === "blackjack" || seat.status === "busted" || seat.status === "surrendered";
-  const handHtml = seat.hand.map((c, ci) => cardEl(c, cardSet, false, ci === 0)).join("");
-  const splitHtml = seat.splitHand ? `<div class="bj-split-label">Split Hand</div><div class="bj-hand">${seat.splitHand.hand.map((c, ci) => cardEl(c, cardSet, false, ci === 0)).join("")}</div><div class="bj-hand-value">${calculateBJValue(seat.splitHand.hand)}</div>` : "";
-  const statusLabel = {
+var empty = !s || typeof s.isEmpty === "function" ? s.isEmpty() : !s || Object.keys(s).length === 0;
+var isMe = seatIndex === mySeatIndex;
+var playing = seat.status === "playing" || seat.status === "stood" || seat.status === "blackjack" || seat.status === "busted" || seat.status === "surrendered";
+var handHtml = seat.hand.map((c, ci) => cardEl(c, cardSet, false, ci === 0)).join("");
+var splitHtml = seat.splitHand ? `<div class="bj-split-label">Split Hand</div><div class="bj-hand">${seat.splitHand.hand.map((c, ci) => cardEl(c, cardSet, false, ci === 0)).join("")}</div><div class="bj-hand-value">${calculateBJValue(seat.splitHand.hand)}</div>` : "";
+var statusLabel = {
     waiting: "Waiting",
     betting: "Betting",
     playing: "Playing",
@@ -292,8 +289,8 @@ function seatEl(seat, seatIndex, cardSet, mySeatIndex, myTurn, status) {
 
 function calculateBJValue(hand) {
   if (!hand || hand.length === 0) return 0;
-  let value = 0;
-  let aces = 0;
+var value = 0;
+var aces = 0;
   for (const c of hand) {
     if (c.rank === "A") { aces++; value += 11; }
     else if (c.rank === "K" || c.rank === "Q" || c.rank === "J") value += 10;
@@ -308,13 +305,14 @@ function calculateBJValue(hand) {
    ═════════════════════════════════════════════════════════════════════════════════════════════ */
 
 async function bjApi(action, data) {
-  const res = await fetch("/api/fortune", {
+var res = await fetch("/api/fortune", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ game: "blackjack", action, data: data || {} }),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+var err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Blackjack action failed");
   }
   return res.json();
@@ -322,7 +320,7 @@ async function bjApi(action, data) {
 
 window.BlackjackModalHandlers = {
   async joinTable() {
-    const result = await bjApi("joinTable", {});
+var result = await bjApi("joinTable", {});
     if (result.ok) {
       bjModalState.tableId = result.tableId;
       bjModalState.seatIndex = result.seat ? result.seat.seatIndex : null;
@@ -333,7 +331,7 @@ window.BlackjackModalHandlers = {
     return result;
   },
   async placeBet(amount) {
-    const result = await bjApi("placeBet", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex, amount });
+var result = await bjApi("placeBet", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex, amount });
     if (result.ok) {
       bjModalState.tableState = result.tableState;
       bjModalState.rebetAmount = amount;
@@ -348,7 +346,7 @@ window.BlackjackModalHandlers = {
     return this.placeBet(bjModalState.rebetAmount || 0);
   },
   async dealInitial() {
-    const result = await bjApi("dealInitial", { tableId: bjModalState.tableId });
+var result = await bjApi("dealInitial", { tableId: bjModalState.tableId });
     if (result.ok) {
       bjModalState.tableState = result.tableState;
       window.BlackjackModalAnimateDeal(result.tableState);
@@ -356,7 +354,7 @@ window.BlackjackModalHandlers = {
     return result;
   },
   async hit() {
-    const result = await bjApi("hit", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
+var result = await bjApi("hit", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
     if (result.ok) {
       bjModalState.tableState = result.tableState;
       window.BlackjackModalAnimateDeal(result.tableState);
@@ -364,12 +362,12 @@ window.BlackjackModalHandlers = {
     return result;
   },
   async stand() {
-    const result = await bjApi("stand", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
+var result = await bjApi("stand", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
     if (result.ok) bjModalState.tableState = result.tableState;
     return result;
   },
   async doubleDown() {
-    const result = await bjApi("doubleDown", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
+var result = await bjApi("doubleDown", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
     if (result.ok) {
       bjModalState.tableState = result.tableState;
       window.BlackjackModalAnimateDeal(result.tableState);
@@ -377,7 +375,7 @@ window.BlackjackModalHandlers = {
     return result;
   },
   async split() {
-    const result = await bjApi("split", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
+var result = await bjApi("split", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
     if (result.ok) {
       bjModalState.tableState = result.tableState;
       window.BlackjackModalAnimateDeal(result.tableState);
@@ -385,12 +383,12 @@ window.BlackjackModalHandlers = {
     return result;
   },
   async surrender() {
-    const result = await bjApi("surrender", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
+var result = await bjApi("surrender", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
     if (result.ok) bjModalState.tableState = result.tableState;
     return result;
   },
   async leaveTable() {
-    const result = await bjApi("leaveTable", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
+var result = await bjApi("leaveTable", { tableId: bjModalState.tableId, seatIndex: bjModalState.seatIndex });
     if (result.ok) {
       bjModalState.tableId = null;
       bjModalState.seatIndex = null;
@@ -400,7 +398,81 @@ window.BlackjackModalHandlers = {
     return result;
   },
   async refresh() {
-    const result = await bjApi("getTableState", { tableId: bjModalState.tableId });
+var result = await bjApi("getTableState", { tableId: bjModalState.tableId });
+    if (result.ok) bjModalState.tableState = result.tableState;
+    return result;
+  },
+  // FromResult variants: sync client state from the server result already fetched by fortuneApi.
+  // No duplicate POST is made.
+  async joinTableFromResult(result) {
+    if (result.ok) {
+      bjModalState.tableId = result.tableId;
+      bjModalState.seatIndex = result.seat ? result.seat.seatIndex : null;
+      bjModalState.cardSet = result.cardSet || "Classic";
+      bjModalState.tableState = result.tableState || null;
+      bjModalState.rebetAmount = result.seat ? result.seat.bet : 0;
+    }
+    return result;
+  },
+  async placeBetFromResult(amount, result) {
+    if (result.ok) {
+      bjModalState.tableState = result.tableState;
+      bjModalState.rebetAmount = amount;
+      if (result.tableState && result.tableState.status === "dealing") {
+        window.BlackjackModalAnimateDeal(result.tableState);
+      }
+    }
+    return result;
+  },
+  async rebetFromResult(result) {
+    return this.placeBetFromResult(bjModalState.rebetAmount || 0, result);
+  },
+  async dealInitialFromResult(result) {
+    if (result.ok) {
+      bjModalState.tableState = result.tableState;
+      window.BlackjackModalAnimateDeal(result.tableState);
+    }
+    return result;
+  },
+  async hitFromResult(result) {
+    if (result.ok) {
+      bjModalState.tableState = result.tableState;
+      window.BlackjackModalAnimateDeal(result.tableState);
+    }
+    return result;
+  },
+  async standFromResult(result) {
+    if (result.ok) bjModalState.tableState = result.tableState;
+    return result;
+  },
+  async doubleDownFromResult(result) {
+    if (result.ok) {
+      bjModalState.tableState = result.tableState;
+      window.BlackjackModalAnimateDeal(result.tableState);
+    }
+    return result;
+  },
+  async splitFromResult(result) {
+    if (result.ok) {
+      bjModalState.tableState = result.tableState;
+      window.BlackjackModalAnimateDeal(result.tableState);
+    }
+    return result;
+  },
+  async surrenderFromResult(result) {
+    if (result.ok) bjModalState.tableState = result.tableState;
+    return result;
+  },
+  async leaveTableFromResult(result) {
+    if (result.ok) {
+      bjModalState.tableId = null;
+      bjModalState.seatIndex = null;
+      bjModalState.tableState = null;
+      bjModalState.animating = false;
+    }
+    return result;
+  },
+  async refreshFromResult(result) {
     if (result.ok) bjModalState.tableState = result.tableState;
     return result;
   },
@@ -410,9 +482,13 @@ window.BlackjackModalHandlers = {
 window.BlackjackModalAnimateDeal = (tableState) => {
   bjModalState.tableState = tableState;
   // Detect new cards vs last known sizes to trigger animation classes.
-  const seats = tableState.seats || [];
-  const dealerLen = tableState.dealerHand ? tableState.dealerHand.length : 0;
-  const mySeatIdx = bjModalState.seatIndex;
+var seats = tableState.seats || [];
+var dealerLen = tableState.dealerHand ? tableState.dealerHand.length : 0;
+var mySeatIdx = bjModalState.seatIndex;
   bjModalState.animating = true;
   setTimeout(() => { bjModalState.animating = false; }, 1200);
 };
+
+
+
+

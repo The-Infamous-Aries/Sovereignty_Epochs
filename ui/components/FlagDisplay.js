@@ -129,7 +129,7 @@ class FlagDisplay {
      * Draw uploaded flag image
      */
     drawUploadedFlag() {
-        const img = new Image();
+var img = new Image();
         img.onload = () => {
             this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
         };
@@ -140,7 +140,7 @@ class FlagDisplay {
      * Draw designed flag
      */
     drawDesignedFlag() {
-        const data = this.flagData.data;
+var data = this.flagData.data;
         const { width, height } = this.canvas;
         
         // Draw layers in order
@@ -206,10 +206,9 @@ class FlagDisplay {
     drawSymbol(symbolId, color, width, height, size = 0.8) {
         this.ctx.fillStyle = color;
         this.ctx.strokeStyle = color;
-        
-        const centerX = width / 2;
-        const centerY = height / 2;
-        const symbolSize = size * Math.min(width, height) / 6;
+var centerX = width / 2;
+var centerY = height / 2;
+var symbolSize = size * Math.min(width, height) / 6;
         
         switch(symbolId) {
             case 'star-5':
@@ -234,15 +233,15 @@ class FlagDisplay {
      * Draw a star symbol
      */
     drawStar(ctx, cx, cy, points, outerRadius, innerRadius, color) {
-        let angle = -Math.PI / 2;
-        const angleStep = Math.PI / points;
+var angle = -Math.PI / 2;
+var angleStep = Math.PI / points;
         
         ctx.fillStyle = color;
         ctx.beginPath();
         for (let i = 0; i < points * 2; i++) {
-            const radius = i % 2 === 0 ? outerRadius : innerRadius;
-            const x = cx + radius * Math.cos(angle);
-            const y = cy + radius * Math.sin(angle);
+var radius = i % 2 === 0 ? outerRadius : innerRadius;
+var x = cx + radius * Math.cos(angle);
+var y = cy + radius * Math.sin(angle);
             
             if (i === 0) {
                 ctx.moveTo(x, y);
@@ -259,7 +258,7 @@ class FlagDisplay {
      * Handle click events
      */
     handleClick() {
-        const event = new CustomEvent('flagClicked', {
+var event = new CustomEvent('flagClicked', {
             detail: { 
                 flagData: this.flagData,
                 displayElement: this.canvas

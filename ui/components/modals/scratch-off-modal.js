@@ -7,13 +7,12 @@
  * Sets: window.ScratchOffModal
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const money = (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
-
-const CARD_TYPE_LABELS = {
+var money= (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var CARD_TYPE_LABELS = {
   resources: "Resources",
   pets: "Pets",
   bricks: "Bricks",
@@ -21,8 +20,7 @@ const CARD_TYPE_LABELS = {
   beliefs: "National Beliefs",
   needs: "National Needs",
 };
-
-const CARD_TYPE_DESC = {
+var CARD_TYPE_DESC = {
   resources: "Minerals · Match 3 on any line",
   pets: "103 pets · Match 2 identical",
   bricks: "Miss colors · Match 3 identical",
@@ -30,8 +28,7 @@ const CARD_TYPE_DESC = {
   beliefs: "Religions + Governments · 2 of each",
   needs: "Foods + Waters · 2 of each",
 };
-
-const CARD_TYPE_ICON = {
+var CARD_TYPE_ICON = {
   resources: "💎",
   pets: "🐾",
   bricks: "🧱",
@@ -39,8 +36,7 @@ const CARD_TYPE_ICON = {
   beliefs: "☪",
   needs: "🍽",
 };
-
-const CARD_BASE_COST = {
+var CARD_BASE_COST = {
   resources: 100,
   pets: 50,
   bricks: 200,
@@ -48,8 +44,7 @@ const CARD_BASE_COST = {
   beliefs: 500,
   needs: 500,
 };
-
-const GRID_SIZE_BY_TYPE = {
+var GRID_SIZE_BY_TYPE = {
   resources: 9,
   pets: 3,
   bricks: 3,
@@ -58,7 +53,7 @@ const GRID_SIZE_BY_TYPE = {
   needs: 9,
 };
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
 
 function iconPathForSymbol(type, symbol) {
@@ -81,13 +76,13 @@ function iconPathForSymbol(type, symbol) {
 }
 
 function tileSymbolDisplay(type, symbol) {
-  const path = iconPathForSymbol(type, symbol);
+var path = iconPathForSymbol(type, symbol);
   if (path) return `<img src="${esc(path)}" class="fortune-scratch-symbol" alt="${esc(symbol)}">`;
   return `<span class="fortune-scratch-text">${esc(symbol)}</span>`;
 }
 
 function activeCard(nation) {
-  const cards = nation?.casino?.scratchOffCards || [];
+var cards = nation?.casino?.scratchOffCards || [];
   return cards[cards.length - 1] || null;
 }
 
@@ -97,29 +92,28 @@ function activeCard(nation) {
 
 window.ScratchOffModal = {
   render(state, catalog) {
-    const n = state?.nation;
-    const card = activeCard(n);
-    const cardType = card ? card.type : "pets";
-    const gridSize = card ? card.gridSize : GRID_SIZE_BY_TYPE[cardType] || 3;
-    const is1x3 = gridSize === 3;
-    const cardCols = is1x3 ? 3 : 3;
-    const cardRows = is1x3 ? 1 : 3;
-    const cost = card ? card.cost : (CARD_BASE_COST[cardType] || 50);
-    const moneyVal = n?.money || 0;
-    const canAfford = moneyVal >= cost;
-
-    const typeOptions = Object.entries(CARD_TYPE_LABELS)
+var n = state?.nation;
+var card = activeCard(n);
+var cardType = card ? card.type : "pets";
+var gridSize = card ? card.gridSize : GRID_SIZE_BY_TYPE[cardType] || 3;
+var is1x3 = gridSize === 3;
+var cardCols = is1x3 ? 3 : 3;
+var cardRows = is1x3 ? 1 : 3;
+var cost = card ? card.cost : (CARD_BASE_COST[cardType] || 50);
+var moneyVal = n?.money || 0;
+var canAfford = moneyVal >= cost;
+var typeOptions = Object.entries(CARD_TYPE_LABELS)
       .map(([key, label]) => {
-        const selected = key === cardType ? "selected" : "";
+var selected = key === cardType ? "selected" : "";
         return `<option value="${esc(key)}" ${selected}>${esc(label)} (${money(CARD_BASE_COST[key])})</option>`;
       })
       .join("");
 
     // Build tile HTML
-    let tilesHtml = "";
+var tilesHtml = "";
     if (card) {
       for (let i = 0; i < gridSize; i++) {
-        const revealed = card.revealed && card.revealed[i];
+var revealed = card.revealed && card.revealed[i];
         if (revealed) {
           tilesHtml += `
             <div class="fortune-scratch-tile tile-revealed" data-tile="${i}" data-revealed="true">
@@ -147,22 +141,19 @@ window.ScratchOffModal = {
         `;
       }
     }
-
-    const won = card ? card.won : false;
-    const claimed = card ? card.claimed : false;
-    const prize = card ? card.prize : 0;
-    const revealedCount = card ? (card.revealed || []).filter(Boolean).length : 0;
-    const allRevealed = revealedCount >= gridSize;
-    const autoScratchEnabled = card && !won && !allRevealed;
-
-    const showResult = card && (allRevealed || won);
-
-    let body = `
+var won = card ? card.won : false;
+var claimed = card ? card.claimed : false;
+var prize = card ? card.prize : 0;
+var revealedCount = card ? (card.revealed || []).filter(Boolean).length : 0;
+var allRevealed = revealedCount >= gridSize;
+var autoScratchEnabled = card && !won && !allRevealed;
+var showResult = card && (allRevealed || won);
+var body = `
       <div class="fortune-scratch-container">
         <div class="fortune-scratch-header">
           <div class="fortune-scratch-type-row">
-            <label class="fortune-scratch-type-label">Card Type:</label>
-            <select id="scratch-card-type" onchange="window.ScratchOffModalHandlers.setCardType(this.value)">${typeOptions}</select>
+            <label class="fortune-scratch-type-label" for="scratch-card-type">Card Type:</label>
+            <select id="scratch-card-type" data-scratch-card-type>${typeOptions}</select>
             <span class="fortune-scratch-type-desc">${esc(CARD_TYPE_DESC[cardType])}</span>
           </div>
           <div class="fortune-scratch-cost-row">
@@ -215,13 +206,14 @@ window.ScratchOffModal.displayName = "ScratchOffModal";
    ══════════════════════════════════════════════════════════════════════════════════════════════ */
 
 async function scratchOffApi(action, data) {
-  const res = await fetch("/api/fortune", {
+var res = await fetch("/api/fortune", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ game: "scratchOff", action, data: data || {} }),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+var err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Scratch-off action failed");
   }
   return res.json();
@@ -229,26 +221,31 @@ async function scratchOffApi(action, data) {
 
 window.ScratchOffModalHandlers = {
   async setCardType(cardType) {
-    // Just update local state; render will be triggered by game.js
+    // Update local state and trigger a re-render so cost/grid reflect the new type.
+    if (window.ScratchOffModalRender) window.ScratchOffModalRender();
     return { ok: true, cardType };
   },
   async buyCard(cardType) {
-    const result = await scratchOffApi("buyCard", { cardType });
+var result = await scratchOffApi("buyCard", { cardType });
     if (result.ok) {
       // State updated via SSE broadcast; re-render handled by game.js
     }
     return result;
   },
   async revealTile(cardId, tileIndex) {
-    const result = await scratchOffApi("revealTile", { cardId, tileIndex });
+var result = await scratchOffApi("revealTile", { cardId, tileIndex });
     return result;
   },
   async autoScratch(cardId) {
-    const result = await scratchOffApi("autoScratch", { cardId });
+var result = await scratchOffApi("autoScratch", { cardId });
     return result;
   },
   async claimPrize(cardId) {
-    const result = await scratchOffApi("claimPrize", { cardId });
+var result = await scratchOffApi("claimPrize", { cardId });
     return result;
   },
 };
+
+
+
+

@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 /**
  * Nation Tab - Sovereignty Epochs
  * Renders the full Nation tab content.
@@ -6,11 +6,11 @@
  * Exports: renderNationTab(state) -> HTML string
  */
 
-/* ═══════════════════════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    LOCAL UI HELPERS
-   ═══════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
     (c) =>
@@ -22,23 +22,74 @@ const esc = (value) =>
         "'": "&#39;",
       })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (value) => "$" + number(value);
-const button = (label, action, data, enabled = true, style = "primary") =>
+var money= (value) => "$" + number(value);
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
 
-const sectionButton = (label, action) =>
+var sectionButton = (label, action) =>
   `<button class="section" data-action="${esc(action)}">${esc(label)}</button>`;
 
-/* ═══════════════════════════════════════════════════════════════════════════
+// Bonus/penalty humanizer
+var humanizeBonus = (bonus) => {
+  var map = {
+    'gdp': 'GDP', 'happiness': 'Happiness', 'militaryStrength': 'Military Strength',
+    'researchCost': 'Research Cost', 'landCost': 'Land Cost', 'infraCost': 'Infrastructure Cost',
+    'techCost': 'Tech Cost', 'improvementCost': 'Improvement Cost', 'militaryUpkeep': 'Military Upkeep',
+    'landUpkeep': 'Land Upkeep', 'infraUpkeep': 'Infrastructure Upkeep', 'populationGrowth': 'Population Growth',
+    'militaryMorale': 'Military Morale', 'crime': 'Crime', 'pollution': 'Pollution',
+    'disease': 'Disease', 'militaryGroundEfficiency': 'Ground Units', 'militaryAirEfficiency': 'Air Units',
+    'militarySeaEfficiency': 'Sea Units'
+  };
+  return map[bonus] || bonus;
+};
+
+// Format gov/rel bonus & penalty values using the real data conventions:
+//   BONUSES: stat keys are additive (gdp 0.10 = +10% GDP); cost/upkeep keys are
+//            additive reductions (researchCost 0.10 = -10% research cost).
+//   PENALTIES: stat keys are multipliers below 1 (militaryStrength 0.90 = -10%);
+//            cost/upkeep keys are additive increases (militaryUpkeep 0.10 = +10% cost).
+var COST_BONUS_KEYS = ['researchCost','techCost','landCost','infraCost','improvementCost',
+  'landUpkeep','infraUpkeep','militaryUpkeep'];
+var formatGovBonus = function(key, val) {
+  var label = humanizeBonus(key);
+  var pct = Math.round(val * 100);
+  if (COST_BONUS_KEYS.indexOf(key) >= 0) {
+    return '-' + pct + '% ' + label;
+  }
+  return '+' + pct + '% ' + label;
+};
+var formatGovPenalty = function(key, val) {
+  var label = humanizeBonus(key);
+  if (COST_BONUS_KEYS.indexOf(key) >= 0) {
+    var pct2 = Math.round(val * 100);
+    return '+' + pct2 + '% ' + label;
+  }
+  if (val < 1) {
+    var pct = Math.round((1 - val) * 100);
+    return '-' + pct + '% ' + label;
+  }
+  var pct3 = Math.round(val * 100);
+  return '+' + pct3 + '% ' + label;
+};
+
+// Icon helper using Assets
+var icon = (group, key, style = "") => {
+  if (!window.EmpiresAssets) return "";
+  var src = window.EmpiresAssets.icon(group, key);
+  if (!src) return "";
+  return `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="40" height="40" loading="lazy" decoding="async">`;
+};
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    FLAG HELPERS
-   ═══════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 function flagImageSrc(n, faction) {
   if (n.flag) {
@@ -54,49 +105,48 @@ function flagFallback(n, faction) {
 
 function designedFlagPreview(flag) {
   if (!flag || flag.type !== "designed") return "";
-  const count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
-  const orientation = flag.orientation || "horizontal";
-  const colors = (flag.colors || []).slice(0, count);
-  const defaultColors = ["#ef4444", "#fbbf24", "#22c55e"];
-  const items = colors
+var count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
+var orientation = flag.orientation || "horizontal";
+var colors = (flag.colors || []).slice(0, count);
+var defaultColors = ["#ef4444", "#fbbf24", "#22c55e"];
+var items = colors
     .map((c, i) => {
-      const color = c || defaultColors[i % defaultColors.length];
+var color = c || defaultColors[i % defaultColors.length];
       return `<span class="flag-stripe" style="flex:${orientation === "horizontal" ? "1" : "auto"};background:${esc(color)}"></span>`;
     })
     .join("");
-  const dir = orientation === "horizontal" ? "row" : "column";
+var dir = orientation === "horizontal" ? "row" : "column";
   return `<div class="designed-flag" style="display:flex;flex-direction:${dir};width:100%;height:100%;border:1px solid var(--border);border-radius:4px;overflow:hidden">${items}</div>`;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   HAPPINESS EMOJI (0-100) — red cussing rage face → heart eyes kissing face
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   HAPPINESS EMOJI (0-100) â€” red cussing rage face â†’ heart eyes kissing face
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 function happinessEmoji(h) {
   h = Number(h || 50);
-  if (h <= 0) return "😵";
-  if (h <= 10) return "🤬";
-  if (h <= 20) return "😡";
-  if (h <= 30) return "😤";
-  if (h <= 40) return "🤨";
-  if (h <= 50) return "😐";
-  if (h <= 60) return "🙂";
-  if (h <= 70) return "😎";
-  if (h <= 80) return "😁";
-  if (h <= 90) return "🥰";
-  return "🥳";
+  if (h <= 0) return "ðŸ˜µ";
+  if (h <= 10) return "ðŸ¤¬";
+  if (h <= 20) return "ðŸ˜¡";
+  if (h <= 30) return "ðŸ˜¤";
+  if (h <= 40) return "ðŸ¤¨";
+  if (h <= 50) return "ðŸ˜";
+  if (h <= 60) return "ðŸ™‚";
+  if (h <= 70) return "ðŸ˜Ž";
+  if (h <= 80) return "ðŸ˜";
+  if (h <= 90) return "ðŸ¥°";
+  return "ðŸ¥³";
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    RENDER
-   ═══════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 function combineBuildingEffects(n) {
-  const improvementEffects = n.improvementEffects || {};
-  const projectEffects = n.projectEffects || {};
-  const wonderEffects = n.wonderEffects || {};
-
-  const combined = {};
+var improvementEffects = n.improvementEffects || {};
+var projectEffects = n.projectEffects || {};
+var wonderEffects = n.wonderEffects || {};
+var combined = {};
   for (const obj of [improvementEffects, projectEffects, wonderEffects]) {
     for (const [k, v] of Object.entries(obj)) {
       if (v === null || v === undefined) continue;
@@ -108,35 +158,34 @@ function combineBuildingEffects(n) {
 
 function formatEffect(k, v) {
   if (v === 0) return null;
-  const sign = v > 0 ? "+" : "";
-  const abs = Math.abs(v);
+var sign = v > 0 ? "+" : "";
+var abs = Math.abs(v);
   // Percent-style stats
-  const pctStats = [
+var pctStats = [
     "crime", "disease", "pollution", "environment", "literacy",
     "crimeReduction", "crimeIncrease", "diseaseReduction", "pollutionReduction",
     "literacyBonus", "environmentBonus", "happinessModifier", "foodBonus", "waterBonus"
   ];
-  const isPct = pctStats.some((s) => k.includes(s)) || k.endsWith("Reduction") || k.endsWith("Bonus") || k.endsWith("Modifier");
-  const raw = isPct ? `${sign}${abs.toFixed(1)}%` : `${sign}${number(abs)}`;
-  const label = human(k);
+var isPct = pctStats.some((s) => k.includes(s)) || k.endsWith("Reduction") || k.endsWith("Bonus") || k.endsWith("Modifier");
+var raw = isPct ? `${sign}${abs.toFixed(1)}%` : `${sign}${number(abs)}`;
+var label = human(k);
   return { label, raw, good: v > 0, k };
 }
 
 function renderCombinedEffects(n) {
-  const combined = combineBuildingEffects(n);
-  const entries = [];
+var combined = combineBuildingEffects(n);
+var entries = [];
   for (const [k, v] of Object.entries(combined)) {
     if (v === 0) continue;
-    const f = formatEffect(k, v);
+var f = formatEffect(k, v);
     if (f) entries.push(f);
   }
   if (entries.length === 0) return "";
 
   // Sort: positive first, then by label
   entries.sort((a, b) => (b.good === a.good ? 0 : b.good ? 1 : -1) || a.label.localeCompare(b.label));
-
-  const items = entries.map((f) => {
-    const cls = f.good ? "effect-good" : "effect-bad";
+var items = entries.map((f) => {
+var cls = f.good ? "effect-good" : "effect-bad";
     return `<div class="effect-item ${cls}">
       <span class="effect-label">${esc(f.label)}</span>
       <span class="effect-value">${esc(f.raw)}</span>
@@ -146,24 +195,23 @@ function renderCombinedEffects(n) {
   return `<div class="combined-effects"><h3>Combined Building Effects</h3>${items}</div>`;
 }
 
-/* ═════════════════════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    AWARDS HELPER
-   ═════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 function renderNationAwards(n, catalog) {
-  const awardIds = Array.isArray(n.achievements) ? n.achievements : [];
+var awardIds = Array.isArray(n.achievements) ? n.achievements : [];
   if (!window.AwardSystem || awardIds.length === 0) {
     return '<div class="award-none">No awards unlocked yet.</div>';
   }
-
-  const items = awardIds.map((aid) => {
-    const award = window.AwardSystem.getAward(aid);
+var items = awardIds.map((aid) => {
+var award = window.AwardSystem.getAward(aid);
     if (!award) return '';
-    const iconSrc = award.icon ? esc(award.icon) : '🏅';
-    const isImg = iconSrc.match(/\.(png|jpg|jpeg|gif|webp)$/i);
-    const iconHtml = isImg
-      ? `<img src="${iconSrc}" class="award-icon-img" alt="${esc(award.name)}" title="${esc(award.name)} — ${esc(award.description)}" loading="lazy" decoding="async">`
-      : `<span class="award-icon-emoji" title="${esc(award.name)} — ${esc(award.description)}">${iconSrc}</span>`;
+var iconSrc = award.icon ? esc(award.icon) : 'ðŸ…';
+var isImg = iconSrc.match(/\.(png|jpg|jpeg|gif|webp)$/i);
+var iconHtml = isImg
+      ? `<img src="${iconSrc}" class="award-icon-img" alt="${esc(award.name)}" title="${esc(award.name)} â€” ${esc(award.description)}" loading="lazy" decoding="async">`
+      : `<span class="award-icon-emoji" title="${esc(award.name)} â€” ${esc(award.description)}">${iconSrc}</span>`;
     return `<div class="award-item">
       ${iconHtml}
     </div>`;
@@ -172,25 +220,25 @@ function renderNationAwards(n, catalog) {
   return `<div class="award-items-grid">${items || '<span class="award-none">No awards unlocked yet.</span>'}</div>`;
 }
 
-/* ═════════════════════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    BUILT LIST HELPER
-   ═════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 function renderBuiltList(n, catalog) {
-  const sections = [];
+var sections = [];
   
   // Improvements
-  const improvements = n.improvements || {};
-  const impEntries = Object.entries(improvements).filter(([, v]) => v > 0);
+var improvements = n.improvements || {};
+var impEntries = Object.entries(improvements).filter(([, v]) => v > 0);
   if (impEntries.length > 0) {
     sections.push(`
       <h4>Improvements</h4>
       <div class="built-grid">
         ${impEntries.map(([key, count]) => {
-          const def = catalog?.buildings?.improvements?.[key] || {};
+var def = catalog?.buildings?.improvements?.[key] || {};
           return `<div class="built-item-row">
             <span class="built-name">${esc(def.name || human(key))}</span>
-            <span class="built-count">×${number(count)}</span>
+            <span class="built-count">Ã—${number(count)}</span>
             ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
           </div>`;
         }).join('')}
@@ -199,17 +247,17 @@ function renderBuiltList(n, catalog) {
   }
 
   // Projects
-  const projects = n.projects || {};
-  const projEntries = Object.entries(projects).filter(([, v]) => v > 0);
+var projects = n.projects || {};
+var projEntries = Object.entries(projects).filter(([, v]) => v > 0);
   if (projEntries.length > 0) {
     sections.push(`
       <h4>Projects</h4>
       <div class="built-grid">
         ${projEntries.map(([key, count]) => {
-          const def = catalog?.buildings?.projects?.[key] || {};
+var def = catalog?.buildings?.projects?.[key] || {};
           return `<div class="built-item-row">
             <span class="built-name">${esc(def.name || human(key))}</span>
-            <span class="built-count">×${number(count)}</span>
+            <span class="built-count">Ã—${number(count)}</span>
             ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
           </div>`;
         }).join('')}
@@ -218,17 +266,17 @@ function renderBuiltList(n, catalog) {
   }
 
   // Wonders
-  const wonders = n.wonders || {};
-  const wonEntries = Object.entries(wonders).filter(([, v]) => v > 0);
+var wonders = n.wonders || {};
+var wonEntries = Object.entries(wonders).filter(([, v]) => v > 0);
   if (wonEntries.length > 0) {
     sections.push(`
       <h4>Wonders</h4>
       <div class="built-grid">
         ${wonEntries.map(([key, count]) => {
-          const def = catalog?.buildings?.wonders?.[key] || {};
+var def = catalog?.buildings?.wonders?.[key] || {};
           return `<div class="built-item-row">
             <span class="built-name">${esc(def.name || human(key))}</span>
-            <span class="built-count">×${number(count)}</span>
+            <span class="built-count">Ã—${number(count)}</span>
             ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
           </div>`;
         }).join('')}
@@ -243,13 +291,13 @@ function renderBuiltList(n, catalog) {
   return sections.join('');
 }
 
-/* ═════════════════════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    CITIZEN PREVIEW HELPER
-   ═════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 function renderCitizenPreview(n, state) {
-  const popSys = window.PopulationSystem;
-  const citizens = popSys?.citizens
+var popSys = window.PopulationSystem;
+var citizens = popSys?.citizens
     ? Array.from(popSys.citizens.values()).filter(c => c.nationId === n.id || c.nationId === n.name).slice(0, 8)
     : [];
   if (citizens.length === 0) {
@@ -257,17 +305,17 @@ function renderCitizenPreview(n, state) {
   }
   return `<div class="citizen-grid-preview">
     ${citizens.map(c => {
-      const healthCls = c.health >= 70 ? 'good' : c.health >= 40 ? 'warn' : 'bad';
-      const happyCls = c.happiness >= 70 ? 'good' : c.happiness >= 40 ? 'warn' : 'bad';
-      const loyCls = c.loyalty >= 70 ? 'good' : c.loyalty >= 40 ? 'warn' : 'bad';
+var healthCls = c.health >= 70 ? 'good' : c.health >= 40 ? 'warn' : 'bad';
+var happyCls = c.happiness >= 70 ? 'good' : c.happiness >= 40 ? 'warn' : 'bad';
+var loyCls = c.loyalty >= 70 ? 'good' : c.loyalty >= 40 ? 'warn' : 'bad';
       return `<div class="citizen-preview-card" data-action="openCitizenDialog" data-citizen-id="${esc(c.id)}" style="cursor: pointer;">
         <div class="citizen-preview-info">
           <div class="citizen-preview-name">${esc(c.name)}</div>
-          <div class="citizen-preview-meta">Age ${c.age} · ${esc(c.job?.title || c.occupation || 'No job')}</div>
+          <div class="citizen-preview-meta">Age ${c.age} Â· ${esc(c.job?.title || c.occupation || 'No job')}</div>
           <div class="citizen-preview-stats">
-            <span class="citizen-status ${healthCls}">❤${Math.round(c.health || 100)}</span>
-            <span class="citizen-status ${happyCls}">☺${Math.round(c.happiness || 50)}</span>
-            <span class="citizen-status ${loyCls}">🤝${Math.round(c.loyalty || 0)}</span>
+            <span class="citizen-status ${healthCls}">â¤${Math.round(c.health || 100)}</span>
+            <span class="citizen-status ${happyCls}">â˜º${Math.round(c.happiness || 50)}</span>
+            <span class="citizen-status ${loyCls}">ðŸ¤${Math.round(c.loyalty || 0)}</span>
           </div>
         </div>
       </div>`;
@@ -275,283 +323,356 @@ function renderCitizenPreview(n, state) {
   </div>`;
 }
 
+
+/* Activity feed helper (Task 5) */
+function renderActivityFeed(n) {
+  var log = Array.isArray(n.activityLog) ? n.activityLog.slice(0, 5) : [];
+  if (log.length === 0) return '<span class="activity-none">No recent activity</span>';
+  return log.map(function(entry) {
+    var d = new Date(entry.timestamp);
+    var dateStr = isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+    return '<div class="activity-item"><time>' + esc(dateStr) + '</time><span>' + esc(entry.text || '') + '</span></div>';
+  }).join('');
+}
+
+/* Buildings icon grid (Task 6) */
+function renderBuiltIconGrid(n, catalog) {
+  var cats = [
+    {data: n.improvements || {}, defs: catalog && catalog.buildings && catalog.buildings.improvements || {}},
+    {data: n.projects     || {}, defs: catalog && catalog.buildings && catalog.buildings.projects     || {}},
+    {data: n.wonders      || {}, defs: catalog && catalog.buildings && catalog.buildings.wonders      || {}},
+  ];
+  var items = [];
+  cats.forEach(function(cat) {
+    Object.entries(cat.defs).forEach(function(pair) {
+      var key = pair[0]; var def = pair[1];
+      var count = Number(cat.data[key] || 0);
+      var built = count > 0;
+      var imgSrc = window.EmpiresAssets ? (window.EmpiresAssets.icon('Buildings', key) || '') : '';
+      var tooltip = esc((def.name || key) + (def.effect ? ' â€” ' + def.effect : ''));
+      var imgHtml = imgSrc
+        ? '<img src="' + esc(imgSrc) + '" alt="' + esc(def.name || key) + '" width="36" height="36" loading="lazy" decoding="async">'
+        : '<span style="font-size:22px">ðŸ›</span>';
+      items.push(
+        '<div class="icon-grid-item' + (built ? '' : ' unbuilt') + '" title="' + tooltip + '">' +
+        imgHtml +
+        '<span class="ig-name">' + esc(def.name || key) + '</span>' +
+        (built ? '<span class="ig-count">x' + number(count) + '</span>' : '') +
+        '</div>'
+      );
+    });
+  });
+  if (items.length === 0) return '<div class="built-none">No building data available.</div>';
+  return '<div class="icon-grid">' + items.join('') + '</div>';
+}
+
+function renderDevSection(state) {
+  var n = state.nation;
+  var dev = state.development || {};
+  var territories = state.territories || {};
+  var myId = n ? n.id : null;
+  var territoriesOwned = myId
+    ? Object.values(territories).filter(function(id) { return id === myId; }).length
+    : 0;
+  var landFloor = Math.max(n ? (n.startingLand || 0) : 0, territoriesOwned * 100);
+  var maxSellLand  = Math.max(0, (n ? n.land  : 0) - landFloor);
+  var maxSellInfra = n ? (n.infra || 0) : 0;
+  var maxSellTech  = n ? (n.tech  || 0) : 0;
+
+  var SELL_RATES = { land: 0.50, infra: 0.33, tech: 0.75 };
+  var SELL_RATE_LABELS = { land: '50%', infra: '33%', tech: '75%' };
+
+  var CARDS = [
+    { kind: 'land',  icon: '\uD83C\uDFDE\uFE0F', name: 'Land',           value: number(n ? n.land  : 0), unit: 'miles',  costPerLevel: dev.land  || 0, costLabel: 'per mile',  maxSell: maxSellLand,  sellDisabled: maxSellLand  <= 0 },
+    { kind: 'infra', icon: '\uD83C\uDFD7\uFE0F', name: 'Infrastructure', value: number(n ? n.infra : 0), unit: 'units',  costPerLevel: dev.infra || 0, costLabel: 'per unit',  maxSell: maxSellInfra, sellDisabled: maxSellInfra <= 0 },
+    { kind: 'tech',  icon: '\uD83D\uDD2C',        name: 'Technology',     value: number(n ? n.tech  : 0), unit: 'levels', costPerLevel: dev.tech  || 0, costLabel: 'per level', maxSell: maxSellTech,  sellDisabled: maxSellTech  <= 0 },
+  ];
+
+  var cardsHtml = CARDS.map(function(c) {
+    var unaffordable = (n && n.money < c.costPerLevel) ? ' dev-unaffordable' : '';
+    var roughRefund = Math.floor(SELL_RATES[c.kind] * (c.costPerLevel || 0));
+    var buyDisabled = unaffordable ? ' disabled' : '';
+    var sellDisabled = c.sellDisabled ? ' disabled' : '';
+    return '<div class="dev-card" data-kind="' + esc(c.kind) + '">' +
+      '<div class="dev-card-header">' +
+        '<div class="dev-icon">' + c.icon + '</div>' +
+        '<div class="dev-info">' +
+          '<div class="dev-name">' + esc(c.name) + '</div>' +
+          '<div class="dev-value" data-dev-val="' + esc(c.kind) + '">' +
+            esc(c.value) + ' <span class="dev-unit">' + esc(c.unit) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dev-meta">' +
+        '<span class="dev-cost-label' + unaffordable + '" data-dev-cost-label="' + esc(c.kind) + '">Next: ' + money(c.costPerLevel) + ' ' + esc(c.costLabel) + '</span>' +
+      '</div>' +
+      '<div class="dev-qty-row">' +
+        '<button class="dev-qty-btn dev-qty-minus" data-kind="' + esc(c.kind) + '" aria-label="Decrease">\u2212</button>' +
+        '<input class="dev-qty" data-kind="' + esc(c.kind) + '" type="number" value="1" min="1" max="1000" aria-label="Qty">' +
+        '<button class="dev-qty-btn dev-qty-plus"  data-kind="' + esc(c.kind) + '" aria-label="Increase">+</button>' +
+      '</div>' +
+      '<div class="dev-actions">' +
+        '<div class="dev-buy-group">' +
+          '<span class="dev-total-cost' + unaffordable + '" data-dev-total="' + esc(c.kind) + '">' + money(c.costPerLevel) + '</span>' +
+          '<button class="dev-buy-btn primary" data-action="developBuy" data-kind="' + esc(c.kind) + '"' + buyDisabled + '>Buy</button>' +
+        '</div>' +
+        '<div class="dev-sell-group">' +
+          '<span class="dev-refund" data-dev-refund="' + esc(c.kind) + '">' + money(roughRefund) + '&nbsp;back&nbsp;(' + SELL_RATE_LABELS[c.kind] + ')</span>' +
+          '<button class="dev-sell-btn" data-action="developSell" data-kind="' + esc(c.kind) + '"' + sellDisabled + '>Sell</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  return '<section class="nation-section" id="nation-develop-section">' +
+    '<div class="section-title">' +
+      '<h2>Development</h2>' +
+      '<span class="dev-balance">Balance: ' + money(n ? n.money : 0) + '</span>' +
+    '</div>' +
+    '<div class="dev-grid">' + cardsHtml + '</div>' +
+  '</section>';
+}
+
 function renderNationTab(state) {
-  const n = state.nation,
+var n = state.nation,
     catalog = state.catalog,
     faction = catalog?.colors?.[n.factionKey];
-
-  const nationStats = n.nationStats || {};
-  const improvementEffects = n.improvementEffects || {};
-  const projectEffects = n.projectEffects || {};
-  const wonderEffects = n.wonderEffects || {};
-  const edictEffects = n.edictEffects || {};
-  const diplomaticRelations = n.diplomaticRelations || {};
-  const relationships = n.relationships || {};
-
-  const happiness = nationStats.happiness || 50;
-  const crime = nationStats.crime || 0;
-  const diseaseRate = nationStats.disease || 0;
-  const pollution = nationStats.pollution || 0;
-  const environment = nationStats.environment || 50;
-  const literacy = nationStats.literacy || 0;
+var nationStats = n.nationStats || {};
+var improvementEffects = n.improvementEffects || {};
+var projectEffects = n.projectEffects || {};
+var wonderEffects = n.wonderEffects || {};
+var edictEffects = n.edictEffects || {};
+var diplomaticRelations = n.diplomaticRelations || {};
+var relationships = n.relationships || {};
+var happiness = nationStats.happiness || 50;
+var crime = nationStats.crime || 0;
+var diseaseRate = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
+var environment = nationStats.environment || 50;
+var literacy = nationStats.literacy || 0;
 
   // Food / Water coverage
-  const foodCoverage = improvementEffects.foodCoverage || 0;
-  const foodStackBonus = improvementEffects.foodStackBonus || 0;
-  const foodTotal = foodCoverage + foodStackBonus;
-  const foodPct = n.population > 0 ? Math.min(100, Math.round((foodTotal / n.population) * 100)) : 0;
-
-  const waterCoverage = improvementEffects.waterCoverage || 0;
-  const waterStackBonus = improvementEffects.waterStackBonus || 0;
-  const waterTotal = waterCoverage + waterStackBonus;
-  const waterPct = n.population > 0 ? Math.min(100, Math.round((waterTotal / n.population) * 100)) : 0;
+var foodCoverage = improvementEffects.foodCoverage || 0;
+var foodStackBonus = improvementEffects.foodStackBonus || 0;
+var foodTotal = foodCoverage + foodStackBonus;
+var foodPct = n.population > 0 ? Math.min(100, Math.round((foodTotal / n.population) * 100)) : 0;
+var waterCoverage = improvementEffects.waterCoverage || 0;
+var waterStackBonus = improvementEffects.waterStackBonus || 0;
+var waterTotal = waterCoverage + waterStackBonus;
+var waterPct = n.population > 0 ? Math.min(100, Math.round((waterTotal / n.population) * 100)) : 0;
 
   // Government / Religion
-  const govDef = catalog?.governments?.[n.government];
-  const relDef = catalog?.religions?.[n.religion];
-  const govLocked = !!n.projects?.governmentStatue && !n.wonders?.governmentMonument;
-  const relLocked = !!n.projects?.religiousStatue && !n.wonders?.religiousMonument;
-  const govCooldown = n.wonderEffects?.governmentCooldown || 0;
-  const relCooldown = n.wonderEffects?.religionCooldown || 0;
-  const govChangeable = (!govLocked || n.wonders?.governmentMonument) && govCooldown <= 0;
-  const relChangeable = (!relLocked || n.wonders?.religiousMonument) && relCooldown <= 0;
+var govDef = catalog?.governments?.[n.government] || { id: n.government, name: n.government, description: 'Unknown government' };
+var relDef = catalog?.religions?.[n.religion] || { id: n.religion, name: n.religion, description: 'Unknown religion' };
+
+  // Ensure hints array exists
+  if (!govDef.hints || !Array.isArray(govDef.hints)) govDef.hints = ['No hint available'];
+  if (!relDef.hints || !Array.isArray(relDef.hints)) relDef.hints = ['No hint available'];
+
+  // Ensure bonuses/penalties objects exist
+  if (!govDef.bonuses) govDef.bonuses = {};
+  if (!govDef.penalties) govDef.penalties = {};
+  if (!relDef.bonuses) relDef.bonuses = {};
+  if (!relDef.penalties) relDef.penalties = {};
+
+var govLocked = !!n.projects?.governmentStatue && !n.wonders?.governmentMonument;
+var relLocked = !!n.projects?.religiousStatue && !n.wonders?.religiousMonument;
+// True cooldown: server enforces 14 turns between gov/religion changes
+// (7 with the matching Monument wonder). Computed from the changed-day stamps.
+var govCdDays = n.wonders?.governmentMonument ? 7 : 14;
+var relCdDays = n.wonders?.religiousMonument ? 7 : 14;
+var dayNow = state.day || 0;
+var govCooldown = 0;
+if (n.governmentChangedDay !== undefined && n.governmentChangedDay !== null) {
+  govCooldown = Math.max(0, govCdDays - (dayNow - n.governmentChangedDay));
+}
+govCooldown = Math.max(govCooldown, n.wonderEffects?.governmentCooldown || 0);
+var relCooldown = 0;
+if (n.religionChangedDay !== undefined && n.religionChangedDay !== null) {
+  relCooldown = Math.max(0, relCdDays - (dayNow - n.religionChangedDay));
+}
+relCooldown = Math.max(relCooldown, n.wonderEffects?.religionCooldown || 0);
+var govChangeable = (!govLocked || n.wonders?.governmentMonument) && govCooldown <= 0;
+var relChangeable = (!relLocked || n.wonders?.religiousMonument) && relCooldown <= 0;
 
   // Demand state (public wants a change)
-  const govDemanding = n.demandTimer?.isDemandingGovernment || false;
-  const relDemanding = n.demandTimer?.isDemandingReligion || false;
-  const govDaysRemaining = n.demandTimer?.governmentDaysRemaining || 0;
-  const relDaysRemaining = n.demandTimer?.religionDaysRemaining || 0;
-  const govHint = n.demandTimer?.currentGovernmentHint || null;
-  const relHint = n.demandTimer?.currentReligionHint || null;
+var govDemanding = n.demandTimer?.isDemandingGovernment || false;
+var relDemanding = n.demandTimer?.isDemandingReligion || false;
+var govDaysRemaining = n.demandTimer?.governmentResponseDaysRemaining || n.demandTimer?.governmentDaysRemaining || 0;
+var relDaysRemaining = n.demandTimer?.religionResponseDaysRemaining || n.demandTimer?.religionDaysRemaining || 0;
+var govHint = n.demandTimer?.currentGovernmentHint || null;
+var relHint = n.demandTimer?.currentReligionHint || null;
 
   // Military units
-  const militaryUnits = n.militaryUnits || {};
-  const unitTypes = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"];
-  const unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", spies: "Spies", missiles: "Missiles", nukes: "Nukes" };
+var militaryUnits = n.militaryUnits || {};
+var unitTypes = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"];
+var unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", spies: "Spies", missiles: "Missiles", nukes: "Nukes" };
 
   // Relations
-  const friends = Object.entries(relationships).filter(([, v]) => v === "friend").map(([id]) => id);
-  const foes = Object.entries(relationships).filter(([, v]) => v === "foe").map(([id]) => id);
-  const bestFriend = Object.entries(relationships).find(([, v]) => v === "bestFriend")?.[0] || null;
-  const nemesis = Object.entries(relationships).find(([, v]) => v === "nemesis")?.[0] || null;
-  const maxFriends = diplomaticRelations.maxFriends || 0;
-  const maxFoes = diplomaticRelations.maxFoes || 0;
-  const canBestFriend = diplomaticRelations.canSelectBestFriend || false;
-  const canNemesis = diplomaticRelations.canSelectNemesis || false;
+var friends = Object.entries(relationships).filter(([, v]) => v === "friend").map(([id]) => id);
+var foes = Object.entries(relationships).filter(([, v]) => v === "foe").map(([id]) => id);
+var bestFriend = Object.entries(relationships).find(([, v]) => v === "bestFriend")?.[0] || null;
+var nemesis = Object.entries(relationships).find(([, v]) => v === "nemesis")?.[0] || null;
+var maxFriends = diplomaticRelations.maxFriends || 0;
+var maxFoes = diplomaticRelations.maxFoes || 0;
+var canBestFriend = diplomaticRelations.canSelectBestFriend || false;
+var canNemesis = diplomaticRelations.canSelectNemesis || false;
 
   // Build count summary
-  const improvementsCount = Object.values(n.improvements || {}).reduce((a, b) => a + b, 0);
-  const projectsCount = Object.values(n.projects || {}).reduce((a, b) => a + b, 0);
-  const wondersCount = Object.values(n.wonders || {}).reduce((a, b) => a + b, 0);
+var improvementsCount = Object.values(n.improvements || {}).reduce((a, b) => a + b, 0);
+var projectsCount = Object.values(n.projects || {}).reduce((a, b) => a + b, 0);
+var wondersCount = Object.values(n.wonders || {}).reduce((a, b) => a + b, 0);
 
   // Treaty counts (treaties this nation is part of)
-  const treaties = state.treaties || [];
-  const treatyCounts = {};
+var treaties = state.treaties || [];
+var treatyCounts = {};
   for (const t of treaties) treatyCounts[t.type] = (treatyCounts[t.type] || 0) + 1;
-  const treatyTypes = catalog?.treatyTypes || {};
+var treatyTypes = catalog?.treatyTypes || {};
 
   // Edicts
-  const edicts = n.edicts || {};
-  const edictUnlocked = n.edictUnlocked || {};
-  const unlockedCount = Object.entries(edictUnlocked).filter(([k, v]) => v !== false).length;
-  const edictLocked = unlockedCount === 0 || n.edicts === null;
-  const hasOffice = !!n.improvementEffects?.canSetPolicies;
+var edicts = n.edicts || {};
+var edictUnlocked = n.edictUnlocked || {};
+var unlockedCount = Object.entries(edictUnlocked).filter(([k, v]) => v !== false).length;
+var edictLocked = unlockedCount === 0 || n.edicts === null;
+var hasOffice = !!n.improvementEffects?.canSetPolicies;
 
   // Population
-  const totalPop = Math.max(1, n.population || 0);
-  const workforce = Math.floor(totalPop * 0.6);
-  const dependents = totalPop - workforce;
+var totalPop = n.population || 0;
+var workforce = Math.floor(totalPop * 0.6);
+var dependents = totalPop - workforce;
 
   return `
+    <nav class="sub-nav" aria-label="Nation sections">
+      <button class="sub-nav-btn active" data-action="scrollToSection" data-payload='{"section":"overview"}'>Overview</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"military"}'>Military</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"economy"}'>Economy</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"people"}'>People</button>
+    </nav>
+    <div id="overview" style="scroll-margin-top:52px"></div>
     <section class="nation-section" id="nation-header-section">
-      <div class="nation-header">
-        <div class="nation-flag-display" data-action="openFlagDesigner" style="cursor: pointer;" title="Design your flag">
-          ${n.flag && n.flag.type === "designed"
-            ? designedFlagPreview(n.flag)
-            : `           <img src="${esc(flagImageSrc(n, faction))}" class="nation-flag-img" alt="Flag" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
-               <div class="nation-flag-fallback" style="background:${esc(faction?.hex || '#94a3b8')}">${esc(flagFallback(n, faction))}</div>`}
+      <div class="nation-header-v2">
+        <div class="nation-left-col">
+          <div class="nation-flag-display" data-action="openFlagDesigner" style="cursor:pointer;width:120px;height:80px;" title="Design your flag">
+            ${n.flag && n.flag.type === "designed"
+              ? designedFlagPreview(n.flag)
+              : `<img src="${esc(flagImageSrc(n, faction))}" class="nation-flag-img" alt="Flag" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="nation-flag-fallback" style="background:${esc(faction && faction.hex || '#94a3b8')}">${esc(flagFallback(n, faction))}</div>`}
+          </div>
+          <div class="award-grid" style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${renderNationAwards(n, catalog)}
+          </div>
         </div>
-        <div class="nation-identity">
+        <div class="nation-right-col">
           <div class="nation-name-row">
             <h1 class="nation-name-display" id="nation-name-display">${esc(n.name)}</h1>
-            <button class="icon-btn" data-action="editNationName" title="Edit nation name">✎</button>
+            <button class="icon-btn" data-action="editNationName" title="Edit nation name">&#9998;</button>
           </div>
           <div class="nation-ruler-row">
             <span class="nation-ruler-label">Ruler:</span>
             <span class="nation-ruler-value" id="nation-ruler-display">${esc(n.leader)}</span>
-            <button class="icon-btn" data-action="editRulerName" title="Edit ruler name">✎</button>
+            <button class="icon-btn" data-action="editRulerName" title="Edit ruler name">&#9998;</button>
           </div>
-          <div class="nation-flag-actions">
-            ${button("Change Flag", "openFlagModal", {})}
+          <div class="nation-pet-score-row">
+            <span class="nation-pet-display">
+              <span class="nation-pet-icon">${(function(){ var pm={'Cat':'\u{1f431}','cat':'\u{1f431}','Dog':'\u{1f436}','dog':'\u{1f436}','Eagle':'\u{1f985}','eagle':'\u{1f985}','Lion':'\u{1f981}','lion':'\u{1f981}','Wolf':'\u{1f43a}','wolf':'\u{1f43a}','Dragon':'\u{1f409}','dragon':'\u{1f409}'}; return n.nationalPet && pm[n.nationalPet] ? pm[n.nationalPet] : (n.nationalPet && n.nationalPet !== 'None' && n.nationalPet !== 'none' ? n.nationalPet : '\u{1f43e}'); })()}</span>
+              <span class="nation-pet-label">${esc(n.nationalPet && n.nationalPet !== 'None' && n.nationalPet !== 'none' ? n.nationalPet.charAt(0).toUpperCase() + n.nationalPet.slice(1) : 'No Pet')}</span>
+            </span>
+            <button class="icon-btn" data-action="openPetModal" title="Change pet">&#9998;</button>
+            <span class="nation-score-badge">&#9733; ${number(nationStats.strength || 0)} Score</span>
           </div>
-        </div>
-        <!-- Awards display -->
-        <div class="nation-awards">
-          <h3>Awards</h3>
-          <div class="award-grid">
-            ${renderNationAwards(n, catalog)}
+          <div class="activity-feed">
+            ${renderActivityFeed(n)}
           </div>
         </div>
       </div>
     </section>
 
-    <section class="nation-section" id="nation-govrel-section">
+    <section class="nation-section" id="nation-gov-rel-section">
       <div class="section-title">
         <h2>Government &amp; Religion</h2>
-        ${button("Change", "openGovRelModal", {})}
       </div>
-      <div class="govrel-grid">
-        <div class="govrel-card ${govLocked ? 'locked' : ''} ${!govChangeable ? 'cooldown' : ''} ${govDemanding ? 'demanding' : ''}">
-          <div class="govrel-icon">${esc(govDef?.icon || '🏛️')}</div>
-          <div class="govrel-info">
-            <div class="govrel-name">Government</div>
-            <div class="govrel-value">${esc(govDef?.name || n.government)}</div>
-            <div class="govrel-desc">${esc(govDef?.description || '')}</div>
-            ${govDef?.hint ? `<div class="govrel-hint">Hint: ${esc(govDef.hint)}</div>` : ''}
-            ${govDemanding ? `
-              <div class="govrel-demand">
-                <span class="govrel-badge demand-badge">Public Demand</span>
-                <div class="govrel-demand-hint">${esc(govHint || '')}</div>
-                <div class="govrel-demand-days">⏳ ${Math.ceil(govDaysRemaining)} days to respond</div>
-              </div>
-            ` : ''}
+      <div class="govrel-dual-grid">
+        <!-- Government Card -->
+        <div class="govrel-big-card ${govLocked ? 'locked' : ''} ${!govChangeable ? 'cooldown' : ''} ${govDemanding ? 'demanding' : ''}">
+          <div class="govrel-big-header">
+            <div class="govrel-big-icon">${icon("Government", n.government) || esc(govDef?.icon || '🏛️')}</div>
+            <div class="govrel-big-label">Government</div>
           </div>
-          <div class="govrel-actions">
+          <div class="govrel-big-name">${esc(govDef?.name || n.government)}</div>
+          ${govDef?.fullName && govDef.fullName !== govDef.name ? '<div class="govrel-big-fullname">' + esc(govDef.fullName) + '</div>' : ''}
+          <div class="govrel-big-desc">${esc(govDef?.description || '')}</div>
+          ${govDemanding ? `
+            <div class="govrel-demand">
+              <span class="govrel-badge demand-badge">&#9888; Public Demand</span>
+              <div class="govrel-demand-hint">${esc(govHint || '')}</div>
+              <div class="govrel-demand-days">&#8987; ${Math.ceil(govDaysRemaining)} days to respond</div>
+            </div>
+          ` : govDef?.hints?.[0] ? `<div class="govrel-big-hint">${esc(govDef.hints[0])}</div>` : ''}
+          <div class="govrel-big-effects">
+            ${Object.keys(govDef?.bonuses || {}).length > 0 ? '<div class="govrel-bonuses">' + Object.entries(govDef.bonuses).map(([k, v]) => formatGovBonus(k, v)).join(' &bull; ') + '</div>' : ''}
+            ${Object.keys(govDef?.penalties || {}).length > 0 ? '<div class="govrel-penalties">' + Object.entries(govDef.penalties).map(([k, v]) => formatGovPenalty(k, v)).join(' &bull; ') + '</div>' : ''}
+          </div>
+          <div class="govrel-big-actions">
             ${govLocked && !n.wonders?.governmentMonument
-              ? `<span class="govrel-badge locked-badge">Locked by Government Statue</span>`
+              ? '<span class="govrel-badge locked-badge">Locked by Government Statue</span>'
               : govCooldown > 0
-                ? `<span class="govrel-badge cooldown-badge">Cooldown: ${govCooldown}d</span>`
-                : button("Change", "openGovModal", {}, govChangeable)}
+                ? '<span class="govrel-badge cooldown-badge">Cooldown: ' + govCooldown + 'd</span>'
+                : button("Change Government", "openGovModal", {}, govChangeable)}
           </div>
         </div>
-        <div class="govrel-card ${relLocked ? 'locked' : ''} ${!relChangeable ? 'cooldown' : ''} ${relDemanding ? 'demanding' : ''}">
-          <div class="govrel-icon">${esc(relDef?.icon || '🕌')}</div>
-          <div class="govrel-info">
-            <div class="govrel-name">Religion</div>
-            <div class="govrel-value">${esc(relDef?.name || n.religion)}</div>
-            <div class="govrel-desc">${esc(relDef?.description || '')}</div>
-            ${relDef?.hint ? `<div class="govrel-hint">Hint: ${esc(relDef.hint)}</div>` : ''}
-            ${relDemanding ? `
-              <div class="govrel-demand">
-                <span class="govrel-badge demand-badge">Public Demand</span>
-                <div class="govrel-demand-hint">${esc(relHint || '')}</div>
-                <div class="govrel-demand-days">⏳ ${Math.ceil(relDaysRemaining)} days to respond</div>
-              </div>
-            ` : ''}
+
+        <!-- Religion Card -->
+        <div class="govrel-big-card ${relLocked ? 'locked' : ''} ${!relChangeable ? 'cooldown' : ''} ${relDemanding ? 'demanding' : ''}">
+          <div class="govrel-big-header">
+            <div class="govrel-big-icon">${icon("Religion", n.religion) || esc(relDef?.icon || '🕌')}</div>
+            <div class="govrel-big-label">Religion</div>
           </div>
-          <div class="govrel-actions">
+          <div class="govrel-big-name">${esc(relDef?.name || n.religion)}</div>
+          ${relDef?.fullName && relDef.fullName !== relDef.name ? '<div class="govrel-big-fullname">' + esc(relDef.fullName) + '</div>' : ''}
+          <div class="govrel-big-desc">${esc(relDef?.description || '')}</div>
+          ${relDemanding ? `
+            <div class="govrel-demand">
+              <span class="govrel-badge demand-badge">&#9888; Public Demand</span>
+              <div class="govrel-demand-hint">${esc(relHint || '')}</div>
+              <div class="govrel-demand-days">&#8987; ${Math.ceil(relDaysRemaining)} days to respond</div>
+            </div>
+          ` : relDef?.hints?.[0] ? `<div class="govrel-big-hint">${esc(relDef.hints[0])}</div>` : ''}
+          <div class="govrel-big-effects">
+            ${Object.keys(relDef?.bonuses || {}).length > 0 ? '<div class="govrel-bonuses">' + Object.entries(relDef.bonuses).map(([k, v]) => formatGovBonus(k, v)).join(' &bull; ') + '</div>' : ''}
+            ${Object.keys(relDef?.penalties || {}).length > 0 ? '<div class="govrel-penalties">' + Object.entries(relDef.penalties).map(([k, v]) => formatGovPenalty(k, v)).join(' &bull; ') + '</div>' : ''}
+          </div>
+          <div class="govrel-big-actions">
             ${relLocked && !n.wonders?.religiousMonument
-              ? `<span class="govrel-badge locked-badge">Locked by Religious Statue</span>`
+              ? '<span class="govrel-badge locked-badge">Locked by Religious Statue</span>'
               : relCooldown > 0
-                ? `<span class="govrel-badge cooldown-badge">Cooldown: ${relCooldown}d</span>`
-                : button("Change", "openRelModal", {}, relChangeable)}
+                ? '<span class="govrel-badge cooldown-badge">Cooldown: ' + relCooldown + 'd</span>'
+                : button("Change Religion", "openRelModal", {}, relChangeable)}
           </div>
         </div>
       </div>
     </section>
 
-    <section class="nation-section" id="nation-culture-section">
-      <div class="section-title">
-        <h2>Culture</h2>
-        ${button("Change", "openCultureModal", {})}
-      </div>
-      <div class="culture-grid">
-        <div class="culture-card">
-          <div class="culture-icon">🍽️</div>
-          <div class="culture-info">
-            <div class="culture-name">National Food</div>
-            <div class="culture-value">${esc(human(n.nationalFood || 'None'))}</div>
-          </div>
-          <button class="section" data-action="openCultureModal">Change</button>
-        </div>
-        <div class="culture-card">
-          <div class="culture-icon">💧</div>
-          <div class="culture-info">
-            <div class="culture-name">National Water</div>
-            <div class="culture-value">${esc(human(n.nationalWater || 'None'))}</div>
-          </div>
-          <button class="section" data-action="openCultureModal">Change</button>
-        </div>
-        <div class="culture-card">
-          <div class="culture-icon">🐾</div>
-          <div class="culture-info">
-            <div class="culture-name">National Pet</div>
-            <div class="culture-value">${esc(n.nationalPet || 'None')}</div>
-          </div>
-          <button class="section" data-action="openCultureModal">Change</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="nation-section" id="nation-develop-section">
-      <div class="section-title">
-        <h2>Development</h2>
-        ${button("Purchase Levels", "openDevelopModal", {})}
-      </div>
-      <div class="dev-grid">
-        <div class="dev-card">
-          <div class="dev-icon">🏞️</div>
-          <div class="dev-info">
-            <div class="dev-name">Land</div>
-            <div class="dev-value">${number(n.land)} miles</div>
-            <div class="dev-cost">Cost: ${money(state.development?.land || 0)} / mile</div>
-          </div>
-          <div class="dev-actions">
-            <input name="devLandAmount" type="number" value="1" min="1" max="1000">
-            ${button("Buy", "developLand", {}, true)}
-          </div>
-        </div>
-        <div class="dev-card">
-          <div class="dev-icon">🏗️</div>
-          <div class="dev-info">
-            <div class="dev-name">Infrastructure</div>
-            <div class="dev-value">${number(n.infra)}</div>
-            <div class="dev-cost">Cost: ${money(state.development?.infra || 0)} / unit</div>
-          </div>
-          <div class="dev-actions">
-            <input name="devInfraAmount" type="number" value="1" min="1" max="1000">
-            ${button("Buy", "developInfra", {}, true)}
-          </div>
-        </div>
-        <div class="dev-card">
-          <div class="dev-icon">🔬</div>
-          <div class="dev-info">
-            <div class="dev-name">Technology</div>
-            <div class="dev-value">${number(n.tech)}</div>
-            <div class="dev-cost">Cost: ${money(state.development?.tech || 0)} / level</div>
-          </div>
-          <div class="dev-actions">
-            <input name="devTechAmount" type="number" value="1" min="1" max="1000">
-            ${button("Buy", "developTech", {}, true)}
-          </div>
-        </div>
-      </div>
-    </section>
+    <div id="economy" style="scroll-margin-top:52px"></div>
+    ${renderDevSection(state)}
 
     <section class="nation-section" id="nation-build-section">
       <div class="section-title toggle-section">
         <h2>Buildings</h2>
-        <div class="build-tabs">
-          <button class="build-tab active" data-build-cat="improvements">Improvements (${improvementsCount})</button>
-          <button class="build-tab" data-build-cat="projects">Projects (${projectsCount})</button>
-          <button class="build-tab" data-build-cat="wonders">Wonders (${wondersCount})</button>
+        <div class="build-summary-chips">
+          <span class="build-chip">Impr: ${improvementsCount}</span>
+          <span class="build-chip">Proj: ${projectsCount}</span>
+          <span class="build-chip">Wonders: ${wondersCount}</span>
         </div>
-        <button class="section-toggle" data-toggle="buildings" title="Toggle buildings view">⌄</button>
+        <button class="section-toggle" data-toggle="buildings" title="Toggle buildings view">&#8964;</button>
       </div>
       <div class="section-content toggleable" id="toggle-buildings">
-        <div class="build-summary">
-          <div class="build-item"><span>Improvements</span><span>${improvementsCount}</span></div>
-          <div class="build-item"><span>Projects</span><span>${projectsCount}</span></div>
-          <div class="build-item"><span>Wonders</span><span>${wondersCount}</span></div>
-        </div>
         <div class="build-effects">
           ${renderCombinedEffects(n)}
         </div>
-        <div class="built-list">
+        <div class="built-list-container">
           ${renderBuiltList(n, catalog)}
         </div>
         <div class="section-actions">
-          ${button("Manage Buildings", "openBuildModal", { buildCat: "improvements" })}
+          <button class="section" data-action="switchTab" data-payload='{"tab":"buildings"}'>&#8594; Manage in Buildings Tab</button>
         </div>
       </div>
     </section>
@@ -571,7 +692,7 @@ function renderNationTab(state) {
           </div>
         </div>
         <div class="stat-card crime">
-          <div class="stat-icon">🚔</div>
+          <div class="stat-icon">ðŸš”</div>
           <div class="stat-info">
             <div class="stat-name">Crime</div>
             <div class="stat-value">${Math.round(crime)}%</div>
@@ -579,7 +700,7 @@ function renderNationTab(state) {
           </div>
         </div>
         <div class="stat-card disease">
-          <div class="stat-icon">🦠</div>
+          <div class="stat-icon">ðŸ¦ </div>
           <div class="stat-info">
             <div class="stat-name">Disease</div>
             <div class="stat-value">${Math.round(diseaseRate)}%</div>
@@ -587,7 +708,7 @@ function renderNationTab(state) {
           </div>
         </div>
         <div class="stat-card pollution">
-          <div class="stat-icon">🏭</div>
+          <div class="stat-icon">ðŸ­</div>
           <div class="stat-info">
             <div class="stat-name">Pollution</div>
             <div class="stat-value">${Math.round(pollution)}</div>
@@ -595,7 +716,7 @@ function renderNationTab(state) {
           </div>
         </div>
         <div class="stat-card environment">
-          <div class="stat-icon">🌳</div>
+          <div class="stat-icon">ðŸŒ³</div>
           <div class="stat-info">
             <div class="stat-name">Environment</div>
             <div class="stat-value">${Math.round(environment)}</div>
@@ -603,7 +724,7 @@ function renderNationTab(state) {
           </div>
         </div>
         <div class="stat-card literacy">
-          <div class="stat-icon">📚</div>
+          <div class="stat-icon">ðŸ“š</div>
           <div class="stat-info">
             <div class="stat-name">Literacy</div>
             <div class="stat-value">${Math.round(literacy)}%</div>
@@ -614,17 +735,27 @@ function renderNationTab(state) {
 
       <div class="coverage-section">
         <div class="coverage-card">
-          <div class="coverage-header"><span class="coverage-icon">🍽️</span><span class="coverage-name">Food Coverage</span></div>
+          <div class="coverage-header">
+            <span class="coverage-icon">${icon("Food", n.nationalFood) || 'ðŸ½ï¸'}</span>
+            <span class="coverage-name">Food Coverage</span>
+            <span class="coverage-type-label">${esc(human(n.nationalFood || 'None'))}</span>
+          </div>
           <div class="coverage-value">${foodPct}%</div>
           <div class="coverage-bar"><div class="coverage-bar-fill ${foodPct >= 100 ? 'full' : ''}" style="width:${foodPct}%"></div></div>
           <div class="coverage-detail">${number(foodTotal)} / ${number(n.population)} population covered</div>
-        </div>
+          <div class="coverage-actions"><button class="section coverage-change-btn" data-action="openFoodTypeModal">Change Type</button></div>
+</div>
         <div class="coverage-card">
-          <div class="coverage-header"><span class="coverage-icon">💧</span><span class="coverage-name">Water Coverage</span></div>
+          <div class="coverage-header">
+            <span class="coverage-icon">${icon("Water", n.nationalWater) || 'ðŸ’§'}</span>
+            <span class="coverage-name">Water Coverage</span>
+            <span class="coverage-type-label">${esc(human(n.nationalWater || 'None'))}</span>
+          </div>
           <div class="coverage-value">${waterPct}%</div>
           <div class="coverage-bar"><div class="coverage-bar-fill ${waterPct >= 100 ? 'full' : ''}" style="width:${waterPct}%"></div></div>
           <div class="coverage-detail">${number(waterTotal)} / ${number(n.population)} population covered</div>
-        </div>
+          <div class="coverage-actions"><button class="section coverage-change-btn" data-action="openWaterTypeModal">Change Type</button></div>
+</div>
       </div>
     </section>
 
@@ -643,53 +774,24 @@ function renderNationTab(state) {
       </div>
     </section>
 
+        <div id="military" style="scroll-margin-top:52px"></div>
     <section class="nation-section" id="nation-units-section">
-      <div class="section-title toggle-section">
-        <h2>Military Units</h2>
-        ${button("Manage Units", "openUnitsModal", {})}
-        <button class="section-toggle" data-toggle="units" title="Toggle units view">⌄</button>
-      </div>
-      <div class="section-content toggleable" id="toggle-units">
-        <div class="units-grid">
-          ${unitTypes.map(type => {
-            const count = militaryUnits[type] || 0;
-            const q = state.units?.[type] || {};
-            const capacity = q?.capacity || 0;
-            const eff = Math.round(((q?.efficiency || 1) * 100));
-            const canBuy = q?.canBuy || false;
-            const canSell = q?.canSell || false;
-            const cost = q?.cost || {};
-            return `<div class="unit-card">
-              <div class="unit-info">
-                <span class="unit-icon">${esc(unitLabels[type])}</span>
-                <span class="unit-count">${number(count)} / ${number(capacity)}</span>
-                <span class="unit-eff">Eff: ${eff}%</span>
-              </div>
-              <div class="unit-cost">${Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${number(v)} ${human(k)}`).join(' • ') || 'Free'}</div>
-              <div class="unit-actions">
-                <input name="unitAmount-${type}" type="number" value="1" min="1" max="1000000">
-                ${button("Buy", "buyUnit", { type, amount: 1 }, canBuy)}
-                ${button("Sell", "sellUnit", { type, amount: 1 }, canSell && count > 0, "danger")}
-              </div>
-            </div>`;
-          }).join('')}
-        </div>
-      </div>
-    </section>
-
-    <section class="nation-section" id="nation-edicts-section">
       <div class="section-title">
-        <h2>Nation Edicts</h2>
-        ${button(edictLocked || !hasOffice ? "Locked" : "Manage Edicts", "openEdictsModal", {}, !edictLocked && hasOffice)}
+        <h2>Military Units</h2>
+        <button class="section" data-action="switchTab" data-payload='{"tab":"units"}'>&#9876; Manage in Units Tab &#8594;</button>
       </div>
-      <div class="edicts-summary">
-        ${!hasOffice ? '<span class="edict-locked">Internal Affairs Office required to manage edicts</span>' : ''}
-        ${edicts && unlockedCount > 0
-          ? Object.entries(edicts).filter(([cat]) => edictUnlocked[cat] !== false).map(([cat, stance]) => `<span class="edict-chip">${esc(cat)}: ${esc(stance)}</span>`).join('')
-          : '<span class="edict-none">No edicts selected</span>'}
-        <span class="edict-count">${unlockedCount} edicts unlocked</span>
-        ${n.edictFreePassUsed === false ? '<span class="edict-free">✨ Free change available</span>' : ''}
-        ${!hasOffice || unlockedCount === 0 ? '<span class="edict-locked">Edicts locked — unlock requirements not met</span>' : ''}
+      <div class="units-roster">
+        ${unitTypes.map(type => {
+var count = militaryUnits[type] || 0;
+var effVal = (n.nationStats && n.nationStats.militaryEfficiency && n.nationStats.militaryEfficiency[type]) || 0;
+var ePct = Math.round(effVal * 100);
+          return `<div class="unit-roster-row">
+            ${icon("Military", type)}
+            <span class="unit-roster-name">${esc(unitLabels[type])}</span>
+            <span class="unit-roster-count">${number(count)}</span>
+            <span class="unit-roster-eff">${ePct}% eff</span>
+          </div>`;
+        }).join('')}
       </div>
     </section>
 
@@ -699,75 +801,78 @@ function renderNationTab(state) {
         ${button("Manage", "openDiplomacyModal", {})}
       </div>
       <div class="diplomacy-summary">
-        <div class="diplo-chip friends"><span class="diplo-icon">🤝</span><span>${friends.length} / ${maxFriends} Friends</span></div>
-        <div class="diplo-chip foes"><span class="diplo-icon">👊</span><span>${foes.length} / ${maxFoes} Foes</span></div>
-        <div class="diplo-chip bestfriend"><span class="diplo-icon">❤️</span><span>Best Friend: ${bestFriend ? (state.nations?.find(x => x.id === bestFriend)?.name || 'Unknown') : 'None'}</span></div>
-        <div class="diplo-chip nemesis"><span class="diplo-icon">💀</span><span>Nemesis: ${nemesis ? (state.nations?.find(x => x.id === nemesis)?.name || 'Unknown') : 'None'}</span></div>
+        <div class="diplo-chip friends"><span class="diplo-icon">ðŸ¤</span><span>${friends.length} / ${maxFriends} Friends</span></div>
+        <div class="diplo-chip foes"><span class="diplo-icon">ðŸ‘Š</span><span>${foes.length} / ${maxFoes} Foes</span></div>
+        <div class="diplo-chip bestfriend"><span class="diplo-icon">â¤ï¸</span><span>Best Friend: ${bestFriend ? (state.nations?.find(x => x.id === bestFriend)?.name || 'Unknown') : 'None'}</span></div>
+        <div class="diplo-chip nemesis"><span class="diplo-icon">ðŸ’€</span><span>Nemesis: ${nemesis ? (state.nations?.find(x => x.id === nemesis)?.name || 'Unknown') : 'None'}</span></div>
       </div>
       <div class="treaty-section">
         <h3>Treaties</h3>
         <div class="treaty-grid">
           ${Object.entries(treatyTypes).map(([key, def]) => {
-            const count = treatyCounts[key] || 0;
+var count = treatyCounts[key] || 0;
             return `<div class="treaty-chip"><span class="treaty-name">${esc(def?.name || human(key))}</span><span class="treaty-count">${count}</span></div>`;
           }).join('') || '<span class="treaty-none">No treaty types available</span>'}
         </div>
       </div>
     </section>
 
-    <section class="nation-section" id="nation-population-section">
-      <div class="section-title toggle-section">
+    <div id="people" style="scroll-margin-top:52px"></div>
+    <section class="nation-section" id="nation-population-teaser">
+      <div class="section-title">
         <h2>Population</h2>
-        ${button("Full Breakdown", "openPopDetailedModal", {})}
-        <button class="section-toggle" data-toggle="population" title="Toggle population view">⌄</button>
       </div>
-      <div class="section-content toggleable" id="toggle-population">
-        <div class="population-header">
-          <div class="pop-total">
-            <span class="pop-total-label">Total Population</span>
-            <span class="pop-total-value">${number(totalPop)}</span>
+      <div class="section-content">
+        <div class="pop-teaser-row">
+          <div class="pop-teaser-stat">
+            <span class="pop-teaser-label">Total Population</span>
+            <span class="pop-teaser-value">${number(n.population || 0)}</span>
           </div>
-          <div class="pop-pie" id="population-pie">
-            <svg width="140" height="140" viewBox="0 0 42 42">
-              <circle class="pie-bg" cx="21" cy="21" r="19" fill="none" stroke="#334155" stroke-width="3"/>
-              <circle class="pie-progress" cx="21" cy="21" r="19" fill="none" stroke="${esc(happiness >= 75 ? '#22c55e' : happiness >= 50 ? '#fbbf24' : '#ef4444')}" stroke-width="3" stroke-dasharray="119" stroke-dashoffset="${esc(119 - (happiness / 100) * 119)}" transform="rotate(-90 21 21)"/>
-              <text x="21" y="24" text-anchor="middle" font-size="10" fill="#f0f4ff">${Math.round(happiness)}%</text>
-            </svg>
-          </div>
+          ${n.population === 0 ? '<p class="muted" style="margin:0.5rem 0 0;">No population yet â€” build land and infrastructure to attract settlers.</p>' : ''}
         </div>
-        <div class="population-tabs">
-          <button class="pop-tab active" data-pop-tab="demographics">Demographics</button>
-          <button class="pop-tab" data-pop-tab="jobs">Jobs</button>
-          <button class="pop-tab" data-pop-tab="citizens">Citizens</button>
-        </div>
-        <div class="pop-tab-panel active" id="pop-tab-demographics">
-          <div class="pop-summary">
-            <div class="pop-stat"><span class="pop-stat-label">Workforce</span><span class="pop-stat-value">${number(workforce)}</span></div>
-            <div class="pop-stat"><span class="pop-stat-label">Dependents</span><span class="pop-stat-value">${number(dependents)}</span></div>
-            <div class="pop-stat"><span class="pop-stat-label">Literacy</span><span class="pop-stat-value">${Math.round(literacy)}%</span></div>
-          </div>
-          <button class="section" data-action="openPopDetailedModal">Full Breakdown</button>
-        </div>
-        <div class="pop-tab-panel hidden" id="pop-tab-jobs">
-          <div class="jobs-preview" id="pop-jobs-preview">
-            <p class="muted">Jobs assigned based on your buildings, projects, and wonders.</p>
-            <button class="section" data-action="openPopDetailedModal">View All Jobs</button>
-          </div>
-        </div>
-        <div class="pop-tab-panel hidden" id="pop-tab-citizens">
-          <div class="citizens-preview" id="pop-citizens-preview">
-            <p class="muted">View individual citizens.</p>
-            <button class="section" data-action="openPopDetailedModal">View All Citizens</button>
-            <div class="citizen-dialog-section" id="citizen-dialog-preview">
-              <h3>Citizen Dialog</h3>
-              <p class="muted">Click a citizen below to open their conversation dialog.</p>
-              <div id="citizen-dialog-content"></div>
-              <div class="citizen-list-preview">
-                ${renderCitizenPreview(n, state)}
-              </div>
+        <button class="primary" data-tab-switch="population" style="margin-top:0.75rem;">View Full Population â†’</button>
+      </div>
+    </section>
+
+    <section class="nation-section" id="nation-resources-section">
+      <div class="section-title toggle-section">
+        <h2>Resources &amp; Manufacturing</h2>
+        ${button("Manage Resources", "openResourcesModal", {})}
+        <button class="section-toggle" data-toggle="resources" title="Toggle resources view">âŒ„</button>
+      </div>
+      <div class="section-content toggleable" id="toggle-resources">
+        <div class="resources-grid">
+          <div class="resource-card">
+            <div class="resource-icon">${icon("Resources", n.primaryResource + "-1") || 'ðŸ“¦'}</div>
+            <div class="resource-info">
+              <div class="resource-name">Primary Resource</div>
+              <div class="resource-value">${esc(human(n.primaryResource || 'None'))}</div>
+              <div class="resource-amount">${number(n.resources?.[n.primaryResource] || 0)}</div>
             </div>
           </div>
+          ${Object.entries(n.resources || {}).filter(([key]) => key !== n.primaryResource).map(([key, amount]) => `
+            <div class="resource-card">
+              <div class="resource-icon">${icon("Resources", key + "-1") || 'ðŸ“¦'}</div>
+              <div class="resource-info">
+                <div class="resource-name">${esc(human(key))}</div>
+                <div class="resource-amount">${number(amount)}</div>
+              </div>
+            </div>
+          `).join('')}
         </div>
+        ${n.manufacturing && Object.keys(n.manufacturing).length > 0 ? `
+          <div class="manufacturing-section">
+            <h3>Manufacturing</h3>
+            <div class="manufacturing-grid">
+              ${Object.entries(n.manufacturing).map(([key, data]) => `
+                <div class="manufacturing-card">
+                  <div class="manufacturing-name">${esc(human(key))}</div>
+                  <div class="manufacturing-rate">${number(data.rate || 0)}/day</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
       </div>
     </section>
     `;

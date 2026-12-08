@@ -1,0 +1,319 @@
+﻿/* ═══════════════════════════════════════════════════════════════════════
+   UNITS TAB — Sovereignty Epochs
+   ══════════════════════════════════════════════════════════════════════ */
+
+.utab-wrapper {
+  padding: 0;
+}
+
+.utab-empty {
+  padding: 2rem;
+  color: var(--muted);
+  text-align: center;
+  font-style: italic;
+}
+
+/* ── Header ── */
+.utab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.utab-header h1 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text);
+}
+.utab-balance {
+  font-size: 13px;
+  color: var(--muted);
+}
+.utab-balance strong {
+  color: var(--text);
+}
+
+/* ── Deficit banner ── */
+.utab-deficit-banner {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+/* ── Unit cards grid ── */
+.utab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media (max-width: 600px) {
+  .utab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.utab-unit-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.utab-unit-card.locked {
+  opacity: 0.65;
+  border-color: var(--border-accent);
+}
+
+/* ── Card header ── */
+.utab-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.utab-unit-info {
+  flex: 1;
+}
+.utab-unit-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.utab-unit-count {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Efficiency badge ── */
+.utab-eff-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.utab-eff-green {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid #10b981;
+}
+.utab-eff-yellow {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--gold, #fbbf24);
+  border: 1px solid var(--gold, #fbbf24);
+}
+.utab-eff-red {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid #ef4444;
+}
+
+/* ── Fill bar ── */
+.utab-fill-bar {
+  background: var(--border);
+  border-radius: 4px;
+  height: 6px;
+  overflow: hidden;
+}
+.utab-fill-bar-inner {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* ── Card body ── */
+.utab-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.utab-costs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.utab-cost-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+.utab-cost-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.utab-cost-chip {
+  display: inline-block;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  color: var(--text);
+}
+.utab-tech-req {
+  font-size: 11px;
+  color: var(--muted);
+}
+.utab-tech-req.unmet {
+  color: #ef4444;
+  font-weight: 600;
+}
+.utab-reasons {
+  color: var(--gold, #fbbf24);
+  font-size: 11px;
+  font-style: italic;
+}
+
+/* ── Buy/Sell controls ── */
+.utab-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.utab-stepper {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.utab-step-btn {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 3px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  min-height: 26px;
+  line-height: 1;
+}
+.utab-step-btn:hover {
+  border-color: var(--border-hover);
+  background: var(--hover-bg);
+}
+.utab-qty-input {
+  width: 72px;
+  text-align: center;
+  font-size: 13px;
+  padding: 3px 6px;
+  flex-shrink: 0;
+}
+.utab-buy-sell {
+  display: flex;
+  gap: 6px;
+}
+.utab-buy-sell button {
+  flex: 1;
+}
+.utab-total {
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 18px;
+}
+.utab-sell-note {
+  font-size: 10px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ── Efficiency breakdown section ── */
+.utab-eff-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-top: 4px;
+}
+.utab-eff-section summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 4px 0;
+  user-select: none;
+}
+.utab-eff-section summary:hover {
+  color: var(--accent);
+}
+.utab-eff-note {
+  font-size: 11px;
+  color: var(--muted);
+  font-style: italic;
+  margin: 8px 0 10px;
+}
+.utab-eff-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.utab-eff-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.utab-eff-unit {
+  font-weight: 600;
+  color: var(--text);
+  min-width: 70px;
+}
+.utab-eff-col {
+  color: var(--muted);
+  flex: 1;
+  min-width: 80px;
+}
+
+/* ── Nation tab roster (read-only) ── */
+.units-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.unit-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.unit-roster-name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text);
+}
+.unit-roster-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  min-width: 60px;
+  text-align: right;
+}
+.unit-roster-eff {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 44px;
+  text-align: right;
+}

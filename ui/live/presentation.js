@@ -1,9 +1,9 @@
 "use strict";
 // Presentation rules shared by the browser and focused UI contract checks.
 (function (root) {
-  const ui = {
+var ui = {
     choiceEffects(def, kind) {
-      const labels = {
+var labels = {
         happiness: "Happiness",
         populationGrowth: "Population",
         stability: "Stability",
@@ -13,7 +13,7 @@
         militaryStrength: "Military strength",
         militaryMorale: "Military morale",
       };
-      const active =
+var active =
         kind === "government"
           ? {
               bonuses: [
@@ -50,7 +50,7 @@
           keys
             .filter((k) => def[group]?.[k] !== undefined)
             .map((k) => {
-              const percent =
+var percent =
                 (group === "bonuses" ? def[group][k] : def[group][k] - 1) * 100;
               return [
                 `${labels[k]}${group === "penalties" ? " penalty" : " bonus"}`,
@@ -110,21 +110,21 @@
       return ui.claimReason(state, x, y).startsWith("Ready to claim.");
     },
     unitTotals(nation, quote, amount) {
-      const valid =
+var valid =
         Number.isSafeInteger(amount) && amount > 0 && amount <= 1000000;
-      const money = valid
+var money = valid
         ? Math.max(
             amount,
             Math.floor(quote.money * amount * quote.moneyMultiplier),
           )
         : 0;
-      const resources = Object.fromEntries(
+var resources = Object.fromEntries(
         Object.entries(quote.resources).map(([key, value]) => [
           key,
           valid ? value * amount : 0,
         ]),
       );
-      const reasons = quote.reasons.filter(
+var reasons = quote.reasons.filter(
         (reason) =>
           !reason.startsWith("Need ") && !reason.startsWith("Capacity "),
       );
@@ -139,7 +139,7 @@
           ))
       )
         reasons.push("Insufficient money or resources");
-      const refund = valid
+var refund = valid
         ? Math.floor(
             (((nation.recruitmentBasis?.[quote.type] || 0) *
               Math.min(amount, quote.owned)) /
@@ -151,11 +151,7 @@
         money,
         resources,
         refund,
-        populationImpact: valid
-          ? quote.type === "soldiers"
-            ? Math.floor(amount / 10)
-            : quote.populationImpact * amount
-          : 0,
+        populationImpact: 0,
         happinessImpact: valid ? (quote.happinessImpact || 0) * amount : 0,
         reasons,
         canBuy: !reasons.length,
@@ -166,3 +162,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = ui;
   else root.EmpiresUI = ui;
 })(globalThis);
+

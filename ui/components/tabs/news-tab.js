@@ -10,7 +10,7 @@
    LOCAL UI HELPERS
    ════════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
     (c) =>
@@ -22,22 +22,22 @@ const esc = (value) =>
         "'": "&#39;",
       })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const date = (value) => new Date(value).toLocaleString();
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
-const button = (label, action, data, enabled = true, style = "primary") =>
+var date = (value) => new Date(value).toLocaleString();
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(
     JSON.stringify(data),
   )}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-const nationName = (state, id) =>
+var nationName = (state, id) =>
   state?.nations?.find((n) => n.id === id)?.name || "Unknown nation";
-const stripTags = (html) =>
+var stripTags = (html) =>
   String(html ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -48,12 +48,11 @@ const stripTags = (html) =>
    Displayed count = sum of ratings across users.
    ════════════════════════════════════════════════════════════════════════════ */
 
-const SENTIMENT_TYPES = ["like", "dislike"];
-const REACTION_TYPES = ["lol", "wtf"];
-const THEME_EMOJIS = ["💀", "🔥", "🎉", "💩"];
-
-const reactionStats = (reactions) => {
-  const stats = { like: 0, dislike: 0, lol: 0, wtf: 0, emojis: {}, users: 0 };
+var SENTIMENT_TYPES = ["like", "dislike"];
+var REACTION_TYPES = ["lol", "wtf"];
+var THEME_EMOJIS = ["💀", "🔥", "🎉", "💩"];
+var reactionStats = (reactions) => {
+var stats = { like: 0, dislike: 0, lol: 0, wtf: 0, emojis: {}, users: 0 };
   if (!reactions) return stats;
   for (const [, userReaction] of Object.entries(reactions)) {
     if (!userReaction) continue;
@@ -78,8 +77,7 @@ const reactionStats = (reactions) => {
   }
   return stats;
 };
-
-const userReaction = (reactions, nationId) => {
+var userReaction = (reactions, nationId) => {
   if (!reactions || !nationId || !reactions[nationId]) return null;
   return reactions[nationId];
 };
@@ -87,15 +85,13 @@ const userReaction = (reactions, nationId) => {
 /* ════════════════════════════════════════════════════════════════════════════
    REACTION BADGES
    ════════════════════════════════════════════════════════════════════════════ */
-
-const reactionBadge = (label, value, active = false) =>
+var reactionBadge = (label, value, active = false) =>
   `<span class="news-reaction ${active ? "active" : ""}" title="${esc(label)}">${esc(label)} ${number(value)}</span>`;
-
-const reactionRow = (state, article, nationId) => {
-  const stats = reactionStats(article.reactions);
-  const mine = userReaction(article.reactions, nationId);
-  const mineSentiment = mine && mine.sentiment ? mine.sentiment.type : null;
-  const mineReaction = mine && mine.reaction ? mine.reaction.type : null;
+var reactionRow = (state, article, nationId) => {
+var stats = reactionStats(article.reactions);
+var mine = userReaction(article.reactions, nationId);
+var mineSentiment = mine && mine.sentiment ? mine.sentiment.type : null;
+var mineReaction = mine && mine.reaction ? mine.reaction.type : null;
   return `<div class="news-reactions">
     ${reactionBadge("Like", stats.like, mineSentiment === "like")}
     ${reactionBadge("Dislike", stats.dislike, mineSentiment === "dislike")}
@@ -116,11 +112,10 @@ const reactionRow = (state, article, nationId) => {
 /* ════════════════════════════════════════════════════════════════════════════
    NEWS BOARD — post card
    ════════════════════════════════════════════════════════════════════════════ */
-
-const postCard = (state, article) => {
-  const nationId = state.nation.id;
-  const stats = reactionStats(article.reactions);
-  const totalEmoji = Object.values(stats.emojis).reduce((a, b) => a + b, 0);
+var postCard = (state, article) => {
+var nationId = state.nation.id;
+var stats = reactionStats(article.reactions);
+var totalEmoji = Object.values(stats.emojis).reduce((a, b) => a + b, 0);
   return `<article class="news-post card" data-list-item data-status="${article.author === nationId ? "mine" : "other"}" data-section="${esc(article.category)}" data-search="${esc(article.title + " " + stripTags(article.body) + " " + nationName(state, article.author))}">
     <div class="eyebrow">${esc(article.category)}</div>
     <h2 class="news-title section">${esc(article.title)}</h2>
@@ -146,13 +141,12 @@ const postCard = (state, article) => {
 /* ════════════════════════════════════════════════════════════════════════════
    COMMENT CARD
    ════════════════════════════════════════════════════════════════════════════ */
-
-const commentCard = (state, comment, articleId) => {
-  const nationId = state.nation.id;
-  const stats = reactionStats(comment.reactions);
-  const mine = userReaction(comment.reactions, nationId);
-  const mineSentiment = mine && mine.sentiment ? mine.sentiment.type : null;
-  const mineReaction = mine && mine.reaction ? mine.reaction.type : null;
+var commentCard = (state, comment, articleId) => {
+var nationId = state.nation.id;
+var stats = reactionStats(comment.reactions);
+var mine = userReaction(comment.reactions, nationId);
+var mineSentiment = mine && mine.sentiment ? mine.sentiment.type : null;
+var mineReaction = mine && mine.reaction ? mine.reaction.type : null;
   return `<div class="news-comment card" data-comment-id="${esc(comment.id)}">
     <div class="news-comment-meta">${esc(nationName(state, comment.author))} � ${date(comment.createdAt)}${comment.editedAt ? " � Edited" : ""}</div>
     <div class="news-comment-body">${esc(comment.body)}</div>
@@ -182,23 +176,21 @@ const commentCard = (state, comment, articleId) => {
    ════════════════════════════════════════════════════════════════════════════ */
 
 function renderNewsTab(state) {
-  const n = state.nation;
-  const articleId = state.articleId;
-  const article = articleId ? state.articles.find((a) => a.id === articleId) : null;
-
-  const masthead = `<header class="news-masthead"><div class="eyebrow">Independent voices from every nation</div><h1>The Dominion Herald</h1><div class="eyebrow">Year ${Math.floor(state.day / 360) + 1} � Day ${(state.day % 360) + 1} &nbsp; / &nbsp; World news & opinion</div><button class="section" data-help-topic="news">Help with publishing</button></header>`;
-
-  const formComment = (aid) =>
+var n = state.nation;
+var articleId = state.articleId;
+var article = articleId ? state.articles.find((a) => a.id === articleId) : null;
+var masthead = `<header class="news-masthead"><div class="eyebrow">Independent voices from every nation</div><h1>The Dominion Herald</h1><div class="eyebrow">Year ${Math.floor(state.day / 360) + 1} � Day ${(state.day % 360) + 1} &nbsp; / &nbsp; World news & opinion</div><button class="section" data-help-topic="news">Help with publishing</button></header>`;
+var formComment = (aid) =>
     `<form id="news-comment-form" data-command="comment"><input type="hidden" name="id" value="${esc(aid)}"><textarea name="body" placeholder="Write your comment…" required maxlength="2000"></textarea><div class="form-footer"><button class="primary">Post comment</button></div></form>`;
 
   if (article) {
-    const mine = article.author === n.id;
-    const stats = reactionStats(article.reactions);
-    const mineReaction = userReaction(article.reactions, n.id);
-    const reactionSummary = `<div class="news-reaction-summary">${reactionBadge("Like", stats.like)}${reactionBadge("Dislike", stats.dislike)}${reactionBadge("Lol", stats.lol)}${reactionBadge("Wtf", stats.wtf)}${Object.entries(stats.emojis)
+var mine = article.author === n.id;
+var stats = reactionStats(article.reactions);
+var mineReaction = userReaction(article.reactions, n.id);
+var reactionSummary = `<div class="news-reaction-summary">${reactionBadge("Like", stats.like)}${reactionBadge("Dislike", stats.dislike)}${reactionBadge("Lol", stats.lol)}${reactionBadge("Wtf", stats.wtf)}${Object.entries(stats.emojis)
       .map(([emoji, count]) => `<span class="news-reaction news-emoji">${emoji} ${number(count)}</span>`)
       .join("")}</div>`;
-    const yourReaction = mineReaction
+var yourReaction = mineReaction
       ? `<div class="news-your-reaction muted">Your reaction: ${mineReaction.sentiment ? mineReaction.sentiment.type + " " + mineReaction.sentiment.rating : ""}${mineReaction.reaction ? " · " + mineReaction.reaction.type + " " + mineReaction.reaction.rating : ""}${mineReaction.emojis ? " · " + Object.keys(mineReaction.emojis).join(", ") : ""}</div>`
       : "";
     return `${masthead}<button data-view="article" data-value="">? Back to the newsroom</button><div class="two-column section"><article class="card news-article"><div class="eyebrow">${esc(article.category)}</div><h1 class="section">${esc(article.title)}</h1><div class="article-meta">By ${esc(nationName(state, article.author))} � ${date(article.createdAt)}${article.editedAt ? " � Edited " + date(article.editedAt) : ""}</div><div class="article-body news-body">${article.body}</div><div class="news-article-actions row section">${reactionSummary}${yourReaction}<button class="section" data-action="newsReact" data-payload="${esc(JSON.stringify({ id: article.id }))}">React ?</button>${mine ? `${button("Edit", "newsEdit", { id: article.id })}${button("Delete", "newsDelete", { id: article.id }, true, "danger")}` : ""}</div></article><section class="card news-comments"><h3>Discussion � ${article.comments.length}</h3>${article.comments.length ? article.comments.map((c) => commentCard(state, c, article.id)).join("") : '<p class="muted">Start the conversation.</p>'}<div class="news-comment-form section">${formComment(article.id)}</div></section></div>`;
@@ -208,3 +200,59 @@ function renderNewsTab(state) {
 }
 
 window.renderNewsTab = renderNewsTab;
+
+
+
+
+
+/* Task 8: News Tab Overhaul — filter chips, banner, 2-column grid */
+function renderNewsTabOverhaul(state) {
+  var articleId = state.articleId;
+  if (articleId) {
+    var orig = renderNewsTabOverhaul._orig(state);
+    return '<div class="news-article-back"><button data-view="article" data-value="">&#8592; Back to News</button></div>' + orig;
+  }
+  var activeCat = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('newsCategoryFilter')) || 'all';
+  var allA = state.articles || [];
+  var filtered = activeCat === 'all' ? allA : allA.filter(function(a){return a.category === activeCat;});
+  var cats = ['all','world','alliance','nation','announcement'];
+  var filterHtml = '<div class="news-filter-chips">';
+  cats.forEach(function(c) {
+    var lbl = c === 'all' ? 'All' : c.charAt(0).toUpperCase() + c.slice(1);
+    var payload = JSON.stringify({cat: c});
+    var active = c === activeCat ? ' active' : '';
+    filterHtml += '<button class="news-filter-chip' + active + '" data-action="filterNewsCat" data-payload=\'' + payload + '\'>' + lbl + '</button>';
+  });
+  filterHtml += '</div>';
+  var bannerHtml = '';
+  if (filtered.length > 0) {
+    var bArt = filtered[0];
+    var bEx = stripTags(bArt.body || '').slice(0, 200);
+    if (bEx.length === 200) bEx += '...';
+    var bSt = reactionStats(bArt.reactions);
+    bannerHtml = '<div class="news-banner-card" style="cursor:pointer" data-view="article" data-value="' + esc(bArt.id) + '">';
+    bannerHtml += '<div class="news-banner-title">' + esc(bArt.title) + '</div>';
+    bannerHtml += '<div class="news-banner-excerpt">' + esc(bEx) + '</div>';
+    bannerHtml += '<div class="news-banner-meta"><span>' + esc(nationName(state, bArt.author)) + '</span>';
+    bannerHtml += ' <span>' + date(bArt.createdAt) + '</span>';
+    bannerHtml += ' <span class="news-cat-badge' + (bArt.category === 'world' ? ' world' : '') + '">' + esc(bArt.category || 'general') + '</span>';
+    bannerHtml += ' <span>&#128077; ' + number(bSt.like) + '</span></div></div>';
+  }
+  var gridA = filtered.slice(bannerHtml ? 1 : 0);
+  var gridHtml = '<div class="news-article-grid">';
+  gridA.forEach(function(a) {
+    var aSt = reactionStats(a.reactions);
+    gridHtml += '<div class="news-grid-card" style="cursor:pointer" data-view="article" data-value="' + esc(a.id) + '">';
+    gridHtml += '<div class="news-grid-card-title">' + esc(a.title) + '</div>';
+    gridHtml += '<div class="news-grid-card-meta">';
+    gridHtml += '<span>' + esc(nationName(state, a.author)) + '</span> ';
+    gridHtml += '<span class="news-cat-badge' + (a.category === 'world' ? ' world' : '') + '">' + esc(a.category || 'general') + '</span> ';
+    gridHtml += '<span>&#128077; ' + number(aSt.like) + '</span>';
+    gridHtml += '</div></div>';
+  });
+  if (!gridA.length) gridHtml += '<div class="empty">No articles match this filter.</div>';
+  gridHtml += '</div>';
+  return filterHtml + bannerHtml + gridHtml;
+}
+renderNewsTabOverhaul._orig = window.renderNewsTab;
+window.renderNewsTab = renderNewsTabOverhaul;

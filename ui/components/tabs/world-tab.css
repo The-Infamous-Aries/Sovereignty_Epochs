@@ -302,3 +302,15 @@
   background: var(--hover-bg);
 }
 
+
+/* Task 9: Rankings sub-tab CSS */
+.rank-controls { display:flex; gap:8px; padding:12px 0 10px; align-items:center; flex-wrap:wrap; }
+.rank-select { padding:5px 10px; border-radius:6px; background:var(--raised); border:1px solid var(--border); color:var(--text); font-size:12px; font-family:inherit; cursor:pointer; }
+.rankings-table-v2 { width:100%; border-collapse:collapse; font-size:12.5px; }
+.rankings-table-v2 th { padding:8px 10px; color:var(--muted); font-weight:500; text-align:left; border-bottom:1px solid var(--border); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+.rankings-table-v2 td { padding:8px 10px; border-bottom:1px solid rgba(40,44,51,.5); }
+.rankings-table-v2 tr.rankings-mine td { background:rgba(59,124,94,.1); }
+.rankings-table-v2 tr:hover td { background:rgba(255,255,255,.03); }
+.rank-num-cell { color:var(--muted); font-size:11px; width:32px; }
+.color-dot-sm { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:7px; vertical-align:middle; }
+.rank-score-cell { font-weight:600; font-variant-numeric:tabular-nums; color:var(--gold); }

@@ -23,9 +23,9 @@ class MessagingBubble {
 
     _loadState() {
         try {
-            const saved = localStorage.getItem('empire-messaging-bubble');
+var saved = localStorage.getItem('empire-messaging-bubble');
             if (saved) {
-                const state = JSON.parse(saved);
+var state = JSON.parse(saved);
                 this.isOpen = state.isOpen === true;
                 this.activeConversationId = state.activeConversationId || null;
             }
@@ -47,7 +47,7 @@ class MessagingBubble {
 
     _injectStyles() {
         if (document.getElementById('messaging-bubble-styles')) return;
-        const link = document.createElement('link');
+var link = document.createElement('link');
         link.id = 'messaging-bubble-styles';
         link.rel = 'stylesheet';
         link.href = 'ui/styles/messaging.css';
@@ -61,10 +61,9 @@ class MessagingBubble {
 
     _render() {
         // Remove existing if any
-        const existing = document.getElementById('messaging-bubble');
+var existing = document.getElementById('messaging-bubble');
         if (existing) existing.remove();
-
-        const container = document.createElement('div');
+var container = document.createElement('div');
         container.id = 'messaging-bubble';
         container.innerHTML = `
             <button class="messaging-toggle" id="messaging-toggle" aria-label="Open messages" title="Messages">
@@ -145,6 +144,7 @@ class MessagingBubble {
         });
 
         // Listen for new messages from the messaging system
+        if (typeof EventBus !== 'undefined') {
         EventBus.on('message_sent', (data) => {
             this._refreshConversations();
             if (this.activeConversationId === data.conversationId) {
@@ -171,16 +171,6 @@ class MessagingBubble {
             this._updateUnreadBadge();
         });
 
-        // Typing indicator broadcast
-        this.elements.input.addEventListener('input', () => {
-            if (!this.activeConversationId) return;
-            this.messagingSystem.startTyping(this.currentUserId, this.activeConversationId);
-            if (this.typingTimeout) clearTimeout(this.typingTimeout);
-            this.typingTimeout = setTimeout(() => {
-                this.messagingSystem.stopTyping(this.currentUserId);
-            }, 2000);
-        });
-
         EventBus.on('typing_start', (data) => {
             if (data.conversationId !== this.activeConversationId) return;
             if (data.userId === this.currentUserId) return;
@@ -190,6 +180,17 @@ class MessagingBubble {
         EventBus.on('typing_stop', (data) => {
             if (data.conversationId !== this.activeConversationId) return;
             this._hideTyping();
+        });
+        } // end EventBus guard
+
+        // Typing indicator broadcast
+        this.elements.input.addEventListener('input', () => {
+            if (!this.activeConversationId || !this.messagingSystem) return;
+            this.messagingSystem.startTyping(this.currentUserId, this.activeConversationId);
+            if (this.typingTimeout) clearTimeout(this.typingTimeout);
+            this.typingTimeout = setTimeout(() => {
+                this.messagingSystem.stopTyping(this.currentUserId);
+            }, 2000);
         });
     }
 
@@ -222,8 +223,8 @@ class MessagingBubble {
 
     _updateUnreadBadge() {
         if (!this.messagingSystem) return;
-        const userId = this.currentUserId || this._getCurrentUserId();
-        let total = 0;
+var userId = this.currentUserId || this._getCurrentUserId();
+var total = 0;
         for (const conv of this.messagingSystem.getUserConversations(userId)) {
             total += conv.unreadCount || 0;
         }
@@ -240,14 +241,13 @@ class MessagingBubble {
 
     async _refreshConversations() {
         if (!this.messagingSystem) return;
-        const userId = this.currentUserId || this._getCurrentUserId();
+var userId = this.currentUserId || this._getCurrentUserId();
         if (!userId) return;
-
-        const conversations = this.messagingSystem.getUserConversations(userId);
-        const rooms = this.messagingSystem.getUserRooms(userId);
+var conversations = this.messagingSystem.getUserConversations(userId);
+var rooms = this.messagingSystem.getUserRooms(userId);
 
         // Combine: private + public + alliance + group
-        const all = [];
+var all = [];
         for (const c of conversations) all.push(c);
         for (const r of rooms) {
             if (!all.find(a => a.id === r.id)) all.push(r);
@@ -262,22 +262,18 @@ class MessagingBubble {
         }
 
         for (const conv of all) {
-            const el = document.createElement('div');
+var el = document.createElement('div');
             el.className = `messaging-conversation-item${this.activeConversationId === conv.id ? ' active' : ''}`;
             el.dataset.conversationId = conv.id;
-
-            const icon = conv.type === 'group' ? (conv.icon || '💬') :
+var icon = conv.type === 'group' ? (conv.icon || '💬') :
                 conv.type === 'alliance' ? '🏴' :
                 conv.type === 'public' ? '🌍' : '👤';
-
-            const unreadHtml = conv.unreadCount > 0 ?
+var unreadHtml = conv.unreadCount > 0 ?
                 `<span class="messaging-conv-unread">${conv.unreadCount > 9 ? '9+' : conv.unreadCount}</span>` : '';
-
-            const lastPreview = conv.lastMessage ?
+var lastPreview = conv.lastMessage ?
                 (this.messagingSystem.messages.get(conv.lastMessage)?.content || '') :
                 'No messages yet';
-
-            const lastTime = conv.lastActivity ?
+var lastTime = conv.lastActivity ?
                 new Date(conv.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 
             el.innerHTML = `
@@ -306,7 +302,7 @@ class MessagingBubble {
 
     _markRead() {
         if (!this.messagingSystem || !this.activeConversationId) return;
-        const userId = this.currentUserId || this._getCurrentUserId();
+var userId = this.currentUserId || this._getCurrentUserId();
         this.messagingSystem.markAsRead(this.activeConversationId, userId);
         this._updateUnreadBadge();
         this._refreshConversations();
@@ -320,20 +316,17 @@ class MessagingBubble {
             this._showEmptyMessages();
             return;
         }
-
-        const conversation = this.messagingSystem.getConversation(this.activeConversationId, { limit: 100 });
+var conversation = this.messagingSystem.getConversation(this.activeConversationId, { limit: 100 });
         if (!conversation) {
             this._showEmptyMessages();
             return;
         }
-
-        const headerTitle = this.elements.headerTitle;
-        const icon = conversation.type === 'group' ? (conversation.icon || '💬') :
+var headerTitle = this.elements.headerTitle;
+var icon = conversation.type === 'group' ? (conversation.icon || '💬') :
             conversation.type === 'alliance' ? '🏴' :
             conversation.type === 'public' ? '🌍' : '👤';
         headerTitle.innerHTML = `<span class="room-icon">${icon}</span> ${this._escapeHtml(conversation.name || conversation.id)}`;
-
-        const userId = this.currentUserId || this._getCurrentUserId();
+var userId = this.currentUserId || this._getCurrentUserId();
 
         if (conversation.messages.length === 0) {
             this.elements.messages.innerHTML = '<div style="color:#9ca3af;font-size:14px;text-align:center;margin-top:40px;">No messages yet</div>';
@@ -341,13 +334,12 @@ class MessagingBubble {
         }
 
         for (const message of conversation.messages) {
-            const isOwn = message.senderId === userId;
-            const isSystem = message.senderId === 'system';
-            const senderName = isSystem ? 'System' :
+var isOwn = message.senderId === userId;
+var isSystem = message.senderId === 'system';
+var senderName = isSystem ? 'System' :
                 (this.messagingSystem.getNationName ? this.messagingSystem.getNationName(message.senderId) : `Nation ${message.senderId}`);
-            const time = new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            const messageEl = document.createElement('div');
+var time = new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+var messageEl = document.createElement('div');
             messageEl.className = `messaging-message${isOwn ? ' own' : ''}${isSystem ? ' system' : ''}`;
             messageEl.innerHTML = `
                 <div>${this._escapeHtml(message.content)}</div>
@@ -374,10 +366,10 @@ class MessagingBubble {
     }
 
     _showTyping(userId) {
-        const name = this.messagingSystem.getNationName ?
+var name = this.messagingSystem.getNationName ?
             this.messagingSystem.getNationName(userId) : `Nation ${userId}`;
         this._hideTyping();
-        const typingEl = document.createElement('div');
+var typingEl = document.createElement('div');
         typingEl.className = 'messaging-typing';
         typingEl.id = 'messaging-typing';
         typingEl.textContent = `${name} is typing…`;
@@ -386,15 +378,14 @@ class MessagingBubble {
     }
 
     _hideTyping() {
-        const el = document.getElementById('messaging-typing');
+var el = document.getElementById('messaging-typing');
         if (el) el.remove();
     }
 
     async _sendTypedMessage() {
-        const content = this.elements.input.value.trim();
+var content = this.elements.input.value.trim();
         if (!content || !this.activeConversationId) return;
-
-        const userId = this.currentUserId || this._getCurrentUserId();
+var userId = this.currentUserId || this._getCurrentUserId();
         if (!userId) return;
 
         try {
@@ -415,7 +406,7 @@ class MessagingBubble {
     }
 
     _promptCreateRoom() {
-        const overlay = document.createElement('div');
+var overlay = document.createElement('div');
         overlay.className = 'messaging-dialog-overlay';
         overlay.innerHTML = `
             <div class="messaging-dialog">
@@ -428,19 +419,16 @@ class MessagingBubble {
             </div>
         `;
         document.body.appendChild(overlay);
-
-        const input = document.getElementById('messaging-room-name');
-        const saveBtn = document.getElementById('messaging-room-save');
-        const cancelBtn = document.getElementById('messaging-room-cancel');
-
-        const cleanup = () => overlay.remove();
-
-        const create = () => {
-            const name = input.value.trim();
+var input = document.getElementById('messaging-room-name');
+var saveBtn = document.getElementById('messaging-room-save');
+var cancelBtn = document.getElementById('messaging-room-cancel');
+var cleanup = () => overlay.remove();
+var create = () => {
+var name = input.value.trim();
             if (!name) return;
-            const userId = this.currentUserId || this._getCurrentUserId();
+var userId = this.currentUserId || this._getCurrentUserId();
             try {
-                const roomId = this.messagingSystem.createRoom(name, userId, [userId]);
+var roomId = this.messagingSystem.createRoom(name, userId, [userId]);
                 this.activeConversationId = roomId;
                 this._saveState();
                 this._refreshConversations();
@@ -480,3 +468,4 @@ if (typeof module !== 'undefined' && module.exports) {
 if (typeof window !== 'undefined') {
     window.MessagingBubble = MessagingBubble;
 }
+

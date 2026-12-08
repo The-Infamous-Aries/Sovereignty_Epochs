@@ -15,24 +15,24 @@
  * Exports: renderAdminTab(state) -> HTML string (or empty string if not admin/mod)
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (value) => "$" + number(value);
-const date = (value) => new Date(value).toLocaleString();
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
-const button = (label, action, data, enabled = true, style = "primary") =>
+var money= (value) => "$" + number(value);
+var date = (value) => new Date(value).toLocaleString();
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items)
       .map(
@@ -44,8 +44,8 @@ const select = (name, items, selected, disabled = false) =>
 
 /* Check if the current player is an admin or moderator */
 function isAdminOrMod(state) {
-  const n = state?.nation || {};
-  const p = state?.player || {};
+var n = state?.nation || {};
+var p = state?.player || {};
   return (
     n.isAdmin === true ||
     n.role === "admin" ||
@@ -61,9 +61,8 @@ function renderAdminTab(state) {
   if (!state || !isAdminOrMod(state)) {
     return "";
   }
-
-  const n = state.nation || {};
-  const p = state.player || {};
+var n = state.nation || {};
+var p = state.player || {};
 
   return `
     <header class="page-heading">
@@ -149,3 +148,7 @@ function input(label, name, value = "", type = "text", extra = "") {
 }
 
 window.AdminTab = { render: renderAdminTab, isAdminOrMod };
+
+
+
+

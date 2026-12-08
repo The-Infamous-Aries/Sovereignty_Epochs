@@ -7,25 +7,22 @@
  * Sets: window.TarotModal
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const READING_TYPES = {
+var READING_TYPES = {
   single: { label: "1 Card · The Moment", count: 1 },
   three: { label: "3 Cards · The Journey", count: 3 },
   five: { label: "5 Cards · The Crossroads", count: 5 },
 };
-
-const DECKS = {
+var DECKS = {
   traditional: { label: "Traditional (78)", dir: "cards" },
   cat: { label: "Cat Arcana (22)", dir: "cat cards" },
 };
-
-const SPREAD_POSITIONS = {
+var SPREAD_POSITIONS = {
   single: [{ id: "moment", label: "The Moment" }],
   three: [
     { id: "past", label: "Past" },
@@ -42,7 +39,7 @@ const SPREAD_POSITIONS = {
 };
 
 // Client-side tarot state (per session).
-const tarotModalState = {
+var tarotModalState = {
   type: "three",
   mode: "traditional",
   phase: "idle", // idle | shuffling | dealing | revealed
@@ -56,13 +53,14 @@ const tarotModalState = {
    ═════════════════════════════════════════════════════════════════════════════ */
 
 async function tarotApi(type, mode) {
-  const res = await fetch("/api/tarot/read", {
+var res = await fetch("/api/tarot/read", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type, mode }),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+var err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Tarot reading failed");
   }
   return res.json();
@@ -74,17 +72,16 @@ async function tarotApi(type, mode) {
 
 window.TarotModal = {
   render(state, catalog) {
-    const n = state?.nation;
-    const reading = tarotModalState.reading;
-    const phase = tarotModalState.phase;
-    const count = READING_TYPES[tarotModalState.type].count;
-    const positions = SPREAD_POSITIONS[tarotModalState.type];
-
-    const canShuffle = phase !== "shuffling" && phase !== "dealing";
-    const canDeal = phase === "shuffling";
+var n = state?.nation;
+var reading = tarotModalState.reading;
+var phase = tarotModalState.phase;
+var count = READING_TYPES[tarotModalState.type].count;
+var positions = SPREAD_POSITIONS[tarotModalState.type];
+var canShuffle = phase !== "shuffling" && phase !== "dealing";
+var canDeal = phase === "shuffling";
 
     // Shuffle animation: show animated card backs
-    let shuffleHtml = "";
+var shuffleHtml = "";
     if (phase === "shuffling" || phase === "dealing") {
       shuffleHtml = `<div class="fortune-tarot-shuffle">
         ${Array.from({ length: count }, (_, i) => `
@@ -94,12 +91,12 @@ window.TarotModal = {
     }
 
     // Card spread
-    let spreadHtml = "";
+var spreadHtml = "";
     if (reading) {
       spreadHtml = reading.cards.map((c, i) => {
-        const revealed = phase === "revealed" || i < tarotModalState.dealIndex;
-        const pos = positions.find((p) => p.id === c.position) || { label: c.position };
-        const orientation = c.isReversed ? "reversed" : "upright";
+var revealed = phase === "revealed" || i < tarotModalState.dealIndex;
+var pos = positions.find((p) => p.id === c.position) || { label: c.position };
+var orientation = c.isReversed ? "reversed" : "upright";
         return `
           <div class="fortune-tarot-position">
             <div class="fortune-tarot-card ${revealed ? "flipped" : ""} ${orientation}" data-index="${i}">
@@ -126,7 +123,7 @@ window.TarotModal = {
     }
 
     // Result panel
-    let resultHtml = "";
+var resultHtml = "";
     if (reading && phase === "revealed") {
       resultHtml = `
         <div class="fortune-tarot-result">
@@ -144,11 +141,11 @@ window.TarotModal = {
       <div class="fortune-modal-body">
         <div class="fortune-tarot-modal">
           <div class="fortune-tarot-controls">
-            <label class="fortune-control-label">Reading:</label>
-            <select id="tarot-type" onchange="window.TarotModalHandlers.setType(this.value)">${Object.entries(READING_TYPES).map(([k, v]) =>
+            <label class="fortune-control-label" for="tarot-type">Reading:</label>
+            <select id="tarot-type" data-tarot-type>${Object.entries(READING_TYPES).map(([k, v]) =>
               `<option value="${esc(k)}" ${k === tarotModalState.type ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>
-            <label class="fortune-control-label">Deck:</label>
-            <select id="tarot-deck" onchange="window.TarotModalHandlers.setMode(this.value)">${Object.entries(DECKS).map(([k, v]) =>
+            <label class="fortune-control-label" for="tarot-deck">Deck:</label>
+            <select id="tarot-deck" data-tarot-deck>${Object.entries(DECKS).map(([k, v]) =>
               `<option value="${esc(k)}" ${k === tarotModalState.mode ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>
             ${button("Shuffle Deck", "fortune:tarot:shuffle", {}, canShuffle, "secondary", "tarot-shuffle-btn")}
             ${button("Deal Cards", "fortune:tarot:deal", {}, canDeal, "primary", "tarot-deal-btn")}
@@ -182,8 +179,8 @@ window.TarotModalHandlers = {
     tarotModalState.phase = "shuffling";
     tarotModalState.dealIndex = 0;
     tarotModalState.reading = null;
-    const dealBtn = document.getElementById("tarot-deal-btn");
-    const shuffleBtn = document.getElementById("tarot-shuffle-btn");
+var dealBtn = document.getElementById("tarot-deal-btn");
+var shuffleBtn = document.getElementById("tarot-shuffle-btn");
     if (dealBtn) dealBtn.disabled = false;
     if (shuffleBtn) shuffleBtn.disabled = true;
     if (window.TarotModalRender) window.TarotModalRender();
@@ -202,34 +199,35 @@ window.TarotModalHandlers = {
     }
     tarotModalState.phase = "dealing";
     tarotModalState.dealIndex = 0;
-    const dealBtn = document.getElementById("tarot-deal-btn");
-    const shuffleBtn = document.getElementById("tarot-shuffle-btn");
+var dealBtn = document.getElementById("tarot-deal-btn");
+var shuffleBtn = document.getElementById("tarot-shuffle-btn");
     if (dealBtn) dealBtn.disabled = true;
     if (shuffleBtn) shuffleBtn.disabled = true;
-
-    let reading = null;
+var reading = null;
     try {
       reading = await tarotApi(tarotModalState.type, tarotModalState.mode);
     } catch {
       reading = null;
     }
     tarotModalState.reading = reading;
-    const count = READING_TYPES[tarotModalState.type].count;
+var count = READING_TYPES[tarotModalState.type].count;
 
     // Initial render: all cards face-down
     if (window.TarotModalRender) window.TarotModalRender();
 
-    // Deal cards one by one by flipping DOM cards directly
-    let dealt = 0;
-    const dealInterval = setInterval(() => {
+    // Deal cards one by one by flipping DOM cards directly.
+    // Do NOT re-render the modal during the animation — each render replaces
+    // innerHTML and would wipe out the flipped classes we just added.
+var dealt = 0;
+var dealInterval = setInterval(() => {
       dealt++;
       tarotModalState.dealIndex = Math.min(dealt, count);
-      const cardEl = document.querySelector(`.fortune-tarot-card[data-index="${dealt - 1}"]`);
+var cardEl = document.querySelector(`.fortune-tarot-card[data-index="${dealt - 1}"]`);
       if (cardEl) cardEl.classList.add("flipped");
-      if (window.TarotModalRender) window.TarotModalRender();
       if (dealt >= count) {
         clearInterval(dealInterval);
         tarotModalState.phase = "revealed";
+        // Final render: shows all cards flipped + synthesis/advice panel.
         if (window.TarotModalRender) window.TarotModalRender();
         if (dealBtn) dealBtn.disabled = false;
         if (shuffleBtn) shuffleBtn.disabled = false;
@@ -263,3 +261,7 @@ window.TarotModalHandlers = {
 window.TarotModalRequestRender = () => {
   // game.js will call renderModal() after these handlers
 };
+
+
+
+

@@ -7,67 +7,73 @@
  * Sets: window.WheelModal
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const money = (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-const button = (label, action, data, enabled = true, style = "primary", id = "") =>
+var button= (label, action, data, enabled = true, style = "primary", id = "") =>
   `<button id="${id}" class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const TOTAL_SLICES = 152;
-const DEG_PER_SLICE = 360 / TOTAL_SLICES;
+var TOTAL_SLICES = 152;
+var DEG_PER_SLICE = 360 / TOTAL_SLICES;
 
 // Client-side cache of the daily wheel slice order (name/icon/color/type).
-let wheelSlicesCache = null;
+var wheelSlicesCache = null;
+var wheelSlicesFetching = false;
 
 async function fetchWheelSlices() {
+  if (wheelSlicesFetching) return;
+  wheelSlicesFetching = true;
   try {
-    const res = await fetch("/api/fortune", {
+var res = await fetch("/api/fortune", {
       method: "POST",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ game: "wheel", action: "getSlices", data: {} }),
     });
     if (res.ok) {
-      const json = await res.json();
+var json = await res.json();
       if (json.ok && Array.isArray(json.slices)) {
         wheelSlicesCache = json.slices;
       }
     }
   } catch {
     // Ignore; slices will fall back to placeholders.
+  } finally {
+    wheelSlicesFetching = false;
   }
 }
 
-fetchWheelSlices();
+// Do NOT call fetchWheelSlices() at page load — the user isn't authenticated yet.
+// It is called lazily in WheelModal.render() the first time the modal opens.
 
 // Build SVG wedge path for slice i (center 200,200; outer 160; inner 40).
 function wedgePath(i) {
-  const cx = 200;
-  const cy = 200;
-  const rOuter = 160;
-  const rInner = 40;
-  const startAngle = (-90 + i * DEG_PER_SLICE) * (Math.PI / 180);
-  const endAngle = (-90 + (i + 1) * DEG_PER_SLICE) * (Math.PI / 180);
-  const x1 = cx + rInner * Math.cos(startAngle);
-  const y1 = cy + rInner * Math.sin(startAngle);
-  const x2 = cx + rOuter * Math.cos(startAngle);
-  const y2 = cy + rOuter * Math.sin(startAngle);
-  const x3 = cx + rOuter * Math.cos(endAngle);
-  const y3 = cy + rOuter * Math.sin(endAngle);
-  const x4 = cx + rInner * Math.cos(endAngle);
-  const y4 = cy + rInner * Math.sin(endAngle);
-  const largeArc = DEG_PER_SLICE > 180 ? 1 : 0;
+var cx = 200;
+var cy = 200;
+var rOuter = 160;
+var rInner = 40;
+var startAngle = (-90 + i * DEG_PER_SLICE) * (Math.PI / 180);
+var endAngle = (-90 + (i + 1) * DEG_PER_SLICE) * (Math.PI / 180);
+var x1 = cx + rInner * Math.cos(startAngle);
+var y1 = cy + rInner * Math.sin(startAngle);
+var x2 = cx + rOuter * Math.cos(startAngle);
+var y2 = cy + rOuter * Math.sin(startAngle);
+var x3 = cx + rOuter * Math.cos(endAngle);
+var y3 = cy + rOuter * Math.sin(endAngle);
+var x4 = cx + rInner * Math.cos(endAngle);
+var y4 = cy + rInner * Math.sin(endAngle);
+var largeArc = DEG_PER_SLICE > 180 ? 1 : 0;
   return `M ${x1} ${y1} L ${x2} ${y2} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${x3} ${y3} L ${x4} ${y4} A ${rInner} ${rInner} 0 ${largeArc} 0 ${x1} ${y1} Z`;
 }
 
 // Position for slice label/icon at mid-radius of slice midpoint.
 function labelPos(i) {
-  const cx = 200;
-  const cy = 200;
-  const rMid = 110;
-  const midAngle = (-90 + (i + 0.5) * DEG_PER_SLICE) * (Math.PI / 180);
+var cx = 200;
+var cy = 200;
+var rMid = 110;
+var midAngle = (-90 + (i + 0.5) * DEG_PER_SLICE) * (Math.PI / 180);
   return { x: cx + rMid * Math.cos(midAngle), y: cy + rMid * Math.sin(midAngle) };
 }
 
@@ -87,25 +93,29 @@ function sliceText(slice) {
 
 window.WheelModal = {
   render(state, catalog) {
-    const n = state?.nation;
-    const casino = n?.casino || {};
-    const games = casino.games || {};
-    const wheelStats = games.wheel || {};
-    const freeUsed = wheelStats.freeSpinUsedToday || 0;
-    const now = Date.now();
-    const dayStart = new Date();
+var n = state?.nation;
+    // Fetch slices on first render (user is now authenticated).
+    if (!wheelSlicesCache && !wheelSlicesFetching) {
+      fetchWheelSlices();
+    }
+var casino = n?.casino || {};
+var games = casino.games || {};
+var wheelStats = games.wheel || {};
+var freeUsed = wheelStats.freeSpinUsedToday || 0;
+var now = Date.now();
+var dayStart = new Date();
     dayStart.setUTCHours(0, 0, 0, 0);
-    const dayStartedMs = dayStart.getTime();
-    const isFree = freeUsed !== dayStartedMs;
-    const cost = isFree ? 0 : 1000;
-    const moneyVal = n?.money || 0;
-    const canAfford = isFree || moneyVal >= cost;
+var dayStartedMs = dayStart.getTime();
+var isFree = freeUsed !== dayStartedMs;
+var cost = isFree ? 0 : 1000;
+var moneyVal = n?.money || 0;
+var canAfford = isFree || moneyVal >= cost;
 
     // Build 152 slices from cached daily wheel order; fallback to empty icons.
-    const wheelSlices = wheelSlicesCache || [];
-    let slicesHtml = "";
+var wheelSlices = wheelSlicesCache || [];
+var slicesHtml = "";
     for (let i = 0; i < TOTAL_SLICES; i++) {
-      const s = wheelSlices[i] || { index: i, name: "Slice", icon: "" };
+var s = wheelSlices[i] || { index: i, name: "Slice", icon: "" };
       s.index = i;
       slicesHtml += `
         <g class="wheel-slice" data-slice="${i}" transform="rotate(${i * DEG_PER_SLICE}, 200, 200)">
@@ -115,8 +125,7 @@ window.WheelModal = {
         </g>
       `;
     }
-
-    const canSpin = canAfford && wheelModalState.phase !== "spinning";
+var canSpin = canAfford && wheelModalState.phase !== "spinning";
 
     return `
       <div class="fortune-modal-header">
@@ -164,8 +173,7 @@ window.WheelModal.displayName = "WheelModal";
 // ══════════════════════════════════════════════════════════════════════════════════════════════
 // WHEEL ANIMATION STATE (client-side, per-session)
 // ══════════════════════════════════════════════════════════════════════════════════════════════
-
-const wheelModalState = {
+var wheelModalState = {
   phase: "idle", // idle | spinning | settling | zoomed
   currentDeg: 0,
   targetDeg: 0,
@@ -186,10 +194,10 @@ function $wheel(id) {
 
 function setWheelPhase(phase) {
   wheelModalState.phase = phase;
-  const spinBtn = $wheel("fortune-wheel-spin-btn");
-  const stopBtn = $wheel("fortune-wheel-stop-btn");
-  const zoom = $wheel("fortune-wheel-zoom");
-  const svg = $wheel("fortune-wheel-svg");
+var spinBtn = $wheel("fortune-wheel-spin-btn");
+var stopBtn = $wheel("fortune-wheel-stop-btn");
+var zoom = $wheel("fortune-wheel-zoom");
+var svg = $wheel("fortune-wheel-svg");
 
   if (spinBtn) spinBtn.disabled = phase === "spinning" || phase === "settling";
   if (stopBtn) stopBtn.disabled = phase !== "spinning";
@@ -207,14 +215,14 @@ function easeOutCubic(t) {
 // Bumper bump: as wheel passes a stop deg, add a small oscillating bounce.
 function bumperBounce(progress, stops) {
   // Find stops that have been passed by this progress (degrees rotated)
-  const degRotated = progress; // 0..totalDegrees
-  let bump = 0;
+var degRotated = progress; // 0..totalDegrees
+var bump = 0;
   for (const st of stops || []) {
-    const bounce = Number(st.bounce) || 0;
+var bounce = Number(st.bounce) || 0;
     if (!bounce) continue;
     if (degRotated >= st.deg && degRotated < st.deg + 60) {
       // Within 60 deg after passing this stop: apply decaying bounce
-      const t = (degRotated - st.deg) / 60;
+var t = (degRotated - st.deg) / 60;
       bump += Math.sin(t * Math.PI * 2) * bounce * (1 - t);
     }
   }
@@ -222,11 +230,11 @@ function bumperBounce(progress, stops) {
 }
 
 function stopWheel() {
-  const st = wheelModalState;
+var st = wheelModalState;
   if (st.phase !== "spinning") return;
   if (st.raf) cancelAnimationFrame(st.raf);
   st.currentDeg = st.targetDeg;
-  const svg = $wheel("fortune-wheel-svg");
+var svg = $wheel("fortune-wheel-svg");
   if (!svg) return;
   svg.style.transform = `rotate(${st.targetDeg}deg)`;
   svg.classList.remove("wheel-spinning");
@@ -237,18 +245,18 @@ function stopWheel() {
 }
 
 function animateWheel() {
-  const st = wheelModalState;
-  const now = Date.now();
-  const elapsed = now - st.startTime;
-  let progress = Math.min(elapsed / st.duration, 1);
+var st = wheelModalState;
+var now = Date.now();
+var elapsed = now - st.startTime;
+var progress = Math.min(elapsed / st.duration, 1);
 
   // Base rotation: ease out cubic from 0 to totalDegrees
-  const baseDeg = easeOutCubic(progress) * st.totalDegrees;
-  const bump = bumperBounce(baseDeg, st.stops);
-  const totalDeg = baseDeg + bump;
+var baseDeg = easeOutCubic(progress) * st.totalDegrees;
+var bump = bumperBounce(baseDeg, st.stops);
+var totalDeg = baseDeg + bump;
 
   st.currentDeg = totalDeg;
-  const svg = $wheel("fortune-wheel-svg");
+var svg = $wheel("fortune-wheel-svg");
   if (!svg) {
     // Modal closed mid-spin — stop animation
     if (st.raf) cancelAnimationFrame(st.raf);
@@ -274,12 +282,12 @@ function animateWheel() {
 }
 
 function showZoom(slice) {
-  const zoom = $wheel("fortune-wheel-zoom");
-  const zoomIcon = $wheel("fortune-wheel-zoom-icon");
-  const zoomName = $wheel("fortune-wheel-zoom-name");
-  const zoomType = $wheel("fortune-wheel-zoom-type");
-  const spinAgain = $wheel("fortune-wheel-spin-again-btn");
-  const svg = $wheel("fortune-wheel-svg");
+var zoom = $wheel("fortune-wheel-zoom");
+var zoomIcon = $wheel("fortune-wheel-zoom-icon");
+var zoomName = $wheel("fortune-wheel-zoom-name");
+var zoomType = $wheel("fortune-wheel-zoom-type");
+var spinAgain = $wheel("fortune-wheel-spin-again-btn");
+var svg = $wheel("fortune-wheel-svg");
   if (!zoom || !slice) return;
   if (svg && wheelModalState.targetDeg !== undefined) {
     svg.style.transform = ""; // clear inline spin transform
@@ -293,7 +301,7 @@ function showZoom(slice) {
 }
 
 function resetWheel() {
-  const st = wheelModalState;
+var st = wheelModalState;
   if (st.raf) cancelAnimationFrame(st.raf);
   st.phase = "idle";
   st.currentDeg = 0;
@@ -306,7 +314,7 @@ function resetWheel() {
   st.lastWin = null;
   st.lastPayout = 0;
   st.physics = null;
-  const svg = $wheel("fortune-wheel-svg");
+var svg = $wheel("fortune-wheel-svg");
   if (svg) {
     svg.style.transform = "rotate(0deg)";
     svg.classList.remove("wheel-spinning", "wheel-zoomed");
@@ -318,7 +326,7 @@ function resetWheel() {
 // Expose for game.js click handlers
 window.WheelModalState = wheelModalState;
 window.WheelModalAnimate = (physics, winningSlice) => {
-  const st = wheelModalState;
+var st = wheelModalState;
   st.physics = physics;
   st.winningSlice = winningSlice;
   st.totalDegrees = physics.totalDegrees;
@@ -336,3 +344,7 @@ window.WheelModalAnimate = (physics, winningSlice) => {
 };
 window.WheelModalReset = resetWheel;
 window.WheelModalStop = stopWheel;
+
+
+
+

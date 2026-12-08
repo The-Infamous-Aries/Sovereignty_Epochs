@@ -15,12 +15,11 @@
  * Sets: window.FortuneModals
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-
-const GAME_MODALS = {
+var GAME_MODALS = {
   scratchOff: "ScratchOffModal",
   wheel: "WheelModal",
   keno: "KenoModal",
@@ -30,9 +29,9 @@ const GAME_MODALS = {
 };
 
 function modalForGame(game) {
-  const clsName = GAME_MODALS[game];
+var clsName = GAME_MODALS[game];
   if (!clsName) return null;
-  const cls = window[clsName];
+var cls = window[clsName];
   if (!cls || !cls.render) return null;
   return cls;
 }
@@ -43,7 +42,7 @@ function modalForGame(game) {
 
 window.FortuneModals = {
   renderModal(state, catalog, game) {
-    const modalCls = modalForGame(game);
+var modalCls = modalForGame(game);
     if (!modalCls) {
       return `<div class="empty">Fortune game "${esc(game)}" not available.</div>`;
     }
@@ -57,3 +56,6 @@ window.FortuneModals = {
 };
 
 window.FortuneModals.displayName = "FortuneModals";
+
+
+

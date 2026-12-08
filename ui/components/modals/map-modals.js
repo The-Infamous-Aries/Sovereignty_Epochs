@@ -10,42 +10,62 @@
  *
  * Exports:
  *   window.MapModals — { declareWarModalContent, proposeTreatyModalContent,
- *                        launchAttackModalContent, nationToggleContent,
  *                        allianceToggleContent }
  *
  * Wiring:
  *   game.js renders these via renderModal() when modalMode matches.
  *   Click handlers for data-action="declareWar", "proposeTreaty",
- *   "launchAttack", "openNationToggle", "openAllianceToggle" route here.
+ *   "openNationToggle", "openAllianceToggle" route here.
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const money = (value) => "$" + Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
-const number = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (value) => "$" + Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+var number= (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-const WAR_TYPES = [
+// ── Level / Rank icon helpers (mirror Player.getLevelIconPath / getRankIconPath) ──
+var LEVEL_TIERS = ["iron", "bronze", "silver", "gold", "frost", "crystal", "amethyst"];
+
+function levelIconPath(level) {
+  if (!level) return "";
+var tierIndex = Math.min(6, Math.floor((level - 1) / 10));
+var tier = LEVEL_TIERS[tierIndex];
+var levelInTier = ((level - 1) % 10) + 1;
+  return `assets/images/Levels/${tier}/badge_${tier}_${String(levelInTier).padStart(2, '0')}.png`;
+}
+
+function rankIconPath(totalLegendaryLevels) {
+  if (!totalLegendaryLevels || totalLegendaryLevels < 1) return "";
+var rank = Math.min(48, Math.max(1, totalLegendaryLevels));
+  return `assets/images/Rank/${rank}.png`;
+}
+// Local button helper — mirrors game.js button() but always uses data-action + data-target
+// (map-modals never has access to the game.js closure)
+function button(label, action, data, enabled = true, style = "primary") {
+  var payload = JSON.stringify(data || {});
+  return `<button class="${esc(style)}" data-action="${esc(action)}" data-payload="${esc(payload)}" data-target="${esc((data && data.target) || "")}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
+}
+
+var WAR_TYPES = [
   { key: "conventional", label: "Conventional War" },
   { key: "economic", label: "Economic War" },
   { key: "total", label: "Total War" },
 ];
-
-const CASUS_BELLI = [
+var CASUS_BELLI = [
   { key: "territorial", label: "Territorial Dispute" },
   { key: "ideological", label: "Ideological Conflict" },
   { key: "retaliation", label: "Retaliation" },
   { key: "preemptive", label: "Preemptive Strike" },
   { key: "expansion", label: "Territorial Expansion" },
 ];
-
-const TREATY_TYPES = [
+var TREATY_TYPES = [
   { key: "protectorate", label: "Protectorate Agreement", desc: "Protector guarantees protection in all wars" },
   { key: "extension", label: "Extension Pact", desc: "Act as one entity in all affairs" },
   { key: "mutualDefense", label: "Mutual Defense Pact", desc: "Both parties engage in ALL defensive wars" },
@@ -68,36 +88,31 @@ class MapModalsSystem {
        NATION TOGGLE CONTENT (map nation click)
        ══════════════════════════════════════════════════════════════════════ */
 
-    nationToggleContent(state, targetNation) {
-        const n = state.nation;
-        const catalog = state.catalog;
-        const t = targetNation;
-
-        const isAtWar = (state.wars || []).some(
+    nationToggleContent(state, targetNation, catalog) {
+var n = state.nation;
+      catalog = catalog || state.catalog || {};
+var t = targetNation;
+var isAtWar = (state.wars || []).some(
           (w) => w.status !== "ended" && w.participants.includes(n.id) && w.participants.includes(t.id),
         );
-        const canDeclare = !isAtWar && t.id !== n.id && !n.motionModifiers?.peace && !t.motionModifiers?.peace;
-        const hasDiplomacy = n.improvements?.internalAffairsOffice || false;
-
-        const relationship = n.relationships?.[t.id] || "neutral";
-        const relLabels = { friend: "Friend", bestFriend: "Best Friend", foe: "Foe", nemesis: "Nemesis", neutral: "Neutral" };
-        const relIcons = { friend: "🤝", bestFriend: "❤️", foe: "👊", nemesis: "💀", neutral: "○" };
-
-        const units = state.units || {};
-        const unitTypes = ["soldiers", "tanks", "aircraft", "ships", "missiles", "nukes"];
-        const unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", missiles: "Missiles", nukes: "Nukes" };
-
-        const unitRows = unitTypes
+var canDeclare = !isAtWar && t.id !== n.id && !n.motionModifiers?.peace && !t.motionModifiers?.peace;
+var hasDiplomacy = n.improvements?.internalAffairsOffice || false;
+var relationship = n.relationships?.[t.id] || "neutral";
+var relLabels = { friend: "Friend", bestFriend: "Best Friend", foe: "Foe", nemesis: "Nemesis", neutral: "Neutral" };
+var relIcons = { friend: "🤝", bestFriend: "❤️", foe: "👊", nemesis: "💀", neutral: "○" };
+var units = state.units || {};
+var unitTypes = ["soldiers", "tanks", "aircraft", "ships", "missiles", "nukes"];
+var unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", missiles: "Missiles", nukes: "Nukes" };
+var unitRows = unitTypes
           .filter((type) => type !== "spies")
           .map((type) => {
-            const q = units[type] || {};
-            const owned = t.militaryUnits?.[type]?.owned || q?.owned || 0;
+var q = units[type] || {};
+var owned = t.militaryUnits?.[type]?.owned || q?.owned || 0;
             return `<tr><td>${esc(unitLabels[type])}</td><td>${number(owned)}</td></tr>`;
           })
           .join("");
-
-        const flagSrc = t.flag?.type === "designed" ? t.flag.data : `assets/images/Colors/${t.factionKey}.png`;
-        const flagFallback = catalog?.colors?.[t.factionKey]?.name?.[0] || "?";
+var flagSrc = t.flag?.type === "designed" ? t.flag.data : `assets/images/Colors/${t.factionKey}.png`;
+var flagFallback = catalog?.colors?.[t.factionKey]?.name?.[0] || "?";
 
         return `<form method="dialog" id="nation-toggle-modal-form">
           <div class="modal-eyebrow">Nation Profile</div>
@@ -110,6 +125,11 @@ class MapModalsSystem {
             </div>
             <div class="nation-toggle-info">
               <div class="nation-toggle-name">${esc(t.name)}</div>
+              ${t.level ? `<div class="nation-toggle-progression">
+                <img src="${esc(levelIconPath(t.level))}" class="nation-toggle-level-icon" alt="Level ${t.level}" width="24" height="24">
+                <span class="nation-toggle-level-text">Level ${t.level}</span>
+                ${t.totalLegendaryLevels >= 1 ? `<img src="${esc(rankIconPath(t.totalLegendaryLevels))}" class="nation-toggle-rank-icon" alt="Legendary ×${t.totalLegendaryLevels}" width="16" height="16"><span class="nation-toggle-legendary-text">Legendary ×${t.totalLegendaryLevels}</span>` : ""}
+              </div>` : ""}
               <div class="nation-toggle-ruler">Ruler: ${esc(t.leader)}</div>
               <div class="nation-toggle-govrel">
                 <span>${esc(catalog?.governments?.[t.government]?.name || t.government)}</span> •
@@ -123,7 +143,6 @@ class MapModalsSystem {
               ${button("Message", "openMessage", { target: t.id }, true)}
               ${button("Declare War", "declareWar", { target: t.id }, canDeclare, "danger")}
               ${button("Treaty", "proposeTreaty", { target: t.id }, hasDiplomacy && !isAtWar)}
-              ${button("Launch Attack", "launchAttack", { target: t.id }, !isAtWar && t.id !== n.id, "danger")}
             </div>
           </div>
 
@@ -145,6 +164,20 @@ class MapModalsSystem {
                 ${button("Foe", "setRelationship", { target: t.id, type: "foe" }, relationship !== "foe")}
               </div>
             </div>
+            ${(t.relics && t.relics.length > 0) ? `
+            <div class="nation-toggle-section">
+              <h3>National Relics</h3>
+              <div class="toggle-relics">
+                ${t.relics.map(r => `
+                  <div class="relic-entry" title="${esc(r.name || '')} • ${esc(r.weeksRemaining || 0)} weeks remaining">
+                    <img src="${esc(r.icon || '')}" class="relic-icon" alt="${esc(r.name || '')}" width="32" height="32">
+                    <span class="relic-name">${esc(r.name || '')}</span>
+                    <span class="relic-weeks">${r.weeksRemaining}w</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ` : ''}
           </div>
 
           <div class="row dialog-actions">
@@ -157,39 +190,39 @@ class MapModalsSystem {
        ALLIANCE TOGGLE CONTENT (map alliance click)
        ══════════════════════════════════════════════════════════════════════ */
 
-    allianceToggleContent(state, targetAlliance) {
-        const n = state.nation;
-        const catalog = state.catalog;
-        const a = targetAlliance;
-        const isGov = n.allianceId === a.id && (a.founder === n.id || this._isAllianceGov(n, a, state));
-
-        const units = state.units || {};
-        const unitTypes = ["soldiers", "tanks", "aircraft", "ships", "missiles", "nukes"];
-        const unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", missiles: "Missiles", nukes: "Nukes" };
-
-        const unitRows = unitTypes.map((type) => {
-          let total = 0;
+    allianceToggleContent(state, targetAlliance, catalog) {
+var n = state.nation;
+      catalog = catalog || state.catalog || {};
+var a = targetAlliance;
+var isGov = n.allianceId === a.id && (a.founder === n.id || this._isAllianceGov(n, a, state));
+var units = state.units || {};
+var unitTypes = ["soldiers", "tanks", "aircraft", "ships", "missiles", "nukes"];
+var unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", missiles: "Missiles", nukes: "Nukes" };
+var unitRows = unitTypes.map((type) => {
+var total = 0;
           for (const memberId of Object.keys(a.members || {})) {
-            const m = state.nations?.find((x) => x.id === memberId);
+var m = state.nations?.find((x) => x.id === memberId);
             if (m && m.militaryUnits?.[type]?.owned) total += m.militaryUnits[type].owned;
           }
           return `<tr><td>${esc(unitLabels[type])}</td><td>${number(total)}</td></tr>`;
         }).join("");
-
-        const memberRows = Object.entries(a.members || {})
+var memberRows = Object.entries(a.members || {})
           .map(([memberId, role]) => {
-            const member = state.nations?.find((x) => x.id === memberId);
+var member = state.nations?.find((x) => x.id === memberId);
             if (!member) return "";
-            const roleName = a.government?.roles?.get?.(role)?.name || role || "Member";
+            // role may be a string (role key) or an object; alliance templates hold role defs
+var roleName = (catalog?.allianceTemplates?.[a.government]?.roles || [])
+              .find((r) => r.id === (typeof role === "object" ? role.role : role))?.name
+              || (typeof role === "object" ? role.role : role)
+              || "Member";
             return `<tr><td>${esc(member.name)}</td><td>${esc(roleName)}</td><td>${number(member.population || 0)}</td></tr>`;
           })
           .join("");
-
-        const treatyRows = (state.treaties || [])
+var treatyRows = (state.treaties || [])
           .filter((t) => (t.from === a.id || t.to === a.id) && t.status === "active")
           .map((t) => {
-            const otherId = t.from === a.id ? t.to : t.from;
-            const other = state.nations?.find((x) => x.id === otherId);
+var otherId = t.from === a.id ? t.to : t.from;
+var other = state.nations?.find((x) => x.id === otherId);
             return `<tr><td>${esc(catalog?.treatyTypes?.[t.type]?.name || human(t.type))}</td><td>${esc(other ? other.name : "Unknown")}</td></tr>`;
           })
           .join("");
@@ -237,31 +270,30 @@ class MapModalsSystem {
        DECLARE WAR MODAL
        ══════════════════════════════════════════════════════════════════════ */
 
-    declareWarModalContent(state, targetNationId) {
-        const n = state.nation;
-        const catalog = state.catalog;
-        const target = state.nations?.find((x) => x.id === targetNationId);
-
-        const casusOptions = CASUS_BELLI.map((c) => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join("");
-        const warTypeOptions = WAR_TYPES.map((w) => `<option value="${esc(w.key)}">${esc(w.label)}</option>`).join("");
+    declareWarModalContent(state, targetNationId, catalog) {
+var n = state.nation;
+      catalog = catalog || state.catalog || {};
+var target = state.nations?.find((x) => x.id === targetNationId);
+var casusOptions = CASUS_BELLI.map((c) => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join("");
+var warTypeOptions = WAR_TYPES.map((w) => `<option value="${esc(w.key)}">${esc(w.label)}</option>`).join("");
 
         return `<form id="declare-war-modal-form">
           <div class="modal-eyebrow">Declare War</div>
           <h2 id="nation-dialog-title">Declare War on ${esc(target?.name || "Unknown")}</h2>
 
           <div class="modal-form-group">
-            <label>Casus Belli <span class="map-req">*</span></label>
-            <select name="casusBelli" required>${casusOptions}</select>
+            <label for="map-casus-belli">Casus Belli <span class="map-req">*</span></label>
+            <select id="map-casus-belli" name="casusBelli" required>${casusOptions}</select>
           </div>
 
           <div class="modal-form-group">
-            <label>War Type <span class="map-req">*</span></label>
-            <select name="warType" required>${warTypeOptions}</select>
+            <label for="map-war-type">War Type <span class="map-req">*</span></label>
+            <select id="map-war-type" name="warType" required>${warTypeOptions}</select>
           </div>
 
           <div class="modal-form-group">
-            <label>Reason <span class="map-req">*</span></label>
-            <input name="reason" type="text" required maxlength="300"
+            <label for="map-war-reason">Reason <span class="map-req">*</span></label>
+            <input id="map-war-reason" name="reason" type="text" required maxlength="300"
                    placeholder="Reason for declaring war">
           </div>
 
@@ -281,12 +313,11 @@ class MapModalsSystem {
        PROPOSE TREATY MODAL
        ══════════════════════════════════════════════════════════════════════ */
 
-    proposeTreatyModalContent(state, targetNationId) {
-        const n = state.nation;
-        const catalog = state.catalog;
-        const target = state.nations?.find((x) => x.id === targetNationId);
-
-        const treatyOptions = TREATY_TYPES.map((t) => `<option value="${esc(t.key)}">${esc(t.label)} — ${esc(t.desc)}</option>`).join("");
+    proposeTreatyModalContent(state, targetNationId, catalog) {
+var n = state.nation;
+      catalog = catalog || state.catalog || {};
+var target = state.nations?.find((x) => x.id === targetNationId);
+var treatyOptions = TREATY_TYPES.map((t) => `<option value="${esc(t.key)}">${esc(t.label)} — ${esc(t.desc)}</option>`).join("");
 
         return `<form id="propose-treaty-modal-form" data-command="treatyPropose">
           <div class="modal-eyebrow">Propose Treaty</div>
@@ -295,19 +326,19 @@ class MapModalsSystem {
           <input type="hidden" name="target" value="${esc(targetNationId)}">
 
           <div class="modal-form-group">
-            <label>Treaty Type <span class="map-req">*</span></label>
-            <select name="type" required>${treatyOptions}</select>
+            <label for="map-treaty-type">Treaty Type <span class="map-req">*</span></label>
+            <select id="map-treaty-type" name="type" required>${treatyOptions}</select>
           </div>
 
           <div class="modal-form-group">
-            <label>Compensation ($)</label>
-            <input name="compensation" type="number" value="0" min="0" max="1000000000"
+            <label for="map-treaty-compensation">Compensation ($)</label>
+            <input id="map-treaty-compensation" name="compensation" type="number" value="0" min="0" max="1000000000"
                    placeholder="0">
           </div>
 
           <div class="modal-form-group treaty-duration-group">
-            <label>Duration (real days, 0 = permanent)</label>
-            <input name="duration" type="number" value="7" min="0" max="30"
+            <label for="map-treaty-duration">Duration (real days, 0 = permanent)</label>
+            <input id="map-treaty-duration" name="duration" type="number" value="7" min="0" max="30"
                    placeholder="7">
           </div>
 
@@ -327,69 +358,6 @@ class MapModalsSystem {
        LAUNCH ATTACK MODAL
        ══════════════════════════════════════════════════════════════════════ */
 
-    launchAttackModalContent(state, targetNationId) {
-        const n = state.nation;
-        const catalog = state.catalog;
-        const target = state.nations?.find((x) => x.id === targetNationId);
-
-        const units = state.units || {};
-        const hasMissiles = (units.missiles?.owned || 0) > 0 && n.currentIntuition >= 25;
-        const hasNukes = (units.nukes?.owned || 0) > 0 && n.currentIntuition >= 50 && !n.motionModifiers?.nuclearBan;
-        const hasSpies = (units.spies?.owned || 0) > 0 && n.currentIntuition >= 10;
-
-        const isAtWar = (state.wars || []).some(
-          (w) => w.status !== "ended" && w.participants.includes(n.id) && w.participants.includes(targetNationId),
-        );
-
-        const existingWar = isAtWar
-          ? (state.wars || []).find((w) => w.status !== "ended" && w.participants.includes(n.id) && w.participants.includes(targetNationId))
-          : null;
-
-        const missileOpt = `<option value="missiles" ${!hasMissiles ? "disabled" : ""}>Missile Strike (${number(units.missiles?.owned || 0)} available, Intuition 25+)</option>`;
-        const nukeOpt = `<option value="nukes" ${!hasNukes ? "disabled" : ""}>Nuclear Strike (${number(units.nukes?.owned || 0)} available, Intuition 50+)</option>`;
-        const spyOpt = `<option value="spies" ${!hasSpies ? "disabled" : ""}>Spy Operation (${number(units.spies?.owned || 0)} available, Intuition 10+)</option>`;
-
-        return `<form id="launch-attack-modal-form">
-          <div class="modal-eyebrow">Launch Attack</div>
-          <h2 id="nation-dialog-title">Attack ${esc(target?.name || "Unknown")}</h2>
-
-          <div class="modal-form-group">
-            <label>Attack Type <span class="map-req">*</span></label>
-            <select name="attackType" required>
-              ${missileOpt}
-              ${nukeOpt}
-              ${spyOpt}
-            </select>
-          </div>
-
-          ${existingWar ? `
-          <div class="modal-form-group">
-            <label>Active War</label>
-            <input type="text" value="${esc(existingWar.reason)}" disabled readonly>
-            <p class="muted">Attack will be launched in the existing war.</p>
-          </div>
-          ` : `
-          <div class="modal-form-group">
-            <label>War Reason</label>
-            <input name="reason" type="text" value="Territorial dispute" maxlength="300">
-            <p class="muted">Not currently at war. Declaring war will start a 15-minute preparation window.</p>
-          </div>
-          `}
-
-          <div class="map-alerts">
-            ${!hasMissiles ? '<div class="map-alert blocked">⚠ Missile strike blocked: insufficient missiles or intuition.</div>' : ''}
-            ${!hasNukes ? '<div class="map-alert blocked">⚠ Nuclear strike blocked: insufficient nukes, intuition, or nuclear ban active.</div>' : ''}
-            ${!hasSpies ? '<div class="map-alert blocked">⚠ Spy operation blocked: insufficient spies or intuition.</div>' : ''}
-          </div>
-
-          <div class="row dialog-actions">
-            <button value="cancel">Cancel</button>
-            <button class="primary danger" data-action="launchAttack" ${(!hasMissiles && !hasNukes && !hasSpies) ? "disabled" : ""}>
-              Launch Attack
-            </button>
-          </div>
-        </form>`;
-    }
 
     /* ═══════════════════════════════════════════════════════════════════════
        HELPERS
@@ -398,18 +366,18 @@ class MapModalsSystem {
     _isAllianceGov(nation, alliance, state) {
       if (!nation || !alliance) return false;
       if (alliance.founder === nation.id) return true;
-      const member = alliance.members?.get?.(nation.id) || alliance.members?.[nation.id];
-      if (member) {
-        const roleId = member.role || member;
-        const roles = alliance.government?.roles;
-        if (roles && roles.get) {
-          const role = roles.get(roleId);
-          if (role && role.permissions && role.permissions.includes("all")) return true;
-        }
-        if (member.permissions && member.permissions.includes("all")) return true;
-      }
+      // members is a plain object {nationId: roleKey} from the server
+var roleKey = alliance.members?.[nation.id];
+      if (!roleKey) return false;
+var roles = alliance.permissions || [];
+      if (roles.includes("all")) return true;
+      // Check via allianceTemplates in world state
       return false;
     }
 }
 
 window.MapModals = new MapModalsSystem();
+
+
+
+

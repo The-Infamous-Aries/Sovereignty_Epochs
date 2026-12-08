@@ -13,24 +13,23 @@
    LOCAL UI HELPERS
    ═════════════════════════════════════════════════════════════════════════ */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (value) => "$" + number(value);
-const date = (value) => new Date(value).toLocaleString();
+var money= (value) => "$" + number(value);
+var date = (value) => new Date(value).toLocaleString();
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items)
       .map(
@@ -40,11 +39,11 @@ const select = (name, items, selected, disabled = false) =>
       .join("")
   }</select>`;
 
-const empty = (message) => `<div class="empty">${esc(message)}</div>`;
-const badge = (value, style = "") =>
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var badge= (value, style = "") =>
   `<span class="badge ${style}">${esc(value)}</span>`;
 
-const heading = (title, subtitle, kicker = "Team management") =>
+var heading= (title, subtitle, kicker = "Team management") =>
   `<header class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div></header>`;
 
 /* ═════════════════════════════════════════════════════════════════════════
@@ -52,11 +51,11 @@ const heading = (title, subtitle, kicker = "Team management") =>
    ═════════════════════════════════════════════════════════════════════════ */
 
 function icon(group, key) {
-  const src = (window.Assets && window.Assets.icon
-    ? window.Assets.icon(group, key)
-    : null) || (window.UIHelpers && window.UIHelpers.icon
-    ? null
-    : null);
+var src = (window.EmpireAssets && window.EmpireAssets.icon
+      ? window.EmpireAssets.icon(group, key)
+      : null) || (window.UIHelpers && window.UIHelpers.icon
+      ? null
+      : null);
   if (src) return `<img class="game-icon" src="${esc(src)}" alt="${esc(key)}" width="24" height="24" loading="lazy" decoding="async">`;
   return "";
 }
@@ -82,7 +81,7 @@ function normalizeEntries(raw) {
 
 function playerRating(p) {
   if (p.rating != null) return Number(p.rating || 0);
-  const vals = Object.values(p.attributes || {});
+var vals = Object.values(p.attributes || {});
   return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
 }
 function teamAverageRating(players) {
@@ -91,8 +90,8 @@ function teamAverageRating(players) {
 }
 
 function sportPositions(sport) {
-  const cfg = (catalog && catalog.sports && catalog.sports.positions) || {};
-  let pos = cfg[sport];
+var cfg = (catalog && catalog.sports && catalog.sports.positions) || {};
+var pos = cfg[sport];
   if (!pos) return [];
   if (sport === "football" && pos.offense && pos.defense)
     return [...pos.offense, ...pos.defense];
@@ -100,7 +99,7 @@ function sportPositions(sport) {
 }
 
 function stadiumUpgradeBonus(key, level) {
-  const bonuses = {
+var bonuses = {
     Seating: `+${level * 5000} capacity`,
     Gym: `+${Math.round(level * 10)}% skill gain`,
     "Medical Center": `+${Math.round(level * 10)}% injury recovery`,
@@ -117,30 +116,28 @@ function stadiumUpgradeBonus(key, level) {
    ═════════════════════════════════════════════════════════════════════════ */
 
 function renderTeamTab(state, activeSport, catalog) {
-  const n = state.nation;
-  const s = state.sports || {};
-  const own = s.own || {};
-  const freeAgents = normalizeMap(s.freeAgents);
-
-  const sportTypes = (catalog && catalog.sports && catalog.sports.types) || [
+var n = state.nation;
+var s = state.sports || {};
+var own = s.own || {};
+var freeAgents = normalizeMap(s.freeAgents);
+var sportTypes = (catalog && catalog.sports && catalog.sports.types) || [
     "basketball",
     "hockey",
     "soccer",
     "football",
   ];
-  const unlockedSports = sportTypes.filter((sp) => !!n.wonders[`${sp}Stadium`]);
-  const ownedSports = unlockedSports.filter((sp) => own[sp]);
+var unlockedSports = sportTypes.filter((sp) => !!n.wonders[`${sp}Stadium`]);
+var ownedSports = unlockedSports.filter((sp) => own[sp]);
 
   if (activeSport && !ownedSports.includes(activeSport)) activeSport = null;
   if (!activeSport && ownedSports.length) activeSport = ownedSports[0];
-
-  const creationCost = catalog && catalog.sports && catalog.sports.creationCost
+var creationCost = catalog && catalog.sports && catalog.sports.creationCost
     ? catalog.sports.creationCost
     : 10000000;
 
   // No teams yet: show create prompts for unlocked sports.
   if (!ownedSports.length) {
-    const createCards = unlockedSports
+var createCards = unlockedSports
       .map(
         (sp) =>
           `<section class="card team-create-card"><div class="row spread"><h2>${icon(
@@ -167,30 +164,26 @@ function renderTeamTab(state, activeSport, catalog) {
       )
       .join("")}</div>${createCards}`;
   }
-
-  const sport = activeSport;
-  const team = own[sport];
+var sport = activeSport;
+var team = own[sport];
   if (!team) return `${heading("Team Management", "No team found for this sport.", "Team management")}<p class="muted">Select a sport above.</p>`;
-
-  const players = normalizeMap(team.players);
-  const rosterEntries = normalizeEntries(team.roster);
-  const subsEntries = normalizeEntries(team.subs);
-  const rosterMap = new Map(rosterEntries);
-  const subsMap = new Map(subsEntries.map(([k, v]) => [k, Array.isArray(v) ? v : [v]]));
-  const starterIds = new Set(rosterEntries.map(([, v]) => v).filter(Boolean));
-  const subIds = new Set();
+var players = normalizeMap(team.players);
+var rosterEntries = normalizeEntries(team.roster);
+var subsEntries = normalizeEntries(team.subs);
+var rosterMap = new Map(rosterEntries);
+var subsMap = new Map(subsEntries.map(([k, v]) => [k, Array.isArray(v) ? v : [v]]));
+var starterIds = new Set(rosterEntries.map(([, v]) => v).filter(Boolean));
+var subIds = new Set();
   subsMap.forEach((ids) => ids.forEach((id) => subIds.add(id)));
-
-  const positions = sportPositions(sport);
-  const avgRating = teamAverageRating(players);
-  const stats = team.stats || {};
-  const stadium = team.stadium || {};
-  const upgradeCosts = team.upgradeCosts || {};
-
-  const eligibleStarters = players.filter((p) => !p.isInjured && !p.isRetired);
+var positions = sportPositions(sport);
+var avgRating = teamAverageRating(players);
+var stats = team.stats || {};
+var stadium = team.stadium || {};
+var upgradeCosts = team.upgradeCosts || {};
+var eligibleStarters = players.filter((p) => !p.isInjured && !p.isRetired);
 
   // ── Sport tabs ──────────────────────────────────────────────────────
-  const sportTabs = ownedSports
+var sportTabs = ownedSports
     .map(
       (sp) =>
         `<button class="team-sport-tab ${sp === sport ? "active" : ""}" data-view="sport" data-value="${esc(sp)}">${icon("Sports", sp)}${human(sp)}</button>`,
@@ -198,9 +191,9 @@ function renderTeamTab(state, activeSport, catalog) {
     .join("");
 
   // ── Stats section ───────────────────────────────────────────────────
-  const totalGames = (stats.wins || 0) + (stats.losses || 0) + (stats.draws || 0);
-  const winRate = totalGames === 0 ? 0 : Math.round(((stats.wins || 0) / totalGames) * 100);
-  const statsSection = `
+var totalGames = (stats.wins || 0) + (stats.losses || 0) + (stats.draws || 0);
+var winRate = totalGames === 0 ? 0 : Math.round(((stats.wins || 0) / totalGames) * 100);
+var statsSection = `
     <section class="card team-section">
       <div class="team-section-header"><h2>Stats</h2><span class="team-sport-badge">${human(sport)}</span></div>
       <div class="team-metrics">
@@ -218,48 +211,46 @@ function renderTeamTab(state, activeSport, catalog) {
     </section>`;
 
   // ── Roster section ──────────────────────────────────────────────────
-  const lineupGrid = positions
+var lineupGrid = positions
     .map(
       (position, idx) => {
-        const currentId = rosterMap.get(position);
-        const currentPlayer = currentId ? players.find((p) => p.id === currentId) : null;
-        const options = {};
+var currentId = rosterMap.get(position);
+var currentPlayer = currentId ? players.find((p) => p.id === currentId) : null;
+var options = {};
         eligibleStarters
           .filter((p) => p.position === position || (sport === "football" && p.footballPosition && (p.footballPosition.offense === position || p.footballPosition.defense === position)))
           .forEach((p) => {
             options[p.id] = `${esc(p.name)} ${playerRating(p) ? "� " + playerRating(p) : ""}`;
           });
-        return `<div class="lineup-slot"><label>${esc(position)}</label>${select(`starter-${sport}-${idx}`, options, currentId || "", false)}${button("Set Starter", "teamStarter", { sport, slot: idx, playerId: currentId || "" }, Object.keys(options).length > 0)}</div>`;
+        return `<div class="lineup-slot"><label for="team-starter-${sport}-${idx}">${esc(position)}</label>${select(`starter-${sport}-${idx}`, options, currentId || "", false).replace('<select ', `<select id="team-starter-${sport}-${idx}" `)}${button("Set Starter", "teamStarter", { sport, slot: idx, playerId: currentId || "" }, Object.keys(options).length > 0)}</div>`;
       },
     )
     .join("");
-
-  const subsGrid = positions
+var subsGrid = positions
     .map(
       (position) => {
-        const ids = subsMap.get(position) || [];
-        const chips = ids
+var ids = subsMap.get(position) || [];
+var chips = ids
           .map(
             (id) => {
-              const p = players.find((x) => x.id === id);
+var p = players.find((x) => x.id === id);
               return `<span class="sub-chip">${esc(p ? p.name : id)}<button data-action="teamSetSub" data-payload="${esc(JSON.stringify({ sport, position, playerId: id, add: false }))}">�</button></span>`;
             },
           )
           .join("");
-        const bench = eligibleStarters.filter((p) => !starterIds.has(p.id) && !subIds.has(p.id) && (p.position === position || (sport === "football" && p.footballPosition && (p.footballPosition.offense === position || p.footballPosition.defense === position))));
-        const opts = {};
+var bench = eligibleStarters.filter((p) => !starterIds.has(p.id) && !subIds.has(p.id) && (p.position === position || (sport === "football" && p.footballPosition && (p.footballPosition.offense === position || p.footballPosition.defense === position))));
+var opts = {};
         bench.forEach((p) => (opts[p.id] = esc(p.name)));
-        return `<div class="lineup-slot"><label>${esc(position)} Subs</label>${chips || '<span class="muted">None</span>'}${select(`sub-${sport}-${position.replace(/\s+/g,"_")}`, opts, "", false)}${button("Add Sub", "teamSetSub", { sport, position, playerId: "", add: true }, !!Object.keys(opts).length)}</div>`;
+        return `<div class="lineup-slot"><label for="team-subs-${sport}-${position.replace(/\s+/g,"_")}">${esc(position)} Subs</label>${chips || '<span class="muted">None</span>'}${select(`sub-${sport}-${position.replace(/\s+/g,"_")}`, opts, "", false).replace('<select ', `<select id="team-subs-${sport}-${position.replace(/\s+/g,"_")}" `)}${button("Add Sub", "teamSetSub", { sport, position, playerId: "", add: true }, !!Object.keys(opts).length)}</div>`;
       },
     )
     .join("");
-
-  const playerRows = players
+var playerRows = players
     .map(
       (p) => {
-        const isStarter = starterIds.has(p.id);
-        const isSub = subIds.has(p.id);
-        const status = p.isRetired
+var isStarter = starterIds.has(p.id);
+var isSub = subIds.has(p.id);
+var status = p.isRetired
           ? "Retired"
           : p.isInjured
             ? `Injured (${p.injuryDaysLeft || 0}d)`
@@ -268,8 +259,8 @@ function renderTeamTab(state, activeSport, catalog) {
               : isSub
                 ? "Sub"
                 : "Bench";
-        const statusClass = p.isRetired ? "bad" : p.isInjured ? "bad" : isStarter ? "good" : "";
-        const rating = playerRating(p);
+var statusClass = p.isRetired ? "bad" : p.isInjured ? "bad" : isStarter ? "good" : "";
+var rating = playerRating(p);
         return `<tr>
           <td>${icon("Sports", p.sport)}${esc(p.name)}<br><small>${esc(p.position)}</small></td>
           <td>${rating}</td>
@@ -287,8 +278,7 @@ function renderTeamTab(state, activeSport, catalog) {
     },
     )
     .join("");
-
-  const rosterSection = `
+var rosterSection = `
     <section class="card team-section">
       <div class="team-section-header"><h2>Roster</h2><span class="team-sport-badge">${players.length} players</span></div>
       <h3>Starting Lineup</h3>
@@ -299,7 +289,7 @@ function renderTeamTab(state, activeSport, catalog) {
     </section>`;
 
   // ── Stadium section ─────────────────────────────────────────────────
-  const upgradeTypes = (catalog && catalog.sports && catalog.sports.upgrades) || [
+var upgradeTypes = (catalog && catalog.sports && catalog.sports.upgrades) || [
     "Seating",
     "Gym",
     "Medical Center",
@@ -308,18 +298,17 @@ function renderTeamTab(state, activeSport, catalog) {
     "Concessions",
     "Technology Center",
   ];
-  const stadiumRows = upgradeTypes
+var stadiumRows = upgradeTypes
     .map(
       (key) => {
-        const level = stadium[key] || 0;
-        const cost = upgradeCosts[key];
-        const canUpgrade = level < 10 && n.money >= (cost || 0);
+var level = stadium[key] || 0;
+var cost = upgradeCosts[key];
+var canUpgrade = level < 10 && n.money >= (cost || 0);
         return `<article class="stadium-card"><div class="stadium-head"><h3>${esc(key)}</h3><span class="badge">Lv ${level}/10</span></div><p class="muted">${stadiumUpgradeBonus(key, level)}</p><p class="muted">Capacity: ${number(team.stadiumCapacity || 0)}</p>${button(`Upgrade � ${money(cost || 0)}`, "teamUpgrade", { sport, upgradeType: key }, canUpgrade)}</article>`;
       },
     )
     .join("");
-
-  const stadiumSection = `
+var stadiumSection = `
     <section class="card team-section">
       <div class="team-section-header"><h2>Stadium</h2><span class="team-sport-badge">Facilities</span></div>
       <p class="muted">Upgrade stadium facilities using nation funds. Technology Center requires nation technology.</p>
@@ -327,8 +316,8 @@ function renderTeamTab(state, activeSport, catalog) {
     </section>`;
 
   // ── Draft section ───────────────────────────────────────────────────
-  const sportFreeAgents = freeAgents.filter((p) => p.sport === sport);
-  const draftSection = `
+var sportFreeAgents = freeAgents.filter((p) => p.sport === sport);
+var draftSection = `
     <section class="card team-section draft-section">
       <div class="team-section-header"><h2>Draft</h2><span class="team-sport-badge">${sportFreeAgents.length} free agents</span></div>
       <p class="muted">Browse free agents for ${human(sport)} and draft them to your team (player salary deducted from national treasury).</p>
@@ -347,3 +336,8 @@ function input(label, name, value = "", type = "text", extra = "") {
 }
 
 window.TeamTab = { render: renderTeamTab };
+
+
+
+
+

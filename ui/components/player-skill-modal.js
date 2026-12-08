@@ -24,39 +24,39 @@
  *   already exist in game.js command() and server/world.js handles them.
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const number = (value) =>
+var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 /* Cumulative SP cost to reach a given level (1-indexed). */
 function cumulativeCostToLevel(level) {
-  let total = 0;
-  const table = window.SKILL_COST_TABLE || [];
+var total = 0;
+var table = window.SKILL_COST_TABLE || [];
   for (let i = 0; i < level && i < table.length; i++) total += table[i];
   return total;
 }
 
 /* Cost to upgrade from current level to next. */
 function upgradeCost(skill) {
-  const table = window.SKILL_COST_TABLE || [];
-  const lvl = skill.level;
+var table = window.SKILL_COST_TABLE || [];
+var lvl = skill.level;
   return lvl < table.length ? table[lvl] : null;
 }
 
 /* Total SP remaining to max out a skill from its current level. */
 function pointsToMax(skillKey, skill) {
-  const def = window.SKILL_DEFS?.[skillKey];
+var def = window.SKILL_DEFS?.[skillKey];
   if (!def || !skill) return 0;
-  const table = window.SKILL_COST_TABLE || [];
-  let total = 0;
+var table = window.SKILL_COST_TABLE || [];
+var total = 0;
   for (let lvl = skill.level; lvl < def.maxLevels && lvl < table.length; lvl++) {
     total += table[lvl];
   }
@@ -74,48 +74,46 @@ class PlayerSkillModalSystem {
 
     render(state) {
         this.state = state;
-        const p = state.player || window.Player || {};
-        const skills = state.skills || {};
-        const normalPts = p.unallocatedSkillPoints || 0;
-        const legendaryPts = p.unallocatedLegendarySkillPoints || 0;
-        const canGoLegendary = p.canGoLegendary || p.level >= 100;
+var p = state.player || window.Player || {};
+var skills = state.skills || {};
+var normalPts = p.unallocatedSkillPoints || 0;
+var legendaryPts = p.unallocatedLegendarySkillPoints || 0;
+var canGoLegendary = p.canGoLegendary || p.level >= 100;
 
         // Build skill cards
-        const defs = window.SKILL_DEFS || {};
-        const skillKeys = Object.keys(defs);
-
-        const cardsHtml = skillKeys
+var defs = window.SKILL_DEFS || {};
+var skillKeys = Object.keys(defs);
+var cardsHtml = skillKeys
           .map((key) => {
-            const def = defs[key];
-            const skill = p.skills?.[key] || { level: 0, pointsSpent: 0, legendaryBonusPts: 0 };
-            const totalLevels = skill.level + skill.legendaryBonusPts;
-            const maxed = skill.level >= def.maxLevels;
-            const cost = skills[key]?.cost !== undefined ? skills[key].cost : upgradeCost(skill);
-            const affordable = !maxed && normalPts >= (cost || 0);
-            const hasLegendaryPts = legendaryPts > 0 && !maxed;
-            const skillInfo = skills[key] || {};
-            const currentValue = skillInfo.value !== undefined
+var def = defs[key];
+var skill = p.skills?.[key] || { level: 0, pointsSpent: 0, legendaryBonusPts: 0 };
+var totalLevels = skill.level + skill.legendaryBonusPts;
+var maxed = skill.level >= def.maxLevels;
+var cost = skills[key]?.cost !== undefined ? skills[key].cost : upgradeCost(skill);
+var affordable = !maxed && normalPts >= (cost || 0);
+var hasLegendaryPts = legendaryPts > 0 && !maxed;
+var skillInfo = skills[key] || {};
+var currentValue = skillInfo.value !== undefined
               ? skillInfo.value
               : (p.getSkillDisplayValue ? p.getSkillDisplayValue(key) : this._displayValue(def, totalLevels));
 
             // Build 20 level slots
-            const slotsHtml = Array.from({ length: def.maxLevels }, (_, i) => {
-              const lvl = i + 1;
-              const filled = i < skill.level;
-              const legendary = i >= skill.level && i < totalLevels;
-              const cumCost = cumulativeCostToLevel(lvl);
-              const boost = this._boostAtLevel(def, lvl);
-              const isCurrent = i === skill.level; // next level to buy
-              let cls = "skill-slot";
+var slotsHtml = Array.from({ length: def.maxLevels }, (_, i) => {
+var lvl = i + 1;
+var filled = i < skill.level;
+var legendary = i >= skill.level && i < totalLevels;
+var cumCost = cumulativeCostToLevel(lvl);
+var boost = this._boostAtLevel(def, lvl);
+var isCurrent = i === skill.level; // next level to buy
+var cls = "skill-slot";
               if (filled) cls += " filled";
               if (legendary) cls += " legendary";
               if (isCurrent && !maxed && affordable) cls += " affordable";
               if (maxed) cls += " maxed";
-              const title = `Level ${lvl} · ${cumCost} SP total · ${boost} at this level`;
+var title = `Level ${lvl} · ${cumCost} SP total · ${boost} at this level`;
               return `<span class="${cls}" title="${esc(title)}" aria-label="${esc(title)}"></span>`;
             }).join("");
-
-            const ptsToMaxVal = pointsToMax(key, skill);
+var ptsToMaxVal = pointsToMax(key, skill);
 
             return `
               <article class="skill-card" data-skill="${esc(key)}">
@@ -162,8 +160,7 @@ class PlayerSkillModalSystem {
             `;
           })
           .join("");
-
-        const goLegendaryHtml = canGoLegendary
+var goLegendaryHtml = canGoLegendary
           ? `<div class="go-legendary-banner">
                 <button type="button" class="btn-go-legendary" data-action="legendary" data-payload="${esc(JSON.stringify({}))}">
                  ⭐ Go Legendary — reset normal skills, gain permanent progression (Cycle ${(p.legendaryLevel || 1) + 1})
@@ -217,17 +214,17 @@ class PlayerSkillModalSystem {
        ══════════════════════════════════════════════════════════════════ */
 
     _boostAtLevel(def, level) {
-      const raw = level * def.perLevel;
+var raw = level * def.perLevel;
       return def.unit === "%" ? `+${raw}%` : `+${raw}`;
     }
 
     _displayValue(def, totalLevels) {
-      const raw = totalLevels * def.perLevel;
+var raw = totalLevels * def.perLevel;
       return def.unit === "%" ? `${raw}%` : `${raw}`;
     }
 
     _skillFallbackIcon(key) {
-      const fallbacks = {
+var fallbacks = {
         attack: "⚔️", defense: "🛡️", aim: "🎯", luck: "🍀",
         criticalDamage: "💥", criticalChance: "🎲", block: "🪖", parry: "🗡️",
         energy: "⚡", intuition: "🧠", taxation: "💰", diplomacy: "🤝",
@@ -237,3 +234,5 @@ class PlayerSkillModalSystem {
 }
 
 window.PlayerSkillModal = new PlayerSkillModalSystem();
+
+

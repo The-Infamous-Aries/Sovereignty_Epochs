@@ -7,20 +7,19 @@
  * Sets: window.KenoModal
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const money = (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (value) => "$" + (Number(value || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data || {}))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const MAX_PICKS = 10;
-const DEFAULT_BET = 100000;
+var MAX_PICKS = 10;
+var DEFAULT_BET = 100000;
 
 // Client-side persistent pick state (survives across plays within a session).
-const kenoModalState = {
+var kenoModalState = {
   selectedPets: [],
   bet: DEFAULT_BET,
   lastDraw: null,
@@ -40,7 +39,7 @@ function isSelected(pet) {
 }
 
 function togglePet(pet) {
-  const idx = kenoModalState.selectedPets.indexOf(pet);
+var idx = kenoModalState.selectedPets.indexOf(pet);
   if (idx >= 0) {
     kenoModalState.selectedPets.splice(idx, 1);
   } else if (kenoModalState.selectedPets.length < MAX_PICKS) {
@@ -51,9 +50,9 @@ function togglePet(pet) {
 }
 
 function petTile(pet) {
-  const selected = isSelected(pet);
-  const isMultiplier = selected && kenoModalState.selectedPets.length === MAX_PICKS && kenoModalState.selectedPets[MAX_PICKS - 1] === pet;
-  const cls = `fortune-keno-pet ${selected ? "selected" : ""} ${isMultiplier ? "multiplier" : ""}`;
+var selected = isSelected(pet);
+var isMultiplier = selected && kenoModalState.selectedPets.length === MAX_PICKS && kenoModalState.selectedPets[MAX_PICKS - 1] === pet;
+var cls = `fortune-keno-pet ${selected ? "selected" : ""} ${isMultiplier ? "multiplier" : ""}`;
   return `<button class="${cls}" data-action="fortune:keno:togglePet" data-payload='{"pet":"${esc(pet)}"}' title="${esc(pet)}">${esc(pet)}</button>`;
 }
 
@@ -69,19 +68,20 @@ function payoutCell(value) {
 
 window.KenoModal = {
   async render(state, catalog) {
-    const n = state?.nation;
-    const moneyVal = n?.money || 0;
+var n = state?.nation;
+var moneyVal = n?.money || 0;
 
     // Load pets + payout grid once per session.
     if (!kenoModalState.petsLoaded) {
       try {
-        const petsRes = await fetch("/api/fortune", {
+var petsRes = await fetch("/api/fortune", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ game: "keno", action: "getPets", data: {} }),
         });
         if (petsRes.ok) {
-          const petsJson = await petsRes.json();
+var petsJson = await petsRes.json();
           if (petsJson.ok) kenoModalState.pets = petsJson.pets || [];
         }
       } catch {
@@ -89,17 +89,19 @@ window.KenoModal = {
       }
       kenoModalState.petsLoaded = true;
     }
+var pickCount = kenoModalState.selectedPets.length;
 
     // Re-fetch payout grid whenever pick count changes.
     if (!kenoModalState.payoutGridLoaded || kenoModalState.payoutGridPickCount !== pickCount) {
       try {
-        const gridRes = await fetch("/api/fortune", {
+var gridRes = await fetch("/api/fortune", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ game: "keno", action: "getPayoutGrid", data: { pickCount: pickCount || 1 } }),
         });
         if (gridRes.ok) {
-          const gridJson = await gridRes.json();
+var gridJson = await gridRes.json();
           if (gridJson.ok) {
             kenoModalState.payoutGrid = gridJson.grid;
             kenoModalState.payoutGridPickCount = pickCount;
@@ -110,19 +112,17 @@ window.KenoModal = {
       }
       kenoModalState.payoutGridLoaded = true;
     }
-
-    const pets = kenoModalState.pets;
-    const pickCount = kenoModalState.selectedPets.length;
-    const grid = kenoModalState.payoutGrid || [];
-    const canPlay = pickCount >= 1 && pickCount <= MAX_PICKS && moneyVal >= kenoModalState.bet;
+var pets = kenoModalState.pets;
+var grid = kenoModalState.payoutGrid || [];
+var canPlay = pickCount >= 1 && pickCount <= MAX_PICKS && moneyVal >= kenoModalState.bet;
 
     // Pet grid HTML
-    const petHtml = pets.map(petTile).join("");
+var petHtml = pets.map(petTile).join("");
 
     // Payout grid HTML
-    let gridHtml = "";
+var gridHtml = "";
     if (grid.length > 0) {
-      const isTen = pickCount === MAX_PICKS;
+var isTen = pickCount === MAX_PICKS;
       gridHtml = `
         <table class="fortune-keno-payout-grid">
           <thead>
@@ -155,19 +155,18 @@ window.KenoModal = {
     }
 
     // Selected chips
-    const selectedChips = kenoModalState.selectedPets.map((p, i) => {
-      const isMult = i === MAX_PICKS - 1;
+var selectedChips = kenoModalState.selectedPets.map((p, i) => {
+var isMult = i === MAX_PICKS - 1;
       return `<span class="fortune-keno-chip ${isMult ? "multiplier" : ""}">${esc(p)}${isMult ? " ★" : ""}</span>`;
     }).join("") || `<span class="fortune-keno-chip-empty">None selected</span>`;
-
-    const lastDrawHtml = kenoModalState.lastDraw
+var lastDrawHtml = kenoModalState.lastDraw
       ? `
         <div class="fortune-keno-lastdraw">
           <div class="fortune-keno-lastdraw-title">Last Draw</div>
           <div class="fortune-keno-lastdraw-pets">
             ${kenoModalState.lastDraw.drawPets.map((p) => {
-              const matched = kenoModalState.selectedPets.includes(p);
-              const isMult = kenoModalState.lastDraw.multiplierDraws && kenoModalState.lastDraw.multiplierDraws.includes(p);
+var matched = kenoModalState.selectedPets.includes(p);
+var isMult = kenoModalState.lastDraw.multiplierDraws && kenoModalState.lastDraw.multiplierDraws.includes(p);
               return `<span class="fortune-keno-drawpet ${matched ? "matched" : ""} ${isMult ? "mult" : ""}">${esc(p)}</span>`;
             }).join("")}
           </div>
@@ -201,8 +200,8 @@ window.KenoModal = {
           </div>
 
           <div class="fortune-keno-bet-section">
-            <label class="fortune-keno-bet-label">Bet:</label>
-            <input type="number" id="fortune-keno-bet" onchange="window.KenoModalHandlers.updateBet(this.value)" value="${kenoModalState.bet}" min="100" step="100" class="fortune-keno-bet-input" />
+            <label class="fortune-keno-bet-label" for="fortune-keno-bet">Bet:</label>
+            <input type="number" id="fortune-keno-bet" data-keno-bet value="${kenoModalState.bet}" min="100" step="100" class="fortune-keno-bet-input" />
             <span class="fortune-keno-bet-balance">Balance: ${money(moneyVal)} ${moneyVal < kenoModalState.bet ? "— insufficient" : ""}</span>
           </div>
 
@@ -226,13 +225,14 @@ window.KenoModal.displayName = "KenoModal";
    ═════════════════════════════════════════════════════════════════════════════════════════════ */
 
 async function kenoApi(action, data) {
-  const res = await fetch("/api/fortune", {
+var res = await fetch("/api/fortune", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ game: "keno", action, data: data || {} }),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+var err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Keno action failed");
   }
   return res.json();
@@ -245,16 +245,16 @@ window.KenoModalHandlers = {
     return { ok: true };
   },
   async updateBet(bet) {
-    const amount = Number(bet) || DEFAULT_BET;
+var amount = Number(bet) || DEFAULT_BET;
     kenoModalState.bet = amount;
     if (window.KenoModalRender) window.KenoModalRender();
     return { ok: true, bet: amount };
   },
   async autoSelect(count) {
-    const pets = kenoModalState.pets;
+var pets = kenoModalState.pets;
     if (pets.length === 0) return { ok: false, reason: "Pets not loaded" };
-    const n = Math.min(Math.max(1, Number(count) || 1), MAX_PICKS);
-    const shuffled = [...pets].sort(() => 0.5 - Math.random());
+var n = Math.min(Math.max(1, Number(count) || 1), MAX_PICKS);
+var shuffled = [...pets].sort(() => 0.5 - Math.random());
     kenoModalState.selectedPets = shuffled.slice(0, n);
     kenoModalState.payoutGridLoaded = false;
     return { ok: true, selected: kenoModalState.selectedPets };
@@ -264,28 +264,28 @@ window.KenoModalHandlers = {
     kenoModalState.payoutGridLoaded = false;
     return { ok: true };
   },
-  async buyTicket(bet) {
-    const pets = [...kenoModalState.selectedPets];
+  async buyTicketFromResult(bet, result) {
+var pets = [...kenoModalState.selectedPets];
     if (pets.length < 1 || pets.length > MAX_PICKS) throw new Error("Select 1-10 pets");
-    const amount = Number(bet) || DEFAULT_BET;
-    const result = await kenoApi("buyTicket", { petIds: pets, bet: amount });
-    if (result.ok) {
-      kenoModalState.bet = amount;
-      // Keep picks selected (persist across plays) — do NOT clear.
-      // Fetch last draw for display.
-      try {
-        const drawRes = await kenoApi("lastDraw", {});
-        if (drawRes.ok && drawRes.drawing) {
-          kenoModalState.lastDraw = {
-            drawPets: drawRes.drawing.drawPets || [],
-            multiplierDraws: drawRes.drawing.multiplierDraws || [],
-            msg: "Draw completed",
-          };
-        }
-      } catch {
-        // Ignore.
+var amount = Number(bet) || DEFAULT_BET;
+    kenoModalState.bet = amount;
+    // result already reflects the server-processed purchase; fetch last draw for display.
+    try {
+var drawRes = await kenoApi("lastDraw", {});
+      if (drawRes.ok && drawRes.drawing) {
+        kenoModalState.lastDraw = {
+          drawPets: drawRes.drawing.drawPets || [],
+          multiplierDraws: drawRes.drawing.multiplierDraws || [],
+          msg: "Draw completed",
+        };
       }
+    } catch {
+      // Ignore.
     }
-    return result;
+    return { ok: true, tickets: result.tickets, totalCost: result.totalCost, money: result.money };
   },
 };
+
+
+
+

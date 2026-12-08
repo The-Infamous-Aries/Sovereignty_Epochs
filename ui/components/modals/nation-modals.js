@@ -11,23 +11,22 @@
    HELPERS
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+var esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const number = (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const money = (v) => "$" + number(v);
-const human = (s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+var number= (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (v) => "$" + number(v);
+var human= (s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
 
-const button = (label, action, data, enabled = true, style = "primary") =>
+var button= (label, action, data, enabled = true, style = "primary") =>
   `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
-
-const select = (name, items, selected, disabled = false) =>
+var select = (name, items, selected, disabled = false) =>
   `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
     Object.entries(items).map(([k, v]) =>
       `<option value="${esc(k)}" ${k === selected ? "selected" : ""}>${esc(typeof v === "object" ? v.name : v)}</option>`
     ).join("")
   }</select>`;
 
-const input = (name, value, type = "text", extra = "") =>
+var input = (name, value, type = "text", extra = "") =>
   `<input name="${esc(name)}" type="${esc(type)}" value="${esc(value)}" ${extra}>`;
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -35,13 +34,13 @@ const input = (name, value, type = "text", extra = "") =>
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function flagModalContent(state) {
-  const n = state.nation;
-  const currentFlag = n.flag;
-  const flagImg = currentFlag && currentFlag.type === 'uploaded'
+var n = state.nation;
+var currentFlag = n.flag;
+var flagImg = currentFlag && currentFlag.type === 'uploaded'
     ? currentFlag.data
     : (currentFlag && currentFlag.image) || '';
-  const designed = currentFlag && currentFlag.type === 'designed';
-  const flagPreview = flagImg
+var designed = currentFlag && currentFlag.type === 'designed';
+var flagPreview = flagImg
     ? `<img src="${esc(flagImg)}" class="flag-preview" alt="Current flag">`
     : designed
       ? designedFlagPreviewHTML(currentFlag)
@@ -102,15 +101,15 @@ function flagModalContent(state) {
     </div>
 
     <div class="row dialog-actions">
-      <button value="cancel">Cancel</button>
-      <button value="save" class="primary" data-action="save-flag">Save Flag</button>
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-flag">Save Flag</button>
     </div>
   </form>`;
 }
 
 function flagDesignerModalContent(state) {
-  const n = state.nation;
-  const currentFlag = n.flag;
+var n = state.nation;
+var currentFlag = n.flag;
 
   return `<form method="dialog" id="flag-designer-modal-form">
     <div class="modal-eyebrow">Flag Designer</div>
@@ -131,23 +130,23 @@ function flagDesignerModalContent(state) {
 
 function designedFlagPreviewHTML(flag) {
   if (!flag || flag.type !== 'designed') return '';
-  const count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
-  const orientation = flag.orientation || 'horizontal';
-  const colors = (flag.colors || []).slice(0, count);
-  const defaultColors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981'];
-  const dir = orientation === 'horizontal' ? 'row' : 'column';
-  const items = colors.map((c, i) => {
-    const color = c || defaultColors[i % defaultColors.length];
+var count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
+var orientation = flag.orientation || 'horizontal';
+var colors = (flag.colors || []).slice(0, count);
+var defaultColors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981'];
+var dir = orientation === 'horizontal' ? 'row' : 'column';
+var items = colors.map((c, i) => {
+var color = c || defaultColors[i % defaultColors.length];
     return `<span class="flag-stripe" style="flex:${orientation === 'horizontal' ? '1' : 'auto'};background:${esc(color)}"></span>`;
   }).join('');
   return `<div class="designed-flag" style="display:flex;flex-direction:${dir};width:100%;height:100%;border:1px solid var(--border);border-radius:4px;overflow:hidden">${items}</div>`;
 }
 
 function colorPickersHTML(count, currentFlag) {
-  const colors = (currentFlag && currentFlag.type === 'designed' && currentFlag.colors) || [];
-  const defaultColors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981'];
+var colors = (currentFlag && currentFlag.type === 'designed' && currentFlag.colors) || [];
+var defaultColors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981'];
   return Array.from({ length: Math.max(1, Math.min(8, count)) }, (_, i) => {
-    const color = colors[i] || defaultColors[i % defaultColors.length];
+var color = colors[i] || defaultColors[i % defaultColors.length];
     return `<label class="color-picker">
       <input type="color" name="flagColor${i}" value="${esc(color)}">
       <span class="color-swatch" style="background:${esc(color)}"></span>
@@ -159,51 +158,285 @@ function colorPickersHTML(count, currentFlag) {
    GOVERNMENT / RELIGION MODAL
    ═══════════════════════════════════════════════════════════════════════════ */
 
+function humanizeBonus(bonus) {
+var map = {
+  'gdp': 'GDP', 'happiness': 'Happiness', 'militaryStrength': 'Military Strength',
+  'researchCost': 'Research Cost', 'landCost': 'Land Cost', 'infraCost': 'Infrastructure Cost',
+  'techCost': 'Tech Cost', 'improvementCost': 'Improvement Cost', 'militaryUpkeep': 'Military Upkeep',
+  'landUpkeep': 'Land Upkeep', 'infraUpkeep': 'Infrastructure Upkeep', 'populationGrowth': 'Population Growth',
+  'militaryMorale': 'Military Morale', 'crime': 'Crime', 'pollution': 'Pollution',
+  'disease': 'Disease', 'militaryGroundEfficiency': 'Ground Units', 'militaryAirEfficiency': 'Air Units',
+  'militarySeaEfficiency': 'Sea Units'
+};
+  return map[bonus] || bonus;
+}
+
+// Format gov/rel bonus & penalty values using the real data conventions
+// (see nation-tab.js formatGovBonus/formatGovPenalty for the encoding rules).
+var COST_BONUS_KEYS = ['researchCost','techCost','landCost','infraCost','improvementCost',
+  'landUpkeep','infraUpkeep','militaryUpkeep'];
+function formatBonusPct(key, val) {
+  var label = humanizeBonus(key);
+  var pct = Math.round(val * 100);
+  if (COST_BONUS_KEYS.indexOf(key) >= 0) {
+    return '-' + pct + '% ' + label;
+  }
+  return '+' + pct + '% ' + label;
+}
+function formatPenaltyPct(key, val) {
+  var label = humanizeBonus(key);
+  if (COST_BONUS_KEYS.indexOf(key) >= 0) {
+    var pct2 = Math.round(val * 100);
+    return '+' + pct2 + '% ' + label;
+  }
+  if (val < 1) {
+    var pct = Math.round((1 - val) * 100);
+    return '-' + pct + '% ' + label;
+  }
+  var pct3 = Math.round(val * 100);
+  return '+' + pct3 + '% ' + label;
+}"use strict";
+/**
+ * Nation Modals - Popup modals for the Nation tab
+ * Sovereignty Epochs - Nation Ruler Roleplay Game
+ *
+ * All modals are pure HTML generators. They receive state/catalog and return
+ * HTML strings that are rendered inside <dialog> elements by game.js.
+ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var number= (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+var money= (v) => "$" + number(v);
+var human= (s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+
+var button= (label, action, data, enabled = true, style = "primary") =>
+  `<button class="${style}" data-action="${esc(action)}" data-payload="${esc(JSON.stringify(data))}" ${!enabled ? "disabled" : ""}>${esc(label)}</button>`;
+var select = (name, items, selected, disabled = false) =>
+  `<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${
+    Object.entries(items).map(([k, v]) =>
+      `<option value="${esc(k)}" ${k === selected ? "selected" : ""}>${esc(typeof v === "object" ? v.name : v)}</option>`
+    ).join("")
+  }</select>`;
+
+var input = (name, value, type = "text", extra = "") =>
+  `<input name="${esc(name)}" type="${esc(type)}" value="${esc(value)}" ${extra}>`;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FLAG MODAL
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function flagModalContent(state) {
+var n = state.nation;
+var currentFlag = n.flag;
+var flagImg = currentFlag && currentFlag.type === 'uploaded'
+    ? currentFlag.data
+    : (currentFlag && currentFlag.image) || '';
+var designed = currentFlag && currentFlag.type === 'designed';
+var flagPreview = flagImg
+    ? `<img src="${esc(flagImg)}" class="flag-preview" alt="Current flag">`
+    : designed
+      ? designedFlagPreviewHTML(currentFlag)
+      : `<div class="flag-preview empty">No flag</div>`;
+
+  return `<form method="dialog" id="flag-modal-form">
+    <div class="modal-eyebrow">Nation Flag</div>
+    <h2 id="nation-dialog-title">Change Flag</h2>
+    <p class="muted">Upload a custom flag image or design one with the flag builder.</p>
+
+    <div class="modal-section">
+      <h3>Current Flag</h3>
+      <div class="flag-current">${flagPreview}</div>
+      ${currentFlag ? button("Remove Flag", "flagRemove", {}, true, "danger") : ""}
+    </div>
+
+    <div class="modal-section">
+      <h3>Upload Flag Image</h3>
+      <label class="file-upload">
+        ${input("flagFile", "", "file", 'accept="image/png,image/jpeg,image/svg+xml"')}
+        <span class="file-label">Choose image</span>
+      </label>
+      <p class="help">PNG, JPG, or SVG. Max 2MB.</p>
+    </div>
+
+    <div class="modal-section">
+      <h3>Flag Builder</h3>
+      <p class="muted">Design a flag using colored stripes.</p>
+      <div class="flag-builder">
+        <div class="flag-canvas" id="flag-builder-canvas">
+          ${designedFlagPreviewHTML(currentFlag) || '<span class="muted">Design a flag below to preview.</span>'}
+        </div>
+        <div class="flag-controls">
+          <label>Stripe count
+            <select name="stripeCount" id="builder-stripe-count">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+            </select>
+          </label>
+          <label>Orientation
+            <select name="stripeOrientation" id="builder-stripe-orientation">
+              <option value="horizontal" selected>Horizontal</option>
+              <option value="vertical">Vertical</option>
+            </select>
+          </label>
+          <div class="color-picker-grid" id="stripe-color-pickers">
+            ${colorPickersHTML(3, currentFlag)}
+          </div>
+        </div>
+      </div>
+      <button type="button" class="section" data-action="flagDesignPreview">Preview Design</button>
+    </div>
+
+    <div class="row dialog-actions">
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-flag">Save Flag</button>
+    </div>
+  </form>`;
+}
+
+function flagDesignerModalContent(state) {
+var n = state.nation;
+var currentFlag = n.flag;
+
+  return `<form method="dialog" id="flag-designer-modal-form">
+    <div class="modal-eyebrow">Flag Designer</div>
+    <h2 id="nation-dialog-title">Design Your Flag</h2>
+    <p class="muted">Create a custom flag using patterns, symbols, and colors. You can also upload your own image.</p>
+
+    <div class="modal-section flag-designer-container">
+      <h3>Flag Designer</h3>
+      <div id="flag-designer-root">${currentFlag ? '' : ''}</div>
+    </div>
+
+    <div class="row dialog-actions">
+      <button value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="flagDesignerSave">Save Flag</button>
+    </div>
+  </form>`;
+}
+
+function designedFlagPreviewHTML(flag) {
+  if (!flag || flag.type !== 'designed') return '';
+var count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
+var orientation = flag.orientation || 'horizontal';
+var colors = (flag.colors || []).slice(0, count);
+var defaultColors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981'];
+var dir = orientation === 'horizontal' ? 'row' : 'column';
+var items = colors.map((c, i) => {
+var color = c || defaultColors[i % defaultColors.length];
+    return `<span class="flag-stripe" style="flex:${orientation === 'horizontal' ? '1' : 'auto'};background:${esc(color)}"></span>`;
+  }).join('');
+  return `<div class="designed-flag" style="display:flex;flex-direction:${dir};width:100%;height:100%;border:1px solid var(--border);border-radius:4px;overflow:hidden">${items}</div>`;
+}
+
+function colorPickersHTML(count, currentFlag) {
+var colors = (currentFlag && currentFlag.type === 'designed' && currentFlag.colors) || [];
+var defaultColors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#f59e0b', '#10b981'];
+  return Array.from({ length: Math.max(1, Math.min(8, count)) }, (_, i) => {
+var color = colors[i] || defaultColors[i % defaultColors.length];
+    return `<label class="color-picker">
+      <input type="color" name="flagColor${i}" value="${esc(color)}">
+      <span class="color-swatch" style="background:${esc(color)}"></span>
+    </label>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GOVERNMENT / RELIGION MODAL
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function humanizeBonus(bonus) {
+var map = {
+  'gdp': 'GDP', 'happiness': 'Happiness', 'militaryStrength': 'Military Strength',
+  'researchCost': 'Research Cost', 'landCost': 'Land Cost', 'infraCost': 'Infrastructure Cost',
+  'techCost': 'Tech Cost', 'improvementCost': 'Improvement Cost', 'militaryUpkeep': 'Military Upkeep',
+  'landUpkeep': 'Land Upkeep', 'infraUpkeep': 'Infrastructure Upkeep', 'populationGrowth': 'Population Growth',
+  'militaryMorale': 'Military Morale', 'crime': 'Crime', 'pollution': 'Pollution',
+  'disease': 'Disease', 'militaryGroundEfficiency': 'Ground Units', 'militaryAirEfficiency': 'Air Units',
+  'militarySeaEfficiency': 'Sea Units'
+};
+  return map[bonus] || bonus;
+}
+
 function govReligionModalContent(state, type) {
-  const n = state.nation;
-  const catalog = state.catalog;
-  const isGov = type === 'government';
-  const current = isGov ? n.government : n.religion;
-  const defs = isGov ? catalog.governments : catalog.religions;
-  const def = defs[current];
+var n = state.nation;
+var catalog = state.catalog;
+var isGov = type === 'government';
+var current = isGov ? n.government : n.religion;
+var defs = isGov ? catalog?.governments : catalog?.religions;
+var def = (defs && defs[current]) || null;
+// Guard: catalog not loaded yet (previously crashed here with
+// "Cannot read properties of undefined (reading 'governments')")
+if (!defs || !Object.keys(defs).length) {
+  return `<form method="dialog" id="${type}-modal-form">
+    <div class="modal-eyebrow">${isGov ? 'Government' : 'Religion'}</div>
+    <h2 id="nation-dialog-title">Change ${isGov ? 'Government' : 'Religion'}</h2>
+    <p class="muted">The game catalog is still loading. Please close this dialog and try again in a moment.</p>
+    <div class="row dialog-actions"><button type="button" value="cancel">Close</button></div>
+  </form>`;
+}
+// True cooldown (matches server enforcement in world-nation.js)
+var cdDays = isGov
+  ? (n.wonders?.governmentMonument ? 7 : 14)
+  : (n.wonders?.religiousMonument ? 7 : 14);
+var changedDayKey = isGov ? 'governmentChangedDay' : 'religionChangedDay';
+var dayNow = state.day || 0;
+var cooldown = 0;
+if (n[changedDayKey] !== undefined && n[changedDayKey] !== null) {
+  cooldown = Math.max(0, cdDays - (dayNow - n[changedDayKey]));
+}
+var wonderCd = isGov ? (n.wonderEffects?.governmentCooldown || 0) : (n.wonderEffects?.religionCooldown || 0);
+cooldown = Math.max(cooldown, wonderCd);
+var daysRemaining = isGov
+  ? (n.demandTimer?.governmentResponseDaysRemaining || 0)
+  : (n.demandTimer?.religionResponseDaysRemaining || 0);
+var isDemanding = isGov ? n.demandTimer?.isDemandingGovernment : n.demandTimer?.isDemandingReligion;
+var hint = isGov ? n.demandTimer?.currentGovernmentHint : n.demandTimer?.currentReligionHint;
+var demandedKey = isGov ? n.demandTimer?.demandedGovernment : n.demandTimer?.demandedReligion;
+var demandedDef = demandedKey && defs && defs[demandedKey] ? defs[demandedKey] : null;
+var lockedByStatue = isGov ? !!n.projects?.governmentStatue : !!n.projects?.religiousStatue;
+var monumentUnlocked = isGov ? !!n.wonders?.governmentMonument : !!n.wonders?.religiousMonument;
+// Same logic as the nation tab cards
+var canChange = (!lockedByStatue || monumentUnlocked) && cooldown <= 0;
 
-  const changeable = isGov
-    ? (n.wonderEffects?.governmentChangeable && !n.projects?.governmentStatue) || (!n.projects?.governmentStatue)
-    : (n.wonderEffects?.religionChangeable && !n.projects?.religiousStatue) || (!n.projects?.religiousStatue);
-  const cooldown = isGov ? (n.wonderEffects?.governmentCooldown || 0) : (n.wonderEffects?.religionCooldown || 0);
-  const daysRemaining = isGov ? (n.demandTimer?.governmentDaysRemaining || 0) : (n.demandTimer?.religionDaysRemaining || 0);
-  const isDemanding = isGov ? n.demandTimer?.isDemandingGovernment : n.demandTimer?.isDemandingReligion;
-  const hint = isGov ? n.demandTimer?.currentGovernmentHint : n.demandTimer?.currentReligionHint;
-
-  const lockedByStatue = isGov ? !!n.projects?.governmentStatue : !!n.projects?.religiousStatue;
-  const monumentUnlocked = isGov ? !!n.wonders?.governmentMonument : !!n.wonders?.religiousMonument;
-
-  let canChange = changeable && cooldown <= 0;
-  if (lockedByStatue && !monumentUnlocked) canChange = false;
-
-  let optionsHtml = '';
-  for (const [key, d] of Object.entries(defs)) {
+var optionsHtml = '';
+  for (const [key, d] of Object.entries(defs || {})) {
+var defHint = d.hints && d.hints.length > 0 ? d.hints[0] : null;
+var bonusesHtml = d.bonuses && Object.keys(d.bonuses).length ? '<div class="govrel-bonuses">' + Object.entries(d.bonuses).map(function(pair){ return formatBonusPct(pair[0], pair[1]); }).join(' &bull; ') + '</div>' : '';
+var penaltiesHtml = d.penalties && Object.keys(d.penalties).length ? '<div class="govrel-penalties">' + Object.entries(d.penalties).map(function(pair){ return formatPenaltyPct(pair[0], pair[1]); }).join(' &bull; ') + '</div>' : '';
     optionsHtml += `
-      <div class="govrel-option ${key === current ? 'current' : ''}" data-key="${esc(key)}">
+      <div class="govrel-option ${key === current ? 'current' : ''} ${isDemanding && key === demandedKey ? 'suggested' : ''}" data-key="${esc(key)}">
         <img src="${esc(d.image || '')}" class="govrel-icon" alt="${esc(d.name)}" onerror="this.style.display='none'">
         <span class="govrel-icon-fallback">${esc(d.icon || '🏛️')}</span>
         <div class="govrel-info">
           <div class="govrel-name">${esc(d.name)}</div>
-          <div class="govrel-desc">${esc(d.description)}</div>
-          ${d.hint ? `<div class="govrel-hint">Hint: ${esc(d.hint)}</div>` : ''}
+          <div class="govrel-desc">${esc(d.description || '')}</div>
+          ${defHint ? `<div class="govrel-hint">Hint: ${esc(defHint)}</div>` : ''}
+          ${bonusesHtml}
+          ${penaltiesHtml}
         </div>
-        ${key === current ? '<span class="govrel-badge">Current</span>' : ''}
+        ${isDemanding && key === demandedKey ? '<span class="govrel-favored-badge">&#9733; Favored</span>' : ''}
       </div>`;
   }
 
-  let statusHtml = '';
+var statusHtml = '';
   if (isDemanding) {
-    statusHtml = `<div class="govrel-demand"><strong>Public Demand:</strong> The people want a change!<br><em>${esc(hint || 'Change your ' + type)}</em><br><small>${Math.ceil(daysRemaining)} days to respond</small></div>`;
+    statusHtml = `<div class="govrel-demand"><strong>&#9888; Public Demand:</strong> The people want a change!<br><em>${esc(hint || 'Change your ' + type)}</em>${demandedDef ? '<br><small>The population favors <strong>' + esc(demandedDef.name) + '</strong></small>' : ''}<br><small>${Math.ceil(daysRemaining)} day${Math.ceil(daysRemaining) === 1 ? '' : 's'} to respond</small></div>`;
   } else if (cooldown > 0) {
     statusHtml = `<div class="govrel-cooldown"><strong>Cooldown:</strong> ${cooldown} days remaining before next ${type} change.</div>`;
   } else if (lockedByStatue && !monumentUnlocked) {
-    const statueName = isGov ? 'Government Statue' : 'Religious Statue';
-    const monumentName = isGov ? 'Government Monument' : 'Religious Monument';
+var statueName = isGov ? 'Government Statue' : 'Religious Statue';
+var monumentName = isGov ? 'Government Monument' : 'Religious Monument';
     statusHtml = `<div class="govrel-locked"><strong>Locked:</strong> ${esc(statueName)} is built. Build the ${esc(monumentName)} wonder to unlock changes.</div>`;
   } else if (!canChange) {
     statusHtml = `<div class="govrel-locked"><strong>Locked:</strong> ${type} changes are not available yet.</div>`;
@@ -218,8 +451,8 @@ function govReligionModalContent(state, type) {
     <div class="govrel-grid">${optionsHtml}</div>
 
     <div class="row dialog-actions">
-      <button value="cancel">Cancel</button>
-      <button value="save" class="primary" data-action="save-${type}" ${!canChange ? 'disabled' : ''}>Change ${isGov ? 'Government' : 'Religion'}</button>
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-${type}" ${!canChange ? 'disabled' : ''}>Change ${isGov ? 'Government' : 'Religion'}</button>
     </div>
   </form>`;
 }
@@ -229,16 +462,16 @@ function govReligionModalContent(state, type) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function cultureModalContent(state) {
-  const n = state.nation;
-  const catalog = state.catalog;
-
-  const foodOptions = { pizza: 'Pizza', steak: 'Steak', cake: 'Cake', cookie: 'Cookie', burger: 'Burger', donut: 'Donut', hotdog: 'Hotdog', ramen: 'Ramen', salad: 'Salad', sushi: 'Sushi', taco: 'Taco' };
-  const waterOptions = { water: 'Water', beer: 'Beer', coffee: 'Coffee', juice: 'Juice', milk: 'Milk', milkshake: 'Milkshake', smoothie: 'Smoothie', soda: 'Soda', wine: 'Wine', liquor: 'Liquor', 'energy-drink': 'Energy Drink' };
+var n = state.nation;
+var catalog = state.catalog;
+var foodOptions = catalog?.foodOptions || { pizza: 'Pizza', steak: 'Steak', cake: 'Cake', cookie: 'Cookie', burger: 'Burger', donut: 'Donut', hotdog: 'Hotdog', ramen: 'Ramen', salad: 'Salad', sushi: 'Sushi', taco: 'Taco' };
+var waterOptions = catalog?.waterOptions || { water: 'Water', beer: 'Beer', coffee: 'Coffee', juice: 'Juice', milk: 'Milk', milkshake: 'Milkshake', smoothie: 'Smoothie', soda: 'Soda', wine: 'Wine', liquor: 'Liquor', 'energy-drink': 'Energy Drink' };
+var petIcons = catalog?.pets || ['Cat', 'Dog', 'Eagle', 'Lion', 'Wolf', 'Dragon', 'None'];
 
   return `<form method="dialog" id="culture-modal-form">
     <div class="modal-eyebrow">National Culture</div>
     <h2 id="nation-dialog-title">Food, Water & Pet</h2>
-    <p class="muted">Cosmetic selections shown on your nation profile.</p>
+    <p class="muted">Cosmetic selections shown on your nation profile. Select from all available options.</p>
 
     <div class="modal-section">
       <h3>National Food</h3>
@@ -267,218 +500,33 @@ function cultureModalContent(state) {
     <div class="modal-section">
       <h3>National Pet</h3>
       <div class="culture-grid">
-        <label class="culture-item ${n.nationalPet === 'none' || !n.nationalPet ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="none" ${n.nationalPet === 'none' || !n.nationalPet ? 'checked' : ''}>
-          <span class="culture-icon">🚫</span><span class="culture-label">No Pet</span>
-        </label>
-        <label class="culture-item ${n.nationalPet === 'cat' ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="cat" ${n.nationalPet === 'cat' ? 'checked' : ''}>
-          <span class="culture-icon">🐱</span><span class="culture-label">Cat</span>
-        </label>
-        <label class="culture-item ${n.nationalPet === 'dog' ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="dog" ${n.nationalPet === 'dog' ? 'checked' : ''}>
-          <span class="culture-icon">🐶</span><span class="culture-label">Dog</span>
-        </label>
-        <label class="culture-item ${n.nationalPet === 'eagle' ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="eagle" ${n.nationalPet === 'eagle' ? 'checked' : ''}>
-          <span class="culture-icon">🦅</span><span class="culture-label">Eagle</span>
-        </label>
-        <label class="culture-item ${n.nationalPet === 'lion' ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="lion" ${n.nationalPet === 'lion' ? 'checked' : ''}>
-          <span class="culture-icon">🦁</span><span class="culture-label">Lion</span>
-        </label>
-        <label class="culture-item ${n.nationalPet === 'wolf' ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="wolf" ${n.nationalPet === 'wolf' ? 'checked' : ''}>
-          <span class="culture-icon">🐺</span><span class="culture-label">Wolf</span>
-        </label>
-        <label class="culture-item ${n.nationalPet === 'dragon' ? 'selected' : ''}">
-          <input type="radio" name="nationalPet" value="dragon" ${n.nationalPet === 'dragon' ? 'checked' : ''}>
-          <span class="culture-icon">🐉</span><span class="culture-label">Dragon</span>
-        </label>
+        ${petIcons.map(pet => `
+          <label class="culture-item ${n.nationalPet === pet ? 'selected' : ''}">
+            <input type="radio" name="nationalPet" value="${esc(pet)}" ${n.nationalPet === pet ? 'checked' : ''}>
+            <span class="culture-icon">${esc(getPetIcon(pet))}</span><span class="culture-label">${esc(pet)}</span>
+          </label>`).join('')}
       </div>
     </div>
 
     <div class="row dialog-actions">
-      <button value="cancel">Cancel</button>
-      <button value="save" class="primary" data-action="save-culture">Save Culture</button>
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-culture">Save Culture</button>
     </div>
   </form>`;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   DEVELOP MODAL (Land / Infra / Tech)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-function developModalContent(state) {
-  const n = state.nation;
-  const dev = state.development || {};
-
-  return `<form method="dialog" id="develop-modal-form">
-    <div class="modal-eyebrow">Development</div>
-    <h2 id="nation-dialog-title">Purchase Levels</h2>
-    <p class="muted">Buy land blocks, infrastructure, or technology levels.</p>
-
-    <div class="dev-row">
-      <div class="dev-col">
-        <h3>🏞️ Land</h3>
-        <div class="dev-value">${number(n.land)} miles</div>
-        <div class="dev-cost">Cost: ${money(dev.land || 0)} per mile</div>
-        <div class="dev-input">${input("devLandAmount", 1, "number", 'min="1" max="1000"')}<button type="button" class="section" data-action="developLand">Buy Land</button></div>
-      </div>
-      <div class="dev-col">
-        <h3>🏗️ Infrastructure</h3>
-        <div class="dev-value">${number(n.infra)}</div>
-        <div class="dev-cost">Cost: ${money(dev.infra || 0)} per unit</div>
-        <div class="dev-input">${input("devInfraAmount", 1, "number", 'min="1" max="1000"')}<button type="button" class="section" data-action="developInfra">Buy Infra</button></div>
-      </div>
-      <div class="dev-col">
-        <h3>🔬 Technology</h3>
-        <div class="dev-value">${number(n.tech)}</div>
-        <div class="dev-cost">Cost: ${money(dev.tech || 0)} per level</div>
-        <div class="dev-input">${input("devTechAmount", 1, "number", 'min="1" max="1000"')}<button type="button" class="section" data-action="developTech">Buy Tech</button></div>
-      </div>
-    </div>
-
-    <div class="row dialog-actions"><button value="cancel">Close</button></div>
-  </form>`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   BUILD MODAL (Improvements / Projects / Wonders)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-function buildModalContent(state, category) {
-  const n = state.nation;
-  const catalog = state.catalog;
-  const definitions = catalog.buildings?.[category] || {};
-  const quotes = state.buildings?.[category] || {};
-
-  const items = Object.entries(definitions).map(([key, def]) => {
-    const q = quotes[key];
-    const owned = q?.owned || 0;
-    const canBuild = q?.canBuild || false;
-    const canDestroy = q?.canDestroy || false;
-    const cost = q?.cost || {};
-    const reasons = q?.reasons || [];
-    const destroyReasons = q?.destroyReasons || [];
-
-    return `<article class="build-card ${canBuild ? 'available' : 'locked'} ${owned > 0 ? 'owned' : ''}" data-key="${esc(key)}">
-      <div class="build-header">
-        <div class="build-info">
-          <div class="build-name">${esc(def.name)}</div>
-          <div class="build-desc">${esc(def.description)}</div>
-          <div class="build-effect">${esc(def.effect)}</div>
-        </div>
-        <div class="build-meta">
-          <div class="build-count">${owned} / ${def.maxCount} owned</div>
-          <div class="build-cost">${Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${number(v)} ${human(k)}`).join(' • ') || 'Free'}</div>
-        </div>
-      </div>
-      <div class="build-requirements">${[def.techRequired ? `Tech ${def.techRequired}` : '', def.requires ? `Requires ${human(def.requires)}` : '', def.bonusRequirement ? `${human(def.bonusRequirement)} bonus` : ''].filter(Boolean).join(' • ') || 'No prerequisites'}</div>
-      <div class="build-actions">
-        ${button("Build", "build", { category, key }, canBuild && owned < def.maxCount)}
-        ${button("Demolish", "demolish", { category, key }, canDestroy && owned > 0, "")}
-        ${!canDestroy && owned > 0 ? `<div class="build-reasons">${destroyReasons.join(' • ')}</div>` : `<div class="build-reasons">${reasons.join(' • ') || 'Ready to build'}</div>`}
-      </div>
-    </article>`;
-  }).join('');
-
-  return `<form method="dialog" id="build-modal-form">
-    <div class="modal-eyebrow">${human(category)}</div>
-    <h2 id="nation-dialog-title">Build ${human(category)}</h2>
-    <p class="muted">Construct and manage your nation's ${human(category)}.</p>
-
-    <div class="build-tabs">
-      <button class="build-tab ${category === 'improvements' ? 'active' : ''}" data-build-cat="improvements">Improvements</button>
-      <button class="build-tab ${category === 'projects' ? 'active' : ''}" data-build-cat="projects">Projects</button>
-      <button class="build-tab ${category === 'wonders' ? 'active' : ''}" data-build-cat="wonders">Wonders</button>
-    </div>
-
-    <div class="build-grid">${items || '<p class="empty">No entries available.</p>'}</div>
-
-    <div class="row dialog-actions"><button value="cancel">Close</button></div>
-  </form>`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   UNITS MODAL
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-function unitsModalContent(state) {
-  const n = state.nation;
-  const units = state.units || {};
-  const catalog = state.catalog;
-
-  const unitTypes = ["soldiers", "tanks", "aircraft", "ships", "spies", "missiles", "nukes"];
-  const unitLabels = { soldiers: "Soldiers", tanks: "Tanks", aircraft: "Aircraft", ships: "Ships", spies: "Spies", missiles: "Missiles", nukes: "Nukes" };
-
-  const recruitList = unitTypes.map(type => {
-    const q = units[type] || {};
-    const owned = q?.owned || 0;
-    const capacity = q?.capacity || 0;
-    const canBuy = q?.canBuy || false;
-    const canSell = q?.canSell || false;
-    const cost = q?.cost || {};
-    const reasons = q?.reasons || [];
-    const refund = q?.refund || 0;
-    const techRequired = q?.techRequired || 0;
-    const prerequisite = q?.prerequisite || null;
-
-    return `<article class="unit-card">
-      <div class="unit-header">
-        <div class="unit-info">
-          <div class="unit-name">${esc(q?.description || unitLabels[type])}</div>
-          <div class="unit-count">${number(owned)} / ${number(capacity)}</div>
-          <div class="unit-meta">${techRequired ? `Tech ${techRequired} required` : ''}${prerequisite ? ` · Requires ${human(prerequisite)}` : ''}</div>
-        </div>
-        <div class="unit-cost">${Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${number(v)} ${human(k)}`).join(' • ') || 'Free'}</div>
-      </div>
-      <div class="unit-input">${input("unitAmount", 1, "number", 'min="1" max="1000000"')}${button("Buy", "buyUnit", { type, amount: 1 }, canBuy)}${button("Sell", "sellUnit", { type, amount: 1 }, canSell && owned > 0, "danger")}</div>
-      <div class="unit-reasons">${reasons.join(' • ') || 'Ready to recruit'}</div>
-      ${refund > 0 ? `<div class="unit-refund">Sale return: ${money(refund)} per unit</div>` : ''}
-    </article>`;
-  }).join('');
-
-  // Efficiency breakdown
-  const morale = n.nationStats?.militaryMorale || 1;
-  const happiness = n.nationStats?.happiness || 50;
-  const govBonus = n.governmentHappinessBonus || 1;
-  const effRows = unitTypes.map(type => {
-    const q = units[type] || {};
-    const owned = q?.owned || 0;
-    const baseEff = 100;
-    let eff = baseEff * morale;
-    eff = Math.round(eff * 100) / 100;
-    return `<div class="eff-row">
-      <span>${esc(unitLabels[type])}</span>
-      <span>${number(owned)} owned</span>
-      <span>${eff.toFixed(0)}% efficiency</span>
-      <span class="eff-detail">morale ×${morale.toFixed(2)}</span>
-    </div>`;
-  }).join('');
-
-  return `<form method="dialog" id="units-modal-form">
-    <div class="modal-eyebrow">Military Units</div>
-    <h2 id="nation-dialog-title">Train Units</h2>
-    <p class="muted">Recruit and manage your military forces.</p>
-
-    <div class="unit-tabs">
-      <button class="unit-tab active" data-unit-tab="recruit">Recruit / Sell</button>
-      <button class="unit-tab" data-unit-tab="efficiency">Efficiency</button>
-    </div>
-
-    <div class="unit-tab-panel active" id="unit-tab-recruit">
-      <div class="unit-grid">${recruitList}</div>
-    </div>
-
-    <div class="unit-tab-panel hidden" id="unit-tab-efficiency">
-      <p class="muted">Unit effectiveness is modified by military morale (happiness, government, wonders).</p>
-      <div class="eff-grid">${effRows}</div>
-      <div class="eff-note"><strong>Morale:</strong> ${(morale * 100).toFixed(0)}% &nbsp;|&nbsp; <strong>Happiness:</strong> ${Math.round(happiness)} &nbsp;|&nbsp; <strong>Government bonus:</strong> ×${govBonus.toFixed(2)}</div>
-    </div>
-
-    <div class="row dialog-actions"><button value="cancel">Close</button></div>
-  </form>`;
+function getPetIcon(pet) {
+  if (!pet || pet === 'none' || pet === 'None') return '🚫';
+  // Map common pet names to icons
+  var petIcons = {
+    'cat': '🐱', 'Cat': '🐱',
+    'dog': '🐶', 'Dog': '🐶',
+    'eagle': '🦅', 'Eagle': '🦅',
+    'lion': '🦁', 'Lion': '🦁',
+    'wolf': '🐺', 'Wolf': '🐺',
+    'dragon': '🐉', 'Dragon': '🐉'
+  };
+  return petIcons[pet] || pet;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -486,15 +534,14 @@ function unitsModalContent(state) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function edictsModalContent(state) {
-  const n = state.nation;
-  const EDICT_CATEGORIES = window.EDICT_CATEGORIES || {};
-  const edicts = n.edicts || {};
-  const unlocked = n.edictUnlocked || {};
-
-  const categoryList = Object.entries(EDICT_CATEGORIES).map(([catKey, cat]) => {
-    const currentStance = edicts[catKey] || Object.keys(cat.stances)[0];
-    const isUnlocked = unlocked[catKey] !== false;
-    const stanceDef = cat.stances[currentStance];
+var n = state.nation;
+var EDICT_CATEGORIES = window.EDICT_CATEGORIES || {};
+var edicts = n.edicts || {};
+var unlocked = n.edictUnlocked || {};
+var categoryList = Object.entries(EDICT_CATEGORIES).map(([catKey, cat]) => {
+var currentStance = edicts[catKey] || Object.keys(cat.stances)[0];
+var isUnlocked = unlocked[catKey] !== false;
+var stanceDef = cat.stances[currentStance];
 
     return `<div class="edict-category ${!isUnlocked ? 'locked' : ''}">
       <div class="edict-cat-header">
@@ -504,11 +551,11 @@ function edictsModalContent(state) {
       </div>
       <div class="edict-stances">
         ${Object.entries(cat.stances).map(([stanceKey, stance]) => {
-          const isSelected = stanceKey === currentStance;
-          const effectsHtml = Object.entries(stance.effects).map(([effKey, effVal]) => {
-            const sign = effVal > 0 ? '+' : '';
-            const isGood = !['pollution', 'disease', 'crime', 'upkeep', 'cost'].some(bad => effKey.includes(bad));
-            const color = isGood ? '#10b981' : '#ef4444';
+var isSelected = stanceKey === currentStance;
+var effectsHtml = Object.entries(stance.effects).map(([effKey, effVal]) => {
+var sign = effVal > 0 ? '+' : '';
+var isGood = !['pollution', 'disease', 'crime', 'upkeep', 'cost'].some(bad => effKey.includes(bad));
+var color = isGood ? '#10b981' : '#ef4444';
             return `<span class="edict-effect" style="color:${esc(color)}">${sign}${effVal} ${human(effKey)}</span>`;
           }).join('');
           return `<label class="edict-stance ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}">
@@ -523,8 +570,7 @@ function edictsModalContent(state) {
       ${!isUnlocked ? `<p class="edict-lock-msg">Unlock requirements not met for this edict category.</p>` : ''}
     </div>`;
   }).join('');
-
-  const anyLocked = Object.values(unlocked).some(v => v === false);
+var anyLocked = Object.values(unlocked).some(v => v === false);
 
   return `<form method="dialog" id="edicts-modal-form">
     <div class="modal-eyebrow">Nation Edicts</div>
@@ -535,7 +581,7 @@ function edictsModalContent(state) {
 
     <div class="row dialog-actions">
       <button value="cancel">Cancel</button>
-      <button value="save" class="primary" data-action="save-edicts">Save Edicts</button>
+      <button type="button" class="primary" data-action="save-edicts">Save Edicts</button>
     </div>
   </form>`;
 }
@@ -545,41 +591,36 @@ function edictsModalContent(state) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function diplomacyModalContent(state) {
-  const n = state.nation;
-  const nations = state.nations?.filter(o => o.id !== n.id) || [];
-  const catalog = state.catalog;
-  const relationships = n.relationships || {};
-  const diplomaticRelations = n.diplomaticRelations || {};
-  const treaties = state.treaties || [];
-  const treatyTypes = catalog?.treatyTypes || {};
-
-  const relationTypes = ['friend', 'bestFriend', 'foe', 'nemesis'];
-  const relationLabels = { friend: 'Friend', bestFriend: 'Best Friend', foe: 'Foe', nemesis: 'Nemesis' };
-  const relationIcons = { friend: '🤝', bestFriend: '❤️', foe: '👊', nemesis: '💀' };
-
-  const currentFriends = Object.entries(relationships).filter(([id, v]) => v === 'friend').map(([id]) => id);
-  const currentFoes = Object.entries(relationships).filter(([id, v]) => v === 'foe').map(([id]) => id);
-  const currentBestFriend = Object.entries(relationships).find(([id, v]) => v === 'bestFriend')?.[0] || null;
-  const currentNemesis = Object.entries(relationships).find(([id, v]) => v === 'nemesis')?.[0] || null;
-
-  const maxFriends = diplomaticRelations.maxFriends || 0;
-  const maxFoes = diplomaticRelations.maxFoes || 0;
-  const canBestFriend = diplomaticRelations.canSelectBestFriend || false;
-  const canNemesis = diplomaticRelations.canSelectNemesis || false;
+var n = state.nation;
+var nations = state.nations?.filter(o => o.id !== n.id) || [];
+var catalog = state.catalog;
+var relationships = n.relationships || {};
+var diplomaticRelations = n.diplomaticRelations || {};
+var treaties = state.treaties || [];
+var treatyTypes = catalog?.treatyTypes || {};
+var relationTypes = ['friend', 'bestFriend', 'foe', 'nemesis'];
+var relationLabels = { friend: 'Friend', bestFriend: 'Best Friend', foe: 'Foe', nemesis: 'Nemesis' };
+var relationIcons = { friend: '🤝', bestFriend: '❤️', foe: '👊', nemesis: '💀' };
+var currentFriends = Object.entries(relationships).filter(([id, v]) => v === 'friend').map(([id]) => id);
+var currentFoes = Object.entries(relationships).filter(([id, v]) => v === 'foe').map(([id]) => id);
+var currentBestFriend = Object.entries(relationships).find(([id, v]) => v === 'bestFriend')?.[0] || null;
+var currentNemesis = Object.entries(relationships).find(([id, v]) => v === 'nemesis')?.[0] || null;
+var maxFriends = diplomaticRelations.maxFriends || 0;
+var maxFoes = diplomaticRelations.maxFoes || 0;
+var canBestFriend = diplomaticRelations.canSelectBestFriend || false;
+var canNemesis = diplomaticRelations.canSelectNemesis || false;
 
   // Treaty counts per type for this nation
-  const treatyCounts = {};
+var treatyCounts = {};
   for (const t of treaties) treatyCounts[t.type] = (treatyCounts[t.type] || 0) + 1;
-
-  const nationOptions = nations.map(nation => {
-    const rel = relationships[nation.id] || 'neutral';
-    const isCurrentBestFriend = nation.id === currentBestFriend;
-    const isCurrentNemesis = nation.id === currentNemesis;
-    const isFriend = currentFriends.includes(nation.id);
-    const isFoe = currentFoes.includes(nation.id);
-
-    const flagIcon = nation.factionKey && catalog?.icon ? catalog.icon('Colors', nation.factionKey) || '' : '';
-    const flagFallback = nation.factionKey && catalog?.colors?.[nation.factionKey] ? catalog.colors[nation.factionKey].name?.[0] || '?' : '?';
+var nationOptions = nations.map(nation => {
+var rel = relationships[nation.id] || 'neutral';
+var isCurrentBestFriend = nation.id === currentBestFriend;
+var isCurrentNemesis = nation.id === currentNemesis;
+var isFriend = currentFriends.includes(nation.id);
+var isFoe = currentFoes.includes(nation.id);
+var flagIcon = nation.factionKey && catalog?.icon ? catalog.icon('Colors', nation.factionKey) || '' : '';
+var flagFallback = nation.factionKey && catalog?.colors?.[nation.factionKey] ? catalog.colors[nation.factionKey].name?.[0] || '?' : '?';
 
     return `<div class="diplo-nation ${rel !== 'neutral' ? 'active' : ''}">
       <div class="diplo-nation-info">
@@ -590,8 +631,8 @@ function diplomacyModalContent(state) {
       </div>
       <div class="diplo-actions">
         ${relationTypes.map(rt => {
-          let disabled = false;
-          let reason = '';
+var disabled = false;
+var reason = '';
           if (rt === 'bestFriend' && !canBestFriend) { disabled = true; reason = 'Five embassies required'; }
           if (rt === 'nemesis' && !canNemesis) { disabled = true; reason = 'Five embassies required'; }
           if ((rt === 'friend' && isFriend) || (rt === 'foe' && isFoe) ||
@@ -607,9 +648,8 @@ function diplomacyModalContent(state) {
       </div>
     </div>`;
   }).join('');
-
-  const treatyList = Object.entries(treatyTypes).map(([key, def]) => {
-    const count = treatyCounts[key] || 0;
+var treatyList = Object.entries(treatyTypes).map(([key, def]) => {
+var count = treatyCounts[key] || 0;
     return `<div class="treaty-row"><span class="treaty-name">${esc(def.name)}</span><span class="treaty-count">${count} active</span><span class="treaty-desc">${esc(def.description)}</span></div>`;
   }).join('');
 
@@ -644,21 +684,19 @@ function diplomacyModalContent(state) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function statsModalContent(state) {
-  const n = state.nation;
-  const nationStats = n.nationStats || {};
-  const improvementEffects = n.improvementEffects || {};
-  const projectEffects = n.projectEffects || {};
-  const wonderEffects = n.wonderEffects || {};
-  const edictEffects = n.edictEffects || {};
-
-  const happiness = nationStats.happiness || 50;
-  const crime = nationStats.crime || 0;
-  const disease = nationStats.disease || 0;
-  const pollution = nationStats.pollution || 0;
-  const environment = nationStats.environment || 50;
-  const literacy = nationStats.literacy || 0;
-
-  const statBlocks = [
+var n = state.nation;
+var nationStats = n.nationStats || {};
+var improvementEffects = n.improvementEffects || {};
+var projectEffects = n.projectEffects || {};
+var wonderEffects = n.wonderEffects || {};
+var edictEffects = n.edictEffects || {};
+var happiness = nationStats.happiness || 50;
+var crime = nationStats.crime || 0;
+var disease = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
+var environment = nationStats.environment || 50;
+var literacy = nationStats.literacy || 0;
+var statBlocks = [
     { key: 'happiness', name: 'Happiness', value: Math.round(happiness), icon: '😊', breakdown: [
       `Base: 50`,
       `Edict effect: ${(edictEffects.happinessModifier || 0).toFixed(1)}`,
@@ -701,8 +739,7 @@ function statsModalContent(state) {
       `University bonus: +${(projectEffects.universityLiteracyBonus || 0) * 100 || 0}%`,
     ]},
   ];
-
-  const rows = statBlocks.map(s => `
+var rows = statBlocks.map(s => `
     <div class="stat-detail">
       <div class="stat-detail-header">${s.icon} ${s.name} <span class="stat-detail-value">${s.value}${s.key === 'happiness' ? '' : '%'}</span></div>
       <ul class="stat-detail-list">${s.breakdown.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
@@ -729,7 +766,7 @@ function citizenSayText(citizen, nation) {
     return CitizenDialogSystem.generateCitizenDialog(citizen, nation);
   }
   // Fallback if system not loaded
-  const h = citizen.happiness || 50;
+var h = citizen.happiness || 50;
   if (h >= 80) return "Life here is good.";
   if (h >= 60) return "Things are decent enough.";
   if (h >= 40) return "It gets by, but I worry.";
@@ -737,39 +774,36 @@ function citizenSayText(citizen, nation) {
 }
 
 function populationDetailedModalContent(state) {
-  const n = state.nation;
-  const nationStats = n.nationStats || {};
-  const improvementEffects = n.improvementEffects || {};
-  const projectEffects = n.projectEffects || {};
-  const wonderEffects = n.wonderEffects || {};
+var n = state.nation;
+var nationStats = n.nationStats || {};
+var improvementEffects = n.improvementEffects || {};
+var projectEffects = n.projectEffects || {};
+var wonderEffects = n.wonderEffects || {};
 
   // ── Real data from PopulationSystem ──
-  const popSys = window.PopulationSystem;
-  const overview = popSys && typeof popSys.getPopulationOverview === 'function'
+var popSys = window.PopulationSystem;
+var overview = popSys && typeof popSys.getPopulationOverview === 'function'
     ? popSys.getPopulationOverview()
     : null;
-
-  const total = Math.max(1, n.population || (overview ? overview.totalPopulation : 0));
-  const workforce = Math.floor(total * 0.6);
-  const dependents = total - workforce;
-
-  const foodCoverage = improvementEffects.foodCoverage || 0;
-  const foodStackBonus = improvementEffects.foodStackBonus || 0;
-  const foodTotal = foodCoverage + foodStackBonus;
-  const foodPct = total > 0 ? Math.min(100, Math.round((foodTotal / total) * 100)) : 0;
-
-  const waterCoverage = improvementEffects.waterCoverage || 0;
-  const waterStackBonus = improvementEffects.waterStackBonus || 0;
-  const waterTotal = waterCoverage + waterStackBonus;
-  const waterPct = total > 0 ? Math.min(100, Math.round((waterTotal / total) * 100)) : 0;
+var total = n.population || (overview ? overview.totalPopulation : 0) || 0;
+var workforce = Math.floor(total * 0.6);
+var dependents = total - workforce;
+var foodCoverage = improvementEffects.foodCoverage || 0;
+var foodStackBonus = improvementEffects.foodStackBonus || 0;
+var foodTotal = foodCoverage + foodStackBonus;
+var foodPct = total > 0 ? Math.min(100, Math.round((foodTotal / total) * 100)) : 0;
+var waterCoverage = improvementEffects.waterCoverage || 0;
+var waterStackBonus = improvementEffects.waterStackBonus || 0;
+var waterTotal = waterCoverage + waterStackBonus;
+var waterPct = total > 0 ? Math.min(100, Math.round((waterTotal / total) * 100)) : 0;
 
   // ── Demographics from real PopulationSystem age groups ──
-  let ageHtml = '';
+var ageHtml = '';
   if (overview && overview.ageDistribution) {
     ageHtml = overview.ageDistribution.map((d) => {
-      const pct = total > 0 ? Math.round((d.count / total) * 100) : 0;
-      const taxable = d.taxable ? ' taxable' : '';
-      const mil = d.militaryEligible ? ' military-eligible' : '';
+var pct = total > 0 ? Math.round((d.count / total) * 100) : 0;
+var taxable = d.taxable ? ' taxable' : '';
+var mil = d.militaryEligible ? ' military-eligible' : '';
       return `<div class="age-row${taxable}${mil}">
         <span>${human(d.ageGroup)}</span>
         <span class="age-count">${number(d.count)}</span>
@@ -778,31 +812,31 @@ function populationDetailedModalContent(state) {
       </div>`;
     }).join('');
   } else {
-    const ageGroups = (popSys && popSys.ageGroups) || {};
+var ageGroups = (popSys && popSys.ageGroups) || {};
     ageHtml = Object.entries(ageGroups).map(([key, data]) => {
-      const count = data.count || 0;
-      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+var count = data.count || 0;
+var pct = total > 0 ? Math.round((count / total) * 100) : 0;
       return `<div class="age-row"><span>${human(key)}</span><span class="age-count">${number(count)}</span><span class="age-pct">${pct}%</span><div class="age-bar"><div class="age-bar-fill" style="width:${pct}%"></div></div></div>`;
     }).join('');
   }
 
   // ── Real employment / education / vital stats ──
-  const empStat = overview ? overview.employment : { workforce: 0, employed: 0, unemployed: 0, unemploymentRate: '0', laborParticipation: '0' };
-  const eduStat = overview ? overview.education : { noEducation: '0', primary: '0', secondary: '0', higher: '0', progressingCount: 0 };
-  const vitalStat = overview ? overview.vitalStatistics : { birthRate: '0', deathRate: '0', migrationPolicy: 'balanced', dailyGrowthRate: '0', naturalGrowthRate: '0' };
+var empStat = overview ? overview.employment : { workforce: 0, employed: 0, unemployed: 0, unemploymentRate: '0', laborParticipation: '0' };
+var eduStat = overview ? overview.education : { noEducation: '0', primary: '0', secondary: '0', higher: '0', progressingCount: 0 };
+var vitalStat = overview ? overview.vitalStatistics : { birthRate: '0', deathRate: '0', migrationPolicy: 'balanced', dailyGrowthRate: '0', naturalGrowthRate: '0' };
 
   // ── Citizens from real PopulationSystem ──
-  const allCitizens = popSys && popSys.citizens
+var allCitizens = popSys && popSys.citizens
     ? Array.from(popSys.citizens.values()).filter(c => c.nationId === n.id || c.nationId === n.name)
     : [];
-  const citizensHtml = allCitizens.map(c => {
-    const job = c.job ? ` · ${esc(c.job.title || c.occupation)} (L${c.job.level || '?'})` : '';
-    const employed = c.isEmployed ? 'Employed' : 'Unemployed';
-    const retired = c.isRetired ? ' · Retired' : '';
-    const military = c.isMilitary ? ` · Military (${esc(c.unitType || 'unit')})` : '';
-    const healthCls = c.health >= 70 ? 'good' : c.health >= 40 ? 'warn' : 'bad';
-    const happyCls = c.happiness >= 70 ? 'good' : c.happiness >= 40 ? 'warn' : 'bad';
-    const loyCls = c.loyalty >= 70 ? 'good' : c.loyalty >= 40 ? 'warn' : 'bad';
+var citizensHtml = allCitizens.map(c => {
+var job = c.job ? ` · ${esc(c.job.title || c.occupation)} (L${c.job.level || '?'})` : '';
+var employed = c.isEmployed ? 'Employed' : 'Unemployed';
+var retired = c.isRetired ? ' · Retired' : '';
+var military = c.isMilitary ? ` · Military (${esc(c.unitType || 'unit')})` : '';
+var healthCls = c.health >= 70 ? 'good' : c.health >= 40 ? 'warn' : 'bad';
+var happyCls = c.happiness >= 70 ? 'good' : c.happiness >= 40 ? 'warn' : 'bad';
+var loyCls = c.loyalty >= 70 ? 'good' : c.loyalty >= 40 ? 'warn' : 'bad';
     return `<div class="citizen-card">
       <div class="citizen-info">
         <div class="citizen-name">${esc(c.name)}</div>
@@ -816,13 +850,13 @@ function populationDetailedModalContent(state) {
   }).slice(0, 200).join('') || '<p class="empty">No citizens found. Citizens are generated as your population grows.</p>';
 
   // ── Jobs from real CitizenJobSystem ──
-  let jobsHtml = '';
+var jobsHtml = '';
   if (window.CitizenJobSystem && typeof window.CitizenJobSystem.getJobDistribution === 'function') {
-    const dist = window.CitizenJobSystem.getJobDistribution(allCitizens);
-    const jobKeys = Object.keys(dist);
+var dist = window.CitizenJobSystem.getJobDistribution(allCitizens);
+var jobKeys = Object.keys(dist);
     if (jobKeys.length > 0) {
       jobsHtml = jobKeys.map(key => {
-        const j = dist[key];
+var j = dist[key];
         return `<div class="job-row">
           <span>${esc(j.title)} (${esc(j.buildingType)})</span>
           <span>Tier ${j.tier} · Level ${j.level}</span>
@@ -896,22 +930,37 @@ function populationDetailedModalContent(state) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function diseaseModalContent(state) {
-  const n = state.nation;
-  const diseaseSys = window.DiseaseSystem;
-  const outbreaks = diseaseSys ? diseaseSys.getNationOutbreaks(n.id) : [];
-  const nationStats = n.nationStats || {};
+var n = state.nation;
+var nationStats = n.nationStats || {};
+var nationalDiseases = window.NATIONAL_DISEASES || { minor: [], major: [] };
+var diseaseRate = nationStats.disease || 0;
+var pollution = nationStats.pollution || 0;
+var diseaseSpawnChance = Math.min(50, Math.max(0, diseaseRate * 0.5 + pollution * 0.3));
 
-  const diseaseRate = nationStats.disease || 0;
-  const pollution = nationStats.pollution || 0;
-  const diseaseSpawnChance = Math.min(50, Math.max(0, diseaseRate * 0.5 + pollution * 0.3));
-
-  const outbreakList = outbreaks.map(o => {
-    const d = o.disease;
+  // Get active outbreaks from nation state
+var activeOutbreaks = n.activeOutbreaks || [];
+var outbreakList = activeOutbreaks.map(o => {
+var diseaseId = o.diseaseId || o.id;
+var d = nationalDiseases.minor.find(d => d.id === diseaseId) ||
+                nationalDiseases.major.find(d => d.id === diseaseId) ||
+                { name: diseaseId, description: 'Unknown disease', severity: 'minor', effects: {} };
     return `<article class="disease-outbreak">
       <div class="disease-header"><span class="disease-name">${esc(d.name)}</span><span class="disease-severity ${d.severity}">${esc(d.severity)}</span></div>
       <div class="disease-desc">${esc(d.description || '')}</div>
       <div class="disease-effects">${Object.entries(d.effects || {}).map(([k, v]) => `<span class="disease-effect">${v > 0 ? '+' : ''}${v} ${human(k)}</span>`).join('')}</div>
       <button class="section danger" data-action="cureDisease" data-payload="${esc(JSON.stringify({ outbreakId: o.id }))}">Cure Disease ($500,000)</button>
+    </article>`;
+  }).join('');
+
+  // Available national diseases that could spawn
+var availableMinor = nationalDiseases.minor.slice(0, 6);
+var availableMajor = nationalDiseases.major.slice(0, 6);
+var availableList = [...availableMinor, ...availableMajor].map(d => {
+    return `<article class="disease-available">
+      <div class="disease-header"><span class="disease-name">${esc(d.name)}</span><span class="disease-severity ${d.severity}">${esc(d.severity)}</span></div>
+      <div class="disease-desc">${esc(d.description || '')}</div>
+      <div class="disease-effects">${Object.entries(d.effects || {}).map(([k, v]) => `<span class="disease-effect">${v > 0 ? '+' : ''}${v} ${human(k)}</span>`).join('')}</div>
+      <div class="disease-cure">Cure: ${money(d.cureRequirement?.money || 0)} · ${d.cureRequirement?.time || 0} days</div>
     </article>`;
   }).join('');
 
@@ -923,10 +972,16 @@ function diseaseModalContent(state) {
     <div class="disease-stats">
       <div class="disease-stat"><span class="disease-stat-label">Disease Rate</span><span class="disease-stat-value">${number(diseaseRate)}%</span></div>
       <div class="disease-stat"><span class="disease-stat-label">Spawn Chance</span><span class="disease-stat-value">${diseaseSpawnChance.toFixed(1)}% per check</span></div>
-      <div class="disease-stat"><span class="disease-stat-label">Active Outbreaks</span><span class="disease-stat-value">${outbreaks.length}</span></div>
+      <div class="disease-stat"><span class="disease-stat-label">Active Outbreaks</span><span class="disease-stat-value">${activeOutbreaks.length}</span></div>
     </div>
 
     <div class="disease-section"><h3>Active Outbreaks</h3>${outbreakList || '<p class="empty">No active disease outbreaks.</p>'}</div>
+
+    <div class="disease-section">
+      <h3>Known National Diseases</h3>
+      <p class="muted">Diseases that can affect your nation.</p>
+      <div class="disease-grid">${availableList || '<p class="empty">No disease data available.</p>'}</div>
+    </div>
 
     <div class="disease-section">
       <h3>Disease Prevention</h3>
@@ -943,16 +998,123 @@ function diseaseModalContent(state) {
   </form>`;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   PET MODAL (header pet picker)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function petModalContent(state) {
+var n = state.nation;
+// Server (world-nation.js setNationalPetAction) only accepts these exact
+// lowercase keys: none, cat, dog, eagle, lion, wolf, dragon.
+var PETS = [
+  { key: 'none', label: 'No Pet', icon: '\u{1f6ab}' },
+  { key: 'cat', label: 'Cat', icon: '\u{1f431}' },
+  { key: 'dog', label: 'Dog', icon: '\u{1f436}' },
+  { key: 'eagle', label: 'Eagle', icon: '\u{1f985}' },
+  { key: 'lion', label: 'Lion', icon: '\u{1f981}' },
+  { key: 'wolf', label: 'Wolf', icon: '\u{1f43a}' },
+  { key: 'dragon', label: 'Dragon', icon: '\u{1f409}' }
+];
+
+  return `<form method="dialog" id="pet-modal-form">
+    <div class="modal-eyebrow">National Pet</div>
+    <h2 id="nation-dialog-title">Choose Your Pet</h2>
+    <p class="muted">Cosmetic selection shown in your nation header. No gameplay effect.</p>
+
+    <div class="modal-section">
+      <div class="culture-grid">
+        ${PETS.map(function(pet){
+var selected = (!n.nationalPet && pet.key === 'none') || n.nationalPet === pet.key;
+          return `<label class="culture-item ${selected ? 'selected' : ''}">
+            <input type="radio" name="nationalPet" value="${esc(pet.key)}" ${selected ? 'checked' : ''}>
+            <span class="culture-icon">${esc(pet.icon)}</span><span class="culture-label">${esc(pet.label)}</span>
+          </label>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="row dialog-actions">
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-pet">Save Pet</button>
+    </div>
+  </form>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FOOD / WATER TYPE MODALS (from coverage cards)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function foodTypeModalContent(state) {
+var n = state.nation;
+var catalog = state.catalog;
+var foodOptions = catalog?.foodOptions || { pizza: 'Pizza', steak: 'Steak', cake: 'Cake', cookie: 'Cookie', burger: 'Burger', donut: 'Donut', hotdog: 'Hotdog', ramen: 'Ramen', salad: 'Salad', sushi: 'Sushi', taco: 'Taco' };
+
+  return `<form method="dialog" id="food-type-modal-form">
+    <div class="modal-eyebrow">National Food</div>
+    <h2 id="nation-dialog-title">Choose Your National Food</h2>
+    <p class="muted">Cosmetic selection shown on the Food Coverage card. No gameplay effect.</p>
+
+    <div class="modal-section">
+      <div class="culture-grid">
+        ${Object.entries(foodOptions).map(([key, label]) => `
+          <label class="culture-item ${n.nationalFood === key ? 'selected' : ''}">
+            <input type="radio" name="nationalFood" value="${esc(key)}" ${n.nationalFood === key ? 'checked' : ''}>
+            <img src="${esc(catalog?.icon ? catalog.icon('Food', key) || '' : '')}" class="culture-icon" alt="${esc(label)}" onerror="this.style.display='none'">
+            <span class="culture-label">${esc(label)}</span>
+          </label>`).join('')}
+      </div>
+    </div>
+
+    <div class="row dialog-actions">
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-food-type">Save Food Type</button>
+    </div>
+  </form>`;
+}
+
+function waterTypeModalContent(state) {
+var n = state.nation;
+var catalog = state.catalog;
+var waterOptions = catalog?.waterOptions || { water: 'Water', beer: 'Beer', coffee: 'Coffee', juice: 'Juice', milk: 'Milk', milkshake: 'Milkshake', smoothie: 'Smoothie', soda: 'Soda', wine: 'Wine', liquor: 'Liquor', 'energy-drink': 'Energy Drink' };
+
+  return `<form method="dialog" id="water-type-modal-form">
+    <div class="modal-eyebrow">National Water</div>
+    <h2 id="nation-dialog-title">Choose Your National Water</h2>
+    <p class="muted">Cosmetic selection shown on the Water Coverage card. No gameplay effect.</p>
+
+    <div class="modal-section">
+      <div class="culture-grid">
+        ${Object.entries(waterOptions).map(([key, label]) => `
+          <label class="culture-item ${n.nationalWater === key ? 'selected' : ''}">
+            <input type="radio" name="nationalWater" value="${esc(key)}" ${n.nationalWater === key ? 'checked' : ''}>
+            <img src="${esc(catalog?.icon ? catalog.icon('Water', key) || '' : '')}" class="culture-icon" alt="${esc(label)}" onerror="this.style.display='none'">
+            <span class="culture-label">${esc(label)}</span>
+          </label>`).join('')}
+      </div>
+    </div>
+
+    <div class="row dialog-actions">
+      <button type="button" value="cancel">Cancel</button>
+      <button type="button" class="primary" data-action="save-water-type">Save Water Type</button>
+    </div>
+  </form>`;
+}
+
 window.NationModals = {
   flagModalContent,
+  flagDesignerModalContent,
   govReligionModalContent,
   cultureModalContent,
-  developModalContent,
-  buildModalContent,
-  unitsModalContent,
+  petModalContent,
+  foodTypeModalContent,
+  waterTypeModalContent,
   edictsModalContent,
   diplomacyModalContent,
   populationDetailedModalContent,
   diseaseModalContent,
   statsModalContent
 };
+
+
+
+

@@ -1,0 +1,713 @@
+/* ═══════════════════════════════════════════════════════════════════
+   POPULATION TAB — Full demographics, citizens, and vital stats
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Page heading ── */
+.pop-page-header {
+  margin-bottom: var(--space-4, 1rem);
+}
+.pop-page-header h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  color: var(--text);
+  font-weight: 700;
+}
+.pop-page-header .eyebrow {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  display: block;
+}
+.pop-summary-line {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Section 1: Snapshot hero grid ── */
+.pop-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-3, 0.75rem);
+  margin-bottom: var(--space-5, 1.25rem);
+}
+@media (max-width: 900px) {
+  .pop-snapshot-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 700px) {
+  .pop-snapshot-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.pop-metric-card {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.15s;
+}
+.pop-metric-card:hover {
+  border-color: var(--border-hover);
+}
+.pop-metric-label,
+.metric-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.pop-metric-value,
+.metric-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.pop-metric-sub {
+  font-size: 10px;
+  color: var(--text-tertiary, #64748b);
+  line-height: 1.2;
+}
+
+/* ── Section 2: Age distribution ── */
+.pop-age-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.pop-age-table th {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.pop-age-row {
+  display: contents;
+}
+.pop-age-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.pop-age-table tr:last-child td {
+  border-bottom: none;
+}
+.pop-age-table tr:hover td {
+  background: var(--hover-bg, rgba(255,255,255,0.03));
+}
+.pop-age-bar-wrap {
+  min-width: 80px;
+  padding: 2px 0;
+}
+.pop-age-bar {
+  height: 10px;
+  background: var(--surface-2, var(--bg));
+  border-radius: 5px;
+  overflow: hidden;
+}
+.pop-age-bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.pop-age-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pop-age-badge.taxable {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: var(--accent);
+}
+.pop-age-badge.military {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+.pop-section-note {
+  font-size: 11px;
+  color: var(--muted);
+  font-style: italic;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  line-height: 1.4;
+}
+
+/* ── Section 3: Vital statistics ── */
+.pop-vital-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4, 1rem);
+}
+@media (max-width: 600px) {
+  .pop-vital-layout { grid-template-columns: 1fr; }
+}
+.pop-vital-col {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  padding: 14px;
+}
+.pop-vital-col h3 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+.pop-factor-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.pop-factor-row:last-child {
+  border-bottom: none;
+}
+.pop-factor-label {
+  color: var(--text-tertiary, #94a3b8);
+  font-size: 11px;
+}
+.pop-factor-value {
+  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.pop-factor-value.positive { color: var(--green, #22c55e); }
+.pop-factor-value.negative { color: var(--red, #ef4444); }
+.pop-net-gain {
+  font-size: 1.1em;
+  font-weight: 600;
+  margin-top: 0.5rem;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* ── Section 4: Employment & Education ── */
+.pop-cards-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4, 1rem);
+}
+@media (max-width: 600px) {
+  .pop-cards-2col { grid-template-columns: 1fr; }
+}
+.pop-emp-col,
+.pop-edu-col {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  padding: 14px;
+}
+.pop-emp-col h3,
+.pop-edu-col h3 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+.pop-emp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.pop-emp-row:last-child {
+  border-bottom: none;
+}
+.pop-emp-label {
+  color: var(--text-tertiary, #94a3b8);
+  font-size: 11px;
+}
+.pop-emp-count {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.pop-unemployment-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 700;
+  display: inline-block;
+}
+.pop-unemployment-badge.green { background: #16a34a22; color: #22c55e; }
+.pop-unemployment-badge.yellow { background: #ca8a0422; color: #fbbf24; }
+.pop-unemployment-badge.red { background: #dc262622; color: #ef4444; }
+
+.pop-labor-bar-wrap {
+  margin: 8px 0 6px;
+}
+.pop-labor-bar {
+  height: 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.pop-labor-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.pop-edu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+}
+.pop-edu-row:last-child {
+  border-bottom: none;
+}
+.pop-edu-label {
+  min-width: 70px;
+  color: var(--text-tertiary, #94a3b8);
+  font-size: 11px;
+}
+.pop-edu-bar-wrap {
+  flex: 1;
+}
+.pop-edu-bar {
+  height: 8px;
+  background: var(--surface-2, var(--bg));
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pop-edu-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.pop-edu-bar-fill.none      { background: #64748b; }
+.pop-edu-bar-fill.primary   { background: #f59e0b; }
+.pop-edu-bar-fill.secondary { background: #3b82f6; }
+.pop-edu-bar-fill.higher    { background: #8b5cf6; }
+.pop-edu-count {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ── Section 5: Citizens directory ── */
+.pop-citizen-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  align-items: center;
+}
+.pop-citizen-filter select {
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  min-height: 28px;
+}
+.pop-citizen-filter select:hover {
+  border-color: var(--border-hover);
+}
+.pop-citizen-filter button {
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 28px;
+}
+.pop-citizen-filter button:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+.pop-citizen-count {
+  font-size: 0.85em;
+  color: var(--muted, #94a3b8);
+  margin-left: auto;
+}
+
+.citizen-card {
+  border: 1px solid var(--border, #334155);
+  border-radius: var(--radius, 8px);
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: var(--surface, var(--raised));
+  transition: border-color 0.15s;
+}
+.citizen-card:hover {
+  border-color: var(--accent, #6366f1);
+}
+.citizen-row-1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 2px;
+}
+.citizen-name {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+}
+.citizen-meta {
+  font-size: 0.8em;
+  color: var(--muted, #94a3b8);
+}
+.citizen-row-2 {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+  font-size: 0.85em;
+  color: var(--text-tertiary, #94a3b8);
+}
+.citizen-stat-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8em;
+}
+.citizen-stat-bar {
+  width: 60px;
+  height: 6px;
+  background: var(--surface-2, var(--bg));
+  border-radius: 3px;
+  overflow: hidden;
+}
+.citizen-stat-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+.citizen-stat-bar-fill.good { background: #22c55e; }
+.citizen-stat-bar-fill.warn { background: #fbbf24; }
+.citizen-stat-bar-fill.bad  { background: #ef4444; }
+
+.citizen-status-bar {
+  display: inline-block;
+  height: 10px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.citizen-status-bar.green  { background: #4caf50; }
+.citizen-status-bar.yellow { background: #ff9800; }
+.citizen-status-bar.red    { background: #f44336; }
+
+.citizen-quote {
+  font-style: italic;
+  color: var(--muted, #94a3b8);
+  font-size: 0.82em;
+  margin-top: 0.4rem;
+  border-left: 2px solid var(--border, #334155);
+  padding-left: 0.5rem;
+  line-height: 1.4;
+}
+.citizen-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.citizen-actions button {
+  font-size: 10px;
+  padding: 4px 10px;
+  min-height: 26px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.citizen-actions button:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.citizen-tags {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+}
+.citizen-tag {
+  font-size: 0.72em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2, var(--bg));
+  color: var(--muted, #94a3b8);
+}
+.citizen-tag.military   { background: #7c3aed22; color: #a78bfa; }
+.citizen-tag.veteran    { background: #92400e22; color: #fbbf24; }
+.citizen-tag.employed   { background: #16a34a22; color: #22c55e; }
+.citizen-tag.unemployed { background: #dc262622; color: #f87171; }
+
+.pop-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.pop-page-btn {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 28px;
+  font-family: inherit;
+}
+.pop-page-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+.pop-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pop-pagination button {
+  padding: 0.3rem 0.7rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: inherit;
+  min-height: 28px;
+}
+.pop-pagination button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+.pop-pagination button.active {
+  font-weight: bold;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.pop-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pop-page-info {
+  font-size: 0.85em;
+  color: var(--muted, #94a3b8);
+  padding: 0 4px;
+}
+
+/* ── Section 6: Migration & Territory (collapsible) ── */
+.pop-territory-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.pop-territory-table th,
+.pop-territory-table td {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #334155);
+  font-size: 12px;
+}
+.pop-territory-table th {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+.pop-territory-table tr:last-child td {
+  border-bottom: none;
+}
+.pop-territory-table tr:hover td {
+  background: var(--hover-bg, rgba(255,255,255,0.03));
+}
+.pop-attract-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.2rem 0;
+  font-size: 0.88em;
+  border-bottom: 1px solid var(--border);
+}
+.pop-attract-row:last-child {
+  border-bottom: none;
+}
+.pop-attract-label {
+  font-size: 11px;
+  color: var(--text-tertiary, #94a3b8);
+}
+.pop-attract-value {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Empty state ── */
+.pop-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--muted, #94a3b8);
+}
+.pop-empty-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+.empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* ── Collapsible section ── */
+.pop-collapsible-header {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+  padding: 10px 0;
+}
+.pop-collapsible-header:hover {
+  color: var(--text);
+}
+.pop-collapsible-header h2 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+}
+.pop-collapsible-header .toggle-arrow {
+  transition: transform 0.2s ease;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pop-collapsible-header.open .toggle-arrow {
+  transform: rotate(180deg);
+}
+.pop-collapsible-body {
+  overflow: hidden;
+  display: none;
+}
+.pop-collapsible-body.open {
+  display: block;
+}
+
+/* ── <details> fallback for collapsible sections ── */
+details.pop-details {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  padding: 14px;
+}
+details.pop-details summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+details.pop-details summary::-webkit-details-marker { display: none; }
+details.pop-details summary::after {
+  content: '▾';
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+details.pop-details[open] summary::after {
+  transform: rotate(180deg);
+}
+details.pop-details .pop-details-body {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Nation section wrapper (re-used in this tab) ── */
+.pop-section {
+  margin-bottom: 20px;
+  background: var(--surface, var(--raised));
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  padding: 18px;
+}
+.pop-section:last-child {
+  margin-bottom: 0;
+}
+.pop-section h2 {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── Migration policy label ── */
+.pop-migration-policy {
+  font-size: 12px;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.pop-migration-policy strong {
+  color: var(--accent);
+}
+
+/* ── Responsive tweaks ── */
+@media (max-width: 600px) {
+  .pop-vital-layout,
+  .pop-cards-2col { grid-template-columns: 1fr; }
+  .pop-citizen-filter { gap: 0.4rem; }
+  .pop-citizen-filter select,
+  .pop-citizen-filter button { font-size: 10px; }
+}

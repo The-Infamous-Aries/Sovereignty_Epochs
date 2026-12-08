@@ -42,7 +42,7 @@
       };
     }
     sync(state, { enabled = false, volume = 0.35 } = {}) {
-      const mode = modeFor(state),
+var mode = modeFor(state),
         changed = mode !== this.mode;
       this.active = !!state;
       this.enabled = !!enabled;
@@ -74,12 +74,12 @@
     }
     async play() {
       if (!this.active || !this.enabled) return;
-      const source = this.tracks[this.mode]?.[this.index[this.mode]];
+var source = this.tracks[this.mode]?.[this.index[this.mode]];
       if (!source) {
         this.emit("unavailable");
         return;
       }
-      const generation = ++this.generation;
+var generation = ++this.generation;
       if (this.source !== source) {
         this.source = source;
         this.audio.src = source;
@@ -133,8 +133,9 @@
       this.play();
     }
   }
-  const exported = { Music, modeFor };
+var exported = { Music, modeFor };
   if (typeof module !== "undefined" && module.exports)
     module.exports = exported;
   else root.EmpiresMusic = exported;
 })(globalThis);
+

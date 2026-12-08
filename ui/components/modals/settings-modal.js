@@ -21,11 +21,11 @@
  *   then receive() applies theme / text-size / name font-color / music live.
  */
 
-const esc = (value) =>
+var esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-const human = (value) =>
+var human= (value) =>
   String(value)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/_/g, " ")
@@ -35,14 +35,16 @@ const human = (value) =>
    FOOD / WATER / PET — matches AccountCreation.js culture lists
    ══════════════════════════════════════════════════════════════════════════ */
 
-const FOOD_KEYS = [
-  'pizza','steak','cake','cookie','burger','donut','hotdog','ramen','salad','sushi','taco'
+var FOOD_KEYS = [
+  'pizza','steak','cake','cookie','burger','donut','hotdog','ramen','salad','sushi','taco',
+  'pasta','icecream','candy','chocolate','popcorn','pretzel','nachos','chips','marshmallow','fudge'
 ];
-const WATER_KEYS = [
-  'water','beer','coffee','juice','milk','milkshake','smoothie','soda','wine','liquor','energy-drink'
+var WATER_KEYS = [
+  'water','beer','coffee','juice','milk','milkshake','smoothie','soda','wine','liquor','energy-drink',
+  'tea','lemonade'
 ];
-const PET_DEFAULT = 'none';
-const PET_ICONS = [
+var PET_DEFAULT = 'none';
+var PET_ICONS = [
   'Axolotl','Anteater','Ant','Alligator','Badger','Bat','Beaver','Bee','Beetle','Bison',
   'BlueTang','Camel','Cardinal','Cat','Centipede','Cheetah','Chicken','Clownfish','Cow','Crab',
   'Crow','Deer','Dog','Dolphin','Duck','Eagle','Elephant','Emu','Firefly','Fox',
@@ -58,8 +60,7 @@ const PET_ICONS = [
 /* ══════════════════════════════════════════════════════════════════════════
    THEMES / TEXT SIZE / FONTS
    ══════════════════════════════════════════════════════════════════════════ */
-
-const THEMES = [
+var THEMES = [
   { key: "dark", label: "Dark" },
   { key: "light", label: "Light" },
   { key: "sea", label: "Ocean" },
@@ -71,8 +72,7 @@ const THEMES = [
   { key: "sunset", label: "Sunset" },
   { key: "arctic", label: "Arctic" },
 ];
-
-const TEXT_SIZES = [
+var TEXT_SIZES = [
   { key: "small", label: "Small", scale: 0.875 },
   { key: "normal", label: "Standard", scale: 1 },
   { key: "large", label: "Large", scale: 1.125 },
@@ -80,7 +80,7 @@ const TEXT_SIZES = [
 ];
 
 /* 12 name fonts */
-const NAME_FONTS = [
+var NAME_FONTS = [
   { key: "system", label: "System", css: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
   { key: "serif", label: "Serif", css: 'Georgia, "Times New Roman", Times, serif' },
   { key: "monospace", label: "Monospace", css: '"Courier New", Courier, monospace' },
@@ -97,7 +97,7 @@ const NAME_FONTS = [
 
 /* Name colors: 2 sections × 40 swatches each (identical palette).
    4 neutrals + 12 color-wheel colors × 3 shades (light/normal/dark) = 40 */
-const NAME_COLOR_PALETTE = [
+var NAME_COLOR_PALETTE = [
   /* Neutrals */
   "#ffffff", "#e5e5e5", "#4a4a4a", "#000000",
   /* Red */
@@ -125,10 +125,9 @@ const NAME_COLOR_PALETTE = [
   /* Pink */
   "#fda4af", "#ec4899", "#9d174d",
 ];
-const NAME_COLOR_SECTION_1 = [...NAME_COLOR_PALETTE];
-const NAME_COLOR_SECTION_2 = [...NAME_COLOR_PALETTE];
-
-const MILITARY_UNIT_KEYS = [
+var NAME_COLOR_SECTION_1 = [...NAME_COLOR_PALETTE];
+var NAME_COLOR_SECTION_2 = [...NAME_COLOR_PALETTE];
+var MILITARY_UNIT_KEYS = [
   { key: "soldier", label: "Soldier" },
   { key: "tank", label: "Tank" },
   { key: "aircraft", label: "Aircraft" },
@@ -137,8 +136,7 @@ const MILITARY_UNIT_KEYS = [
   { key: "missiles", label: "Missiles" },
   { key: "nukes", label: "Nukes" },
 ];
-
-const CULTURE_KEYS = [
+var CULTURE_KEYS = [
   { key: "nationalFood", label: "Food", keys: FOOD_KEYS },
   { key: "nationalWater", label: "Water", keys: WATER_KEYS },
   { key: "nationalPet", label: "National Pet", keys: PET_ICONS },
@@ -158,9 +156,9 @@ class SettingsModalSystem {
 
     render(state) {
         this.state = state;
-        const p = state && state.player ? state.player.settings : {};
-        const ui = p.ui || {};
-        const custom = p.customImages || {};
+var p = state && state.player ? state.player.settings : {};
+var ui = p.ui || {};
+var custom = p.customImages || {};
         this.pending = JSON.parse(JSON.stringify({
             theme: ui.theme || "dark",
             textSize: ui.textSize || "normal",
@@ -337,7 +335,7 @@ class SettingsModalSystem {
 
     _themeGrid() {
         return THEMES.map(t => {
-            const selected = t.key === this.pending.theme ? " selected" : "";
+var selected = t.key === this.pending.theme ? " selected" : "";
             return `
             <label class="theme-option${selected}">
               <input type="radio" name="settings-theme" value="${esc(t.key)}"${selected ? " checked" : ""} style="display:none">
@@ -355,7 +353,7 @@ class SettingsModalSystem {
 
     _textSizeGrid() {
         return TEXT_SIZES.map(s => {
-            const selected = s.key === this.pending.textSize ? " checked" : "";
+var selected = s.key === this.pending.textSize ? " checked" : "";
             return `
             <label class="text-size-option">
               <input type="radio" name="settings-text-size" value="${esc(s.key)}"${selected} style="display:none">
@@ -366,21 +364,21 @@ class SettingsModalSystem {
 
     _fontOptions() {
         return NAME_FONTS.map(f => {
-            const selected = f.key === this.pending.nameFont ? " selected" : "";
+var selected = f.key === this.pending.nameFont ? " selected" : "";
             return `<option value="${esc(f.key)}"${selected}>${esc(f.label)}</option>`;
         }).join("");
     }
 
     _swatches(field, colors) {
-        const current = this.pending[field];
+var current = this.pending[field];
         return colors.map((c, i) => {
-            const selected = c === current ? " selected" : "";
+var selected = c === current ? " selected" : "";
             return `<span class="color-swatch${selected}" style="background:${esc(c)};" data-field="${esc(field)}" data-color="${esc(c)}" title="${esc(c)}"></span>`;
         }).join("");
     }
 
     _diceColorSwatches() {
-        const colors = [
+var colors = [
             { key: "black", label: "Black", hex: "#000000" },
             { key: "blue", label: "Blue", hex: "#2563eb" },
             { key: "green", label: "Green", hex: "#15803d" },
@@ -389,16 +387,16 @@ class SettingsModalSystem {
             { key: "white", label: "White", hex: "#ffffff" },
             { key: "yellow", label: "Yellow", hex: "#ca8a04" },
         ];
-        const current = this.pending.diceType;
+var current = this.pending.diceType;
         return colors.map((c) => {
-            const selected = c.key === current ? " selected" : "";
-            const border = c.key === "white" ? "1px solid var(--border)" : "";
+var selected = c.key === current ? " selected" : "";
+var border = c.key === "white" ? "1px solid var(--border)" : "";
             return `<span class="color-swatch dice-swatch${selected}" style="background:${c.hex};${border}" data-field="diceType" data-color="${esc(c.key)}" title="${esc(c.label)}">${selected ? "✓" : ""}</span>`;
         }).join("");
     }
 
     _cardSetOptions() {
-        const sets = [
+var sets = [
             { key: "Classic", label: "Classic" },
             { key: "Dark", label: "Dark" },
             { key: "Light", label: "Light" },
@@ -406,16 +404,16 @@ class SettingsModalSystem {
             { key: "Artistic", label: "Artistic" },
             { key: "White & Red tinted", label: "White & Red Tinted" },
         ];
-        const current = this.pending.cardSet;
+var current = this.pending.cardSet;
         return sets.map((s) => {
-            const selected = s.key === current ? "selected" : "";
+var selected = s.key === current ? "selected" : "";
             return `<option value="${esc(s.key)}" ${selected}>${esc(s.label)}</option>`;
         }).join("");
     }
 
     _militaryUnit(u) {
-        const cur = this.pending.militaryUnits[u.key];
-        const has = cur && cur.image;
+var cur = this.pending.militaryUnits[u.key];
+var has = cur && cur.image;
         return `
         <div class="military-unit">
           <div class="military-unit-label">${esc(u.label)}</div>
@@ -431,11 +429,11 @@ class SettingsModalSystem {
     }
 
     _cultureBlock(c) {
-        const cur = this.pending[c.key];
-        const type = cur && cur.type ? cur.type : (c.keys ? c.keys[0] : PET_DEFAULT);
-        const text = cur && cur.text ? cur.text : "";
-        const image = cur && cur.image ? cur.image : null;
-        const keys = c.keys || [];
+var cur = this.pending[c.key];
+var type = cur && cur.type ? cur.type : (c.keys ? c.keys[0] : PET_DEFAULT);
+var text = cur && cur.text ? cur.text : "";
+var image = cur && cur.image ? cur.image : null;
+var keys = c.keys || [];
         return `
         <div class="settings-section">
           <h3>${esc(c.label)}</h3>
@@ -443,7 +441,7 @@ class SettingsModalSystem {
           <div style="display:flex;gap:10px;align-items:flex-start;">
             <div style="flex:1;">
               <div class="culture-grid">${keys.map(k => {
-                  const checked = k === type ? " checked" : "";
+var checked = k === type ? " checked" : "";
                   return `<label class="culture-option${checked}">
                     <input type="radio" name="settings-${c.key}-type" value="${esc(k)}"${checked} style="display:none">
                     <span class="culture-preview" style="border-color:${checked ? "var(--primary-color)" : "var(--border-color)"};background:${checked ? "var(--primary-light)" : "var(--bg-secondary)"};color:var(--text-primary);">
@@ -454,7 +452,7 @@ class SettingsModalSystem {
               }).join("")}</div>
             </div>
             <div style="flex:1;min-width:200px;">
-              <label>Custom text</label>
+              <label for="settings-${c.key}-text">Custom text</label>
               <input type="text" id="settings-${c.key}-text" value="${esc(text)}" placeholder="e.g. ${esc(human(type))}" style="width:100%;padding:8px;border:1px solid var(--input-border);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--input-text);">
               ${image ? `
               <div style="margin-top:8px;">
@@ -475,7 +473,7 @@ class SettingsModalSystem {
     _cultureIcon(group, key) {
         if (group === "nationalPet") {
             if (key === PET_DEFAULT) return "🚫";
-            const map = {
+var map = {
                 Axolotl:"🦎",Anteater:"🐜",Ant:"🐜",Alligator:"🐊",Badger:"🦡",Bat:"🦇",Beaver:"🦫",Bee:"🐝",Beetle:"🐞",Bison:"🦬",
                 BlueTang:"🐠",Camel:"🐪",Cardinal:"🐦",Cat:"🐱",Centipede:"🐛",Cheetah:"🐆",Chicken:"🐔",Clownfish:"🐠",Cow:"🐮",Crab:"🦀",
                 Crow:"🐦",Deer:"🦌",Dog:"🐶",Dolphin:"🐬",Duck:"🦆",Eagle:"🦅",Elephant:"🐘",Emu:"🐦",Firefly:"🐛",Fox:"🦊",
@@ -489,7 +487,7 @@ class SettingsModalSystem {
             };
             return map[key] || "•";
         }
-        const map = {
+var map = {
             nationalFood: { pizza:"🍕",steak:"🥩",cake:"🍰",cookie:"🍪",burger:"🍔",donut:"🍩",hotdog:"🌭",ramen:"🍜",salad:"🥗",sushi:"🍣",taco:"🌮" },
             nationalWater: { water:"💧",beer:"🍺",coffee:"☕",juice:"🧃",milk:"🥛",milkshake:"🥤",smoothie:"🥤",soda:"🥤",wine:"🍷",liquor:"🥃","energy-drink":"⚡" },
         };
@@ -501,15 +499,15 @@ class SettingsModalSystem {
        ════════════════════════════════════════════════════════════════════════ */
 
     applyLive() {
-        const p = this.pending;
-        const root = document.documentElement;
+var p = this.pending;
+var root = document.documentElement;
 
         /* Text size → CSS scale variable on <html> */
-        const size = TEXT_SIZES.find(s => s.key === p.textSize) || TEXT_SIZES[1];
+var size = TEXT_SIZES.find(s => s.key === p.textSize) || TEXT_SIZES[1];
         root.style.setProperty("--text-size-base", (14 * size.scale) + "px");
 
         /* Name font / color → CSS custom properties */
-        const font = NAME_FONTS.find(f => f.key === p.nameFont) || NAME_FONTS[0];
+var font = NAME_FONTS.find(f => f.key === p.nameFont) || NAME_FONTS[0];
         root.style.setProperty("--name-font", font.css);
         root.style.setProperty("--name-color", p.nameColor);
         root.style.setProperty("--name-color-accent", p.nameColorAccent);
@@ -520,13 +518,12 @@ class SettingsModalSystem {
 
     /* Build the list of settings commands to send to the server */
     changes() {
-        const p = this.pending;
-        const s = this.state.player.settings;
-        const ui = s.ui || {};
-        const custom = s.customImages || {};
-        const cmds = [];
-
-        const set = (group, key, value) => cmds.push({ group, key, value });
+var p = this.pending;
+var s = this.state.player.settings;
+var ui = s.ui || {};
+var custom = s.customImages || {};
+var cmds = [];
+var set = (group, key, value) => cmds.push({ group, key, value });
 
         if (ui.theme !== p.theme) set("ui", "theme", p.theme);
         if (ui.textSize !== p.textSize) set("ui", "textSize", p.textSize);
@@ -550,3 +547,7 @@ class SettingsModalSystem {
 }
 
 window.SettingsModal = new SettingsModalSystem();
+
+
+
+

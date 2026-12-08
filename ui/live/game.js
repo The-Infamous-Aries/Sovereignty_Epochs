@@ -1,15 +1,17 @@
-"use strict";
+﻿"use strict";
 (() => {
-  const UI = window.EmpiresUI;
-  const Assets = window.EmpiresAssets;
-  const app = document.getElementById("app");
-  let catalog,
+var UI = window.EmpiresUI;
+var Assets = window.EmpiresAssets;
+var app = document.getElementById("app");
+var catalog,
     state,
     stream,
     pending = false,
     confirming = false,
     online = false,
     currentTab = "nation",
+    // Expose currentTab globally so map system can check it
+    _ = (window.currentTab = currentTab),
     authMode = "login",
     category = "improvements",
     researchCategory = "economy",
@@ -22,40 +24,39 @@
     privateRecipient = "",
     teamSport = "soccer",
     promotionSubTab = "overview",
-    userSubTab = "goals",
+    rulerSubTab = "inventory",
+    goalPeriod = "daily",
+    _goalCountdownInterval = null,
     selectedTile = [0, 0],
     mapToggleType = null,    // 'nation' | 'alliance' | 'currency' | null
     mapToggleTarget = null,  // nationId or allianceId or currencyKey
     mapZoom = 24,
     rankingMetric = "strength",
     rankingPeriod = "week",
-    rankingMode = "current",
-    popDropdownOpen = false,
-    accountMenuOpen = false,
-    notificationsOpen = false;
-  let modalMode = null;
-  let modalFortuneGame = null;
-  let teamDraftSport = null;
-  let teamPlayerSport = null;
-  let teamPlayerId = null;
-  let teamPlayerTab = "profile";
-  let teamStadiumSport = null;
-  let newsReactionDraft = null;
-  let newsModalArticleId = null;
-  let newsModalArticle = null;
-  let newsModalCommentId = null;
-  let newsModalTargetType = "article";
-  let currencyInvestCurrency = null;
-  let proposeMotionScope = "color";
-  let modalSituation = null;
-  const SKILL_COST_TABLE = [1,1,2,2,2,3,3,3,4,4,5,5,5,5,5,5,5,5,5,5];
-  const draftsByRoute = new Map();
-  const pageTools = {};
-  let helpQuery = "";
-  const quoteCache = new Map();
-  const quoteTimers = new Map();
-  let quoteRevision;
-  let preferences;
+    rankingMode = "current";
+var modalMode = null;
+var modalFortuneGame = null;
+var teamDraftSport = null;
+var teamPlayerSport = null;
+var teamPlayerId = null;
+var teamPlayerTab = "profile";
+var teamStadiumSport = null;
+var newsReactionDraft = null;
+var newsModalArticleId = null;
+var newsModalArticle = null;
+var newsModalCommentId = null;
+var newsModalTargetType = "article";
+var currencyInvestCurrency = null;
+var proposeMotionScope = "color";
+var modalSituation = null;
+var SKILL_COST_TABLE = [1,1,2,2,2,3,3,3,4,4,5,5,5,5,5,5,5,5,5,5];
+var draftsByRoute = new Map();
+var pageTools = {};
+var helpQuery = "";
+var quoteCache = new Map();
+var quoteTimers = new Map();
+var quoteRevision;
+var preferences;
   try {
     preferences = JSON.parse(localStorage.getItem("dominion-ui") || "{}");
   } catch {
@@ -67,7 +68,7 @@
     Array.isArray(preferences)
   )
     preferences = {};
-    const routeKey = () =>
+var routeKey = () =>
     [
       currentTab,
       {
@@ -79,14 +80,14 @@
         team: teamSport,
       }[currentTab] || "",
     ].join(":");
-  const saveDraft = () => {
+var saveDraft = () => {
     if (state) draftsByRoute.set(routeKey(), capture());
   };  const VALID_THEMES = new Set([
     "dark", "light", "sea", "fire", "forest",
     "royal", "neon", "cyberpunk", "sunset", "arctic",
   ]);
   function applyPreferences() {
-    const theme = VALID_THEMES.has(preferences.theme)
+var theme = VALID_THEMES.has(preferences.theme)
       ? preferences.theme
       : "dark";
     document.documentElement.dataset.theme = theme;
@@ -102,18 +103,86 @@
   applyPreferences();
   applyTabOrder();
   initTabDragDrop();
-  const tabs = [
-    ["nation", "🏛", "Nation"],
-    ["alliance", "🤝", "Alliance"],
-    ["news", "📰", "News"],
-    ["world", "🌍", "World"],
-    ["wars", "⚔", "Wars"],
-    ["team", "🏆", "Team"],
-    ["promotion", "🤼", "Promotion"],
-    ["user", "👤", "User"],
-    ["fortune", "🎰", "Fortune"],
+
+  // -- Task 2: Inject icon+label spans into tab buttons ----------------------
+  function initTabButtonContent() {
+    document.querySelectorAll('#bottom-tabs .tab-btn').forEach(function(btn) {
+      if (btn.querySelector('.tab-icon')) return;
+      var ico = btn.dataset.icon || '🌐';
+      var label = btn.textContent.trim();
+      btn.textContent = '';
+      var iconSpan = document.createElement('span');
+      iconSpan.className = 'tab-icon';
+      iconSpan.setAttribute('aria-hidden', 'true');
+      iconSpan.textContent = ico;
+      var labelSpan = document.createElement('span');
+      labelSpan.className = 'tab-label';
+      labelSpan.textContent = label;
+      btn.appendChild(iconSpan);
+      btn.appendChild(labelSpan);
+    });
+  }
+  initTabButtonContent();
+
+  // -- Sync right sidebar visibility to current tab -----------------------
+  function syncRightSidebar() {
+    var rs = document.getElementById('right-sidebar');
+    var tp = document.getElementById('tab-panels');
+    if (!rs) return;
+    if (currentTab === 'map') {
+      rs.style.display = '';
+      if (tp) tp.style.right = '220px';
+    } else {
+      rs.style.display = 'none';
+      if (tp) tp.style.right = '0';
+    }
+  }
+
+  // -- Task 2: Sidebar expand toggle -----------------------------------------
+  (function initSidebarExpand() {
+    var btn = document.getElementById('sidebar-expand-btn');
+    if (!btn) return;
+    var sb = document.getElementById('left-sidebar');
+    var expandIcon = document.getElementById('expand-icon');
+    var panels = document.getElementById('tab-panels');
+    var bar = document.querySelector('.user-bar');
+    // Restore persisted state
+    try {
+      if (localStorage.getItem('se-sidebar-expanded') === 'true') {
+        sb.classList.add('expanded');
+        if (expandIcon) expandIcon.innerHTML = '&laquo;';
+        if (panels) { panels.style.left = '180px'; panels.style.width = ''; }
+        if (bar) bar.style.paddingLeft = 'calc(180px + 8px)';
+      }
+    } catch(e) {}
+    btn.addEventListener('click', function() {
+      var expanded = sb.classList.toggle('expanded');
+      if (expandIcon) expandIcon.innerHTML = expanded ? '&laquo;' : '&raquo;';
+      if (panels) {
+        panels.style.left = expanded ? '180px' : '52px';
+        panels.style.width = '';
+      }
+      if (bar) bar.style.paddingLeft = expanded ? 'calc(180px + 8px)' : 'calc(52px + 8px)';
+      try { localStorage.setItem('se-sidebar-expanded', String(expanded)); } catch(e) {}
+      setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 220);
+      syncRightSidebar();
+    });
+  })();
+
+var tabs = [
+    ["ruler", "\uD83D\uDC51", "Ruler"],
+    ["nation", "\uD83C\uDFDB", "Nation"],
+    ["alliance", "\uD83E\uDD1D", "Alliance"],
+    ["news", "\uD83D\uDCF0", "News"],
+    ["world", "\uD83C\uDF0D", "World"],
+    ["wars", "\u2694", "Wars"],
+    ["team", "\uD83C\uDFC6", "Team"],
+    ["promotion", "\uD83E\uDD3C", "Promotion"],
+    ["fortune", "\uD83C\uDF20", "Fortune"],
+    ["population", "\uD83D\uDC65", "Population"],
+    ["buildings", "\uD83C\uDFD7", "Buildings"],
   ];
-  const esc = (value) =>
+var esc = (value) =>
     String(value ?? "").replace(
       /[&<>"']/g,
       (c) =>
@@ -125,54 +194,90 @@
           "'": "&#39;",
         })[c],
     );
-  const human = (value) =>
+var human = (value) =>
     String(value)
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/_/g, " ")
       .replace(/^./, (c) => c.toUpperCase());
-  const number = (value) =>
+var number = (value) =>
     Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-  const money = (value) => "$" + number(value);
-  const imageIcon = (src, style = "", alt = "") =>
+var money = (value) => "$" + number(value);
+var imageIcon = (src, style = "", alt = "") =>
     src
       ? `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(alt)}" width="40" height="40" loading="lazy" decoding="async">`
       : "";
-  const icon = (group, key, style = "") =>
-    imageIcon(Assets.icon(group, key), style);
-  const music = new window.EmpiresMusic.Music({
+var icon = (group, key, style = "") => {
+var src = Assets.icon(group, key) || Assets.keys(key);
+    if (!src) return "";
+var info = Assets.keyInfo(key);
+    if (info && info.animated) {
+      return `<img class="game-icon ${style} key-anim" src="${esc(src)}" alt="${esc(key)}" width="40" height="40" data-key-id="${esc(key)}" data-key-color="silver" loading="lazy" decoding="async">`;
+    }
+    return `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="40" height="40" loading="lazy" decoding="async">`;
+  };
+
+  // -- Animated key icon controller (cycles frame PNGs) --
+var keyAnimRaf = null;
+  function startKeyAnim() {
+    if (keyAnimRaf) return;
+var step = () => {
+var now = Date.now();
+var speed = 90;
+var reduce = !!(preferences && preferences.reduceMotion);
+var imgs = document.querySelectorAll("img.key-anim[data-key-id]");
+      if (imgs.length) {
+        imgs.forEach((el) => {
+var id = el.dataset.keyId;
+var color = el.dataset.keyColor || "silver";
+var frames = Assets.keyFramePaths(id, color);
+          if (!frames || frames.length === 0) return;
+var idx = reduce ? 0 : Math.floor((now / speed) % frames.length);
+var cur = Number(el.dataset.keyIndex || 0);
+          if (idx !== cur) {
+            el.dataset.keyIndex = idx;
+            el.src = frames[idx];
+          }
+        });
+      }
+      keyAnimRaf = requestAnimationFrame(step);
+    };
+    keyAnimRaf = requestAnimationFrame(step);
+  }
+  startKeyAnim();
+var music = new window.EmpiresMusic.Music({
     tracks: Assets.music,
     createAudio: () => document.getElementById("background-music"),
     onChange: updateMusicStatus,
   });
   function syncMusic() {
-    const ui = state ? state.player.settings.ui : null;
+var ui = state ? state.player.settings.ui : null;
     music.sync(state, {
       enabled: ui ? !!ui.musicEnabled : !!preferences.musicEnabled,
       volume: ui ? ui.musicVolume : (preferences.musicVolume ?? 0.35),
     });
   }
   function applyPlayerSettings(st) {
-    const ui = st?.player?.settings?.ui;
+var ui = st?.player?.settings?.ui;
     if (!ui) return;
-    const root = document.documentElement;
+var root = document.documentElement;
     if (ui.theme) root.dataset.theme = ui.theme;
     if (ui.textSize) {
-      const scale = { small: 0.875, normal: 1, large: 1.125, larger: 1.25 }[ui.textSize] || 1;
+var scale = { small: 0.875, normal: 1, large: 1.125, larger: 1.25 }[ui.textSize] || 1;
       root.style.setProperty("--text-size-base", (14 * scale) + "px");
     }
     if (ui.nameFont) {
-      const font = SETTINGS_NAME_FONTS.find(f => f.key === ui.nameFont) || SETTINGS_NAME_FONTS[0];
+var font = SETTINGS_NAME_FONTS.find(f => f.key === ui.nameFont) || SETTINGS_NAME_FONTS[0];
       root.style.setProperty("--name-font", font.css);
     }
     if (ui.nameColor) root.style.setProperty("--name-color", ui.nameColor);
     if (ui.nameColorAccent) root.style.setProperty("--name-color-accent", ui.nameColorAccent);
   }
   function updateMusicStatus() {
-    const info = music.info(),
+var info = music.info(),
       status = document.getElementById("music-status");
-    const labels = {
+var labels = {
       off: "Music is off.",
-      loading: "Loading soundtrack�",
+      loading: "Loading soundtrack?",
       playing: `Playing the ${info.mode} playlist.`,
       blocked:
         "Your browser needs a click to start music. Select Resume music.",
@@ -180,17 +285,17 @@
         "The soundtrack could not load. Select Resume music to retry.",
     };
     if (status) status.textContent = labels[info.status];
-    const resume = document.getElementById("music-resume");
+var resume = document.getElementById("music-resume");
     if (resume)
       resume.hidden = !["blocked", "unavailable"].includes(info.status);
-    const track = document.getElementById("music-track");
+var track = document.getElementById("music-track");
     if (track)
       track.textContent = info.track
         ? info.track.split("/").pop().replace(".mp3", "")
         : "No track playing";
   }
   function saveMusicPreferences() {
-    const f = document.getElementById("music-form");
+var f = document.getElementById("music-form");
     preferences.musicEnabled = f.elements.musicEnabled.checked;
     preferences.musicVolume = Number(f.elements.musicVolume.value) / 100;
     try {
@@ -202,104 +307,104 @@
       );
     }
     syncMusic();
-    const volume = document.getElementById("music-volume-value");
+var volume = document.getElementById("music-volume-value");
     if (volume)
       volume.textContent = Math.round(preferences.musicVolume * 100) + "%";
   }
   // Rotating team-icon support: cycles through unlocked sport icons every 2 s.
-  let _teamIconIndex = 0;
-  let _teamIconTimer = null;
+var _teamIconIndex = 0;
+var _teamIconTimer = null;
   function _startTeamIconRotation() {
     if (_teamIconTimer) return;
     _teamIconTimer = setInterval(() => {
       if (!state || !catalog) return;
-      const unlockedSports = (catalog.sports?.types || []).filter(
+var unlockedSports = (catalog.sports?.types || []).filter(
         (s) => !!state.nation.wonders[`${s}Stadium`],
       );
       if (unlockedSports.length > 1) {
         _teamIconIndex = (_teamIconIndex + 1) % unlockedSports.length;
         // Only repaint the team nav icon, not the whole page.
-        const teamBtn = document.querySelector('.nav-button[data-tab="team"] .nav-icon');
+var teamBtn = document.querySelector('.nav-button[data-tab="team"] .nav-icon');
         if (teamBtn) {
-          const sport = unlockedSports[_teamIconIndex];
-          const src = Assets.icon("Sports", sport);
+var sport = unlockedSports[_teamIconIndex];
+var src = Assets.icon("Sports", sport);
           teamBtn.innerHTML = src ? imageIcon(src, "nav-image") : "?";
         }
       }
     }, 2000);
   }
-  const navIcon = (key, fallback) => {
+var navIcon = (key, fallback) => {
     // Nation tab: player's faction color icon.
     if (key === "nation") {
-      const src = Assets.icon("Colors", state?.nation.factionKey);
+var src = Assets.icon("Colors", state?.nation.factionKey);
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // Alliance tab: handshake icon.
     if (key === "alliance") {
-      const src = Assets.icon("Menu", "alliance");
+var src = Assets.icon("Menu", "alliance");
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // News tab: newspaper icon.
     if (key === "news") {
-      const src = Assets.icon("Menu", "news");
+var src = Assets.icon("Menu", "news");
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // World tab: globe icon.
     if (key === "world") {
-      const src = Assets.icon("Menu", "map");
+var src = Assets.icon("Menu", "map");
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // Wars tab: swords icon.
     if (key === "wars") {
-      const src = Assets.icon("Military", "war");
+var src = Assets.icon("Military", "war");
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // World Bank tab: coins icon.
     if (key === "worldbank") {
-      const src = Assets.icon("Military", "coins") || Assets.icon("Menu", "trade");
+var src = Assets.icon("Military", "coins") || Assets.icon("Menu", "trade");
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // Team tab: cycle through the Sports icons for each unlocked sport stadium.
     if (key === "team") {
-      const unlockedSports = state && catalog
+var unlockedSports = state && catalog
         ? (catalog.sports?.types || []).filter(
             (s) => !!state.nation.wonders[`${s}Stadium`],
           )
         : [];
       if (unlockedSports.length > 1) _startTeamIconRotation();
-      const sport = unlockedSports.length
+var sport = unlockedSports.length
         ? unlockedSports[_teamIconIndex % unlockedSports.length]
         : teamSport;
-      const src = Assets.icon("Sports", sport);
+var src = Assets.icon("Sports", sport);
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // Fortune tab: chip icon.
     if (key === "fortune") {
-      const src = Assets.icon("Casino", "chip") || Assets.icon("Menu", "trade");
+var src = Assets.icon("Casino", "chip") || Assets.icon("Menu", "trade");
       return src ? imageIcon(src, "nav-image") : esc(fallback);
     }
     // Fallback: look up in the Menu group.
-    const menuSrc = Assets.icon("Menu", key);
+var menuSrc = Assets.icon("Menu", key);
     if (menuSrc) return imageIcon(menuSrc, "nav-image");
     return esc(fallback);
   };
-  const compact = (value) =>
+var compact = (value) =>
     Math.abs(value) >= 1e9
       ? Number(value).toLocaleString(undefined, {
           notation: "compact",
           maximumFractionDigits: 1,
         })
       : number(value);
-  const date = (value) => new Date(value).toLocaleString();
-  const attr = (value) => esc(JSON.stringify(value));
-  const nationName = (id) =>
+var date = (value) => new Date(value).toLocaleString();
+var attr = (value) => esc(JSON.stringify(value));
+var nationName = (id) =>
     state?.nations.find((n) => n.id === id)?.name || "Unknown nation";
-  const empty = (message) => `<div class="empty">${esc(message)}</div>`;
-  const badge = (value, style = "") =>
+var empty = (message) => `<div class="empty">${esc(message)}</div>`;
+var badge = (value, style = "") =>
     `<span class="badge ${style}">${esc(value)}</span>`;
-  const heading = (title, subtitle, kicker = "Nation command") =>
+var heading = (title, subtitle, kicker = "Nation command") =>
     `<header class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>${currentTab !== "help" ? `<button data-help-topic="${currentTab}">Help with this page</button>` : badge("Player guide", "good")}</header>`;
-  const button = (
+var button = (
     label,
     action,
     data = {},
@@ -307,7 +412,7 @@
     style = "primary",
   ) =>
     `<button class="${style}" data-action="${esc(action)}" data-payload="${attr(data)}" ${!enabled || pending || !online ? "disabled" : ""}>${esc(label)}</button>`;
-  const cost = (object) =>
+var cost = (object) =>
     `<div class="cost">${
       Object.entries(object || {})
         .filter(([, v]) => v > 0)
@@ -317,22 +422,22 @@
         )
         .join("") || "<span>None</span>"
     }</div>`;
-  const list = (object) =>
+var list = (object) =>
     `<dl class="data-list">${Object.entries(object)
       .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`)
       .join("")}</dl>`;
-  const options = (items, selected) =>
+var options = (items, selected) =>
     Object.entries(items)
       .map(
         ([key, value]) =>
           `<option value="${esc(key)}" ${(Array.isArray(selected) ? selected.includes(key) : key === selected) ? "selected" : ""}>${esc(typeof value === "object" ? value.name : value)}</option>`,
       )
       .join("");
-  const select = (label, name, items, selected, disabled = false) =>
+var select = (label, name, items, selected, disabled = false) =>
     `<label>${esc(label)}<select name="${esc(name)}" ${disabled ? "disabled" : ""}>${options(items, selected)}</select></label>`;
-  const input = (label, name, value = "", type = "text", extra = "") =>
+var input = (label, name, value = "", type = "text", extra = "") =>
     `<label>${esc(label)}<input name="${esc(name)}" type="${type}" value="${esc(value)}" ${extra}></label>`;
-  const textarea = (label, name, value = "", extra = "") =>
+var textarea = (label, name, value = "", extra = "") =>
     `<label>${esc(label)}<textarea name="${esc(name)}" ${extra}>${esc(value)}</textarea></label>`;
 
   // Expose shared UI helpers so component files (tabs/modals) can use them.
@@ -348,7 +453,7 @@
     icon,
     imageIcon,
   };
-  const form = (
+var form = (
     id,
     action,
     fields,
@@ -357,7 +462,7 @@
     extra = "",
   ) =>
     `<form id="${id}" data-command="${action}" data-allowed="${!!enabled}" ${extra}><div class="form-stack">${fields}</div><div class="form-footer"><button class="primary" ${enabled && !pending && online ? "" : "disabled"}>${esc(label)}</button></div></form>`;
-  const subnav = (name, items, active) =>
+var subnav = (name, items, active) =>
     `<div class="subnav" role="group" aria-label="${esc(name)}">${Object.entries(
       items,
     )
@@ -366,7 +471,7 @@
           `<button aria-pressed="${value === active}" data-view="${name}" data-value="${value}" class="${value === active ? "active" : ""}">${esc(label)}</button>`,
       )
       .join("")}</div>`;
-  const messages = {
+var messages = {
     build: "Construction complete.",
     demolish: "Building demolished. Your capacity and effects are updated.",
     buyUnit: "Units recruited.",
@@ -397,7 +502,7 @@
   };
   function confirmAction(title, body, label = "Confirm", danger = false) {
     return new Promise((resolve) => {
-      const dialog = document.getElementById("action-dialog");
+var dialog = document.getElementById("action-dialog");
       dialog.innerHTML = `<form method="dialog"><div class="eyebrow">Review action</div><h2 id="action-title">${esc(title)}</h2><div class="dialog-body">${body}</div><div class="row dialog-actions"><button value="cancel" autofocus>Cancel</button><button value="confirm" class="${danger ? "danger" : "primary"}">${esc(label)}</button></div></form>`;
       dialog.returnValue = "";
       dialog.onclose = () => resolve(dialog.returnValue === "confirm");
@@ -406,9 +511,9 @@
   }
   async function confirmCommand(action, data) {
     if (action === "warRespond" && data.accept === false) {
-      const call = state.diplomacy.calls.find((c) => c.id === data.obligation);
+var call = state.diplomacy.calls.find((c) => c.id === data.obligation);
       if (call?.mandatory) {
-        const penalty = catalog.treatyTypes[call.type].failurePenalty;
+var penalty = catalog.treatyTypes[call.type].failurePenalty;
         return confirmAction(
           "Decline mandatory assistance?",
           `<p>This applies ${Math.abs(penalty.happiness)} lost happiness for 7 game days${penalty.compensation ? ` and ${money(call.compensation)} compensation` : ""}. Unpaid compensation remains a debt.</p>`,
@@ -417,10 +522,10 @@
         );
       }
     }
-    const destructive = {
+var destructive = {
       demolish: [
         "Demolish building?",
-        "The building�s effects and capacity will be removed. Any salvage follows your current recovery rate.",
+        "The building?s effects and capacity will be removed. Any salvage follows your current recovery rate.",
       ],
       deleteArticle: [
         "Delete this article?",
@@ -478,14 +583,6 @@
         "Cancel this research?",
         "Progress will be lost and 50% of the amount paid will return to your treasury.",
       ],
-      allianceKick: [
-        "Remove this member from the alliance?",
-        "They will lose access to the alliance channel and shared benefits.",
-      ],
-      allianceLeave: [
-        "Leave your alliance?",
-        "You will lose access to the alliance channel and member controls.",
-      ],
     };
     if (!destructive[action]) return true;
     const [title, body] = destructive[action];
@@ -497,7 +594,7 @@
     );
   }
   function notice(message, error = false) {
-    const node = document.getElementById("notice");
+var node = document.getElementById("notice");
     node.textContent = message;
     node.className = error ? "error" : "";
     clearTimeout(notice.timer);
@@ -506,7 +603,7 @@
     }, 7000);
   }
   async function api(url, body) {
-    const response = await fetch(url, {
+var response = await fetch(url, {
       credentials: "same-origin",
       ...(body === undefined
         ? {}
@@ -516,10 +613,11 @@
             body: JSON.stringify(body),
           }),
     });
-    const value = await response.json();
+var value = await response.json();
     if (response.status === 401 && state) {
       stream?.close();
       state = null;
+      document.getElementById("user-bar")?.setAttribute("hidden", "");
       syncMusic();
       draftsByRoute.clear();
       online = true;
@@ -533,7 +631,7 @@
     pending = true;
     render();
     try {
-      const result = await api("/api/fortune", { game, action, data });
+var result = await api("/api/fortune", { game, action, data });
       if (modalMode === "fortune") renderModal();
       return result;
     } catch (err) {
@@ -546,7 +644,7 @@
   function receive(next) {
     if (state && next.revision < state.revision) return;
     if (state && next.revision > state.revision && !pending) {
-      const preferences = next.player.settings.notifications;
+var preferences = next.player.settings.notifications;
       if (
         preferences.research &&
         next.nation.completedResearch.length >
@@ -584,6 +682,48 @@
         notice("The trade exchange has been updated.");
     }
     state = next;
+    // ── Server-authoritative currency rates (spec world-bank-fix Task 2.4) ──
+    // Push the world view's currency rates/history into any live game-system
+    // instances so panels, modals, and legacy readers see server values.
+    // The client never computes rates; it only renders what the server sent.
+    const wbView = next.worldBank;
+    if (wbView && (wbView.currencyRates || wbView.currencyHistory)) {
+      const es = window.EconomySystem;
+      if (es && typeof es === "object" && typeof es.applyServerRates === "function") {
+        try {
+          es.applyServerRates(wbView.currencyRates, wbView.currencyHistory);
+        } catch (e) {
+          console.error("EconomySystem.applyServerRates failed:", e.message);
+        }
+      }
+      const wbSys =
+        (window.GameEngine && window.GameEngine.systems && window.GameEngine.systems.worldBank) ||
+        window.WorldBank;
+      if (wbSys && typeof wbSys.applyServerRates === "function") {
+        try {
+          wbSys.applyServerRates(wbView);
+        } catch (e) {
+          console.error("WorldBankSystem.applyServerRates failed:", e.message);
+        }
+      }
+    }
+    // -- Favicon: always reflect the most recently spawned relic ----------
+    const fav = document.getElementById('favicon');
+    if (fav) {
+      const relicIcon = next.latestRelic?.icon || '';
+      if (fav.getAttribute('href') !== relicIcon) {
+        if (relicIcon) {
+          fav.setAttribute('href', relicIcon);
+        } else {
+          fav.removeAttribute('href');
+        }
+      }
+    }
+    // -- Sync AI nations helper with fresh state ---------------------------
+    if (window.aiNations?.updateFromState) {
+      window.aiNations.updateFromState(next);
+    }
+    document.getElementById("user-bar")?.removeAttribute("hidden");
     // Load persisted citizens into the PopulationSystem so names, ties, and jobs survive restarts
     if (state.citizens) {
       if (typeof window.PopulationSystem === 'function') {
@@ -598,7 +738,7 @@
       }
     }
     // Apply the player's faction color as the UI trim (--faction-color).
-    const fKey = state?.nation?.factionKey;
+var fKey = state?.nation?.factionKey;
     if (catalog?.colors?.[fKey]?.hex) {
         document.documentElement.style.setProperty('--faction-color', catalog.colors[fKey].hex);
     }
@@ -607,6 +747,13 @@
     syncMusic();
     clockOffset = next.serverTime - Date.now();
     render();
+    // Lazily initialize the floating messaging bubble on first state load.
+    if (!window._messagingBubbleInit && window.MessagingBubble && window.MessagingSystem) {
+      window._messagingBubbleInit = true;
+      if (!window.messagingSystem) window.messagingSystem = new window.MessagingSystem();
+      window.messagingBubble = new window.MessagingBubble();
+      window.messagingBubble.init(window.messagingSystem);
+    }
   }
 
   /**
@@ -615,7 +762,7 @@
    */
   async function syncCitizens() {
     if (!state || !window.PopulationSystem) return;
-    const citizens = Array.from(window.PopulationSystem.citizens.values());
+var citizens = Array.from(window.PopulationSystem.citizens.values());
     if (!citizens.length) return;
     try {
       await fetch("/api/citizens", {
@@ -625,7 +772,7 @@
         body: JSON.stringify({ citizens }),
       });
     } catch (e) {
-      // Silently fail — server may be temporarily unavailable
+      // Silently fail � server may be temporarily unavailable
     }
   }
   function connect() {
@@ -636,7 +783,7 @@
       receive(JSON.parse(event.data));
     });
     stream.addEventListener("clock", (event) => {
-      const reconnecting = !online;
+var reconnecting = !online;
       online = true;
       clockOffset = JSON.parse(event.data).serverTime - Date.now();
       if (reconnecting) render();
@@ -650,7 +797,7 @@
   async function command(action, data, formId) {
     if (pending || confirming || !online) return;
     confirming = true;
-    let confirmed;
+var confirmed;
     try {
       confirmed = await confirmCommand(action, data);
     } finally {
@@ -671,7 +818,7 @@
         formId &&
         ["message", "comment", "article", "proposeMotion", "newsComment"].includes(action)
       ) {
-        const f = document.getElementById(formId);
+var f = document.getElementById(formId);
         if (f)
           for (const el of f.elements)
             if (["title", "body"].includes(el.name)) el.value = "";
@@ -689,7 +836,7 @@
           )?.id || null;
       if (action === "message")
         requestAnimationFrame(() => {
-          const log = document.querySelector(".chat-log");
+var log = document.querySelector(".chat-log");
           if (log) log.scrollTop = log.scrollHeight;
         });
       notice(messages[action] || "Changes saved.");
@@ -712,8 +859,13 @@
   function auth() {
     // Delegates to the unified AccountCreation system (login / register / OAuth /
     // nation setup). AccountCreation renders directly into `app`.
+    document.getElementById("user-bar")?.setAttribute("hidden", "");
     if (window.AccountCreation) {
-      window.AccountCreation.render(app);
+      // Only do a full render if the AccountCreation shell isn't already in the
+      // DOM. Re-rendering would destroy inputs mid-typing (e.g. on SSE reconnects).
+      if (!document.getElementById("ac-body")) {
+        window.AccountCreation.render(app);
+      }
     } else {
       app.innerHTML = `<main class="loading"><div class="crest">DW</div><h1>Auth system loading</h1><p>Please refresh the page.</p></main>`;
     }
@@ -729,32 +881,42 @@
   };
 
   /**
-   * Admin action handler — fetches data from admin API endpoints and
+   * Admin action handler � fetches data from admin API endpoints and
    * updates the admin tab UI in place. Does not modify game state.
    */
   async function handleAdminAction(action, data) {
     if (!state) return;
     try {
       if (action === "adminRefreshBugs") {
-        const res = await fetch("/api/admin/bug-reports", { credentials: "same-origin" });
-        const json = await res.json();
+var res = await fetch("/api/admin/bug-reports", { credentials: "same-origin" });
+var json = await res.json();
         renderAdminBugsList(json.reports || []);
       } else if (action === "adminRefreshErrors") {
-        const res = await fetch("/api/admin/debug-errors", { credentials: "same-origin" });
-        const json = await res.json();
+var res = await fetch("/api/admin/debug-errors", { credentials: "same-origin" });
+var json = await res.json();
         renderAdminErrorsList(json.errors || []);
       } else if (action === "adminRefreshQueryLog") {
-        const res = await fetch("/api/query/audit?limit=100", { credentials: "same-origin" });
-        const json = await res.json();
+var res = await fetch("/api/query/audit?limit=100", { credentials: "same-origin" });
+var json = await res.json();
         renderAdminQueryLog(json.data || []);
       } else if (action === "adminModerate") {
-        const res = await fetch("/api/admin/moderate", {
+        // Read moderation form values from the DOM (the admin-tab renders a
+        // static button with an empty payload, so the fields must be gathered
+        // live from the form inputs).
+var form = document.querySelector(".admin-moderation-form");
+var data = {
+          target: form?.querySelector('input[name="modTarget"]')?.value || "",
+          action: form?.querySelector('select[name="modAction"]')?.value || "warn",
+          reason: form?.querySelector('input[name="modReason"]')?.value || "",
+          duration: form?.querySelector('input[name="modDuration"]')?.value || "24",
+        };
+var res = await fetch("/api/admin/moderate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
           body: JSON.stringify(data),
         });
-        const json = await res.json();
+var json = await res.json();
         if (json.success) {
           alert("Moderation action applied.");
           renderAdminModHistory(json.history || []);
@@ -762,29 +924,29 @@
           alert(json.error || "Moderation action failed.");
         }
       } else if (action === "adminExportBugs") {
-        const res = await fetch("/api/admin/bug-reports?export=1", { credentials: "same-origin" });
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
+var res = await fetch("/api/admin/bug-reports?export=1", { credentials: "same-origin" });
+var blob = await res.blob();
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
         a.href = url;
         a.download = "bug-reports.json";
         a.click();
         URL.revokeObjectURL(url);
       } else if (action === "adminExportQueryLog") {
-        const res = await fetch("/api/query/audit?limit=1000&export=1", { credentials: "same-origin" });
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
+var res = await fetch("/api/query/audit?limit=1000&export=1", { credentials: "same-origin" });
+var blob = await res.blob();
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
         a.href = url;
         a.download = "query-log.json";
         a.click();
         URL.revokeObjectURL(url);
       } else if (action === "adminClearResolved") {
-        const res = await fetch("/api/admin/bug-reports?clear=resolved", {
+var res = await fetch("/api/admin/bug-reports?clear=resolved", {
           method: "DELETE",
           credentials: "same-origin",
         });
-        const json = await res.json();
+var json = await res.json();
         if (json.success) {
           renderAdminBugsList(json.reports || []);
           alert("Resolved reports cleared.");
@@ -793,13 +955,13 @@
         }
       }
     } catch (err) {
-      alert("Admin action failed — check your connection.");
+      alert("Admin action failed � check your connection.");
       console.error("Admin action error:", err);
     }
   }
 
   function renderAdminBugsList(reports) {
-    const wrap = document.getElementById("admin-bugs-list");
+var wrap = document.getElementById("admin-bugs-list");
     if (!wrap) return;
     if (!reports || reports.length === 0) {
       wrap.innerHTML = '<div class="empty">No bug reports.</div>';
@@ -815,9 +977,9 @@
             <span class="admin-badge admin-status-${esc(r.status || "open")}">${esc(r.status || "open")}</span>
           </div>
           <div class="admin-report-meta">
-            <div>${esc(r.player?.username || "—")} · ${date(r.timestamp)}</div>
+            <div>${esc(r.player?.username || "�")} � ${date(r.timestamp)}</div>
             <div class="bug-url">${esc(r.pageUrl || "")}</div>
-            <div>${esc(r.description?.slice(0, 120))}${r.description?.length > 120 ? "…" : ""}</div>
+            <div>${esc(r.description?.slice(0, 120))}${r.description?.length > 120 ? "�" : ""}</div>
           </div>
         </div>
       `,
@@ -826,7 +988,7 @@
   }
 
   function renderAdminErrorsList(errors) {
-    const wrap = document.getElementById("admin-errors-list");
+var wrap = document.getElementById("admin-errors-list");
     if (!wrap) return;
     if (!errors || errors.length === 0) {
       wrap.innerHTML = '<div class="empty">No debug errors.</div>';
@@ -849,7 +1011,7 @@
   }
 
   function renderAdminQueryLog(records) {
-    const wrap = document.getElementById("admin-query-log-list");
+var wrap = document.getElementById("admin-query-log-list");
     if (!wrap) return;
     if (!records || records.length === 0) {
       wrap.innerHTML = '<div class="empty">No query history.</div>';
@@ -860,7 +1022,7 @@
         (r) => `
         <div class="admin-query-row">
           <div class="admin-query-meta">
-            <span>${esc(r.nationId || "—")}</span>
+            <span>${esc(r.nationId || "�")}</span>
             <span>${date(r.timestamp)}</span>
           </div>
           <div class="admin-query-text">${esc(r.query || "").slice(0, 200)}</div>
@@ -871,7 +1033,7 @@
   }
 
   function renderAdminModHistory(history) {
-    const wrap = document.getElementById("admin-mod-history");
+var wrap = document.getElementById("admin-mod-history");
     if (!wrap) return;
     if (!history || history.length === 0) {
       wrap.innerHTML = '<div class="empty">No moderation history.</div>';
@@ -886,8 +1048,8 @@
             <span class="admin-badge admin-mod-${esc(h.action)}">${esc(h.action)}</span>
           </div>
           <div class="admin-mod-meta">
-            <div>${esc(h.reason || "—")}</div>
-            <div>${esc(h.moderator || "—")} · ${date(h.timestamp)}</div>
+            <div>${esc(h.reason || "�")}</div>
+            <div>${esc(h.moderator || "�")} � ${date(h.timestamp)}</div>
           </div>
         </div>
       `,
@@ -896,8 +1058,8 @@
   }
 
   function capture() {
-    const scope = activePanel() || app;
-    const drafts = [];
+var scope = activePanel() || app;
+var drafts = [];
     for (const element of scope.querySelectorAll("input,select,textarea"))
       if (element.form?.getAttribute("id") && element.name)
         drafts.push([
@@ -908,8 +1070,8 @@
             : element.value,
           element.checked,
         ]);
-    const focused = document.activeElement;
-    const controlFocus =
+var focused = document.activeElement;
+var controlFocus =
       focused && scope.contains(focused)
         ? {
             tag: focused.tagName,
@@ -932,7 +1094,7 @@
       details: [...scope.querySelectorAll("details[open][id]")].map((d) => d.id),
       scroll: document.querySelector(".chat-log")?.scrollTop,
       mapScroll: (() => {
-        const e = document.querySelector(".map-shell");
+var e = document.querySelector(".map-shell");
         return e ? [e.scrollLeft, e.scrollTop] : null;
       })(),
       pageScroll: window.scrollY,
@@ -941,7 +1103,7 @@
   }
   function restore(saved) {
     for (const [id, name, value, checked] of saved.drafts) {
-      const e = document.getElementById(id)?.elements.namedItem(name);
+var e = document.getElementById(id)?.elements.namedItem(name);
       if (e) {
         if (Array.isArray(value) && e.multiple) {
           for (const option of e.options)
@@ -951,7 +1113,7 @@
       }
     }
     for (const id of saved.details) {
-      const d = document.getElementById(id);
+var d = document.getElementById(id);
       if (d) d.open = true;
     }
     if (saved.focus) {
@@ -967,14 +1129,14 @@
           e.setSelectionRange(start, end);
       }
     }
-    const log = document.querySelector(".chat-log");
+var log = document.querySelector(".chat-log");
     if (log && saved.scroll !== undefined) log.scrollTop = saved.scroll;
-    const map = document.querySelector(".map-shell");
+var map = document.querySelector(".map-shell");
     if (map && saved.mapScroll) {
       map.scrollLeft = saved.mapScroll[0];
       map.scrollTop = saved.mapScroll[1];
     }
-    const nav = document.querySelector(".sidebar");
+var nav = document.querySelector(".sidebar");
     if (nav && saved.navScroll !== undefined) nav.scrollLeft = saved.navScroll;
   }
   function render(preserve = true) {
@@ -984,16 +1146,14 @@
       return;
     }
     app.style.display = "none";
-
-    const saved = preserve ? capture() : draftsByRoute.get(routeKey()),
+var saved = preserve ? capture() : draftsByRoute.get(routeKey()),
       n = state.nation;
 
     // Visibility rules for the bottom tabs.
-    const hasTeam = catalog?.sports?.types?.some((s) => !!n.wonders[`${s}Stadium`]);
-    const hasWrestling = !!(n.wonders?.wrestlingArena > 0 || state.wrestling?.promotion);
-    const canFound = state.canFoundAlliance === true;
-
-    const visibleTabs = {
+var hasTeam = catalog?.sports?.types?.some((s) => !!n.wonders[`${s}Stadium`]);
+var hasWrestling = !!(n.wonders?.wrestlingArena > 0 || state.wrestling?.promotion);
+var canFound = state.canFoundAlliance === true;
+var visibleTabs = {
       nation: true,
       alliance: !!n.allianceId || canFound,
       news: true,
@@ -1001,8 +1161,11 @@
       wars: true,
       team: hasTeam,
       promotion: hasWrestling,
-      user: true,
+      ruler: true,
       fortune: true,
+      population: true,
+      buildings: true,
+      units: true,
     };
 
     if (!visibleTabs[currentTab]) currentTab = "nation";
@@ -1011,12 +1174,32 @@
     updateUserBar();
 
     // Render current tab content into its panel.
-    const panel = document.getElementById(`panel-${currentTab}`);
+var panel = document.getElementById(`panel-${currentTab}`);
     if (panel) {
-      const pageFn = pages[currentTab];
-      panel.innerHTML = pageFn ? pageFn(state) : '<div class="empty">This tab is being built next.</div>';
+      // The enhanced canvas map (created by map-integration.js) lives inside
+      // #panel-map. It must survive every re-render, so the panel is rebuilt
+      // around the preserved canvas node instead of via a blind innerHTML write.
+      var pageFn = pages[currentTab];
+      var getHtml = () => pageFn ? pageFn(state) : '<div class="empty">This tab is being built next.</div>';
+      var canvasEl = document.getElementById("game-map");
+      if (currentTab === "map" && canvasEl && !mapToggleType) {
+        // Plain map view: the canvas map owns the panel.
+        canvasEl.style.display = "";
+        if (panel.firstElementChild !== canvasEl || panel.children.length > 1) {
+          panel.innerHTML = "";
+          panel.appendChild(canvasEl);
+        }
+      } else if (currentTab === "map" && canvasEl && mapToggleType) {
+        // Nation/alliance profile toggled from the map: show profile content,
+        // keep the canvas in the DOM but hidden so it can be restored.
+        canvasEl.style.display = "none";
+        panel.innerHTML = "";
+        panel.appendChild(canvasEl);
+        panel.insertAdjacentHTML("beforeend", getHtml());
+      } else {
+        panel.innerHTML = getHtml();
+      }
     }
-
     // Update bottom tab buttons.
     updateTabButtons(visibleTabs);
 
@@ -1031,87 +1214,307 @@
     updateDynamicForms();
     if (saved?.controlFocus?.attrs.length) {
       const { tag, attrs } = saved.controlFocus;
-      const scope = activePanel() || app;
+var scope = activePanel() || app;
       [...scope.querySelectorAll(tag)]
         .find((e) => attrs.every(([k, v]) => e.getAttribute(k) === v))
         ?.focus({ preventScroll: true });
     }
     renderModal();
+    syncRightSidebar();
     updateTitle();
+    // Start/stop goal countdown timer
+    if (currentTab === 'ruler' && rulerSubTab === 'goals') {
+      startGoalCountdown();
+    } else {
+      if (_goalCountdownInterval) {
+        clearInterval(_goalCountdownInterval);
+        _goalCountdownInterval = null;
+      }
+    }
   }
 
-  /* ════════════════════════════════════════════════════════════════════
-     USER BAR — population, currency, account (wired to server state)
-     ═══════════════════════════════════════════════════════════════════ */
+  /* --------------------------------------------------------------------
+     USER BAR � population, currency, account (wired to server state)
+     ------------------------------------------------------------------- */
+
+  // ── Top bar constants ──
+  var UB_CURRENCY_DEF = {
+    aurel:    { name: 'Aurel'     },
+    velt:     { name: 'Velt'      },
+    krona:    { name: 'Krona'     },
+    drachma:  { name: 'Drachma'   },
+    sovereign:{ name: 'Sovereign' },
+    talon:    { name: 'Talon'     },
+  };
+  var UB_FOOD_TYPES  = ['burger','cake','cookie','donut','hotdog','pizza','ramen','salad','steak','sushi','taco'];
+  var UB_WATER_TYPES = ['beer','coffee','energy-drink','juice','liquor','milk','milkshake','smoothie','soda','water','wine'];
+  var UB_KEY_COLORS  = { 'key-1':'BRONZE', 'key-2':'GREY', 'key-3':'SILVER', 'key-4':'GOLD', 'key-5':'GOLD' };
+  var _ubInited = false;
 
   function updateUserBar() {
-    const n = state.nation;
-    const p = state.player;
+    var n = state.nation;
+    var p = state.player;
 
-    // ── Population ──
-    const popEl = document.getElementById("pop-value");
-    if (popEl) popEl.textContent = number(n.population);
-
-    const popList = document.getElementById("pop-demographics");
-    if (popList) {
-      const total = Math.max(1, n.population);
-      const workforce = Math.floor(total * 0.6);
-      const dependents = total - workforce;
-      const rows = [
-        { label: "Total Population", count: total, pct: "100%" },
-        { label: "Workforce (est.)", count: workforce, pct: `${Math.round((workforce / total) * 100)}%` },
-        { label: "Dependents (est.)", count: dependents, pct: `${Math.round((dependents / total) * 100)}%` },
-      ];
-      popList.innerHTML = rows
-        .map(
-          (r) => `<div class="dropdown-row"><span class="label">${esc(r.label)}</span><span class="count">${number(r.count)}</span><span class="pct">${r.pct}</span></div>`,
-        )
-        .join("");
-    }
-
-    // ── Currency ──
-    const curIcon = document.getElementById("currency-icon");
-    const curVal = document.getElementById("currency-value");
-    const faction = catalog?.colors?.[n.factionKey];
-    if (curIcon) {
-      curIcon.src = faction?.image || Assets.icon("Menu", "trade") || "";
-      curIcon.alt = faction?.name || "Currency";
-      curIcon.style.display = curIcon.src ? "block" : "none";
-    }
-    if (curVal) curVal.textContent = money(n.money);
-
-    // ── Account ──
-    const lvlBadge = document.getElementById("account-level-badge");
-    const menuName = document.getElementById("account-menu-name");
-    const menuLvl = document.getElementById("account-menu-level");
-    if (lvlBadge) lvlBadge.textContent = `Lv ${p.level}`;
-    if (menuName) menuName.textContent = p.username;
-    if (menuLvl) menuLvl.textContent = `Level ${p.level} · ${p.legendaryLevel >= 2 ? "Legendary " + p.legendaryLevel : ""}`;
-
-    // ── Admin tab visibility ──
-    const isAdminMod =
-      n?.isAdmin === true ||
-      n?.role === "admin" ||
-      n?.role === "moderator" ||
-      p?.isAdmin === true ||
-      p?.role === "admin" ||
-      p?.role === "moderator";
-    const adminBtn = document.querySelector('.tab-btn[data-tab="admin"]');
-    if (adminBtn) {
-      adminBtn.style.display = isAdminMod ? "flex" : "none";
-      // Rebalance tab flex widths
-      const visibleCount = [...document.querySelectorAll(".tab-btn")].filter(
-        (b) => b.style.display !== "none",
-      ).length;
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        b.style.flex = b.style.display === "none" ? "0 0 auto" : `1 1 ${100 / visibleCount}%`;
+    // ── Init once: dropdown toggle handlers ──────────────────────────────
+    if (!_ubInited) {
+      _ubInited = true;
+      document.addEventListener('click', function(e) {
+        if (!e.target.closest('.ub-slot--toggle')) {
+          document.querySelectorAll('.ub-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+            var s = d.closest('.ub-slot--toggle');
+            if (s) s.classList.remove('open');
+          });
+        }
+      });
+      ['ub-currency','ub-food','ub-water','ub-keys','ub-chests'].forEach(function(slotId) {
+        var slot = document.getElementById(slotId);
+        if (!slot) return;
+        var drop = slot.querySelector('.ub-dropdown');
+        if (!drop) return;
+        slot.addEventListener('click', function(e) {
+          e.stopPropagation();
+          var isOpen = drop.classList.contains('open');
+          document.querySelectorAll('.ub-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+            var s = d.closest('.ub-slot--toggle');
+            if (s) s.classList.remove('open');
+          });
+          if (!isOpen) {
+            drop.classList.add('open');
+            slot.classList.add('open');
+          }
+        });
       });
     }
-  }
 
-  /* ══════════════════════════════════════════════════════════════════════════════════════════
+    var factionHex = catalog?.colors?.[n.factionKey]?.hex || '';
+
+    // ── Slot 1: Nation flag + name ────────────────────────────────────────
+    var flagCanvas = document.getElementById('ub-flag');
+    if (flagCanvas) {
+      var ctx = flagCanvas.getContext('2d');
+      if (n.flag && window.FlagDisplay) {
+        if (!flagCanvas._fd) {
+          flagCanvas._fd = new FlagDisplay(null, { width: 24, height: 16 });
+          flagCanvas._fd.canvas = flagCanvas;
+          flagCanvas._fd.ctx = ctx;
+        }
+        flagCanvas._fd.updateFlag(n.flag);
+      } else {
+        ctx.clearRect(0, 0, 24, 16);
+        ctx.fillStyle = factionHex || '#1e293b';
+        ctx.fillRect(0, 0, 24, 16);
+      }
+    }
+    var nationNameEl = document.getElementById('ub-nation-name');
+    if (nationNameEl) nationNameEl.textContent = n.name || '';
+
+    // ── Slot 2: Ruler name (faction color) + XP bar ──────────────────────
+    var rulerNameEl = document.getElementById('ub-ruler-name');
+    if (rulerNameEl) {
+      rulerNameEl.textContent = n.leader || '';
+      rulerNameEl.style.color = factionHex;
+    }
+    var xpFill = document.getElementById('ub-xp-fill');
+    if (xpFill) {
+      var xpPct = p.experienceToNext > 0
+        ? Math.min(100, Math.max(0, (p.experience / p.experienceToNext) * 100))
+        : 0;
+      xpFill.style.width      = xpPct + '%';
+      xpFill.style.background = factionHex || 'var(--gold)';
+    }
+
+    // ── Slot 3: Population ───────────────────────────────────────────────
+    var popEl = document.getElementById('ub-pop-val');
+    if (popEl) popEl.textContent = compact(n.population);
+
+    // ── Slot 4: Currency type rate (colored by movement from base 100) ───
+    var currencyKey = n.currency || 'aurel';
+    var rates       = state.worldBank?.currencyRates || {};
+    var nationRate  = rates[currencyKey] ?? 100;
+    var currIcon    = document.getElementById('ub-currency-icon');
+    var currVal     = document.getElementById('ub-currency-val');
+    if (currIcon) {
+      currIcon.src = Assets.icon('Currency', currencyKey) || '';
+      currIcon.alt = (UB_CURRENCY_DEF[currencyKey] || {}).name || currencyKey;
+    }
+    if (currVal) {
+      currVal.textContent = nationRate;
+      currVal.className   = 'ub-val ' + (nationRate > 100 ? 'ub-val--above' : nationRate < 100 ? 'ub-val--below' : 'ub-val--base');
+    }
+    var currDrop = document.getElementById('ub-currency-drop');
+    if (currDrop) {
+      var currRows = '<div class="ub-drop-header">Currency Rates</div>';
+      ['aurel','velt','krona','drachma','sovereign','talon'].forEach(function(k) {
+        var r    = rates[k] ?? 100;
+        var cls  = r > 100 ? 'ub-val--above' : r < 100 ? 'ub-val--below' : 'ub-val--base';
+        var best = k === currencyKey ? ' ub-drow--best' : '';
+        var star = k === currencyKey ? ' \u2605' : '';
+        currRows += '<div class="ub-drow' + best + '">'
+          + '<img src="' + esc(Assets.icon('Currency', k) || '') + '" alt="' + esc(k) + '">'
+          + '<span class="ub-drow-label">' + esc(((UB_CURRENCY_DEF[k] || {}).name || k) + star) + '</span>'
+          + '<span class="ub-drow-val ' + cls + '">' + r + '</span>'
+          + '</div>';
+      });
+      currDrop.innerHTML = currRows;
+    }
+
+    // ── Slot 5: Total money ──────────────────────────────────────────────
+    var moneyIcon = document.getElementById('ub-money-icon');
+    var moneyVal  = document.getElementById('ub-money-val');
+    if (moneyIcon) {
+      moneyIcon.src = Assets.icon('Currency', currencyKey) || '';
+      moneyIcon.alt = (UB_CURRENCY_DEF[currencyKey] || {}).name || currencyKey;
+    }
+    if (moneyVal) moneyVal.textContent = compact(n.money ?? 0);
+
+    // ── Slot 6: Food (most-held type drives icon) ────────────────────────
+    var foodCounts  = n.resources?.foodTypes || {};
+    var totalFood   = n.resources?.food ?? 0;
+    var bestFoodKey = UB_FOOD_TYPES.reduce(function(best, k) {
+      return (foodCounts[k] || 0) > (foodCounts[best] || 0) ? k : best;
+    }, (n.customImages && n.customImages.nationalFood && n.customImages.nationalFood.type) || 'pizza');
+    var foodIcon = document.getElementById('ub-food-icon');
+    var foodVal  = document.getElementById('ub-food-val');
+    if (foodIcon) { foodIcon.src = Assets.icon('Food', bestFoodKey) || ''; foodIcon.alt = bestFoodKey; }
+    if (foodVal)  foodVal.textContent = compact(totalFood);
+    var foodDrop = document.getElementById('ub-food-drop');
+    if (foodDrop) {
+      var foodRows = '<div class="ub-drop-header">Food Inventory</div>';
+      UB_FOOD_TYPES.forEach(function(k) {
+        var cnt  = foodCounts[k] || 0;
+        var best = (k === bestFoodKey && cnt > 0) ? ' ub-drow--best' : '';
+        var dim  = cnt === 0 ? ' ub-val--dim' : '';
+        foodRows += '<div class="ub-drow' + best + '">'
+          + '<img src="' + esc(Assets.icon('Food', k) || '') + '" alt="' + esc(k) + '">'
+          + '<span class="ub-drow-label">' + esc(human(k)) + (best ? ' \u2605' : '') + '</span>'
+          + '<span class="ub-drow-val' + dim + '">' + compact(cnt) + '</span>'
+          + '</div>';
+      });
+      foodDrop.innerHTML = foodRows;
+    }
+
+    // ── Slot 7: Water (most-held type drives icon) ───────────────────────
+    var waterCounts  = n.resources?.waterTypes || {};
+    var totalWater   = n.resources?.water ?? 0;
+    var bestWaterKey = UB_WATER_TYPES.reduce(function(best, k) {
+      return (waterCounts[k] || 0) > (waterCounts[best] || 0) ? k : best;
+    }, (n.customImages && n.customImages.nationalWater && n.customImages.nationalWater.type) || 'water');
+    var waterIcon = document.getElementById('ub-water-icon');
+    var waterVal  = document.getElementById('ub-water-val');
+    if (waterIcon) { waterIcon.src = Assets.icon('Water', bestWaterKey) || ''; waterIcon.alt = bestWaterKey; }
+    if (waterVal)  waterVal.textContent = compact(totalWater);
+    var waterDrop = document.getElementById('ub-water-drop');
+    if (waterDrop) {
+      var waterRows = '<div class="ub-drop-header">Water Inventory</div>';
+      UB_WATER_TYPES.forEach(function(k) {
+        var cnt  = waterCounts[k] || 0;
+        var best = (k === bestWaterKey && cnt > 0) ? ' ub-drow--best' : '';
+        var dim  = cnt === 0 ? ' ub-val--dim' : '';
+        waterRows += '<div class="ub-drow' + best + '">'
+          + '<img src="' + esc(Assets.icon('Water', k) || '') + '" alt="' + esc(k) + '">'
+          + '<span class="ub-drow-label">' + esc(human(k)) + (best ? ' \u2605' : '') + '</span>'
+          + '<span class="ub-drow-val' + dim + '">' + compact(cnt) + '</span>'
+          + '</div>';
+      });
+      waterDrop.innerHTML = waterRows;
+    }
+
+    // ── Slot 8: Keys (most-held drives animated slot icon) ───────────────
+    var keyData      = n.equipment && n.equipment.keys ? n.equipment.keys : {};
+    var totalKeys    = Object.values(keyData).reduce(function(a,b){return a+b;},0);
+    var bestGameKey  = ['key1','key2','key3','key4','key5'].reduce(function(best, k) {
+      return (keyData[k] || 0) > (keyData[best] || 0) ? k : best;
+    }, 'key1');
+    var bestAssetId  = bestGameKey.replace('key', 'key-');
+    var bestKeyColor = UB_KEY_COLORS[bestAssetId] || 'GOLD';
+    var keySlotImg   = document.getElementById('ub-key-icon');
+    if (keySlotImg) {
+      keySlotImg.dataset.keyId    = bestAssetId;
+      keySlotImg.dataset.keyColor = bestKeyColor;
+      keySlotImg.dataset.keyIndex = '0';
+      var kf0 = Assets.keys(bestAssetId, bestKeyColor);
+      if (kf0) keySlotImg.src = kf0;
+    }
+    var keysVal = document.getElementById('ub-keys-val');
+    if (keysVal) keysVal.textContent = compact(totalKeys);
+
+    var KEY_DEFS = [
+      { gameKey: 'key1', assetId: 'key-1', color: 'BRONZE', name: 'Frontier Key'  },
+      { gameKey: 'key2', assetId: 'key-2', color: 'GREY',   name: 'Kingdom Key'   },
+      { gameKey: 'key3', assetId: 'key-3', color: 'SILVER', name: 'Empire Key'    },
+      { gameKey: 'key4', assetId: 'key-4', color: 'GOLD',   name: 'Sovereign Key' },
+      { gameKey: 'key5', assetId: 'key-5', color: 'GOLD',   name: 'Skeleton Key'  },
+    ];
+    var keysDrop = document.getElementById('ub-keys-drop');
+    if (keysDrop) {
+      var keyRows = '<div class="ub-drop-header">Key Inventory</div>';
+      KEY_DEFS.forEach(function(kd) {
+        var cnt    = keyData[kd.gameKey] || 0;
+        var isBest = kd.gameKey === bestGameKey && cnt > 0;
+        var frame0 = Assets.keys(kd.assetId, kd.color) || '';
+        var dim    = cnt === 0 ? ' ub-val--dim' : '';
+        keyRows += '<div class="ub-drow' + (isBest ? ' ub-drow--best' : '') + '">'
+          + '<img class="ub-drow-key key-anim" src="' + esc(frame0) + '" alt="' + esc(kd.name) + '"'
+          + ' data-key-id="' + esc(kd.assetId) + '" data-key-color="' + esc(kd.color) + '" data-key-index="0">'
+          + '<span class="ub-drow-label">' + esc(kd.name) + (isBest ? ' \u2605' : '') + '</span>'
+          + '<span class="ub-drow-val' + dim + '">' + compact(cnt) + '</span>'
+          + '</div>';
+      });
+      keysDrop.innerHTML = keyRows;
+    }
+
+    // ── Slot 9: Chests (most-held drives icon) ────────────────────────────
+    var chestData   = n.equipment && n.equipment.chests ? n.equipment.chests : {};
+    var totalChests = Object.values(chestData).reduce(function(a,b){return a+b;},0);
+    var CHEST_DEFS  = [
+      { key: 'chest1', name: 'Frontier Cache'    },
+      { key: 'chest2', name: 'Kingdom Vault'      },
+      { key: 'chest3', name: 'Empire Chest'       },
+      { key: 'chest4', name: 'Sovereign Treasury' },
+    ];
+    var bestChestKey = CHEST_DEFS.map(function(c){return c.key;}).reduce(function(best,k){
+      return (chestData[k] || 0) > (chestData[best] || 0) ? k : best;
+    }, 'chest1');
+    var chestSlotImg = document.getElementById('ub-chest-icon');
+    if (chestSlotImg) {
+      chestSlotImg.src = 'assets/images/Equipment/' + bestChestKey + '.png';
+      chestSlotImg.alt = bestChestKey;
+    }
+    var chestsVal = document.getElementById('ub-chests-val');
+    if (chestsVal) chestsVal.textContent = compact(totalChests);
+    var chestsDrop = document.getElementById('ub-chests-drop');
+    if (chestsDrop) {
+      var chestRows = '<div class="ub-drop-header">Chest Inventory</div>';
+      CHEST_DEFS.forEach(function(cd) {
+        var cnt    = chestData[cd.key] || 0;
+        var isBest = cd.key === bestChestKey && cnt > 0;
+        var dim    = cnt === 0 ? ' ub-val--dim' : '';
+        chestRows += '<div class="ub-drow' + (isBest ? ' ub-drow--best' : '') + '">'
+          + '<img src="assets/images/Equipment/' + esc(cd.key) + '.png" alt="' + esc(cd.name) + '">'
+          + '<span class="ub-drow-label">' + esc(cd.name) + (isBest ? ' \u2605' : '') + '</span>'
+          + '<span class="ub-drow-val' + dim + '">' + compact(cnt) + '</span>'
+          + '</div>';
+      });
+      chestsDrop.innerHTML = chestRows;
+    }
+
+    // ── Faction-color left border on active tab ──────────────────────────
+    var fHexTab = catalog?.colors?.[n.factionKey]?.hex || '';
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.style.borderLeftColor = btn.classList.contains('active') && fHexTab ? fHexTab : '';
+    });
+
+    // ── Admin tab visibility ─────────────────────────────────────────────
+    var isAdminMod = n?.isAdmin === true || n?.role === 'admin' || n?.role === 'moderator'
+                  || p?.isAdmin === true || p?.role === 'admin' || p?.role === 'moderator';
+    var adminBtn = document.querySelector('.tab-btn[data-tab="admin"]');
+    if (adminBtn) adminBtn.style.display = isAdminMod ? 'flex' : 'none';
+  }
+  /* ------------------------------------------------------------------------------------------
      TAB DRAG & DROP REORDERING
-     ══════════════════════════════════════════════════════════════════════════════════════════ */
+     ------------------------------------------------------------------------------------------ */
 
   /**
    * Apply saved tab order from preferences to the DOM.
@@ -1119,14 +1522,23 @@
    * Tabs not in the saved order (e.g. newly added) go to the end.
    */
   function applyTabOrder() {
-    const order = preferences.tabOrder;
+var order = preferences.tabOrder;
     if (!order || !Array.isArray(order)) return;
-    const nav = document.getElementById("bottom-tabs");
+    // Migration: insert ruler first if absent; drop legacy user
+    var rulerInOrder = order.indexOf('ruler');
+    if (rulerInOrder === -1) {
+      order = ['ruler'].concat(order.filter(function(k) { return k !== 'user'; }));
+      preferences.tabOrder = order;
+      try { localStorage.setItem('dominion-ui', JSON.stringify(preferences)); } catch(_) {}
+    } else {
+      order = order.filter(function(k) { return k !== 'user'; });
+    }
+var nav = document.getElementById("bottom-tabs");
     if (!nav) return;
-    const buttons = Array.from(nav.querySelectorAll(".tab-btn:not([data-tab='admin'])"));
+var buttons = Array.from(nav.querySelectorAll(".tab-btn:not([data-tab='admin'])"));
     buttons.sort((a, b) => {
-      const aIdx = order.indexOf(a.dataset.tab);
-      const bIdx = order.indexOf(b.dataset.tab);
+var aIdx = order.indexOf(a.dataset.tab);
+var bIdx = order.indexOf(b.dataset.tab);
       if (aIdx === -1 && bIdx === -1) return 0;
       if (aIdx === -1) return 1;
       if (bIdx === -1) return -1;
@@ -1140,9 +1552,9 @@
    * Excludes the admin tab (hidden, not user-reorderable).
    */
   function saveTabOrder() {
-    const nav = document.getElementById("bottom-tabs");
+var nav = document.getElementById("bottom-tabs");
     if (!nav) return;
-    const order = Array.from(nav.querySelectorAll(".tab-btn:not([data-tab='admin'])"))
+var order = Array.from(nav.querySelectorAll(".tab-btn:not([data-tab='admin'])"))
       .map((btn) => btn.dataset.tab);
     preferences.tabOrder = order;
     try {
@@ -1157,13 +1569,13 @@
    * based on vertical mouse position.
    */
   function getDragAfterElement(container, y) {
-    const draggableElements = [
+var draggableElements = [
       ...container.querySelectorAll(".tab-btn:not(.dragging):not([data-tab='admin'])"),
     ];
     return draggableElements.reduce(
       (closest, child) => {
-        const box = child.getBoundingClientRect();
-        const offset = y - box.top - box.height / 2;
+var box = child.getBoundingClientRect();
+var offset = y - box.top - box.height / 2;
         if (offset < 0 && offset > closest.offset) {
           return { offset: offset, element: child };
         }
@@ -1178,7 +1590,7 @@
    * Dragging reorders tabs live; dropping persists to preferences.
    */
   function initTabDragDrop() {
-    const nav = document.getElementById("bottom-tabs");
+var nav = document.getElementById("bottom-tabs");
     if (!nav) return;
 
     nav.addEventListener("dragstart", (e) => {
@@ -1202,8 +1614,8 @@
     nav.addEventListener("dragover", (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
-      const after = getDragAfterElement(nav, e.clientY);
-      const dragging = document.querySelector(".dragging");
+var after = getDragAfterElement(nav, e.clientY);
+var dragging = document.querySelector(".dragging");
       if (!dragging) return;
       if (after == null) {
         nav.appendChild(dragging);
@@ -1227,31 +1639,28 @@
 
   function updateTabButtons(visible) {
     document.querySelectorAll(".tab-btn").forEach((btn) => {
-      const t = btn.dataset.tab;
-      const show = visible[t] !== false;
+var t = btn.dataset.tab;
+var show = visible[t] !== false;
       btn.style.display = show ? "flex" : "none";
       btn.classList.toggle("active", t === currentTab);
       btn.setAttribute("aria-current", t === currentTab ? "true" : "false");
-    });
-    // Rebalance flex: hide tabs should not take space
-    const visibleCount = Object.values(visible).filter(Boolean).length;
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.style.flex = btn.style.display === "none" ? "0 0 auto" : `1 1 ${100 / visibleCount}%`;
     });
   }
 
   function switchTab(tabKey) {
     if (!state) return;
-    const panel = document.getElementById(`panel-${tabKey}`);
-    const currentPanel = document.getElementById(`panel-${currentTab}`);
+var panel = document.getElementById(`panel-${tabKey}`);
+var currentPanel = document.getElementById(`panel-${currentTab}`);
     if (panel) panel.classList.remove("hidden");
     if (panel) panel.classList.add("active");
     if (currentPanel) currentPanel.classList.remove("active");
     if (currentPanel) currentPanel.classList.add("hidden");
     currentTab = tabKey;
+    window.currentTab = tabKey; // Keep window.currentTab in sync for map system
+    syncRightSidebar();
     updateUserBar();
     render(false);
-    const btn = document.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
+var btn = document.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
     btn?.focus({ preventScroll: true });
     document.getElementById("workspace")?.focus({ preventScroll: true });
   }
@@ -1260,57 +1669,55 @@
     return document.getElementById(`panel-${currentTab}`);
   }
 
-  /* ════════════════════════════════════════════════════════════════════
-     WARS PAGE — placeholder (built next, one tab at a time)
-     ═══════════════════════════════════════════════════════════════════ */
+  /* --------------------------------------------------------------------
+     WARS PAGE � placeholder (built next, one tab at a time)
+     ------------------------------------------------------------------- */
 
   function warsPage() {
-    const n = state.nation;
-    const activeWars = (state.wars || []).filter((w) => w.status !== "ended");
-    const allies = activeWars.filter((w) => {
-      const rels = n.relationships || {};
-      const participants = w.participants || [w.attacker, w.defender];
+var n = state.nation;
+var activeWars = (state.wars || []).filter((w) => w.status !== "ended");
+var allies = activeWars.filter((w) => {
+var rels = n.relationships || {};
+var participants = w.participants || [w.attacker, w.defender];
       return participants.some(
         (pid) =>
           pid !== n.id &&
           (rels[pid] === "friend" || rels[pid] === "bestFriend"),
       );
     });
-    const opposition = activeWars.filter((w) => {
-      const rels = n.relationships || {};
-      const participants = w.participants || [w.attacker, w.defender];
+var opposition = activeWars.filter((w) => {
+var rels = n.relationships || {};
+var participants = w.participants || [w.attacker, w.defender];
       return participants.some(
         (pid) =>
           pid !== n.id &&
           (rels[pid] === "foe" || rels[pid] === "nemesis"),
       );
     });
-    const nonTies = activeWars.filter(
+var nonTies = activeWars.filter(
       (w) => !allies.includes(w) && !opposition.includes(w),
     );
-    const section = (title, rows) => `<section class="card section"><h3>${title}</h3>${rows.length ? rows.map(w => `<article class="section"><div class="row spread"><h4>${esc(nationName(w.attacker))} vs ${esc(nationName(w.defender))}</h4>${badge(w.status)}</div><p>${esc(w.reason)}</p><p>Round ${w.round} · ${w.status === "ended" ? "Result: " + esc(nationName(w.result)) : `<span data-deadline="${w.endsAt}"></span>`}</p></article>`).join("") : '<p class="muted">No wars in this category.</p>'}</section>`;
+var section = (title, rows) => `<section class="card section"><h3>${title}</h3>${rows.length ? rows.map(w => `<article class="section"><div class="row spread"><h4>${esc(nationName(w.attacker))} vs ${esc(nationName(w.defender))}</h4>${badge(w.status)}</div><p>${esc(w.reason)}</p><p>Round ${w.round} � ${w.status === "ended" ? "Result: " + esc(nationName(w.result)) : `<span data-deadline="${w.endsAt}"></span>`}</p></article>`).join("") : '<p class="muted">No wars in this category.</p>'}</section>`;
     return `${heading("Active Wars", "All wars in the living world, grouped by your relationships.", "Global conflict")}${section("Allies", allies)}${section("Opposition", opposition)}${section("Non-Ties", nonTies)}`;
   }
 
-  /* ════════════════════════════════════════════════════════════════════
-  /* ═══════════════════════════════════════════════════════════════════════════════════
+  /* --------------------------------------------------------------------
+  /* -----------------------------------------------------------------------------------
      USER PAGE
-     ══════════════════════════════════════════════════════════════════════════════════ */
-
-  /* USER PAGE — REMOVED: moved to ui/components/tabs/user-tab.js */
+     ---------------------------------------------------------------------------------- */
 
   function renderGoals(period, xpSys) {
     if (!xpSys) return '<p class="muted">XP system not available.</p>';
-    const goals = xpSys.getGoals(period) || [];
-    const player = _global.Player;
-    const playerLevel = player ? player.level : 1;
+var goals = xpSys.getGoals(period) || [];
+var player = _global.Player;
+var playerLevel = player ? player.level : 1;
 
     if (goals.length === 0) return '<p class="muted">No goals available.</p>';
 
     return goals.map(goal => {
-      const pct = xpSys.getGoalProgress(goal) * 100;
-      const locked = goal.levelRequirement > playerLevel;
-      const completed = goal.completed;
+var pct = xpSys.getGoalProgress(goal) * 100;
+var locked = goal.levelRequirement > playerLevel;
+var completed = goal.completed;
       return `
         <div class="goal-card ${locked ? "locked" : ""} ${completed ? "completed" : ""}">
           <div class="goal-header">
@@ -1329,31 +1736,31 @@
     }).join("");
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════════════
+  /* -----------------------------------------------------------------------------------
      WORLD BANK PAGE
-     ═══════════════════════════════════════════════════════════════════ */
+     ------------------------------------------------------------------- */
 
   function updateTitle() {
-    const tabName = tabs.find(([k]) => k === currentTab)?.[2] || "Nation";
-    let datePart = "";
+var tabName = tabs.find(([k]) => k === currentTab)?.[2] || "Nation";
+var datePart = "";
     if (window.TimeSystem) {
-      const t = window.TimeSystem.getTime();
-      const monthName = window.TimeSystem.getMonthName(t.month);
-      datePart = ` · ${monthName} ${t.day}, Year ${t.year}`;
+var t = window.TimeSystem.getTime();
+var monthName = window.TimeSystem.getMonthName(t.month);
+      datePart = ` � ${monthName} ${t.day}, Year ${t.year}`;
     }
-    document.title = `Sovereignty Epochs · ${tabName}${datePart}`;
+    document.title = `Sovereignty Epochs � ${tabName}${datePart}`;
   }
 
   function updateClock() {
     updateTitle();
     if (!state) return;
-    const remaining = Math.max(0, state.nextTurnAt - Date.now() - clockOffset),
+var remaining = Math.max(0, state.nextTurnAt - Date.now() - clockOffset),
       seconds = Math.floor(remaining / 1000);
-    const el = document.getElementById("next-turn");
+var el = document.getElementById("next-turn");
     if (el)
       el.textContent = `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
     for (const progress of document.querySelectorAll("progress[data-work]")) {
-      const elapsed = Math.max(
+var elapsed = Math.max(
         0,
         Date.now() + clockOffset - Number(progress.dataset.updated),
       );
@@ -1372,7 +1779,7 @@
       );
     updateDeadlineButtons();
     for (const e of document.querySelectorAll("[data-deadline]")) {
-      const left = Math.max(
+var left = Math.max(
         0,
         Number(e.dataset.deadline) - Date.now() - clockOffset,
       );
@@ -1380,39 +1787,39 @@
     }
   }
   function cumulativeCostToLevel(level) {
-    let total = 0;
+var total = 0;
     for (let i = 0; i < level && i < SKILL_COST_TABLE.length; i++)
       total += SKILL_COST_TABLE[i];
     return total;
   }
   function boostAtLevel(def, level) {
-    const raw = level * def.perLevel;
+var raw = level * def.perLevel;
     return def.unit === "%" ? `+${raw}%` : `+${raw}`;
   }
   function skillModalContent() {
-    const p = state.player;
-    const categories = {};
+var p = state.player;
+var categories = {};
     for (const [key, def] of Object.entries(catalog.skills)) {
-      const cat = def.category || "combat";
+var cat = def.category || "combat";
       (categories[cat] ||= []).push([key, def]);
     }
-    const skillCards = Object.entries(categories)
+var skillCards = Object.entries(categories)
       .map(
         ([cat, skills]) =>
           `<div class="skill-modal-group"><h3>${human(cat)} skills</h3>${skills
             .map(([key, def]) => {
-              const skill = p.skills[key];
-              const totalLevels = skill.level + skill.legendaryBonusPts;
-              const slots = Array.from(
+var skill = p.skills[key];
+var totalLevels = skill.level + skill.legendaryBonusPts;
+var slots = Array.from(
                 { length: def.maxLevels },
                 (_, i) => {
-                  const lvl = i + 1;
-                  const filled = i < skill.level;
-                  const legendary =
+var lvl = i + 1;
+var filled = i < skill.level;
+var legendary =
                     i >= skill.level && i < totalLevels;
-                  const tooltip = `Level ${lvl} · ${cumulativeCostToLevel(
+var tooltip = `Level ${lvl} � ${cumulativeCostToLevel(
                     lvl,
-                  )} SP total · Boost: ${boostAtLevel(def, lvl)}`;
+                  )} SP total � Boost: ${boostAtLevel(def, lvl)}`;
                   return `<span class="skill-slot${
                     filled ? " filled" : ""
                   }${legendary ? " legendary" : ""}" title="${esc(
@@ -1420,10 +1827,10 @@
                   )}"></span>`;
                 },
               ).join("");
-              const canUpgrade =
+var canUpgrade =
                 state.skills[key].cost !== null &&
                 p.unallocatedSkillPoints >= state.skills[key].cost;
-              const canLegendary = p.unallocatedLegendarySkillPoints > 0;
+var canLegendary = p.unallocatedLegendarySkillPoints > 0;
               return `<article class="card skill-modal-card"><div class="skill-modal-header"><span class="skill-icon-lg">${esc(
                 def.icon || "",
               )}</span><div><h4>${esc(def.name)}</h4><small>${esc(
@@ -1434,19 +1841,19 @@
                 state.skills[key].value,
               )}</strong>${
                 skill.legendaryBonusPts
-                  ? `<small class="legendary-pip">★${skill.legendaryBonusPts} legendary</small>`
+                  ? `<small class="legendary-pip">?${skill.legendaryBonusPts} legendary</small>`
                   : ""
               }</div><div class="row">${
                 canUpgrade
                   ? button(
-                      `Upgrade · ${state.skills[key].cost} SP`,
+                      `Upgrade � ${state.skills[key].cost} SP`,
                       "skill",
                       { key },
                       true,
                       "primary",
                     )
                   : state.skills[key].cost !== null
-                    ? `<button disabled title="Not enough skill points">Upgrade · ${state.skills[key].cost} SP</button>`
+                    ? `<button disabled title="Not enough skill points">Upgrade � ${state.skills[key].cost} SP</button>`
                     : `<span class="badge good">Max level</span>`
               }${
                 canLegendary
@@ -1468,7 +1875,7 @@
     )}</strong></div></div><div class="modal-body">${skillCards}</div>${
       p.level === 100
         ? `<div class="modal-legendary-action">${button(
-            "Go legendary · reset normal skills, gain permanent progression",
+            "Go legendary � reset normal skills, gain permanent progression",
             "legendary",
             {},
             true,
@@ -1478,8 +1885,8 @@
     }<div class="row dialog-actions"><button value="close" autofocus>Close</button></div></form>`;
   }
   function editNationModalContent() {
-    const n = state.nation;
-    const foodOptions = {
+var n = state.nation;
+var foodOptions = {
       pizza: 'Pizza',
       steak: 'Steak',
       cake: 'Cake',
@@ -1492,7 +1899,7 @@
       sushi: 'Sushi',
       taco: 'Taco',
     };
-    const waterOptions = {
+var waterOptions = {
       juice: 'Juices',
       milk: 'Milk',
       'energy-drink': 'Energy Drink',
@@ -1505,30 +1912,30 @@
       water: 'Water',
       wine: 'Wine',
     };
-    const govDefs = catalog.governments;
-    const relDefs = catalog.religions;
-    const govStatue = !!n.projects.governmentStatue;
-    const govMonument = !!n.wonders.governmentMonument;
-    const govLocked = govStatue && !govMonument;
-    const govCooldownLeft =
+var govDefs = catalog.governments;
+var relDefs = catalog.religions;
+var govStatue = !!n.projects.governmentStatue;
+var govMonument = !!n.wonders.governmentMonument;
+var govLocked = govStatue && !govMonument;
+var govCooldownLeft =
       govMonument && n.governmentChangedDay !== undefined && state.day - n.governmentChangedDay < 14
         ? 14 - (state.day - n.governmentChangedDay)
         : 0;
-    const govDisabled = govLocked || govCooldownLeft > 0;
-    const relStatue = !!n.projects.religiousStatue;
-    const relMonument = !!n.wonders.religiousMonument;
-    const relLocked = relStatue && !relMonument;
-    const relCooldownLeft =
+var govDisabled = govLocked || govCooldownLeft > 0;
+var relStatue = !!n.projects.religiousStatue;
+var relMonument = !!n.wonders.religiousMonument;
+var relLocked = relStatue && !relMonument;
+var relCooldownLeft =
       relMonument && n.religionChangedDay !== undefined && state.day - n.religionChangedDay < 14
         ? 14 - (state.day - n.religionChangedDay)
         : 0;
-    const relDisabled = relLocked || relCooldownLeft > 0;
-    const factionLastChanged = n.factionChangedDay;
-    const factionCooldownLeft =
+var relDisabled = relLocked || relCooldownLeft > 0;
+var factionLastChanged = n.factionChangedDay;
+var factionCooldownLeft =
       factionLastChanged !== undefined && state.day - factionLastChanged < 28
         ? 28 - (state.day - factionLastChanged)
         : 0;
-    const factionDisabled = factionCooldownLeft > 0;
+var factionDisabled = factionCooldownLeft > 0;
     return `<form method="dialog" id="edit-nation-form"><div class="modal-eyebrow">National identity</div><h2 id="nation-dialog-title">Edit nation</h2><div class="modal-body"><div class="form-stack">${input("Capital city", "capital", n.capitalCity, "text", 'required maxlength="60"')}${input("National motto", "motto", n.motto, "text", 'maxlength="160"')}</div><div class="modal-section"><h3>Color faction</h3><div class="choice-image-sm">${icon("Colors", n.factionKey, "portrait-icon")}</div>${select("Faction color", "factionKey", catalog.colors, n.factionKey, factionDisabled)}${
       factionCooldownLeft > 0
         ? `<p class="locked">Cooldown active: ${factionCooldownLeft} turns until you can change faction again.</p>`
@@ -1554,12 +1961,12 @@
       "nationalFood",
       foodOptions,
       n.nationalFood,
-    )}<p class="help">Cosmetic only — shown on your nation profile. No gameplay effect.</p></div><div class="modal-section"><h3>National Water</h3><div class="choice-image-sm">${icon("Water", n.nationalWater)}</div>${select(
+    )}<p class="help">Cosmetic only � shown on your nation profile. No gameplay effect.</p></div><div class="modal-section"><h3>National Water</h3><div class="choice-image-sm">${icon("Water", n.nationalWater)}</div>${select(
       "National Water",
       "nationalWater",
       waterOptions,
       n.nationalWater,
-    )}<p class="help">Cosmetic only — shown on your nation profile. No gameplay effect.</p></div></div><div class="row dialog-actions"><button value="cancel">Cancel</button><button value="save" class="primary" data-save-edit-nation>Save changes</button></div></form>`;
+    )}<p class="help">Cosmetic only � shown on your nation profile. No gameplay effect.</p></div></div><div class="row dialog-actions"><button value="cancel">Cancel</button><button value="save" class="primary" data-save-edit-nation>Save changes</button></div></form>`;
   }
   function openModal(mode, situation) {
     modalMode = mode;
@@ -1578,11 +1985,11 @@
     newsModalTargetType = "article";
     currencyInvestCurrency = null;
     proposeMotionScope = "color";
-    const dialog = document.getElementById("nation-dialog");
+var dialog = document.getElementById("nation-dialog");
     if (dialog.open) dialog.close();
   }
   function renderModal() {
-    const dialog = document.getElementById("nation-dialog");
+var dialog = document.getElementById("nation-dialog");
     if (!state || !modalMode) {
       if (dialog.open) dialog.close();
       return;
@@ -1604,7 +2011,7 @@
     } else if (modalMode === "newsEditor") {
       dialog.innerHTML = newsEditorModalContent(state, newsModalArticle);
     } else if (modalMode === "newsComment") {
-      const comment = newsModalCommentId
+var comment = newsModalCommentId
         ? state.articles
             .flatMap((a) => a.comments)
             .find((c) => c.id === newsModalCommentId)
@@ -1656,15 +2063,11 @@
         : '<div class="empty">Modal loading.</div>';
     } else if (modalMode === "declareWar") {
       dialog.innerHTML = window.MapModals
-        ? window.MapModals.declareWarModalContent(state, mapToggleTarget)
+        ? window.MapModals.declareWarModalContent(state, mapToggleTarget, catalog)
         : '<div class="empty">Modal loading.</div>';
     } else if (modalMode === "proposeTreaty") {
       dialog.innerHTML = window.MapModals
-        ? window.MapModals.proposeTreatyModalContent(state, mapToggleTarget)
-        : '<div class="empty">Modal loading.</div>';
-    } else if (modalMode === "launchAttack") {
-      dialog.innerHTML = window.MapModals
-        ? window.MapModals.launchAttackModalContent(state, mapToggleTarget)
+        ? window.MapModals.proposeTreatyModalContent(state, mapToggleTarget, catalog)
         : '<div class="empty">Modal loading.</div>';
     } else if (modalMode === "settings") {
       dialog.innerHTML = window.SettingsModal
@@ -1680,15 +2083,15 @@
     if (!dialog.open) dialog.showModal();
     if (modalMode === "newsEditor") initNewsEditor();
   }
-  /* ═════════════════════════════════════════════════════════════════════════
+  /* -------------------------------------------------------------------------
      SETTINGS MODAL WIRING
-     ═════════════════════════════════════════════════════════════════════════ */
+     ------------------------------------------------------------------------- */
   function wireSettingsModal(dialog, state) {
-    const sm = window.SettingsModal;
+var sm = window.SettingsModal;
     if (!sm) return;
 
     /* Close / discard */
-    const close = () => closeModal();
+var close = () => closeModal();
     dialog.querySelector("#settings-close")?.addEventListener("click", close, { once: true });
     dialog.querySelector("#settings-overlay")?.addEventListener("click", close, { once: true });
     dialog.querySelector("#settings-discard")?.addEventListener("click", close, { once: true });
@@ -1699,7 +2102,7 @@
         dialog.querySelectorAll(".settings-tab").forEach(t => t.classList.remove("active"));
         dialog.querySelectorAll(".settings-tab-pane").forEach(p => p.classList.remove("active"));
         tab.classList.add("active");
-        const pane = dialog.getElementById("settings-pane-" + tab.dataset.section);
+var pane = dialog.getElementById("settings-pane-" + tab.dataset.section);
         if (pane) pane.classList.add("active");
       });
     });
@@ -1715,14 +2118,14 @@
     });
 
     /* Name font */
-    const fontSel = dialog.getElementById("settings-name-font");
+var fontSel = dialog.getElementById("settings-name-font");
     if (fontSel) fontSel.addEventListener("change", () => { sm.pending.nameFont = fontSel.value; updateNamePreview(sm); });
 
     /* Name color swatches */
     dialog.querySelectorAll(".color-swatch").forEach(sw => {
       sw.addEventListener("click", () => {
-        const field = sw.dataset.field;
-        const color = sw.dataset.color;
+var field = sw.dataset.field;
+var color = sw.dataset.color;
         sm.pending[field] = color;
         dialog.querySelectorAll(`.color-swatch[data-field="${esc(field)}"]`).forEach(s => s.classList.remove("selected"));
         sw.classList.add("selected");
@@ -1731,9 +2134,9 @@
     });
 
     /* Music toggle + volume */
-    const musicEnabled = dialog.getElementById("settings-music-enabled");
-    const musicVol = dialog.getElementById("settings-music-volume");
-    const musicVolOut = dialog.getElementById("settings-music-volume-value");
+var musicEnabled = dialog.getElementById("settings-music-enabled");
+var musicVol = dialog.getElementById("settings-music-volume");
+var musicVolOut = dialog.getElementById("settings-music-volume-value");
     if (musicEnabled) musicEnabled.addEventListener("change", () => { sm.pending.musicEnabled = musicEnabled.checked; });
     if (musicVol) {
       musicVol.addEventListener("input", () => {
@@ -1743,20 +2146,20 @@
     }
 
     /* Dice style toggle */
-    const diceDigits = dialog.getElementById("settings-dice-digits");
+var diceDigits = dialog.getElementById("settings-dice-digits");
     if (diceDigits) diceDigits.addEventListener("change", () => { sm.pending.diceStyle = diceDigits.checked ? "digits" : "dots"; });
 
     /* Card set selector */
-    const cardSetSel = dialog.getElementById("settings-card-set");
+var cardSetSel = dialog.getElementById("settings-card-set");
     if (cardSetSel) cardSetSel.addEventListener("change", () => { sm.pending.cardSet = cardSetSel.value; });
 
     /* File upload readers */
-    const readFile = (input, setter) => {
-      const file = input.files && input.files[0];
+var readFile = (input, setter) => {
+var file = input.files && input.files[0];
       if (!file) return;
-      const reader = new FileReader();
+var reader = new FileReader();
       reader.onload = (e) => {
-        const dataUrl = e.target.result;
+var dataUrl = e.target.result;
         setter(dataUrl, file);
         input.value = "";
       };
@@ -1765,14 +2168,14 @@
 
     dialog.querySelectorAll("input[type='file']").forEach(input => {
       input.addEventListener("change", () => {
-        const key = input.dataset.key;
-        const unit = input.dataset.unit;
-        const culture = input.dataset.culture;
+var key = input.dataset.key;
+var unit = input.dataset.unit;
+var culture = input.dataset.culture;
         if (key) {
           readFile(input, (dataUrl, file) => {
             sm.pending.flagImage = dataUrl;
             sm.files.flagImage = file;
-            const prev = dialog.getElementById("settings-flag-preview");
+var prev = dialog.getElementById("settings-flag-preview");
             if (prev) prev.innerHTML = `<img src="${esc(dataUrl)}" alt="Flag">`;
           });
         } else if (unit) {
@@ -1780,12 +2183,12 @@
             if (!sm.pending.militaryUnits) sm.pending.militaryUnits = {};
             sm.pending.militaryUnits[unit] = { image: dataUrl };
             sm.files["mu-" + unit] = file;
-            const prev = dialog.getElementById("settings-mu-preview-" + esc(unit));
+var prev = dialog.getElementById("settings-mu-preview-" + esc(unit));
             if (prev) prev.innerHTML = `<img src="${esc(dataUrl)}" alt="${unit} unit icon">`;
           });
         } else if (culture) {
           readFile(input, (dataUrl, file) => {
-            const cur = sm.pending[culture] || { type: "", text: "" };
+var cur = sm.pending[culture] || { type: "", text: "" };
             sm.pending[culture] = { ...cur, image: dataUrl };
             sm.files[culture + "-image"] = file;
           });
@@ -1795,7 +2198,7 @@
 
     /* Culture text inputs */
     ["nationalFood", "nationalWater", "nationalPet"].forEach(k => {
-      const ti = dialog.getElementById("settings-" + k + "-text");
+var ti = dialog.getElementById("settings-" + k + "-text");
       if (ti) {
         ti.value = (sm.pending[k] && sm.pending[k].text) || "";
         ti.addEventListener("input", () => {
@@ -1816,19 +2219,19 @@
     dialog.querySelectorAll('[data-action="clear-flag"]').forEach(b => b.addEventListener("click", () => {
       sm.pending.flagImage = null;
       delete sm.files.flagImage;
-      const prev = dialog.getElementById("settings-flag-preview");
+var prev = dialog.getElementById("settings-flag-preview");
       if (prev) prev.innerHTML = '<div class="settings-muted">No flag</div>';
     }));
     dialog.querySelectorAll('[data-action="clear-mu"]').forEach(b => b.addEventListener("click", () => {
-      const unit = b.dataset.unit;
+var unit = b.dataset.unit;
       if (!sm.pending.militaryUnits) sm.pending.militaryUnits = {};
       sm.pending.militaryUnits[unit] = null;
       delete sm.files["mu-" + unit];
-      const prev = dialog.getElementById("settings-mu-preview-" + esc(unit));
+var prev = dialog.getElementById("settings-mu-preview-" + esc(unit));
       if (prev) prev.innerHTML = '<div class="settings-muted" style="font-size:0.62rem;">None</div>';
     }));
     dialog.querySelectorAll('[data-action="clear-culture"]').forEach(b => b.addEventListener("click", () => {
-      const key = b.dataset.key;
+var key = b.dataset.key;
       if (!sm.pending[key]) sm.pending[key] = { type: "", text: "" };
       sm.pending[key].image = null;
       delete sm.files[key + "-image"];
@@ -1837,13 +2240,13 @@
     /* Keep Changes */
     dialog.getElementById("settings-keep")?.addEventListener("click", async () => {
       sm.applyLive();
-      const cmds = sm.changes();
+var cmds = sm.changes();
       for (const c of cmds) {
         try { await command("settings", c); } catch (err) { /* server may not persist all keys; live apply already happened */ }
       }
       /* Push music to music.js live */
       if (window.EmpiresMusic && window.EmpiresMusic.Music && state) {
-        const ui = state.player.settings.ui || {};
+var ui = state.player.settings.ui || {};
         music.sync(state, { enabled: sm.pending.musicEnabled, volume: sm.pending.musicVolume });
       }
       notice("Settings kept.");
@@ -1851,7 +2254,8 @@
     });
   }
 
-  const SETTINGS_NAME_FONTS = [
+
+var SETTINGS_NAME_FONTS = [
     { key: "system", css: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
     { key: "serif", css: 'Georgia, "Times New Roman", Times, serif' },
     { key: "monospace", css: '"Courier New", Courier, monospace' },
@@ -1867,11 +2271,11 @@
   ];
 
   function updateNamePreview(sm) {
-    const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
     if (!dlg) return;
-    const preview = dlg.querySelector("#settings-name-preview");
-    const root = document.documentElement;
-    const font = SETTINGS_NAME_FONTS.find(f => f.key === sm.pending.nameFont) || SETTINGS_NAME_FONTS[0];
+var preview = dlg.querySelector("#settings-name-preview");
+var root = document.documentElement;
+var font = SETTINGS_NAME_FONTS.find(f => f.key === sm.pending.nameFont) || SETTINGS_NAME_FONTS[0];
     if (preview) {
       preview.style.fontFamily = font.css;
       preview.style.color = sm.pending.nameColor;
@@ -1881,35 +2285,35 @@
     root.style.setProperty("--name-color-accent", sm.pending.nameColorAccent);
   }
   function initNewsEditor() {
-    const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
     if (!dlg || !dlg.open) return;
-    const editor = dlg.querySelector("#news-editor");
+var editor = dlg.querySelector("#news-editor");
     if (editor)
       editor.innerHTML = newsModalArticle ? newsModalArticle.body : "";
-    const titleField = dlg.querySelector('input[name="title-field"]');
+var titleField = dlg.querySelector('input[name="title-field"]');
     if (titleField)
       titleField.value = newsModalArticle ? newsModalArticle.title : "";
-    const categoryField = dlg.querySelector('select[name="category-field"]');
+var categoryField = dlg.querySelector('select[name="category-field"]');
     if (categoryField && newsModalArticle)
       categoryField.value = newsModalArticle.category;
   }
   async function saveEditNation() {
-    const f = document.getElementById("edit-nation-form");
+var f = document.getElementById("edit-nation-form");
     if (!f || pending || !online) return;
-    const fd = new FormData(f);
-    const capital = fd.get("capital");
-    const motto = fd.get("motto");
-    const government = fd.get("government");
-    const religion = fd.get("religion");
-    const factionKey = fd.get("factionKey");
-    const nationalFood = fd.get("nationalFood");
-    const nationalWater = fd.get("nationalWater");
-    const n = state.nation;
+var fd = new FormData(f);
+var capital = fd.get("capital");
+var motto = fd.get("motto");
+var government = fd.get("government");
+var religion = fd.get("religion");
+var factionKey = fd.get("factionKey");
+var nationalFood = fd.get("nationalFood");
+var nationalWater = fd.get("nationalWater");
+var n = state.nation;
     modalMode = null;
-    const dialog = document.getElementById("nation-dialog");
+var dialog = document.getElementById("nation-dialog");
     if (dialog.open) dialog.close();
-    let changed = false;
-    const identityChanged =
+var changed = false;
+var identityChanged =
       (capital && capital !== n.capitalCity) ||
       (motto !== undefined && motto !== n.motto);
     if (identityChanged) {
@@ -1919,12 +2323,12 @@
       });
       changed = true;
     }
-    const govNow = state.nation.government;
+var govNow = state.nation.government;
     if (government && government !== govNow) {
       await command("government", { value: government });
       changed = true;
     }
-    const relNow = state.nation.religion;
+var relNow = state.nation.religion;
     if (religion && religion !== relNow) {
       await command("religion", { value: religion });
       changed = true;
@@ -1933,12 +2337,12 @@
       await command("changeFaction", { factionKey });
       changed = true;
     }
-    const foodNow = state.nation.nationalFood;
+var foodNow = state.nation.nationalFood;
     if (nationalFood !== undefined && nationalFood !== foodNow) {
       await command("nationalFood", { value: nationalFood || null });
       changed = true;
     }
-    const waterNow = state.nation.nationalWater;
+var waterNow = state.nation.nationalWater;
     if (nationalWater !== undefined && nationalWater !== waterNow) {
       await command("nationalWater", { value: nationalWater || null });
       changed = true;
@@ -1946,22 +2350,22 @@
     if (!changed) notice("No changes to save.");
   }
   function buildPage() {
-    const definitions = catalog.buildings[category],
+var definitions = catalog.buildings[category],
       quotes = state.buildings[category],
       first = Object.values(quotes)[0];
     return `${heading("Construction & development", "Choose your next investment. Requirements and availability update with your nation.", "Build your future")}${subnav("build", { improvements: "Improvements", projects: "Projects", wonders: "Wonders" }, category)}<section class="slots"><div><strong>${first.available}</strong><small>available slots</small></div><div><strong>${first.used} / ${first.capacity}</strong><small>slots occupied</small></div><div><strong>${first.cooldown}</strong><small>turns until next construction</small></div><small>${category === "improvements" ? "1 slot per land block." : category === "projects" ? "1 slot per 10 blocks. Broadcasting uses no slot. 14-turn cooldown." : "1 slot per 20 blocks. 28-turn cooldown."}</small></section><div class="grid">${Object.entries(
       definitions,
     )
       .map(([key, def]) => {
-        const q = quotes[key];
-        return `<article class="card building-card" data-list-item data-status="${q.canBuild ? "available" : q.owned ? "owned" : "locked"}" data-owned="${q.owned}" data-money-cost="${q.cost.money || 0}" data-search="${esc(def.name + " " + def.description + " " + def.effect)}"><div class="card-title"><div><div class="eyebrow">${esc(def.category)}</div><h3>${esc(def.name)}</h3></div>${badge(`${q.owned} / ${def.maxCount} owned`, q.owned ? "good" : "")}</div><p class="description">${esc(def.description)}</p><div class="effect">${esc(def.effect)}</div><div><h4>Construction cost</h4><div style="margin-top:9px">${cost(q.cost)}</div></div><div class="requirements"><strong>Requirements:</strong> ${esc([def.techRequired ? `Technology ${def.techRequired}` : "", def.requires ? `Requires ${catalog.buildings.projects[def.requires]?.name || catalog.buildings.wonders[def.requires]?.name || human(def.requires)}` : "", def.bonusRequirement ? `${human(def.bonusRequirement)} bonus` : ""].filter(Boolean).join(" � ") || "No technology or building prerequisites")}<br>${def.permanent ? "Permanent � cannot be demolished." : "Can be demolished. Salvage Yard enables cost recovery."}${def.special ? `<br>${esc(def.special)}` : ""}</div><footer><div class="reasons">${esc(q.reasons.join(" � ") || "Ready to build")}</div><div class="actions">${button("Build", "build", { category, key }, q.canBuild)}${button("Demolish", "demolish", { category, key }, q.canDestroy, "")}</div>${!q.canDestroy && q.owned ? `<div class="reasons">${esc(q.destroyReasons.join(" � "))}</div>` : ""}</footer></article>`;
+var q = quotes[key];
+        return `<article class="card building-card" data-list-item data-status="${q.canBuild ? "available" : q.owned ? "owned" : "locked"}" data-owned="${q.owned}" data-money-cost="${q.cost.money || 0}" data-search="${esc(def.name + " " + def.description + " " + def.effect)}"><div class="card-title"><div><div class="eyebrow">${esc(def.category)}</div><h3>${esc(def.name)}</h3></div>${badge(`${q.owned} / ${def.maxCount} owned`, q.owned ? "good" : "")}</div><p class="description">${esc(def.description)}</p><div class="effect">${esc(def.effect)}</div><div><h4>Construction cost</h4><div style="margin-top:9px">${cost(q.cost)}</div></div><div class="requirements"><strong>Requirements:</strong> ${esc([def.techRequired ? `Technology ${def.techRequired}` : "", def.requires ? `Requires ${catalog.buildings.projects[def.requires]?.name || catalog.buildings.wonders[def.requires]?.name || human(def.requires)}` : "", def.bonusRequirement ? `${human(def.bonusRequirement)} bonus` : ""].filter(Boolean).join(" ? ") || "No technology or building prerequisites")}<br>${def.permanent ? "Permanent ? cannot be demolished." : "Can be demolished. Salvage Yard enables cost recovery."}${def.special ? `<br>${esc(def.special)}` : ""}</div><footer><div class="reasons">${esc(q.reasons.join(" ? ") || "Ready to build")}</div><div class="actions">${button("Build", "build", { category, key }, q.canBuild)}${button("Demolish", "demolish", { category, key }, q.canDestroy, "")}</div>${!q.canDestroy && q.owned ? `<div class="reasons">${esc(q.destroyReasons.join(" ? "))}</div>` : ""}</footer></article>`;
       })
       .join("")}</div>`;
   }
   function battleIcon(entry) {
     if (entry.type === "missiles" && !entry.damage) {
-      const colors = Object.keys(Assets.paths.Misses);
-      const index = Math.abs(Math.floor(entry.at)) % colors.length;
+var colors = Object.keys(Assets.paths.Misses);
+var index = Math.abs(Math.floor(entry.at)) % colors.length;
       return icon("Military", "blocked-bombs") + icon("Misses", colors[index]);
     }
     return entry.type === "nukes"
@@ -1971,9 +2375,9 @@
         : "";
   }
   function militaryPage() {
-    const n = state.nation;
-    const percent = (v) => number((v || 0) * 100) + "%";
-    const effects = list({
+var n = state.nation;
+var percent = (v) => number((v || 0) * 100) + "%";
+var effects = list({
       "Soldier effectiveness from improvements": percent(
         n.improvementEffects.soldierEffectiveness,
       ),
@@ -1987,11 +2391,11 @@
         n.improvementEffects.shipEffectiveness,
       ),
       "National attack multiplier (government, policy, Arms Pile & research)":
-        number(n.combatMultiplier) + "�",
-      "World attack multiplier": number(n.motionModifiers.military) + "�",
-      "World defense multiplier": number(n.motionModifiers.defense) + "�",
+        number(n.combatMultiplier) + "?",
+      "World attack multiplier": number(n.motionModifiers.military) + "?",
+      "World defense multiplier": number(n.motionModifiers.defense) + "?",
       "World damage received multiplier":
-        number(n.motionModifiers.damageTaken ?? 1) + "�",
+        number(n.motionModifiers.damageTaken ?? 1) + "?",
       "Research defense bonus": number(n.researchModifiers.defense) + "%",
       "Research critical damage addition":
         number(n.researchModifiers.criticalDamage) + " damage",
@@ -2005,16 +2409,16 @@
           n.projectEffects.militarySalvageRate,
       ),
       "Effective upkeep multiplier (world & research)":
-        number(n.motionModifiers.upkeep) + "�",
+        number(n.motionModifiers.upkeep) + "?",
       "Energy per operation": number(
         Math.ceil(10 * n.motionModifiers.energyCost),
       ),
-      "Energy recovery multiplier": number(n.motionModifiers.energyRegen) + "�",
+      "Energy recovery multiplier": number(n.motionModifiers.energyRegen) + "?",
       "Unit money discount (skills & Arms Pile)": percent(
         1 - state.units.soldiers.moneyMultiplier,
       ),
       "World unit capacity multiplier":
-        number(n.motionModifiers.militaryLimit ?? 1) + "�",
+        number(n.motionModifiers.militaryLimit ?? 1) + "?",
       "World nuclear ban": n.motionModifiers.nuclearBan ? "Active" : "Inactive",
       "World peace enforcement": n.motionModifiers.peace
         ? "Active"
@@ -2028,7 +2432,7 @@
     return `${heading("Armed forces", "Recruit, maintain, and command your military. All costs and capacity limits are enforced at purchase.", "National defense")}<div class="metrics">${[
       ["Strength", number(n.militaryStrength)],
       ["Conventional attack", number(n.conventionalAttack)],
-      ["Morale", number(n.nationStats.militaryMorale) + "�"],
+      ["Morale", number(n.nationStats.militaryMorale) + "?"],
       ["Energy", number(state.player.currentEnergy)],
       ["Upkeep / turn", money(state.upkeep.money)],
     ]
@@ -2038,7 +2442,7 @@
       )
       .join(
         "",
-      )}</div>${n.militaryMaintenanceDeficit ? '<div class="locked">Maintenance could not be paid last turn. Military strength is reduced by 50% until upkeep is paid on a later turn.</div>' : ""}<div class="two-column section"><section class="card"><h3>${icon("Military", window.EmpiresMusic.modeFor(state))}Upkeep & readiness</h3>${cost({ money: state.upkeep.money, ...state.upkeep.resources })}<p class="help">Conventional attack includes morale, buildings, research and national modifiers. Target defense, critical hits and relationship bonuses are resolved per attack. Upkeep is charged every game day (one real hour). Soldier upkeep rounds up per 100 units; tank upkeep rounds up per 10.</p>${list({ Intuition: number(state.player.currentIntuition), "Maintenance penalty": n.militaryMaintenanceDeficit ? "-50%" : "None", "Population efficiency": number(n.nationStats.populationEfficiency) + "�", "Temporary workforce reduction": number((n.temporaryEffects || []).filter((e) => e.type === "populationReduction").reduce((s, e) => s + e.amount, 0)) })}</section><section class="card"><h3>Active boosts & deductions</h3>${effects || '<p class="muted">No military building effects yet.</p>'}<details id="military-leader-skills" class="section"><summary>Leader combat skills</summary>${list(Object.fromEntries(["attack", "defense", "aim", "luck", "criticalChance", "criticalDamage", "block", "evade", "energy", "intuition", "taxation", "intelligence", "diplomacy", "production", "stewardship", "discipline"].map((key) => [human(key), state.skills[key].value])))}</details></section></div><div class="grid section">${Object.entries(
+      )}</div>${n.militaryMaintenanceDeficit ? '<div class="locked">Maintenance could not be paid last turn. Military strength is reduced by 50% until upkeep is paid on a later turn.</div>' : ""}<div class="two-column section"><section class="card"><h3>${icon("Military", window.EmpiresMusic.modeFor(state))}Upkeep & readiness</h3>${cost({ money: state.upkeep.money, ...state.upkeep.resources })}<p class="help">Conventional attack includes morale, buildings, research and national modifiers. Target defense, critical hits and relationship bonuses are resolved per attack. Upkeep is charged every game day (one real hour). Soldier upkeep rounds up per 100 units; tank upkeep rounds up per 10.</p>${list({ Intuition: number(state.player.currentIntuition), "Maintenance penalty": n.militaryMaintenanceDeficit ? "-50%" : "None", "Population efficiency": number(n.nationStats.populationEfficiency) + "?", "Temporary workforce reduction": number((n.temporaryEffects || []).filter((e) => e.type === "populationReduction").reduce((s, e) => s + e.amount, 0)) })}</section><section class="card"><h3>Active boosts & deductions</h3>${effects || '<p class="muted">No military building effects yet.</p>'}<details id="military-leader-skills" class="section"><summary>Leader combat skills</summary>${list(Object.fromEntries(["attack", "defense", "aim", "luck", "criticalChance", "criticalDamage", "block", "evade", "energy", "intuition", "taxation", "intelligence", "diplomacy", "production", "stewardship", "discipline"].map((key) => [human(key), state.skills[key].value])))}</details></section></div><div class="grid section">${Object.entries(
       state.units,
     )
       .map(
@@ -2049,7 +2453,7 @@
                 .filter(([key]) => key !== "group")
                 .map(([key, value]) => [key, value * n.motionModifiers.upkeep]),
             ),
-          )}</div><div class="requirements">${q.techRequired ? `Technology ${q.techRequired}` : "No technology requirement"}${q.prerequisite ? ` � Requires ${human(q.prerequisite)}` : ""}<br>${q.populationImpact ? `${q.populationImpact} workforce reduction per unit / one turn` : type === "soldiers" ? "1 workforce reduction per 10 soldiers / one turn" : ""}</div><footer><form class="unit-form" id="unit-${type}" data-command="buyUnit"><input type="hidden" name="type" value="${type}">${input("Quantity", "amount", 1, "number", 'min="1" max="1000000" step="1" required')}<button class="primary" data-buy-unit="${type}">Buy</button><button type="button" data-sell-unit="${type}">Sell</button></form><div id="unit-total-${type}" class="transaction-quote"></div><p class="reasons" id="unit-reason-${type}">${esc(q.reasons.join(" � ") || "Ready to recruit")}</p><small>Sell for 50% of paid money. No resource refund. Automatic production has no sale value.</small></footer></article>`,
+          )}</div><div class="requirements">${q.techRequired ? `Technology ${q.techRequired}` : "No technology requirement"}${q.prerequisite ? ` ? Requires ${human(q.prerequisite)}` : ""}</div><footer><form class="unit-form" id="unit-${type}" data-command="buyUnit"><input type="hidden" name="type" value="${type}">${input("Quantity", "amount", 1, "number", 'min="1" max="1000000" step="1" required')}<button class="primary" data-buy-unit="${type}">Buy</button><button type="button" data-sell-unit="${type}">Sell</button></form><div id="unit-total-${type}" class="transaction-quote"></div><p class="reasons" id="unit-reason-${type}">${esc(q.reasons.join(" ? ") || "Ready to recruit")}</p><small>Sell for 50% of paid money. No resource refund. Automatic production has no sale value.</small></footer></article>`,
       )
       .join(
         "",
@@ -2057,16 +2461,16 @@
       Object.entries(n.intelligence || {})
         .map(
           ([id, report]) =>
-            `<article class="section"><h3>${esc(nationName(id))}</h3><small>Observed ${date(report.at)}${report.sharedBy ? ` � Shared by ${esc(nationName(report.sharedBy))}` : ""} � Information reflects the time of the mission.</small>${list({ Treasury: money(report.money), ...Object.fromEntries(Object.entries(report.units).map(([key, value]) => [human(key), number(value)])) })}</article>`,
+            `<article class="section"><h3>${esc(nationName(id))}</h3><small>Observed ${date(report.at)}${report.sharedBy ? ` ? Shared by ${esc(nationName(report.sharedBy))}` : ""} ? Information reflects the time of the mission.</small>${list({ Treasury: money(report.money), ...Object.fromEntries(Object.entries(report.units).map(([key, value]) => [human(key), number(value)])) })}</article>`,
         )
         .join("") ||
       '<p class="muted">Successful spy missions reveal military inventories and treasury balances here.</p>'
-    }</section>${treatyCalls()}<section class="section"><div class="section-title"><h2>Active wars</h2><small>15-minute preparation � 4-hour rounds � best of 3</small></div>${
+    }</section>${treatyCalls()}<section class="section"><div class="section-title"><h2>Active wars</h2><small>15-minute preparation ? 4-hour rounds ? best of 3</small></div>${
       state.wars.length
         ? state.wars
             .map(
               (w) =>
-                `<article class="card section"><div class="row spread"><h3>${esc(nationName(w.attacker))} vs ${esc(nationName(w.defender))}</h3>${badge(w.status)}</div><p>${esc(w.reason)}</p><p>Round ${w.round} � ${w.status === "ended" ? `Result: ${esc(nationName(w.result) === "Unknown nation" ? w.result : nationName(w.result))}` : `<span data-deadline="${w.endsAt}"></span>`}</p><div class="row section">${warControls(w)}</div><details id="war-${w.id}" class="section"><summary>Battle reports</summary>${w.log.map((e) => `<p>${battleIcon(e)}${esc(nationName(e.actor))} � ${human(e.type)} � ${e.type === "spies" ? "Intelligence report obtained" : number(e.damage) + (e.type === "conventional" ? " combat" : " infrastructure") + " damage"} � Target: ${esc(nationName(e.target))} � ${date(e.at)}</p>`).join("") || "No engagements yet."}${
+                `<article class="card section"><div class="row spread"><h3>${esc(nationName(w.attacker))} vs ${esc(nationName(w.defender))}</h3>${badge(w.status)}</div><p>${esc(w.reason)}</p><p>Round ${w.round} ? ${w.status === "ended" ? `Result: ${esc(nationName(w.result) === "Unknown nation" ? w.result : nationName(w.result))}` : `<span data-deadline="${w.endsAt}"></span>`}</p><div class="row section">${warControls(w)}</div><details id="war-${w.id}" class="section"><summary>Battle reports</summary>${w.log.map((e) => `<p>${battleIcon(e)}${esc(nationName(e.actor))} ? ${human(e.type)} ? ${e.type === "spies" ? "Intelligence report obtained" : number(e.damage) + (e.type === "conventional" ? " combat" : " infrastructure") + " damage"}${e.units ? ` ? ${Object.entries(e.units).filter(([,v])=>v>0).map(([k,v])=>`${number(v)} ${esc(k)}`).join(", ")}` : ""}${e.infraDamage > 0 ? ` ? ${number(Math.floor(e.infraDamage))} infra` : ""} ? Target: ${esc(nationName(e.target))} ? ${date(e.at)}</p>`).join("") || "No engagements yet."}${
                   w.casualties
                     ? `<h4 class="section">${icon("Military", "casualties")}Units lost</h4>${Object.entries(
                         w.casualties,
@@ -2095,18 +2499,42 @@
   function updateUnitButtons() {
     if (!state) return;
     for (const [type, q] of Object.entries(state.units)) {
-      const f = document.getElementById(`unit-${type}`);
-      if (!f) continue;
-      const amount = Number(f.elements.amount.value),
-        quote = UI.unitTotals(state.nation, q, amount);
-      f.querySelector("[data-buy-unit]").disabled =
-        pending || !online || !quote.canBuy;
-      f.querySelector("[data-sell-unit]").disabled =
-        pending || !online || !quote.canSell;
-      document.getElementById(`unit-reason-${type}`).textContent =
-        quote.reasons.join(" � ") || "Ready to recruit";
-      document.getElementById(`unit-total-${type}`).innerHTML =
-        `<small>Purchase total</small>${cost({ money: quote.money, ...quote.resources })}<small>Temporary workforce reduction: ${number(quote.populationImpact)} � Happiness reduction: ${number(quote.happinessImpact)} (one turn)</small><small>Sale return: ${money(quote.refund)}${quote.canSell ? "" : " � Not enough units to sell"}</small>`;
+      // --- Legacy military page (form#unit-${type}) ---
+var f = document.getElementById(`unit-${type}`);
+      if (f) {
+var amount = Number(f.elements.amount.value);
+var quote = UI.unitTotals(state.nation, q, amount);
+        var buyBtnLeg  = f.querySelector("[data-buy-unit]");
+        var sellBtnLeg = f.querySelector("[data-sell-unit]");
+        if (buyBtnLeg)  buyBtnLeg.disabled  = pending || !online || !quote.canBuy;
+        if (sellBtnLeg) sellBtnLeg.disabled = pending || !online || !quote.canSell;
+        var reasonEl = document.getElementById(`unit-reason-${type}`);
+        if (reasonEl) reasonEl.textContent = quote.reasons.join(" · ") || "Ready to recruit";
+      }
+      // --- Units tab (panel-units) ---
+var panel = document.getElementById("panel-units");
+      if (panel) {
+var qtyInput = panel.querySelector(`input[name="unitAmount-${type}"]`);
+var amt = qtyInput ? Number(qtyInput.value || 1) : 1;
+var uq = UI.unitTotals(state.nation, q, amt);
+var buyBtn2  = panel.querySelector(`[data-action="buyUnit"][data-payload*="${type}"]`);
+var sellBtn2 = panel.querySelector(`[data-action="sellUnit"][data-payload*="${type}"]`);
+        if (buyBtn2)  buyBtn2.disabled  = pending || !online || !uq.canBuy;
+        if (sellBtn2) sellBtn2.disabled = pending || !online || !uq.canSell;
+      }
+      // --- Shared total display ---
+var totalEl = document.getElementById(`unit-total-${type}`);
+      if (totalEl) {
+var refPanel = document.getElementById("panel-units");
+var refInput = refPanel ? refPanel.querySelector(`input[name="unitAmount-${type}"]`) : null;
+var legacyForm = document.getElementById(`unit-${type}`);
+var refAmt = legacyForm
+          ? Number(legacyForm.elements.amount?.value || 1)
+          : refInput ? Number(refInput.value || 1) : 1;
+var tq = UI.unitTotals(state.nation, q, refAmt);
+        totalEl.innerHTML =
+          `<small>Purchase total</small>${cost({ money: tq.money, ...tq.resources })}<small>Happiness reduction: ${number(tq.happinessImpact)} (one turn)</small><small>Sale return: ${money(tq.refund)}${tq.canSell ? "" : " · Not enough units to sell"}</small>`;
+      }
     }
   }
   function researchSummary() {
@@ -2122,8 +2550,22 @@
     )}</details>`;
   }
   function treatyCalls() {
-    const calls = state.diplomacy?.calls || [];
-    return `<section class="card section"><h2>Treaty war calls</h2><p class="help">Respond during the 15-minute preparation window. Mandatory refusals apply the listed treaty penalty for 7 game days and agreed compensation; optional calls can be declined freely.</p>${calls.map((o) => `<article class="section"><h3>${esc(catalog.treatyTypes[o.type].name)} � ${esc(nationName(o.beneficiary))}</h3><p>Requested from ${esc(nationName(o.nation))}${o.mandatory ? ` � Refusal: -${Math.abs(catalog.treatyTypes[o.type].failurePenalty.happiness)} happiness${catalog.treatyTypes[o.type].failurePenalty.compensation ? ` and ${money(o.compensation)}` : ""}` : " � No refusal penalty"}</p><p>${esc(human(o.side))} side � ${o.mandatory ? "Mandatory" : "Optional"} � ${esc(human(o.status))}${o.status === "pending" ? ` � <span data-deadline="${o.endsAt}"></span>` : ""}</p>${o.nation === state.nation.id && o.status === "pending" ? `<div class="row">${button("Join war", "warRespond", { id: o.warId, obligation: o.id, accept: true }, o.canJoin)}${button("Decline call", "warRespond", { id: o.warId, obligation: o.id, accept: false }, true, "")}</div><p class="reasons">${esc(o.reasons.join(" � "))}</p>` : ""}${o.debt || o.paid ? `<p>Compensation paid: ${money(o.paid || 0)} � Outstanding: ${money(o.debt || 0)}</p>` : ""}</article>`).join("") || '<p class="muted">No treaty war calls.</p>'}${(state.nation.diplomaticPenalties || []).map((p) => `<p>-${number(p.happiness)} happiness � <span data-deadline="${p.endsAt}"></span></p>`).join("")}</section>`;
+var calls = state.diplomacy?.calls || [];
+    return `<section class="card section"><h2>Treaty war calls</h2><p class="help">Respond during the 15-minute preparation window. Mandatory refusals apply the listed treaty penalty for 7 game days and agreed compensation; optional calls can be declined freely.</p>${calls.map((o) => `<article class="section"><h3>${esc(catalog.treatyTypes[o.type].name)} ? ${esc(nationName(o.beneficiary))}</h3><p>Requested from ${esc(nationName(o.nation))}${o.mandatory ? ` ? Refusal: -${Math.abs(catalog.treatyTypes[o.type].failurePenalty.happiness)} happiness${catalog.treatyTypes[o.type].failurePenalty.compensation ? ` and ${money(o.compensation)}` : ""}` : " ? No refusal penalty"}</p><p>${esc(human(o.side))} side ? ${o.mandatory ? "Mandatory" : "Optional"} ? ${esc(human(o.status))}${o.status === "pending" ? ` ? <span data-deadline="${o.endsAt}"></span>` : ""}</p>${o.nation === state.nation.id && o.status === "pending" ? `<div class="row">${button("Join war", "warRespond", { id: o.warId, obligation: o.id, accept: true }, o.canJoin)}${button("Decline call", "warRespond", { id: o.warId, obligation: o.id, accept: false }, true, "")}</div><p class="reasons">${esc(o.reasons.join(" ? "))}</p>` : ""}${o.debt || o.paid ? `<p>Compensation paid: ${money(o.paid || 0)} ? Outstanding: ${money(o.debt || 0)}</p>` : ""}</article>`).join("") || '<p class="muted">No treaty war calls.</p>'}${(state.nation.diplomaticPenalties || []).map((p) => `<p>-${number(p.happiness)} happiness ? <span data-deadline="${p.endsAt}"></span></p>`).join("")}</section>`;
+  }
+  function warCounterPanel(w, n) {
+    const counterTypes = ['soldiers', 'tanks', 'aircraft', 'ships'];
+    const pool = (w.counterUnits && w.counterUnits[n.id]) || {};
+    const hasPool = counterTypes.some(t => (pool[t] || 0) > 0);
+    const poolDisplay = hasPool
+      ? `<p class="help">Current counter pool: ${counterTypes.filter(t => (pool[t] || 0) > 0).map(t => `${number(pool[t])} ${esc(t)}`).join(', ')}</p>`
+      : `<p class="help muted">No units assigned to counter pool.</p>`;
+    const counterRows = counterTypes.map(t => {
+      const avail = n.militaryUnits?.[t] || 0;
+      if (avail === 0) return '';
+      return `<div class="unit-row"><label>${esc(t.charAt(0).toUpperCase() + t.slice(1))} (${number(avail)} available)<input id="counter-unit-${t}" type="number" min="0" max="${avail}" value="0"></label><div class="row"><button type="button" data-action="warCounterStep" data-payload='{"type":"${t}","delta":-10}'>-10</button><button type="button" data-action="warCounterStep" data-payload='{"type":"${t}","delta":-1}'>-1</button><button type="button" data-action="warCounterStep" data-payload='{"type":"${t}","delta":1}'>+1</button><button type="button" data-action="warCounterStep" data-payload='{"type":"${t}","delta":10}'>+10</button></div></div>`;
+    }).join('');
+    return `<div class="section"><h4>Counter Mode</h4><p class="help">Pre-assign units to auto-defend. Units in counter mode are deducted now and absorb incoming damage proportionally. All counter units are destroyed when the war ends.</p>${poolDisplay}${counterRows}<div class="row">${button("Assign to Counter Mode", "warSetCounter", { id: w.id }, w.status !== "ended")}${w.status === "preparing" ? button("Clear Counter Pool", "warClearCounter", { id: w.id }, true, "") : ""}</div></div>`;
   }
   function warControls(w) {
     const n = state.nation,
@@ -2133,39 +2575,47 @@
     const enemies = w.sides?.[
       side === "attacker" ? "defender" : "attacker"
     ] || [side === "attacker" ? w.defender : w.attacker];
-    return `<p>Attackers: ${esc((w.sides?.attacker || [w.attacker]).map(nationName).join(", "))}<br>Defenders: ${esc((w.sides?.defender || [w.defender]).map(nationName).join(", "))}<br>Your relationship combat bonus: +${number((state.diplomacy.combatBonuses[w.id] || 0) * 100)}%</p>${form(`war-attack-${w.id}`, "attack", `<input type="hidden" name="id" value="${w.id}">${select("Target", "target", Object.fromEntries(enemies.map((id) => [id, nationName(id)])), enemies[0])}${select("Operation", "type", { conventional: "Conventional", missiles: "Missile", nukes: "Nuclear", spies: "Intelligence" }, "conventional")}`, "Launch operation", w.status === "active")}${button("Offer white peace", "peace", { id: w.id }, w.status !== "ended" && !w.peace.includes(n.id) && [w.attacker, w.defender].includes(n.id), "")}`;
+    const unitTypes = ['soldiers', 'tanks', 'aircraft', 'ships', 'missiles', 'nukes'];
+    const unitRows = unitTypes.map(t => {
+      const avail = n.militaryUnits?.[t] || 0;
+      if (avail === 0) return '';
+      const label = t.charAt(0).toUpperCase() + t.slice(1);
+      return `<div class="unit-row"><label>${esc(label)} (${number(avail)} available)<input id="war-unit-${t}" type="number" min="0" max="${avail}" value="0"></label><div class="row"><button type="button" data-action="warUnitStep" data-payload='{"type":"${t}","delta":-10}'>-10</button><button type="button" data-action="warUnitStep" data-payload='{"type":"${t}","delta":-1}'>-1</button><button type="button" data-action="warUnitStep" data-payload='{"type":"${t}","delta":1}'>+1</button><button type="button" data-action="warUnitStep" data-payload='{"type":"${t}","delta":10}'>+10</button></div></div>`;
+    }).join('');
+    const targetSelect = `<label>Target<select id="warAttackTarget">${enemies.map(id => `<option value="${esc(id)}">${esc(nationName(id))}</option>`).join('')}</select></label>`;
+    return `<p>Attackers: ${esc((w.sides?.attacker || [w.attacker]).map(nationName).join(", "))}<br>Defenders: ${esc((w.sides?.defender || [w.defender]).map(nationName).join(", "))}<br>Your relationship combat bonus: +${number((state.diplomacy.combatBonuses[w.id] || 0) * 100)}%</p><div class="section">${targetSelect}${unitRows}${button("Launch attack", "warAttack", { id: w.id }, w.status === "active")}</div>${warCounterPanel(w, n)}${button("Offer white peace", "peace", { id: w.id }, w.status !== "ended" && !w.peace.includes(n.id) && [w.attacker, w.defender].includes(n.id), "")}`;
   }
   function researchPage() {
-    const n = state.nation;
-    return `${heading("Research bureau", "Advance through the technology tree. Research continues while you are away.", "Knowledge is power")}${researchSummary()}<section class="card"><div class="row spread"><h2>Research queue</h2>${badge(`${n.activeResearch.length} / ${n.wonders.great_library ? 2 : 1} slots`)}</div>${n.activeResearch.length ? n.activeResearch.map((task) => `<div class="section"><div class="row spread"><strong>${esc(catalog.research[task.key].name)}</strong><span data-deadline="${task.endsAt}"></span>${button("Cancel � 50% refund", "cancelResearch", { key: task.key }, true, "")}</div><progress data-work="${task.totalWork - task.remainingWork}" data-updated="${task.updatedAt}" data-rate="${task.rate}" value="${task.totalWork - task.remainingWork}" max="${task.totalWork}" aria-label="Research progress"></progress></div>`).join("") : '<p class="muted">Your researchers are ready for their next project.</p>'}</section><div class="section">${subnav("research", { economy: "Economy", healthcare: "Healthcare", production: "Production", war: "War" }, researchCategory)}</div><div class="grid">${Object.entries(
+var n = state.nation;
+    return `${heading("Research bureau", "Advance through the technology tree. Research continues while you are away.", "Knowledge is power")}${researchSummary()}<section class="card"><div class="row spread"><h2>Research queue</h2>${badge(`${n.activeResearch.length} / ${n.wonders.great_library ? 2 : 1} slots`)}</div>${n.activeResearch.length ? n.activeResearch.map((task) => `<div class="section"><div class="row spread"><strong>${esc(catalog.research[task.key].name)}</strong><span data-deadline="${task.endsAt}"></span>${button("Cancel ? 50% refund", "cancelResearch", { key: task.key }, true, "")}</div><progress data-work="${task.totalWork - task.remainingWork}" data-updated="${task.updatedAt}" data-rate="${task.rate}" value="${task.totalWork - task.remainingWork}" max="${task.totalWork}" aria-label="Research progress"></progress></div>`).join("") : '<p class="muted">Your researchers are ready for their next project.</p>'}</section><div class="section">${subnav("research", { economy: "Economy", healthcare: "Healthcare", production: "Production", war: "War" }, researchCategory)}</div><div class="grid">${Object.entries(
       catalog.research,
     )
       .filter(([, d]) => d.category === researchCategory)
       .map(([key, d]) => {
-        const q = state.research[key];
-        return `<article class="card building-card" data-list-item data-status="${n.completedResearch.includes(key) ? "completed" : n.activeResearch.some((a) => a.key === key) ? "active" : q.canStart ? "available" : "locked"}" data-search="${esc(d.name + " " + d.description)}"><div class="row spread"><div class="eyebrow">Tier ${d.tier}</div>${badge(n.completedResearch.includes(key) ? "Completed" : `${number(q.duration / 3600000)} hours`, n.completedResearch.includes(key) ? "good" : "")}</div><h3>${esc(d.name)}</h3><p class="description">${esc(d.description)}</p>${cost({ money: d.cost })}<div class="requirements">Technology ${d.requirements.tech_level}${d.requirements.prerequisites?.length ? " � " + esc(d.requirements.prerequisites.map((id) => catalog.research[id]?.name || id).join(", ")) : ""}</div><details id="research-effects-${key}"><summary>Research effects</summary>${(d.appliedEffects || []).map((e) => `<p><strong>${esc(human(e.key))}</strong>: +${number(e.contribution)} ${esc(e.label.toLowerCase())} ${esc(e.unit)}${e.bounded ? ` contribution (diminishing returns, approaches +${e.cap}${esc(e.unit)})` : ""}</p>`).join("")}</details><footer><p class="reasons">${esc(q.reasons.join(" � ") || "Available to research")}</p>${button("Start research", "startResearch", { key }, q.canStart)}</footer></article>`;
+var q = state.research[key];
+        return `<article class="card building-card" data-list-item data-status="${n.completedResearch.includes(key) ? "completed" : n.activeResearch.some((a) => a.key === key) ? "active" : q.canStart ? "available" : "locked"}" data-search="${esc(d.name + " " + d.description)}"><div class="row spread"><div class="eyebrow">Tier ${d.tier}</div>${badge(n.completedResearch.includes(key) ? "Completed" : `${number(q.duration / 3600000)} hours`, n.completedResearch.includes(key) ? "good" : "")}</div><h3>${esc(d.name)}</h3><p class="description">${esc(d.description)}</p>${cost({ money: d.cost })}<div class="requirements">Technology ${d.requirements.tech_level}${d.requirements.prerequisites?.length ? " ? " + esc(d.requirements.prerequisites.map((id) => catalog.research[id]?.name || id).join(", ")) : ""}</div><details id="research-effects-${key}"><summary>Research effects</summary>${(d.appliedEffects || []).map((e) => `<p><strong>${esc(human(e.key))}</strong>: +${number(e.contribution)} ${esc(e.label.toLowerCase())} ${esc(e.unit)}${e.bounded ? ` contribution (diminishing returns, approaches +${e.cap}${esc(e.unit)})` : ""}</p>`).join("")}</details><footer><p class="reasons">${esc(q.reasons.join(" ? ") || "Available to research")}</p>${button("Start research", "startResearch", { key }, q.canStart)}</footer></article>`;
       })
       .join("")}</div>`;
   }
   function teamPage() {
-    const n = state.nation,
+var n = state.nation,
       s = state.sports;
-    const teamName = (id) =>
+var teamName = (id) =>
       s.teams.find((t) => t.id === id)?.name || "Unknown team";
-    const sportCards = catalog.sports.types
+var sportCards = catalog.sports.types
       .filter((sport) => sport === teamSport)
       .map((sport) => {
-        const team = s.own[sport],
+var team = s.own[sport],
           unlocked = !!n.wonders[`${sport}Stadium`];
         if (!team)
-          return `<section class="card"><h2>${icon("Sports", sport)}${human(sport)}</h2><p class="muted">Requires the ${human(sport)} Stadium wonder. Create a club with a starting roster, coach, and ${money(catalog.sports.creationCost)} club budget.</p>${form(`team-create-${sport}`, "teamCreate", `<input type="hidden" name="sport" value="${sport}">${input("Club name", "name", "", "text", 'required minlength="3" maxlength="60"')}`, `Create club � ${money(catalog.sports.creationCost)}`, unlocked && n.money >= catalog.sports.creationCost)}</section>`;
+          return `<section class="card"><h2>${icon("Sports", sport)}${human(sport)}</h2><p class="muted">Requires the ${human(sport)} Stadium wonder. Create a club with a starting roster, coach, and ${money(catalog.sports.creationCost)} club budget.</p>${form(`team-create-${sport}`, "teamCreate", `<input type="hidden" name="sport" value="${sport}">${input("Club name", "name", "", "text", 'required minlength="3" maxlength="60"')}`, `Create club ? ${money(catalog.sports.creationCost)}`, unlocked && n.money >= catalog.sports.creationCost)}</section>`;
         return `<section class="card section"><div class="row spread"><h2>${icon("Sports", sport)}${esc(team.name)}</h2>${badge(human(sport))}</div><div class="metrics section">${[
           ["Club budget", money(team.budget)],
           ["Revenue / turn", money(team.revenue)],
           ["Expenses / turn", money(team.expenses)],
           [
             "Record",
-            `${team.stats.wins} W � ${team.stats.losses} L � ${team.stats.draws} D`,
+            `${team.stats.wins} W ? ${team.stats.losses} L ? ${team.stats.draws} D`,
           ],
         ]
           .map(
@@ -2174,32 +2624,32 @@
           )
           .join(
             "",
-          )}</div><p>Coach: ${esc(team.coach.name)} � Stadium capacity: ${number(team.stadium.capacity)} � Championships: ${team.stats.championships}</p><details id="facilities-${sport}" class="section"><summary>Stadium facilities</summary><div class="grid section">${catalog.sports.upgrades.map((key) => `<article class="card"><h3>${esc(key)}</h3><p>Level ${team.stadium.upgrades[key]} / 10</p>${button("Upgrade � " + money(team.upgradeCosts[key]), "teamUpgrade", { sport, upgradeType: key }, team.stadium.upgrades[key] < 10 && n.money >= team.upgradeCosts[key])}</article>`).join("")}</div></details><details id="lineup-${sport}" class="section"><summary>Starting lineup & roster</summary><div class="grid section">${catalog.sports.positions[sport].map((position, slot) => form(`starter-${sport}-${slot}`, "teamStarter", `<input type="hidden" name="sport" value="${sport}"><input type="number" name="slot" value="${slot}" hidden>${select(position, "playerId", Object.fromEntries(team.players.filter((p) => p.position === position && !p.isInjured && !p.isRetired).map((p) => [p.id, p.name + " � " + number(p.rating)])), team.roster.find(([key]) => String(key) === String(slot))?.[1])}`, "Set starter")).join("")}</div><div class="table-wrap section"><table><thead><tr><th>Player</th><th>Position</th><th>Rating</th><th>Age</th><th>Salary / year</th><th>Status</th><th></th></tr></thead><tbody>${team.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.position)}</td><td>${number(p.rating)}</td><td>${p.age}</td><td>${money(p.salary)}</td><td>${p.isInjured ? icon("Sports", "injured") + p.injuryDaysLeft + " turns injured" : team.roster.some(([, key]) => key === p.id) ? "Starting" : "Bench"}</td><td>${button("Release", "teamRelease", { sport, playerId: p.id }, team.players.length > catalog.sports.positions[sport].length, "")}</td></tr>`).join("")}</tbody></table></div></details><details id="agents-${sport}" class="section"><summary>Free agents</summary>${
+          )}</div><p>Coach: ${esc(team.coach.name)} ? Stadium capacity: ${number(team.stadium.capacity)} ? Championships: ${team.stats.championships}</p><details id="facilities-${sport}" class="section"><summary>Stadium facilities</summary><div class="grid section">${catalog.sports.upgrades.map((key) => `<article class="card"><h3>${esc(key)}</h3><p>Level ${team.stadium.upgrades[key]} / 10</p>${button("Upgrade ? " + money(team.upgradeCosts[key]), "teamUpgrade", { sport, upgradeType: key }, team.stadium.upgrades[key] < 10 && n.money >= team.upgradeCosts[key])}</article>`).join("")}</div></details><details id="lineup-${sport}" class="section"><summary>Starting lineup & roster</summary><div class="grid section">${catalog.sports.positions[sport].map((position, slot) => form(`starter-${sport}-${slot}`, "teamStarter", `<input type="hidden" name="sport" value="${sport}"><input type="number" name="slot" value="${slot}" hidden>${select(position, "playerId", Object.fromEntries(team.players.filter((p) => p.position === position && !p.isInjured && !p.isRetired).map((p) => [p.id, p.name + " ? " + number(p.rating)])), team.roster.find(([key]) => String(key) === String(slot))?.[1])}`, "Set starter")).join("")}</div><div class="table-wrap section"><table><thead><tr><th>Player</th><th>Position</th><th>Rating</th><th>Age</th><th>Salary / year</th><th>Status</th><th></th></tr></thead><tbody>${team.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.position)}</td><td>${number(p.rating)}</td><td>${p.age}</td><td>${money(p.salary)}</td><td>${p.isInjured ? icon("Sports", "injured") + p.injuryDaysLeft + " turns injured" : team.roster.some(([, key]) => key === p.id) ? "Starting" : "Bench"}</td><td>${button("Release", "teamRelease", { sport, playerId: p.id }, team.players.length > catalog.sports.positions[sport].length, "")}</td></tr>`).join("")}</tbody></table></div></details><details id="agents-${sport}" class="section"><summary>Free agents</summary>${
           s.freeAgents
             .filter((p) => p.sport === sport)
             .map(
               (p) =>
-                `<div class="row spread section"><span>${esc(p.name)} � ${esc(p.position)}</span>${button("Sign � " + money(p.salary), "teamSign", { sport, playerId: p.id }, team.budget >= p.salary && team.players.length < 40)}</div>`,
+                `<div class="row spread section"><span>${esc(p.name)} ? ${esc(p.position)}</span>${button("Sign ? " + money(p.salary), "teamSign", { sport, playerId: p.id }, team.budget >= p.salary && team.players.length < 40)}</div>`,
             )
             .join("") ||
           '<p class="muted">Released players will appear here.</p>'
-        }</details><details id="competition-create-${sport}" class="section"><summary>Organize a competition</summary><p class="help">Fund a $10M prize from your nation. Registration closes in 3 real days; play begins in 7. The prize returns if fewer than two teams register. Matches are scheduled one hour apart; knockout draws advance the stronger team.</p>${form(`tournament-create-${sport}`, "teamTournament", `<input type="hidden" name="sport" value="${sport}">${select("Format", "type", { league: "League (home and away)", cup: "Knockout cup", championship: "Championship" }, "league")}`, "Organize � $10M", n.money >= catalog.sports.tournamentPrize && !s.tournaments.some((t) => t.sport === sport && ["registration", "active"].includes(t.status)))}</details></section>`;
+        }</details><details id="competition-create-${sport}" class="section"><summary>Organize a competition</summary><p class="help">Fund a $10M prize from your nation. Registration closes in 3 real days; play begins in 7. The prize returns if fewer than two teams register. Matches are scheduled one hour apart; knockout draws advance the stronger team.</p>${form(`tournament-create-${sport}`, "teamTournament", `<input type="hidden" name="sport" value="${sport}">${select("Format", "type", { league: "League (home and away)", cup: "Knockout cup", championship: "Championship" }, "league")}`, "Organize ? $10M", n.money >= catalog.sports.tournamentPrize && !s.tournaments.some((t) => t.sport === sport && ["registration", "active"].includes(t.status)))}</details></section>`;
       })
       .join("");
-    return `${heading("National sports clubs", "Manage your squads, improve facilities, and compete with other nations.", "Team management")}${subnav("sport", Object.fromEntries(catalog.sports.types.map((key) => [key, human(key)])), teamSport)}${sportCards}<section class="section"><h2>Competitions</h2>${s.tournaments.map((t) => `<article class="card section"><div class="row spread"><h3>${icon("Sports", t.sport + "-trophy")}${esc(t.name)}</h3>${badge(t.status)}</div><p>${t.participants.length} teams � Prize ${money(t.prize.money)}${t.winner ? " � Winner: " + esc(teamName(t.winner)) : ""}</p>${t.status === "registration" ? `<p>Registration closes ${date(t.registrationDeadline)} � Starts ${date(t.startDate)}</p>${button("Register team", "teamRegister", { sport: t.sport, tournamentId: t.id }, !!s.own[t.sport] && !t.participants.some((p) => p.nationId === n.id) && t.registrationDeadline > state.serverTime)}` : ""}<details id="standings-${t.id}" class="section"><summary>Standings</summary>${t.standings.map(([id, v]) => `<p>${esc(teamName(id))} � ${v.points} points � ${v.wins} W / ${v.draws} D / ${v.losses} L</p>`).join("")}</details></article>`).join("") || empty("No competitions yet. Club owners can organize one above.")}</section><section class="section"><h2>Fixtures & results</h2><div class="grid section">${
+    return `${heading("National sports clubs", "Manage your squads, improve facilities, and compete with other nations.", "Team management")}${subnav("sport", Object.fromEntries(catalog.sports.types.map((key) => [key, human(key)])), teamSport)}${sportCards}<section class="section"><h2>Competitions</h2>${s.tournaments.map((t) => `<article class="card section"><div class="row spread"><h3>${icon("Sports", t.sport + "-trophy")}${esc(t.name)}</h3>${badge(t.status)}</div><p>${t.participants.length} teams ? Prize ${money(t.prize.money)}${t.winner ? " ? Winner: " + esc(teamName(t.winner)) : ""}</p>${t.status === "registration" ? `<p>Registration closes ${date(t.registrationDeadline)} ? Starts ${date(t.startDate)}</p>${button("Register team", "teamRegister", { sport: t.sport, tournamentId: t.id }, !!s.own[t.sport] && !t.participants.some((p) => p.nationId === n.id) && t.registrationDeadline > state.serverTime)}` : ""}<details id="standings-${t.id}" class="section"><summary>Standings</summary>${t.standings.map(([id, v]) => `<p>${esc(teamName(id))} ? ${v.points} points ? ${v.wins} W / ${v.draws} D / ${v.losses} L</p>`).join("")}</details></article>`).join("") || empty("No competitions yet. Club owners can organize one above.")}</section><section class="section"><h2>Fixtures & results</h2><div class="grid section">${
       s.matches
         .slice()
         .reverse()
         .map(
           (m) =>
-            `<article class="card"><div class="row spread"><strong>${esc(teamName(m.team1))} vs ${esc(teamName(m.team2))}</strong>${badge(m.status)}</div><p>${date(m.date)} � ${human(m.sport)}</p>${m.status === "completed" ? `<h3>${m.score1} � ${m.score2}</h3><details id="match-events-${m.id}" class="section"><summary>Match report</summary>${m.events.map((e) => `<p>${e.minute}' ${esc(teamName(e.team))} � ${esc(e.type)}</p>`).join("") || "No scoring events."}</details>` : form(`bet-${m.id}`, "teamBet", `<input type="hidden" name="matchId" value="${m.id}">${select("Predicted winner", "prediction", { [m.team1]: teamName(m.team1), [m.team2]: teamName(m.team2), draw: "Draw" }, m.team1)}${input("Stake ($)", "amount", 100, "number", 'min="1" max="1000000" required')}`, "Place bet", !!n.projects.sportsBetting && !s.bets.some((b) => b.matchId === m.id) && ![m.team1, m.team2].some((id) => s.teams.find((t) => t.id === id)?.nationId === n.id))}</article>`,
+            `<article class="card"><div class="row spread"><strong>${esc(teamName(m.team1))} vs ${esc(teamName(m.team2))}</strong>${badge(m.status)}</div><p>${date(m.date)} ? ${human(m.sport)}</p>${m.status === "completed" ? `<h3>${m.score1} ? ${m.score2}</h3><details id="match-events-${m.id}" class="section"><summary>Match report</summary>${m.events.map((e) => `<p>${e.minute}' ${esc(teamName(e.team))} ? ${esc(e.type)}</p>`).join("") || "No scoring events."}</details>` : form(`bet-${m.id}`, "teamBet", `<input type="hidden" name="matchId" value="${m.id}">${select("Predicted winner", "prediction", { [m.team1]: teamName(m.team1), [m.team2]: teamName(m.team2), draw: "Draw" }, m.team1)}${input("Stake ($)", "amount", 100, "number", 'min="1" max="1000000" required')}`, "Place bet", !!n.projects.sportsBetting && !s.bets.some((b) => b.matchId === m.id) && ![m.team1, m.team2].some((id) => s.teams.find((t) => t.id === id)?.nationId === n.id))}</article>`,
         )
         .join("") ||
       empty("Registered competitions schedule matches when play begins.")
-    }</div><p class="help">Sports Betting unlocks one winner bet per fixture. Club owners cannot bet on their own fixtures. Stakes are deducted immediately and winning returns settle when the match completes.</p></section><section class="card section"><h3>Your bets</h3>${s.bets.map((b) => `<p>${money(b.amount)} at ${number(b.odds)}� � ${esc(b.status)}${b.winnings ? " � Return " + money(b.winnings) : ""}</p>`).join("") || '<p class="muted">No bets placed.</p>'}</section>`;
+    }</div><p class="help">Sports Betting unlocks one winner bet per fixture. Club owners cannot bet on their own fixtures. Stakes are deducted immediately and winning returns settle when the match completes.</p></section><section class="card section"><h3>Your bets</h3>${s.bets.map((b) => `<p>${money(b.amount)} at ${number(b.odds)}? ? ${esc(b.status)}${b.winnings ? " ? Return " + money(b.winnings) : ""}</p>`).join("") || '<p class="muted">No bets placed.</p>'}</section>`;
   }
   function tradePage() {
-    const n = state.nation,
+var n = state.nation,
       loans = state.loans || [],
       worldBank = state.worldBank || {},
       prices = worldBank.prices || {},
@@ -2207,16 +2657,16 @@
     return `${heading("World Bank", "Borrow from the World Bank, buy and sell resources at dynamic prices.", "Commerce & production")}<div class="tabs">${subnav("tradeView", { worldBank: "World Bank" }, tradeView)}<div class="two-column">${tradeView === "worldBank" ? worldBankPanel(n, loans, worldBank, prices, inventory) : listedTradesPanel(n)}</div></div>`;
   }
   function worldBankPanel(n, loans, worldBank, prices, inventory) {
-    const activeLoans = loans.filter((l) => l.status === "active");
-    const totalOwed = loans.reduce((s, l) => s + l.owed, 0);
-    const activePrincipal = activeLoans.reduce((s, l) => s + l.principal, 0);
-    const limit = Math.floor((n.taxRevenue || 0) * 52);
-    const canBorrow = n.loans.filter((l) => l.status === "active").length < 3;
-    const stockRows = catalog.resources
+var activeLoans = loans.filter((l) => l.status === "active");
+var totalOwed = loans.reduce((s, l) => s + l.owed, 0);
+var activePrincipal = activeLoans.reduce((s, l) => s + l.principal, 0);
+var limit = Math.floor((n.taxRevenue || 0) * 52);
+var canBorrow = n.loans.filter((l) => l.status === "active").length < 3;
+var stockRows = catalog.resources
       .map(
         (resource) => {
-          const price = prices[resource] !== undefined ? prices[resource] : 100;
-          const stock = inventory[resource] || 0;
+var price = prices[resource] !== undefined ? prices[resource] : 100;
+var stock = inventory[resource] || 0;
           return `<tr><td>${human(resource)}</td><td>${number(stock)}</td><td>${money(price)}</td><td>${button(
             "Buy",
             "worldBankBuy",
@@ -2230,17 +2680,17 @@
     return `<section class="card section"><div class="metrics"><div class="metric"><small>Active loans</small><strong>${activeLoans.length} / 3</strong></div><div class="metric"><small>Principal owed</small><strong>${money(activePrincipal)}</strong></div><div class="metric"><small>Total owed (incl. interest)</small><strong>${money(totalOwed)}</strong></div><div class="metric"><small>Loan limit (1yr revenue)</small><strong>${money(limit)}</strong></div></div>${activeLoans.length ? `<div class="table-wrap section"><table><thead><tr><th>Principal</th><th>Owed</th><th>Rate</th><th>Action</th></tr></thead><tbody>${loans.map((l) => l.status === "active" ? `<tr><td>${money(l.principal)}</td><td>${money(l.owed)}</td><td>${(l.rate * 100).toFixed(0)}%</td><td>${form(`repay-${l.id}`, "worldBankRepay", `<input type="hidden" name="loanId" value="${l.id}">${input("Repay ($)", "amount", Math.min(l.owed, n.money), "number", 'required min="1" max="999999999999"')}`, "Repay loan", n.money > 0)}</td></tr>` : "").join("")}</tbody></table></div>` : '<p class="muted">No active World Bank loans.</p>'}<div class="section">${form("loan-form", "worldBankLoan", input("Amount ($)", "amount", Math.min(limit, Math.max(1, n.money)), "number", 'required min="1"'), "Take loan", canBorrow && limit > 0 && n.money > 0)}<p class="help">Borrow up to one year of tax revenue. Repay with interest over time. Loans do not accrue interest between turns.</p></div></section><section class="card section"><h3>World Bank market</h3><p class="muted">Prices move with stock levels: low stock raises prices, high stock lowers them. The World Bank buys and sells at the same listed price.</p><div class="table-wrap"><table><thead><tr><th>Resource</th><th>Stock</th><th>Price / unit</th><th>Action</th></tr></thead><tbody>${stockRows || '<tr><td colspan="4" class="muted">No market data.</td></tr>'}</tbody></table></div><p class="help">Buying adds stock to your nation; selling removes stock and credits money. Both update World Bank inventory and shift future prices.</p></section>`;
   }
   function diplomacyPage() {
-    const n = state.nation,
+var n = state.nation,
       nations = state.nations.filter((other) => other.id !== n.id),
       enabled = !!n.improvements.foreignAffairsOffice;
-    return `${heading("Diplomatic service", "Build relationships, negotiate treaties, send aid, and manage conflicts.", "Foreign affairs")}${treatyCalls()}<section class="card section"><h2>Relationships & intelligence</h2>${list({ "Friend slots": `${n.diplomaticRelations.friends.length} / ${n.diplomaticRelations.maxFriends}`, "Foe slots": `${n.diplomaticRelations.foes.length} / ${n.diplomaticRelations.maxFoes}`, "Best friend": n.diplomaticRelations.bestFriend ? nationName(n.diplomaticRelations.bestFriend) : "None", Nemesis: n.diplomaticRelations.nemesis ? nationName(n.diplomaticRelations.nemesis) : "None", "Owned technology": number(n.tech), "Shared technology": number(n.sharedTechnology), "Effective technology": number(n.effectiveTech) })}<p class="help">Friends in a war add 5% each; best friend adds 15%. Foe designations add 5% to both parties, nemesis 15%; total relationship bonus is capped at 125%. Intelligence partners share reports. With Financial Assistance, borrow 20% of the strongest partner�s owned technology while the pact is active.</p></section>${!enabled ? '<div class="locked">Build a Foreign Affairs Office to unlock diplomatic relationships, treaties, and aid.</div>' : ""}<section class="section"><h2>Foreign aid</h2>${state.aid.length ? state.aid.map((a) => `<article class="card section"><div class="row spread"><strong>${esc(nationName(a.from))} ? ${esc(nationName(a.to))}</strong>${badge(a.status)}</div><p>${number(a.amount)} ${human(a.type)} � ${["pending", "accepted", "returning"].includes(a.status) ? `<span data-deadline="${a.endsAt}"></span>` : "Settled"}</p>${a.status === "pending" && a.to === n.id ? `<div class="row section">${button("Accept aid", "aidRespond", { id: a.id, accept: true })}${button("Decline", "aidRespond", { id: a.id, accept: false }, true, "")}</div>` : ""}</article>`).join("") : empty("No pending aid. Proposals occupy one of three slots and expire after 7 real days.")}</section><section class="section"><h2>Treaties & proposals</h2>${state.treaties.length ? state.treaties.map((t) => `<article class="card section"><div class="row spread"><h3>${esc(catalog.treatyTypes[t.type].name)}</h3>${badge(t.status)}</div><p>${esc(nationName(t.from))} ? ${esc(nationName(t.to))}</p><p class="muted">${esc(catalog.treatyTypes[t.type].description)}</p><p class="reasons">${esc((state.diplomacy.treatyAcceptance[t.id] || []).join(" � "))}</p><small>Agreed compensation: ${money(t.compensation)}${t.endsAt && t.status === "active" ? ` � Expires ${date(t.endsAt)}` : ""}</small><div class="row section">${t.status === "pending" && t.to === n.id ? button("Accept", "treatyRespond", { id: t.id, accept: true }, enabled && !state.diplomacy.treatyAcceptance[t.id]?.length) + button("Decline", "treatyRespond", { id: t.id, accept: false }, enabled, "") : ""}${["active", "pending"].includes(t.status) ? button("Cancel treaty", "treatyCancel", { id: t.id }, enabled && !(t.status === "active" && catalog.treatyTypes[t.type].cannotBreakEarly), "") : ""}</div></article>`).join("") : empty("No treaties or proposals yet.")}</section><section class="section"><h2>Nations of the world</h2><div class="grid section">${nations.length ? nations.map((other) => `<article class="card" data-list-item data-status="${other.allianceId === n.allianceId && n.allianceId ? "allies" : n.relationships[other.id] || "neutral"}" data-search="${esc(other.name + " " + other.leader + " " + catalog.colors[other.factionKey].name)}"><div class="eyebrow">${esc(catalog.colors[other.factionKey].name)}</div><h3>${icon("Colors", other.factionKey)}${esc(other.name)}</h3>${list({ Leader: other.leader, Population: other.population === null ? "Private" : number(other.population), "Last activity": other.lastActive ? date(other.lastActive) : "Private", "Military strength": other.militaryStrength === null ? "Private" : number(other.militaryStrength), Relationship: human(n.relationships[other.id] || "neutral") })}<details id="diplomacy-${other.id}" class="section"><summary>Diplomatic actions</summary><div class="stack">${form(`relationship-${other.id}`, "relationship", `<input type="hidden" name="target" value="${other.id}">${select("Relationship", "relationship", { friend: "Friend", bestFriend: "Best friend", foe: "Foe", nemesis: "Nemesis", neutral: "Neutral" }, n.relationships[other.id] || "neutral")}`, "Set relationship", enabled)}${form(`treaty-${other.id}`, "treatyPropose", `<input type="hidden" name="target" value="${other.id}">${select("Treaty", "type", catalog.treatyTypes, "peace")}${input("Compensation ($)", "compensation", 0, "number", 'min="0" max="1000000000"')}${input("Peace duration (real days)", "duration", 30, "number", 'min="1" max="30"')}`, "Propose treaty", enabled)}${form(`aid-${other.id}`, "aid", `<input type="hidden" name="target" value="${other.id}">${select("Aid type", "type", { money: "Money", tech: "Technology (20% of current level)" }, "money")}${input("Financial aid ($)", "amount", 1000, "number", 'min="1" max="1000000000" required')}`, "Propose aid", enabled && !!n.projects.financialAssistanceOffice)}</div></details><details id="war-declare-${other.id}" class="section"><summary>Military actions</summary>${form(`war-${other.id}`, "declareWar", `<input type="hidden" name="target" value="${other.id}">${input("Reason for war", "reason", "Territorial dispute", "text", 'required maxlength="300"')}`, "Declare war", !n.motionModifiers.peace)}</details></article>`).join("") : empty("No other nations have joined yet. New nations appear here in real time.")}</div></section>`;
+    return `${heading("Diplomatic service", "Build relationships, negotiate treaties, send aid, and manage conflicts.", "Foreign affairs")}${treatyCalls()}<section class="card section"><h2>Relationships & intelligence</h2>${list({ "Friend slots": `${n.diplomaticRelations.friends.length} / ${n.diplomaticRelations.maxFriends}`, "Foe slots": `${n.diplomaticRelations.foes.length} / ${n.diplomaticRelations.maxFoes}`, "Best friend": n.diplomaticRelations.bestFriend ? nationName(n.diplomaticRelations.bestFriend) : "None", Nemesis: n.diplomaticRelations.nemesis ? nationName(n.diplomaticRelations.nemesis) : "None", "Owned technology": number(n.tech), "Shared technology": number(n.sharedTechnology), "Effective technology": number(n.effectiveTech) })}<p class="help">Friends in a war add 5% each; best friend adds 15%. Foe designations add 5% to both parties, nemesis 15%; total relationship bonus is capped at 125%. Intelligence partners share reports. With Financial Assistance, borrow 20% of the strongest partner?s owned technology while the pact is active.</p></section>${!enabled ? '<div class="locked">Build a Foreign Affairs Office to unlock diplomatic relationships, treaties, and aid.</div>' : ""}<section class="section"><h2>Foreign aid</h2>${state.aid.length ? state.aid.map((a) => `<article class="card section"><div class="row spread"><strong>${esc(nationName(a.from))} ? ${esc(nationName(a.to))}</strong>${badge(a.status)}</div><p>${number(a.amount)} ${human(a.type)} ? ${["pending", "accepted", "returning"].includes(a.status) ? `<span data-deadline="${a.endsAt}"></span>` : "Settled"}</p>${a.status === "pending" && a.to === n.id ? `<div class="row section">${button("Accept aid", "aidRespond", { id: a.id, accept: true })}${button("Decline", "aidRespond", { id: a.id, accept: false }, true, "")}</div>` : ""}</article>`).join("") : empty("No pending aid. Proposals occupy one of three slots and expire after 7 real days.")}</section><section class="section"><h2>Treaties & proposals</h2>${state.treaties.length ? state.treaties.map((t) => `<article class="card section"><div class="row spread"><h3>${esc(catalog.treatyTypes[t.type].name)}</h3>${badge(t.status)}</div><p>${esc(nationName(t.from))} ? ${esc(nationName(t.to))}</p><p class="muted">${esc(catalog.treatyTypes[t.type].description)}</p><p class="reasons">${esc((state.diplomacy.treatyAcceptance[t.id] || []).join(" ? "))}</p><small>Agreed compensation: ${money(t.compensation)}${t.endsAt && t.status === "active" ? ` ? Expires ${date(t.endsAt)}` : ""}</small><div class="row section">${t.status === "pending" && t.to === n.id ? button("Accept", "treatyRespond", { id: t.id, accept: true }, enabled && !state.diplomacy.treatyAcceptance[t.id]?.length) + button("Decline", "treatyRespond", { id: t.id, accept: false }, enabled, "") : ""}${["active", "pending"].includes(t.status) ? button("Cancel treaty", "treatyCancel", { id: t.id }, enabled && !(t.status === "active" && catalog.treatyTypes[t.type].cannotBreakEarly), "") : ""}</div></article>`).join("") : empty("No treaties or proposals yet.")}</section><section class="section"><h2>Nations of the world</h2><div class="grid section">${nations.length ? nations.map((other) => `<article class="card" data-list-item data-status="${other.allianceId === n.allianceId && n.allianceId ? "allies" : n.relationships[other.id] || "neutral"}" data-search="${esc(other.name + " " + other.leader + " " + catalog.colors[other.factionKey].name)}"><div class="eyebrow">${esc(catalog.colors[other.factionKey].name)}</div><h3>${icon("Colors", other.factionKey)}${esc(other.name)}</h3>${list({ Leader: other.leader, Population: other.population === null ? "Private" : number(other.population), "Last activity": other.lastActive ? date(other.lastActive) : "Private", "Military strength": other.militaryStrength === null ? "Private" : number(other.militaryStrength), Relationship: human(n.relationships[other.id] || "neutral") })}<details id="diplomacy-${other.id}" class="section"><summary>Diplomatic actions</summary><div class="stack">${form(`relationship-${other.id}`, "relationship", `<input type="hidden" name="target" value="${other.id}">${select("Relationship", "relationship", { friend: "Friend", bestFriend: "Best friend", foe: "Foe", nemesis: "Nemesis", neutral: "Neutral" }, n.relationships[other.id] || "neutral")}`, "Set relationship", enabled)}${form(`treaty-${other.id}`, "treatyPropose", `<input type="hidden" name="target" value="${other.id}">${select("Treaty", "type", catalog.treatyTypes, "peace")}${input("Compensation ($)", "compensation", 0, "number", 'min="0" max="1000000000"')}${input("Peace duration (real days)", "duration", 30, "number", 'min="1" max="30"')}`, "Propose treaty", enabled)}${form(`aid-${other.id}`, "aid", `<input type="hidden" name="target" value="${other.id}">${select("Aid type", "type", { money: "Money", tech: "Technology (20% of current level)" }, "money")}${input("Financial aid ($)", "amount", 1000, "number", 'min="1" max="1000000000" required')}`, "Propose aid", enabled && !!n.projects.financialAssistanceOffice)}</div></details><details id="war-declare-${other.id}" class="section"><summary>Military actions</summary>${form(`war-${other.id}`, "declareWar", `<input type="hidden" name="target" value="${other.id}">${input("Reason for war", "reason", "Territorial dispute", "text", 'required maxlength="300"')}`, "Declare war", !n.motionModifiers.peace)}</details></article>`).join("") : empty("No other nations have joined yet. New nations appear here in real time.")}</div></section>`;
   }
   function alliancePage() {
-    const n = state.nation,
+var n = state.nation,
       a = state.alliances.find((a) => a.id === n.allianceId);
     if (!a)
-      return `${heading("Alliance hall", "Find your people. Coordinate diplomacy, pool resources, and build lasting partnerships.", "Stronger together")}<div class="two-column"><section class="stack">${state.alliances.length ? state.alliances.map((a) => `<article class="card"><div class="row spread"><h2>${esc(a.name)}</h2>${badge(a.open ? "Recruiting" : "Closed")}</div><p>${esc(a.description)}</p><p class="muted">${esc(catalog.allianceTemplates[a.government].name)} � ${Object.keys(a.members).length} / 6 members</p><div class="section">${button(a.applications.includes(n.id) ? "Application pending" : "Apply to join", "allianceApply", { id: a.id }, a.open && !a.applications.includes(n.id))}</div></article>`).join("") : empty("No alliances have formed yet.")}</section><section class="card"><h2>Found an alliance</h2><p class="help">Requires the Alliance Headquarters wonder, or a best friend and five friends with the qualifying mutual treaties.</p>${form("alliance-create", "allianceCreate", input("Alliance name", "name", "", "text", 'required minlength="3" maxlength="60"') + select("Government", "government", Object.fromEntries(Object.entries(catalog.allianceTemplates).filter(([key]) => key !== "custom")), "democratic") + textarea("Charter & description", "description", "", 'maxlength="2000"'), "Found alliance", state.canFoundAlliance)}</section></div>`;
-    const can = (permission) =>
+      return `${heading("Alliance hall", "Find your people. Coordinate diplomacy, pool resources, and build lasting partnerships.", "Stronger together")}<div class="two-column"><section class="stack">${state.alliances.length ? state.alliances.map((a) => `<article class="card"><div class="row spread"><h2>${esc(a.name)}</h2>${badge(a.open ? "Recruiting" : "Closed")}</div><p>${esc(a.description)}</p><p class="muted">${esc(catalog.allianceTemplates[a.government].name)} ? ${Object.keys(a.members).length} / 6 members</p><div class="section">${button(a.applications.includes(n.id) ? "Application pending" : "Apply to join", "allianceApply", { id: a.id }, a.open && !a.applications.includes(n.id))}</div></article>`).join("") : empty("No alliances have formed yet.")}</section><section class="card"><h2>Found an alliance</h2><p class="help">Requires the Alliance Headquarters wonder, or a best friend and five friends with the qualifying mutual treaties.</p>${form("alliance-create", "allianceCreate", input("Alliance name", "name", "", "text", 'required minlength="3" maxlength="60"') + select("Government", "government", Object.fromEntries(Object.entries(catalog.allianceTemplates).filter(([key]) => key !== "custom")), "democratic") + textarea("Charter & description", "description", "", 'maxlength="2000"'), "Found alliance", state.canFoundAlliance)}</section></div>`;
+var can = (permission) =>
         a.permissions.includes("all") || a.permissions.includes(permission),
       roles = catalog.allianceTemplates[a.government].roles;
     return `${heading(a.name, a.description || "Your alliance headquarters.", catalog.allianceTemplates[a.government].name)}<div class="metrics"><div class="metric"><small>Members</small><strong>${Object.keys(a.members).length} / 6</strong></div><div class="metric"><small>Treasury</small><strong>${money(a.treasury)}</strong></div><div class="metric"><small>Your role</small><strong style="font-size:18px">${esc(roles.find((r) => r.id === a.members[n.id])?.name)}</strong></div><div class="metric"><small>Recruitment</small><strong>${a.open ? "Open" : "Closed"}</strong></div></div><div class="two-column"><section class="card"><h2>Member roster</h2><div class="table-wrap"><table><thead><tr><th>Nation</th><th>Role</th><th>Management</th></tr></thead><tbody>${Object.entries(
@@ -2248,7 +2698,7 @@
     )
       .map(
         ([id, role]) =>
-          `<tr><td>${esc(nationName(id))}${id === a.founder ? " � Founder" : ""}</td><td>${esc(roles.find((r) => r.id === role)?.name || role)}</td><td>${can("all") && id !== a.founder ? form(`role-${id}`, "allianceRole", `<input type="hidden" name="target" value="${id}">${select("Assign role", "role", Object.fromEntries(roles.filter((r) => r.id === role || Object.values(a.members).filter((value) => value === r.id).length < (r.unique ? 1 : r.maxCount || 999)).map((r) => [r.id, r.name])), role)}`, "Assign") : ""}${n.id === a.founder && id !== n.id ? button("Transfer leadership", "allianceTransfer", { target: id }, true, "") : ""}${can("members") && id !== a.founder && id !== n.id && !roles.find((r) => r.id === role)?.permissions.includes("all") ? button("Remove", "allianceKick", { target: id }, true, "danger") : ""}</td></tr>`,
+          `<tr><td>${esc(nationName(id))}${id === a.founder ? " ? Founder" : ""}</td><td>${esc(roles.find((r) => r.id === role)?.name || role)}</td><td>${can("all") && id !== a.founder ? form(`role-${id}`, "allianceRole", `<input type="hidden" name="target" value="${id}">${select("Assign role", "role", Object.fromEntries(roles.filter((r) => r.id === role || Object.values(a.members).filter((value) => value === r.id).length < (r.unique ? 1 : r.maxCount || 999)).map((r) => [r.id, r.name])), role)}`, "Assign") : ""}${n.id === a.founder && id !== n.id ? button("Transfer leadership", "allianceTransfer", { target: id }, true, "") : ""}${can("members") && id !== a.founder && id !== n.id && !roles.find((r) => r.id === role)?.permissions.includes("all") ? button("Remove", "allianceKick", { target: id }, true, "danger") : ""}</td></tr>`,
       )
       .join(
         "",
@@ -2258,7 +2708,7 @@
         .reverse()
         .map(
           (log) =>
-            `<p><small>${date(log.at)}</small> � ${esc(nationName(log.actor))} � ${esc(human(log.action.replace("alliance", "")))}</p>`,
+            `<p><small>${date(log.at)}</small> ? ${esc(nationName(log.actor))} ? ${esc(human(log.action.replace("alliance", "")))}</p>`,
         )
         .join("") || '<p class="muted">Your alliance story starts here.</p>'
     }</section>`;
@@ -2274,35 +2724,35 @@
     return window.renderNewsTab ? window.renderNewsTab(state) : '<div class="empty">The news tab is loading.</div>';
   }
   function messagesPage() {
-    const n = state.nation,
+var n = state.nation,
       others = state.nations.filter((other) => other.id !== n.id);
     if (!others.some((other) => other.id === privateRecipient))
       privateRecipient = others[0]?.id || "";
-    const messages = state.messages.filter(
+var messages = state.messages.filter(
       (m) =>
         m.channel === messageChannel &&
         (messageChannel !== "private" ||
           [m.author, m.target].includes(privateRecipient)),
     );
-    return `${heading("Communications", "Talk with the world, coordinate with your alliance, or send a private message.", "Dispatches")}${subnav("messages", { world: "World", alliance: "Alliance", private: "Private" }, messageChannel)}<div class="communications-layout">${messageChannel === "private" ? `<aside class="card conversation-list"><h2>Direct messages</h2><p class="muted">Choose a nation to view your conversation.</p>${others.map((other) => `<button class="conversation ${privateRecipient === other.id ? "active" : ""}" data-recipient="${other.id}" aria-pressed="${privateRecipient === other.id}"><strong>${esc(other.name)}</strong><small>${esc(other.leader)}</small></button>`).join("") || empty("Other nations will appear here when they join.")}</aside>` : ""}<section class="card chat-panel"><div class="row spread"><h2>${messageChannel === "private" ? (privateRecipient ? esc(nationName(privateRecipient)) : "Direct messages") : messageChannel === "alliance" ? "Alliance dispatches" : "World channel"}</h2>${badge(messageChannel === "private" ? "Private conversation" : messageChannel === "alliance" ? "Members only" : "Public")}</div>${messageChannel === "alliance" && !n.allianceId ? empty("Join an alliance to use its private channel.") : `<div class="chat-log" role="log" aria-label="${esc(human(messageChannel))} messages" tabindex="0">${messages.map((m) => `<div class="chat-bubble ${m.author === n.id ? "mine" : ""}"><small>${esc(nationName(m.author))} � ${date(m.createdAt)}</small><p>${esc(m.body)}</p></div>`).join("") || empty("No messages yet. Start the conversation below.")}</div><div class="section">${form("message-form", "message", `<input type="hidden" name="channel" value="${messageChannel}">${messageChannel === "private" ? `<input type="hidden" name="target" value="${esc(privateRecipient)}">` : ""}${textarea("Message", "body", "", 'required maxlength="2000" placeholder="Write your dispatch�"')}`, "Send message", messageChannel !== "private" || !!others.find((n) => n.id === privateRecipient)?.acceptsMessages)}<small>Up to 2,000 characters. ${messageChannel === "world" ? "Visible to every nation." : "Only participants can read this channel. Recipients can disable private messages in Settings."}</small></div>`}</section></div>`;
+    return `${heading("Communications", "Talk with the world, coordinate with your alliance, or send a private message.", "Dispatches")}${subnav("messages", { world: "World", alliance: "Alliance", private: "Private" }, messageChannel)}<div class="communications-layout">${messageChannel === "private" ? `<aside class="card conversation-list"><h2>Direct messages</h2><p class="muted">Choose a nation to view your conversation.</p>${others.map((other) => `<button class="conversation ${privateRecipient === other.id ? "active" : ""}" data-recipient="${other.id}" aria-pressed="${privateRecipient === other.id}"><strong>${esc(other.name)}</strong><small>${esc(other.leader)}</small></button>`).join("") || empty("Other nations will appear here when they join.")}</aside>` : ""}<section class="card chat-panel"><div class="row spread"><h2>${messageChannel === "private" ? (privateRecipient ? esc(nationName(privateRecipient)) : "Direct messages") : messageChannel === "alliance" ? "Alliance dispatches" : "World channel"}</h2>${badge(messageChannel === "private" ? "Private conversation" : messageChannel === "alliance" ? "Members only" : "Public")}</div>${messageChannel === "alliance" && !n.allianceId ? empty("Join an alliance to use its private channel.") : `<div class="chat-log" role="log" aria-label="${esc(human(messageChannel))} messages" tabindex="0">${messages.map((m) => `<div class="chat-bubble ${m.author === n.id ? "mine" : ""}"><small>${esc(nationName(m.author))} ? ${date(m.createdAt)}</small><p>${esc(m.body)}</p></div>`).join("") || empty("No messages yet. Start the conversation below.")}</div><div class="section">${form("message-form", "message", `<input type="hidden" name="channel" value="${messageChannel}">${messageChannel === "private" ? `<input type="hidden" name="target" value="${esc(privateRecipient)}">` : ""}${textarea("Message", "body", "", 'required maxlength="2000" placeholder="Write your dispatch?"')}`, "Send message", messageChannel !== "private" || !!others.find((n) => n.id === privateRecipient)?.acceptsMessages)}<small>Up to 2,000 characters. ${messageChannel === "world" ? "Visible to every nation." : "Only participants can read this channel. Recipients can disable private messages in Settings."}</small></div>`}</section></div>`;
   }
   function mapPage() {
-    const n = state.nation,
+var n = state.nation,
       [sx, sy] = selectedTile,
       owner = state.territories[`${sx},${sy}`],
       nation = state.nations.find((other) => other.id === owner);
 
     // Map toggle views
     if (mapToggleType === "nation" && mapToggleTarget) {
-      const t = state.nations.find((x) => x.id === mapToggleTarget);
+var t = state.nations.find((x) => x.id === mapToggleTarget);
       if (t) {
-        return `<header class="page-heading"><div><div class="eyebrow">Nation Profile</div><h1>${esc(t.name)}</h1><p>Map interaction for ${esc(t.name)}</p></div><button data-map-toggle-close class="section">Back to Map</button></header>${window.MapModals ? window.MapModals.nationToggleContent(state, t) : '<div class="empty">Map modals loading.</div>'}`;
+        return `<header class="page-heading"><div><div class="eyebrow">Nation Profile</div><h1>${esc(t.name)}</h1><p>Map interaction for ${esc(t.name)}</p></div><button data-map-toggle-close class="section">Back to Map</button></header>${window.MapModals ? window.MapModals.nationToggleContent(state, t, catalog) : '<div class="empty">Map modals loading.</div>'}`;
       }
     }
     if (mapToggleType === "alliance" && mapToggleTarget) {
-      const a = state.alliances?.find((x) => x.id === mapToggleTarget);
+var a = state.alliances?.find((x) => x.id === mapToggleTarget);
       if (a) {
-        return `<header class="page-heading"><div><div class="eyebrow">Alliance Profile</div><h1>${esc(a.name)}</h1><p>Map interaction for ${esc(a.name)}</p></div><button data-map-toggle-close class="section">Back to Map</button></header>${window.MapModals ? window.MapModals.allianceToggleContent(state, a) : '<div class="empty">Map modals loading.</div>'}`;
+        return `<header class="page-heading"><div><div class="eyebrow">Alliance Profile</div><h1>${esc(a.name)}</h1><p>Map interaction for ${esc(a.name)}</p></div><button data-map-toggle-close class="section">Back to Map</button></header>${window.MapModals ? window.MapModals.allianceToggleContent(state, a, catalog) : '<div class="empty">Map modals loading.</div>'}`;
       }
     }
     if (mapToggleType === "currency") {
@@ -2312,16 +2762,16 @@
       return worldTabPage(state);
     }
 
-    return `${heading("World atlas", "Inspect territories, find your borders, and place your available land blocks.", "Territory & influence")}<div class="map-layout"><section class="card"><div class="map-toolbar"><h2>World territories</h2><div class="row"><button data-map-zoom="-4" aria-label="Zoom out" ${mapZoom <= 16 ? "disabled" : ""}>-</button><span>${Math.round((mapZoom / 24) * 100)}%</span><button data-map-zoom="4" aria-label="Zoom in" ${mapZoom >= 40 ? "disabled" : ""}>+</button><button data-map-home>My nation</button></div></div><p class="help">Select a square to inspect it. Use arrow keys to explore the grid; Enter selects. New claims must share an edge with your nation.</p><div class="map-shell" tabindex="0" aria-label="Scrollable world map"><div class="world-grid" role="group" aria-label="Territory grid" style="--tile-size:${mapZoom}px">${Array.from(
+    return `${heading("World atlas", "All territories are visible to all nations. Claim adjacent unclaimed tiles using your land blocks (1 block per 100 land).", "Territory & influence")}<div class="map-layout"><section class="card"><div class="map-toolbar"><h2>World territories</h2><div class="row"><button data-map-zoom="-4" aria-label="Zoom out" ${mapZoom <= 16 ? "disabled" : ""}>-</button><span>${Math.round((mapZoom / 24) * 100)}%</span><button data-map-zoom="4" aria-label="Zoom in" ${mapZoom >= 40 ? "disabled" : ""}>+</button><button data-map-home>My nation</button></div></div><p class="help">The entire 51�51 world grid is visible to everyone. Select an unclaimed tile adjacent to your existing territory to claim it. Each land block (earned from 100 land) allows one territory claim. New claims must share an edge with your nation.</p><div class="map-shell" tabindex="0" aria-label="Scrollable world map"><div class="world-grid" role="group" aria-label="Territory grid" style="--tile-size:${mapZoom}px">${Array.from(
       { length: 51 * 51 },
       (_, index) => {
-        const x = (index % 51) - 25,
+var x = (index % 51) - 25,
           y = Math.floor(index / 51) - 25,
           key = `${x},${y}`,
           id = state.territories[key],
           other = state.nations.find((v) => v.id === id),
           selected = x === sx && y === sy;
-        return `<button class="map-tile ${id ? "owned" : ""} ${id === n.id ? "my-territory" : ""} ${selected ? "selected" : ""}" style="${other ? `--tile-color:${catalog.colors[other.factionKey].hex}` : ""}" data-map-tile="${x},${y}" data-map-toggle-nation="${id || ""}" tabindex="${selected ? 0 : -1}" aria-pressed="${selected}" aria-label="${x}, ${y}: ${esc(other?.name || "Unclaimed")}" title="${x}, ${y} � ${esc(other?.name || "Unclaimed")}">${id === n.id ? "?" : other ? esc(other.name.slice(0, 1)) : ""}</button>`;
+        return `<button class="map-tile ${id ? "owned" : ""} ${id === n.id ? "my-territory" : ""} ${selected ? "selected" : ""}" style="${other ? `--tile-color:${catalog.colors[other.factionKey].hex}` : ""}" data-map-tile="${x},${y}" data-map-toggle-nation="${id || ""}" tabindex="${selected ? 0 : -1}" aria-pressed="${selected}" aria-label="${x}, ${y}: ${esc(other?.name || "Unclaimed")}" title="${x}, ${y} ? ${esc(other?.name || "Unclaimed")}">${id === n.id ? "?" : other ? esc(other.name.slice(0, 1)) : ""}</button>`;
       },
     ).join("")}</div></div><div class="pill-row section">${Object.values(
       catalog.colors,
@@ -2332,16 +2782,16 @@
       )
       .join(
         "",
-      )}</div></section><aside class="stack"><section class="card"><div class="eyebrow">Selected territory</div><h2 class="section">${sx}, ${sy}</h2>${list({ Owner: nation?.name || "Unclaimed", Faction: nation ? catalog.colors[nation.factionKey].name : "None", Area: "100 square miles" })}<p class="help">${esc(UI.claimReason(state, sx, sy))}</p>${owner && owner !== n.id ? `<div class="map-actions">${button("View Nation", "openNationToggle", { target: owner })}${button("Message", "openMessage", { target: owner })}${!n.motionModifiers?.peace && !nation?.motionModifiers?.peace ? button("Declare War", "declareWar", { target: owner }, true, "danger") : ""}${button("Treaty", "proposeTreaty", { target: owner })}${!n.motionModifiers?.peace && !nation?.motionModifiers?.peace ? button("Launch Attack", "launchAttack", { target: owner }, true, "danger") : ""}</div>` : `${button("Claim territory", "claim", { x: sx, y: sy }, UI.canClaim(state, sx, sy))}`}</section><section class="card"><h3>Your borders</h3>${list({ "Placed land blocks": number(n.territories.length), "Unplaced land blocks": number(n.mapBlocks - n.territories.length), "World nations": state.nations.length })}<button class="section" data-jump-tab="nation">Buy more land ?</button></section><section class="card"><h3>Find a square</h3><form id="map-coordinate" data-local="map"><div class="form-grid">${input("X coordinate", "x", sx, "number", 'min="-25" max="25" required')}${input("Y coordinate", "y", sy, "number", 'min="-25" max="25" required')}</div><button class="section">Locate</button></form></section></aside></div>`;
+      )}</div></section><aside class="stack"><section class="card"><div class="eyebrow">Selected territory</div><h2 class="section">${sx}, ${sy}</h2>${list({ Owner: nation?.name || "Unclaimed", Faction: nation ? catalog.colors[nation.factionKey].name : "None", Area: "100 square miles" })}<p class="help">${esc(UI.claimReason(state, sx, sy))}</p>${owner && owner !== n.id ? `<div class="map-actions">${button("View Nation", "openNationToggle", { target: owner })}${button("Message", "openMessage", { target: owner })}${!n.motionModifiers?.peace && !nation?.motionModifiers?.peace ? button("Declare War", "declareWar", { target: owner }, true, "danger") : ""}${button("Treaty", "proposeTreaty", { target: owner })}</div>` : `${button("Claim territory", "claim", { x: sx, y: sy }, UI.canClaim(state, sx, sy))}`}</section><section class="card"><h3>Your borders</h3>${list({ "Placed land blocks": number(n.territories.length), "Unplaced land blocks": number(n.mapBlocks - n.territories.length), "World nations": state.nations.length })}<button class="section" data-jump-tab="nation">Buy more land ?</button></section><section class="card"><h3>Find a square</h3><form id="map-coordinate" data-local="map"><div class="form-grid">${input("X coordinate", "x", sx, "number", 'min="-25" max="25" required')}${input("Y coordinate", "y", sy, "number", 'min="-25" max="25" required')}</div><button class="section">Locate</button></form></section></aside></div>`;
   }
   function leaderboardPage() {
-    const definitions = catalog.rankings.metrics;
-    const metric = definitions[rankingMetric];
-    const score = (record) =>
+var definitions = catalog.rankings.metrics;
+var metric = definitions[rankingMetric];
+var score = (record) =>
       rankingPeriod === "total"
         ? record.total[rankingMetric]
         : record.periods[rankingPeriod][rankingMode]?.[rankingMetric];
-    const rows = state.rankings.nations
+var rows = state.rankings.nations
       .map((r) => ({ ...r, score: score(r) }))
       .filter((r) => Number.isFinite(r.score))
       .sort(
@@ -2350,28 +2800,28 @@
           a.name.localeCompare(b.name) ||
           a.id.localeCompare(b.id),
       );
-    let position = 0;
+var position = 0;
     rows.forEach((r, i) => {
       if (!i || r.score !== rows[i - 1].score) position = i + 1;
       r.rank = position;
     });
-    const mine = rows.find((r) => r.id === state.nation.id);
-    const scoreText = (value) =>
+var mine = rows.find((r) => r.id === state.nation.id);
+var scoreText = (value) =>
       metric.unit === "money" ? money(value) : number(value);
-    const periodLabel =
+var periodLabel =
       rankingPeriod === "total"
         ? "Total"
-        : catalog.rankings.periods[rankingPeriod] + " � " + human(rankingMode);
-    const bounds = rows[0]?.periods[rankingPeriod];
+        : catalog.rankings.periods[rankingPeriod] + " ? " + human(rankingMode);
+var bounds = rows[0]?.periods[rankingPeriod];
     return `${heading("World leaderboard", "National achievements, measured by the living world. Equal scores share a rank.", "Hall of distinction")}
     <section class="card"><div class="form-grid">${select("Ranking", "rankingMetric", Object.fromEntries(Object.entries(definitions).map(([key, d]) => [key, d.name])), rankingMetric)}${select("Period", "rankingPeriod", { ...catalog.rankings.periods, total: "Total" }, rankingPeriod)}${rankingPeriod !== "total" ? select("Result", "rankingMode", { current: "Current", average: "Average", best: "Best" }, rankingMode) : ""}</div>
     <p class="help">Real UTC calendar periods: weeks start Monday. Current shows ${metric.kind === "peak" ? "the highest recorded value in this period" : "achievements earned this period"}. Average and Best use completed periods since tracking began; a first partial period counts when it closes. Total shows ${metric.kind === "peak" ? "the all-time recorded peak" : "the lifetime achievement count"}.</p>
-    ${bounds ? `<small>Current period: ${date(bounds.start)} � ${date(bounds.end)} (displayed in your local time).</small>` : ""}</section>
-    <div class="metrics leaderboard-metrics section"><div class="metric"><small>${esc(periodLabel)}</small><strong>${esc(metric.name)}</strong><span>${rows.length} public nations with results</span></div><div class="metric"><small>Your rank</small><strong>${mine ? "#" + mine.rank : "�"}</strong><span>${mine ? scoreText(mine.score) + " " + (metric.unit === "money" ? "" : metric.unit) : state.rankings.ownStatisticsPublic ? "No completed period yet" : "Enable public statistics in Settings to join"}</span></div><div class="metric"><small>Award collection</small><strong>${imageIcon(Assets.award(1, metric.set), "award-icon")}${imageIcon(Assets.award(2, metric.set), "award-icon")}${imageIcon(Assets.award(3, metric.set), "award-icon")}</strong><span>${metric.set === 1 ? "Prestige awards � strength & war wins" : "Distinction set " + metric.set}</span></div></div>
-    <section class="card section"><h2>${esc(metric.name)} � ${esc(periodLabel)}</h2>${rows.length ? `<div class="table-wrap section"><table><thead><tr><th>Rank</th><th>Nation</th><th>${metric.kind === "peak" ? "Recorded peak" : "Achievements"}${rankingMode === "average" && rankingPeriod !== "total" ? " / completed period" : ""}</th><th>History</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r.id === state.nation.id ? "own-ranking" : ""}"><td><span class="rank-cell">${r.rank <= 3 && r.score > 0 ? imageIcon(Assets.award(r.rank, metric.set), "award-icon", `${r.rank === 1 ? "First" : r.rank === 2 ? "Second" : "Third"} place award`) : ""}<strong>#${r.rank}</strong></span></td><td>${icon("Colors", r.factionKey)}${esc(r.name)}${r.id === state.nation.id ? badge("You", "good") : ""}</td><td>${scoreText(r.score)}${metric.unit === "money" ? "" : " " + esc(metric.unit)}</td><td>Since ${date(r.since)}${rankingPeriod !== "total" ? `<br>${r.periods[rankingPeriod].samples} completed ${rankingPeriod}${r.periods[rankingPeriod].samples === 1 ? "" : "s"}` : ""}</td></tr>`).join("")}</tbody></table></div>` : empty("No completed periods to rank yet. Choose Current or Total to see recorded results.")}<p class="help">Historical period results begin when tracking is introduced to a save. Existing lifetime counts appear in Total. Nations with private statistics are excluded. Awards recognize current standings; zero scores receive no medal.</p></section>`;
+    ${bounds ? `<small>Current period: ${date(bounds.start)} ? ${date(bounds.end)} (displayed in your local time).</small>` : ""}</section>
+    <div class="metrics leaderboard-metrics section"><div class="metric"><small>${esc(periodLabel)}</small><strong>${esc(metric.name)}</strong><span>${rows.length} public nations with results</span></div><div class="metric"><small>Your rank</small><strong>${mine ? "#" + mine.rank : "?"}</strong><span>${mine ? scoreText(mine.score) + " " + (metric.unit === "money" ? "" : metric.unit) : state.rankings.ownStatisticsPublic ? "No completed period yet" : "Enable public statistics in Settings to join"}</span></div><div class="metric"><small>Award collection</small><strong>${imageIcon(Assets.award(1, metric.set), "award-icon")}${imageIcon(Assets.award(2, metric.set), "award-icon")}${imageIcon(Assets.award(3, metric.set), "award-icon")}</strong><span>${metric.set === 1 ? "Prestige awards ? strength & war wins" : "Distinction set " + metric.set}</span></div></div>
+    <section class="card section"><h2>${esc(metric.name)} ? ${esc(periodLabel)}</h2>${rows.length ? `<div class="table-wrap section"><table><thead><tr><th>Rank</th><th>Nation</th><th>${metric.kind === "peak" ? "Recorded peak" : "Achievements"}${rankingMode === "average" && rankingPeriod !== "total" ? " / completed period" : ""}</th><th>History</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r.id === state.nation.id ? "own-ranking" : ""}"><td><span class="rank-cell">${r.rank <= 3 && r.score > 0 ? imageIcon(Assets.award(r.rank, metric.set), "award-icon", `${r.rank === 1 ? "First" : r.rank === 2 ? "Second" : "Third"} place award`) : ""}<strong>#${r.rank}</strong></span></td><td>${icon("Colors", r.factionKey)}${esc(r.name)}${r.id === state.nation.id ? badge("You", "good") : ""}</td><td>${scoreText(r.score)}${metric.unit === "money" ? "" : " " + esc(metric.unit)}</td><td>Since ${date(r.since)}${rankingPeriod !== "total" ? `<br>${r.periods[rankingPeriod].samples} completed ${rankingPeriod}${r.periods[rankingPeriod].samples === 1 ? "" : "s"}` : ""}</td></tr>`).join("")}</tbody></table></div>` : empty("No completed periods to rank yet. Choose Current or Total to see recorded results.")}<p class="help">Historical period results begin when tracking is introduced to a save. Existing lifetime counts appear in Total. Nations with private statistics are excluded. Awards recognize current standings; zero scores receive no medal.</p></section>`;
   }
   function settingsPage() {
-    const labels = {
+var labels = {
       battles: ["Battle updates", "New engagements and changes to your wars."],
       trade: ["Trade updates", "Changes to the world exchange."],
       diplomacy: ["Diplomatic proposals", "New treaties from other nations."],
@@ -2425,14 +2875,14 @@
           `<div><p>${esc(t.text)}</p><button data-jump-tab="${t.page}">Open ${esc(human(t.page))}</button></div>`,
       )
       .join("")}</div></section>
-    <section class="section"><label>Search the player guide<input type="search" id="help-search" value="${esc(helpQuery)}" placeholder="Try upkeep, technology, votes�"></label><p class="muted" id="help-count" role="status"></p>
+    <section class="section"><label>Search the player guide<input type="search" id="help-search" value="${esc(helpQuery)}" placeholder="Try upkeep, technology, votes?"></label><p class="muted" id="help-count" role="status"></p>
     <div class="stack">${window.EmpiresHelp.topics.map((t) => `<details class="card help-topic" id="help-${t.id}" data-help-search="${esc(t.title + " " + t.tips.join(" "))}"><summary>${esc(t.title)}</summary><ul class="help-tips">${t.tips.map((text) => `<li>${esc(text)}</li>`).join("")}</ul><button data-jump-tab="${t.id}">Open ${esc(human(t.id))}</button></details>`).join("")}</div><p id="help-empty" class="empty" hidden>No matching topics. Try a broader term or clear your search.</p></section>`;
   }
   function filterHelp() {
-    const search = document.getElementById("help-search");
+var search = document.getElementById("help-search");
     if (!search) return;
     helpQuery = search.value;
-    let visible = 0;
+var visible = 0;
     for (const topic of document.querySelectorAll(".help-topic")) {
       topic.hidden = !UI.matches(topic.dataset.helpSearch, helpQuery);
       if (!topic.hidden) visible++;
@@ -2441,16 +2891,19 @@
       `${visible} topics found`;
     document.getElementById("help-empty").hidden = visible > 0;
   }
-  const pages = {
-    nation: renderNationTab,
-    alliance: renderAllianceTab,
+var pages = {
+    nation: window.renderNationTab ? window.renderNationTab : (state) => '<div class="empty">Nation tab is loading.</div>',
+    buildings: (state) => window.renderBuildingsTab ? window.renderBuildingsTab(state) : '<div class="empty">Buildings tab is loading.</div>',
+    units: (state) => window.renderUnitsTab ? window.renderUnitsTab(state) : '<div class="empty">Units tab is loading.</div>',
+    alliance: window.renderAllianceTab ? window.renderAllianceTab : alliancePage,
     news: newsPage,
     world: worldTabPage,
     wars: window.renderWarsTab ? window.renderWarsTab : warsPage,
     team: (state) => window.TeamTab?.render?.(state, teamSport, catalog) || '<div class="empty">Team tab is loading.</div>',
     promotion: (state) => window.PromotionTab?.render?.(state, catalog, promotionSubTab) || '<div class="empty">Promotion tab is loading.</div>',
-    user: (state) => window.UserTab?.render?.(state, catalog, userSubTab) || '<div class="empty">User tab is loading.</div>',
+    ruler: (state) => window.RulerTab?.render?.(state, catalog, rulerSubTab) || '<div class="empty">Ruler tab is loading.</div>',
     fortune: renderFortuneTab,
+    population: (state) => window.renderPopulationTab?.(state) || '<div class="empty">Population tab loading.</div>',
     build: buildPage,
     military: militaryPage,
     research: researchPage,
@@ -2462,12 +2915,125 @@
     help: helpPage,
     admin: (state) => window.AdminTab?.render?.(state) || '<div class="empty">Admin tab is loading.</div>',
   };
+  // -- Goal countdown helpers --------------------------------------------------
+  function formatCountdown(expiresAtMs) {
+    var diff = Math.max(0, expiresAtMs - Date.now());
+    var h = Math.floor(diff / 3600000);
+    var m = Math.floor((diff % 3600000) / 60000);
+    var s = Math.floor((diff % 60000) / 1000);
+    if (h > 0) return h + 'h ' + m + 'm';
+    if (m > 0) return m + 'm ' + s + 's';
+    return s + 's';
+  }
+
+  function startGoalCountdown() {
+    if (_goalCountdownInterval) {
+      clearInterval(_goalCountdownInterval);
+      _goalCountdownInterval = null;
+    }
+    _goalCountdownInterval = setInterval(function() {
+      var spans = document.querySelectorAll('.goal-countdown[data-expires-at]');
+      if (spans.length === 0) {
+        clearInterval(_goalCountdownInterval);
+        _goalCountdownInterval = null;
+        return;
+      }
+      spans.forEach(function(el) {
+        var expiresAt = Number(el.dataset.expiresAt);
+        if (expiresAt) el.textContent = formatCountdown(expiresAt);
+      });
+    }, 60000);
+  }
+  // -- Development inline buy/sell helpers ----------------------------------
+  function clampDevQty(raw) {
+    var n = parseInt(String(raw), 10);
+    if (!Number.isFinite(n)) return 1;
+    return Math.max(1, Math.min(1000, n));
+  }
+
+  var DEV_SELL_RATES = { land: 0.50, infra: 0.33, tech: 0.75 };
+
+  function isSellable(kind, qty, st) {
+    if (!st || !st.nation) return false;
+    var n = st.nation;
+    if (kind === 'land') {
+      var terr = st.territories || {};
+      var myId = n.id;
+      var owned = Object.values(terr).filter(function(id) { return id === myId; }).length;
+      var floor = Math.max(n.startingLand || 0, owned * 100);
+      return qty > 0 && qty <= Math.max(0, n.land - floor);
+    }
+    if (kind === 'infra') return qty > 0 && qty <= (n.infra || 0);
+    if (kind === 'tech')  return qty > 0 && qty <= (n.tech  || 0);
+    return false;
+  }
+
+  function showDevError(card, message) {
+    if (!card) return;
+    var existing = card.querySelector('.dev-error');
+    if (existing) existing.remove();
+    var el = document.createElement('div');
+    el.className = 'dev-error';
+    el.textContent = message;
+    card.appendChild(el);
+    setTimeout(function() { if (el.parentNode) el.remove(); }, 4500);
+  }
+
+  var _devDebounceTimers = {};
+  function handleDevQtyInput(input) {
+    var kind = input.dataset.kind;
+    if (!kind || !['land','infra','tech'].includes(kind)) return;
+    var card = input.closest('.dev-card');
+    if (!card) return;
+    var qty = clampDevQty(input.value);
+    var dev = state ? (state.development || {}) : {};
+    var costPerLevel = (dev[kind] || 0);
+
+    // -- Instant rough estimate --
+    var roughCost   = costPerLevel * qty;
+    var roughRefund = Math.floor((DEV_SELL_RATES[kind] || 0) * costPerLevel * qty);
+
+    var totalEl   = card.querySelector('[data-dev-total="'  + kind + '"]');
+    var refundEl  = card.querySelector('[data-dev-refund="' + kind + '"]');
+    var buyBtn    = card.querySelector('[data-action="developBuy"][data-kind="'  + kind + '"]');
+    var sellBtn   = card.querySelector('[data-action="developSell"][data-kind="' + kind + '"]');
+    var rateLabel = { land: '50%', infra: '33%', tech: '75%' }[kind] || '';
+
+    var moneyOk = state && state.nation && state.nation.money >= roughCost;
+    if (totalEl)  totalEl.textContent  = '$' + roughCost.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    if (refundEl) refundEl.textContent = '$' + roughRefund.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '�back�(' + rateLabel + ')';
+    if (buyBtn)   buyBtn.disabled  = !moneyOk || roughCost <= 0;
+    if (sellBtn)  sellBtn.disabled = !isSellable(kind, qty, state);
+
+    // -- Debounced server quote (200 ms) --
+    clearTimeout(_devDebounceTimers[kind]);
+    _devDebounceTimers[kind] = setTimeout(async function() {
+      if (!state) return;
+      try {
+        var buyQ = await api('/api/quote', { action: 'develop',     data: { kind: kind, amount: qty } });
+        if (buyQ && buyQ.cost && totalEl)  {
+          var exact = Math.abs(buyQ.cost.money || roughCost);
+          totalEl.textContent = '$' + exact.toLocaleString(undefined, { maximumFractionDigits: 2 });
+          if (buyBtn) buyBtn.disabled = !state.nation || state.nation.money < exact;
+        }
+      } catch(_) {}
+      try {
+        var sellQ = await api('/api/quote', { action: 'developSell', data: { kind: kind, amount: qty } });
+        if (sellQ && sellQ.cost && refundEl) {
+          var exactR = Math.abs(sellQ.cost.money || roughRefund);
+          refundEl.textContent = '$' + exactR.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '�back�(' + rateLabel + ')';
+        }
+        if (sellBtn) sellBtn.disabled = !isSellable(kind, qty, state) || (sellQ && !sellQ.canAct);
+      } catch(_) {}
+    }, 200);
+  }
+
   function motionFields() {
-    const f = document.getElementById("motion-form"),
+var f = document.getElementById("motion-form"),
       container = document.getElementById("motion-parameters");
     if (!f || !container) return;
-    const def = catalog.motionTypes[f.elements.type.value];
-    const defaults = {
+var def = catalog.motionTypes[f.elements.type.value];
+var defaults = {
       duration: 7,
       resourceType: "all",
       newWorldName: "Epochus",
@@ -2489,7 +3055,7 @@
     container.innerHTML = `<p class="help">${esc(def.description)} Duration is in real days. Numeric effects are percentages unless named otherwise.</p><div class="form-grid">${(def.parameters || []).map((key) => (key === "resetCalendar" ? '<input type="hidden" name="param-resetCalendar" value="false">' : input(human(key), "param-" + key, defaults[key] ?? 10, typeof defaults[key] === "string" ? "text" : "number", typeof defaults[key] === "string" ? 'maxlength="80"' : `min="0" max="${key === "costPerNation" ? 1000000 : key === "techThreshold" ? 10000 : key === "yearLength" ? 360 : 100}"`))).join("")}</div>`;
   }
   function enhancePage() {
-    const workspace = activePanel();
+var workspace = activePanel();
     if (!workspace) return;
     // Every table can scroll within its card, without pushing the entire page sideways.
     for (const table of workspace.querySelectorAll(".table-wrap")) {
@@ -2498,19 +3064,19 @@
       table.setAttribute("aria-label", "Scrollable data table");
     }
     for (const text of workspace.querySelectorAll("textarea[maxlength]")) {
-      const hint = document.createElement("small");
+var hint = document.createElement("small");
       hint.className = "character-count";
       hint.dataset.countFor = text.name;
       text.after(hint);
     }
     updateCharacterCounts();
-    const entries = [...workspace.querySelectorAll("[data-list-item]")];
+var entries = [...workspace.querySelectorAll("[data-list-item]")];
     if (
       entries.length ||
       (["build", "research", "news", "diplomacy"].includes(currentTab) &&
         (currentTab !== "news" || !articleId))
     ) {
-      const key =
+var key =
         currentTab +
         ":" +
         (currentTab === "build"
@@ -2520,12 +3086,12 @@
             : currentTab === "world"
               ? forumScope
               : "");
-      const value = pageTools[key] || {
+var value = pageTools[key] || {
         query: "",
         status: "all",
         sort: "default",
       };
-      const statuses = {
+var statuses = {
         all: "All entries",
         ...(currentTab === "build"
           ? {
@@ -2564,14 +3130,14 @@
                     enemy: "Enemies",
                   }),
       };
-      const bar = document.createElement("section");
+var bar = document.createElement("section");
       bar.className = "catalog-tools";
       bar.dataset.toolKey = key;
-      bar.innerHTML = `<label class="search-field">Search ${esc(currentTab === "build" ? category : currentTab === "news" ? "the newsroom" : currentTab)}<input type="search" data-catalog-search value="${esc(value.query)}" placeholder="Search by name or description�" autocomplete="off"></label><label>Show<select data-catalog-status>${options(statuses, value.status)}</select></label><label>Sort<select data-catalog-sort>${options({ default: "Recommended order", name: "Name A�Z", ...(currentTab === "build" ? { cost: "Lowest money cost" } : {}) }, value.sort)}</select></label><div class="filter-count" role="status" aria-live="polite"></div>`;
-      const parent = entries[0]?.parentElement;
+      bar.innerHTML = `<label class="search-field">Search ${esc(currentTab === "build" ? category : currentTab === "news" ? "the newsroom" : currentTab)}<input type="search" data-catalog-search value="${esc(value.query)}" placeholder="Search by name or description?" autocomplete="off"></label><label>Show<select data-catalog-status>${options(statuses, value.status)}</select></label><label>Sort<select data-catalog-sort>${options({ default: "Recommended order", name: "Name A?Z", ...(currentTab === "build" ? { cost: "Lowest money cost" } : {}) }, value.sort)}</select></label><div class="filter-count" role="status" aria-live="polite"></div>`;
+var parent = entries[0]?.parentElement;
       if (parent) parent.before(bar);
       else workspace.querySelector(".page-heading,.news-masthead")?.after(bar);
-      const noResults = document.createElement("div");
+var noResults = document.createElement("div");
       noResults.className = "empty filter-empty";
       noResults.hidden = true;
       noResults.innerHTML =
@@ -2583,29 +3149,46 @@
       filterCatalog();
     }
     if (currentTab === "nation") {
-      const nav = document.createElement("nav");
-      nav.className = "sheet-navigation";
-      nav.setAttribute("aria-label", "Nation sheet sections");
-      const names = [
-        "National record",
-        "Development",
-        "People & quality of life",
-        "Budget per turn",
-        "Domestic policies",
-        "Leader skills",
-      ];
+      // Legacy sheet navigation (keep for now, harmless if no headings match)
+      var navLegacy = document.createElement("nav");
+      navLegacy.className = "sheet-navigation";
+      navLegacy.setAttribute("aria-label", "Nation sheet sections");
+      var names = ["National record","Development","People & quality of life","Budget per turn","Domestic policies","Leader skills"];
       for (const title of names) {
-        const h = [...workspace.querySelectorAll("h2,h3")].find(
-          (h) => h.textContent === title,
-        );
+        var h = [...workspace.querySelectorAll("h2,h3")].find((h) => h.textContent === title);
         if (!h) continue;
         h.id = "sheet-" + title.toLowerCase().replace(/[^a-z]+/g, "-");
-        const a = document.createElement("a");
+        var a = document.createElement("a");
         a.href = "#" + h.id;
         a.textContent = title;
-        nav.append(a);
+        navLegacy.append(a);
       }
-      workspace.querySelector(".page-heading").after(nav);
+      var ph = workspace.querySelector(".page-heading");
+      if (ph) ph.after(navLegacy);
+
+      // Task 4: IntersectionObserver for sub-nav active state
+      var nationPanel = document.getElementById('panel-nation');
+      if (nationPanel && !nationPanel._subNavObserver) {
+        var subNavSecs = ['overview','military','economy','people'];
+        var subNavObs = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              var id = entry.target.id;
+              document.querySelectorAll('.sub-nav-btn').forEach(function(b) {
+                try {
+                  var p = JSON.parse(b.dataset.payload || '{}');
+                  b.classList.toggle('active', p.section === id);
+                } catch(e) {}
+              });
+            }
+          });
+        }, { root: nationPanel, threshold: 0.05, rootMargin: '-44px 0px -50% 0px' });
+        subNavSecs.forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) subNavObs.observe(el);
+        });
+        nationPanel._subNavObserver = subNavObs;
+      }
     }
     for (const button of workspace.querySelectorAll("button[data-action]")) {
       if (button.disabled && !button.title)
@@ -2613,10 +3196,10 @@
           "Requirements or permissions are not met. See the information in this section.";
     }
     if (currentTab === "map") {
-      const tile = document.querySelector(
+var tile = document.querySelector(
         `[data-map-tile="${selectedTile.join(",")}"]`,
       );
-      const shell = document.querySelector(".map-shell");
+var shell = document.querySelector(".map-shell");
       if (tile && !shell.scrollLeft) {
         shell.scrollLeft =
           tile.offsetLeft - shell.offsetLeft - shell.clientWidth / 2;
@@ -2626,18 +3209,18 @@
     }
   }
   function filterCatalog() {
-    const bar = document.querySelector(".catalog-tools");
+var bar = document.querySelector(".catalog-tools");
     if (!bar) return;
-    const value = {
+var value = {
       query: bar.querySelector("input").value,
       status: bar.querySelector("[data-catalog-status]").value,
       sort: bar.querySelector("[data-catalog-sort]").value,
     };
     pageTools[bar.dataset.toolKey] = value;
-    const entries = [...document.querySelectorAll("[data-list-item]")];
-    let count = 0;
+var entries = [...document.querySelectorAll("[data-list-item]")];
+var count = 0;
     for (const entry of entries) {
-      const status =
+var status =
         value.status === "all" ||
         (value.status === "owned" && Number(entry.dataset.owned) > 0) ||
         (value.status.startsWith("section:") &&
@@ -2647,7 +3230,7 @@
       if (!entry.hidden) count++;
     }
     if (entries.length) {
-      const parent = entries[0].parentElement;
+var parent = entries[0].parentElement;
       entries
         .sort((a, b) =>
           value.sort === "name"
@@ -2662,29 +3245,29 @@
     }
     bar.querySelector(".filter-count").textContent =
       `${count} of ${entries.length} shown`;
-    const empty = document.querySelector(".filter-empty");
+var empty = document.querySelector(".filter-empty");
     if (empty) empty.hidden = !!count || !entries.length;
   }
   function updateCharacterCounts() {
-    const scope = activePanel() || app;
+var scope = activePanel() || app;
     for (const text of scope.querySelectorAll("textarea[maxlength]")) {
-      const hint = text.nextElementSibling;
+var hint = text.nextElementSibling;
       if (hint?.classList.contains("character-count"))
         hint.textContent = `${number(text.value.length)} / ${number(text.maxLength)} characters`;
     }
   }
   function formFeedback(f, message, blocked = false) {
-    let hint = f.querySelector(".eligibility");
+var hint = f.querySelector(".eligibility");
     if (!hint) {
       hint = document.createElement("p");
       hint.className = "eligibility reasons";
       f.append(hint);
     }
     hint.textContent = message;
-    const b = f.querySelector('button[type="submit"],.form-footer button');
+var b = f.querySelector('button[type="submit"],.form-footer button');
     if (b) b.disabled = pending || !online || blocked || !f.checkValidity();
   }
-  const previewActions = new Set([
+var previewActions = new Set([
     "develop",
     "government",
     "religion",
@@ -2694,20 +3277,20 @@
     "proposeMotion",
   ]);
   function previewForm(f) {
-    const action = f.dataset.command,
+var action = f.dataset.command,
       data = formData(f),
       revision = state.revision;
-    const key = JSON.stringify([revision, action, data]);
-    const apply = (q) =>
+var key = JSON.stringify([revision, action, data]);
+var apply = (q) =>
       formFeedback(
         f,
         [
           q.cost ? "Full purchase: " + money(q.cost.money) : "",
           ...q.reasons,
-          q.canAct ? "Ready � checked against current world rules" : "",
+          q.canAct ? "Ready ? checked against current world rules" : "",
         ]
           .filter(Boolean)
-          .join(" � "),
+          .join(" ? "),
         !q.canAct,
       );
     if (quoteRevision !== revision) {
@@ -2726,7 +3309,7 @@
     if (!online || pending) {
       formFeedback(
         f,
-        "Waiting for the world connection or current action�",
+        "Waiting for the world connection or current action?",
         true,
       );
       return;
@@ -2735,14 +3318,14 @@
       apply(quoteCache.get(key));
       return;
     }
-    formFeedback(f, "Checking current cost and availability�", true);
+    formFeedback(f, "Checking current cost and availability?", true);
     quoteTimers.set(
       f.getAttribute("id"),
       setTimeout(async () => {
         quoteTimers.delete(f.getAttribute("id"));
         if (!f.isConnected) return;
         try {
-          const quote = await api("/api/quote", { action, data });
+var quote = await api("/api/quote", { action, data });
           if (
             !f.isConnected ||
             state.revision !== revision ||
@@ -2750,7 +3333,7 @@
           )
             return;
           if (quote.revision !== state.revision) {
-            formFeedback(f, "World updated; refreshing availability�", true);
+            formFeedback(f, "World updated; refreshing availability?", true);
             receive(await api("/api/state"));
             return;
           }
@@ -2765,7 +3348,7 @@
           )
             formFeedback(
               f,
-              `${error.message} � Change a field or reopen this page to retry.`,
+              `${error.message} ? Change a field or reopen this page to retry.`,
               true,
             );
         }
@@ -2774,13 +3357,13 @@
   }
   function updateDynamicForms() {
     if (!state) return;
-    const scope = activePanel() || app;
+var scope = activePanel() || app;
     for (const f of scope.querySelectorAll("form[data-command]")) {
-      const action = f.dataset.command,
+var action = f.dataset.command,
         data = formData(f),
         n = state.nation;
       if (!f.classList.contains("unit-form")) {
-        const submit = f.querySelector(".form-footer button");
+var submit = f.querySelector(".form-footer button");
         if (submit)
           submit.disabled =
             pending ||
@@ -2789,15 +3372,15 @@
             !f.checkValidity();
       }
       if (action === "allianceRole") {
-        const alliance = state.alliances.find((a) => a.id === n.allianceId);
+var alliance = state.alliances.find((a) => a.id === n.allianceId);
         formFeedback(
           f,
-          "Choose an available role to change this member�s permissions.",
+          "Choose an available role to change this member?s permissions.",
           alliance?.members[data.target] === data.role,
         );
       }
       if (action === "comment") {
-        const article = state.articles.find((a) => a.id === data.id);
+var article = state.articles.find((a) => a.id === data.id);
         formFeedback(
           f,
           `${article?.comments.length || 0} / 500 comments`,
@@ -2805,7 +3388,7 @@
         );
       }
       if (action === "article") {
-        const recent = state.articles.filter(
+var recent = state.articles.filter(
           (a) =>
             a.author === n.id &&
             a.createdAt > Date.now() + clockOffset - 3600000,
@@ -2817,12 +3400,12 @@
         );
       }
       if (action === "manufacture") {
-        const recipe = catalog.recipes[data.product],
+var recipe = catalog.recipes[data.product],
           valid =
             Number.isSafeInteger(data.amount) &&
             data.amount > 0 &&
             data.amount <= 10000;
-        const ingredients = Object.fromEntries(
+var ingredients = Object.fromEntries(
           Object.entries(recipe.inputs).map(([key, value]) => [
             key,
             value * (valid ? data.amount : 0),
@@ -2834,7 +3417,7 @@
             .map(([key, value]) => number(value) + " " + human(key))
             .join(
               ", ",
-            )} � Produces ${number(recipe.output * (valid ? data.amount : 0))} ${human(data.product)}`,
+            )} ? Produces ${number(recipe.output * (valid ? data.amount : 0))} ${human(data.product)}`,
           !valid ||
             !n.improvements.assemblyPlant ||
             Object.entries(ingredients).some(
@@ -2843,16 +3426,16 @@
         );
       }
       if (action === "relationship") {
-        const q =
+var q =
           state.diplomacy.relationships[data.target]?.[data.relationship];
         formFeedback(
           f,
-          q?.reasons.join(" � ") || "Ready to set relationship",
+          q?.reasons.join(" ? ") || "Ready to set relationship",
           !q?.canSet,
         );
       }
       if (action === "teamBet") {
-        const match = state.sports.matches.find((m) => m.id === data.matchId);
+var match = state.sports.matches.find((m) => m.id === data.matchId);
         formFeedback(
           f,
           "Stakes are paid from your national treasury.",
@@ -2872,7 +3455,7 @@
         );
       }
       if (action === "offer") {
-        const valid =
+var valid =
             Number.isSafeInteger(data.amount) &&
             data.amount > 0 &&
             data.amount <= 1000000 &&
@@ -2881,9 +3464,9 @@
             data.price <= 1000000000 &&
             Number.isSafeInteger(data.amount * data.price),
           value = valid ? data.amount * data.price : 0;
-        const offerLimit =
+var offerLimit =
           state.offers.filter((o) => o.owner === n.id).length >= 100;
-        const blocked =
+var blocked =
           !valid ||
           offerLimit ||
           n.motionModifiers.embargo.includes(data.resource) ||
@@ -2893,13 +3476,13 @@
         formFeedback(
           f,
           valid
-            ? `${data.side === "buy" ? "Money" : human(data.resource)} held in escrow: ${data.side === "buy" ? money(value) : number(data.amount)} � Offer value ${money(value)}${blocked ? " � Insufficient stock, funds, or embargo restriction" : ""}`
+            ? `${data.side === "buy" ? "Money" : human(data.resource)} held in escrow: ${data.side === "buy" ? money(value) : number(data.amount)} ? Offer value ${money(value)}${blocked ? " ? Insufficient stock, funds, or embargo restriction" : ""}`
             : "Enter a positive whole quantity and price.",
           blocked,
         );
       }
       if (["allianceDeposit", "allianceWithdraw"].includes(action)) {
-        const available =
+var available =
           action === "allianceDeposit"
             ? n.money
             : state.alliances.find((a) => a.id === n.allianceId)?.treasury || 0;
@@ -2912,17 +3495,17 @@
         );
       }
       if (action === "aid") {
-        const tech = data.type === "tech";
+var tech = data.type === "tech";
         f.elements.amount.closest("label").hidden = tech;
-        const available = tech ? Math.floor(n.tech * 0.2) : n.money;
-        const occupied = state.aid.filter(
+var available = tech ? Math.floor(n.tech * 0.2) : n.money;
+var occupied = state.aid.filter(
           (a) =>
             a.from === n.id &&
             ["pending", "accepted", "returning"].includes(a.status),
         ).length;
         formFeedback(
           f,
-          `${occupied} / 3 aid slots occupied � ${tech ? number(available) + " technology will be shared" : "Available " + money(available)}`,
+          `${occupied} / 3 aid slots occupied ? ${tech ? number(available) + " technology will be shared" : "Available " + money(available)}`,
           !n.improvements.foreignAffairsOffice ||
             !n.projects.financialAssistanceOffice ||
             occupied >= 3 ||
@@ -2935,8 +3518,8 @@
       }
       if (action === "treatyPropose") {
         f.elements.duration.closest("label").hidden = data.type !== "peace";
-        const def = catalog.treatyTypes[data.type];
-        const reasons = [
+var def = catalog.treatyTypes[data.type];
+var reasons = [
           ...(state.diplomacy.treaties[data.target]?.[data.type] || [
             "Choose a treaty",
           ]),
@@ -2955,28 +3538,28 @@
             data.duration < 1 ||
             data.duration > 30)
         )
-          reasons.push("Peace duration must be 1�30 real days");
+          reasons.push("Peace duration must be 1?30 real days");
         formFeedback(
           f,
-          [def.description, ...reasons].join(" � "),
+          [def.description, ...reasons].join(" ? "),
           !!reasons.length,
         );
       }
       if (["government", "religion"].includes(action)) {
-        const definitions =
+var definitions =
             action === "government" ? catalog.governments : catalog.religions,
           def = definitions[data.value];
         if (def) {
-          const p = f.querySelector("p.muted");
+var p = f.querySelector("p.muted");
           if (p) p.textContent = def.description;
-          const preview = f.querySelector("[data-choice-image]");
+var preview = f.querySelector("[data-choice-image]");
           if (preview)
             preview.innerHTML = icon(
               action === "government" ? "Government" : "Religion",
               data.value,
               "portrait-icon",
             );
-          const details = f.querySelector("details");
+var details = f.querySelector("details");
           if (details)
             details.innerHTML = `<summary>Benefits & deductions</summary>${list(UI.choiceEffects(def, action))}`;
         }
@@ -2986,10 +3569,10 @@
       if (previewActions.has(f.dataset.command)) previewForm(f);
     }
     for (const b of scope.querySelectorAll('[data-action="acceptOffer"]')) {
-      const offer = state.offers.find(
+var offer = state.offers.find(
         (o) => o.id === JSON.parse(b.dataset.payload).id,
       );
-      const q = offer?.acceptance;
+var q = offer?.acceptance;
       b.disabled = pending || !online || !q?.canAct;
       b.title = q?.canAct
         ? "Required, including tariff: " +
@@ -2998,15 +3581,15 @@
               k === "money" ? money(v) : number(v) + " " + human(k),
             )
             .join(", ")
-        : q?.reasons.join(" � ") || "Offer unavailable";
+        : q?.reasons.join(" ? ") || "Offer unavailable";
     }
     updateDeadlineButtons();
   }
   function updateDeadlineButtons() {
-    const now = Date.now() + clockOffset;
-    const scope = activePanel() || app;
+var now = Date.now() + clockOffset;
+var scope = activePanel() || app;
     for (const b of scope.querySelectorAll('[data-action="vote"]')) {
-      const m = state.motions.find(
+var m = state.motions.find(
         (m) => m.id === JSON.parse(b.dataset.payload).id,
       );
       b.disabled =
@@ -3018,18 +3601,18 @@
         !!m.votes[state.nation.id] ||
         now - state.nation.factionJoinedAt < 86400000;
     }
-    const f = document.getElementById("election-form");
+var f = document.getElementById("election-form");
     if (f) {
-      const data = formData(f),
+var data = formData(f),
         c = state.congress[state.nation.factionKey];
-      const eligible =
+var eligible =
         state.election.status === "voting" &&
         state.election.endsAt > now &&
         state.nation.projects.broadcasting &&
         now - state.nation.factionJoinedAt >= 86400000;
       formFeedback(
         f,
-        `Select 1�${c.seats} eligible candidates while voting is open.`,
+        `Select 1?${c.seats} eligible candidates while voting is open.`,
         !eligible ||
           !data.targets.length ||
           data.targets.length > c.seats ||
@@ -3048,13 +3631,13 @@
       return;
     selectedTile = [x, y];
     render();
-    const tile = document.querySelector(`[data-map-tile="${x},${y}"]`);
+var tile = document.querySelector(`[data-map-tile="${x},${y}"]`);
     if (focus) tile?.focus({ preventScroll: true });
     tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function formData(f) {
-    const values = new FormData(f);
-    const data = Object.fromEntries(values);
+var values = new FormData(f);
+var data = Object.fromEntries(values);
     if (f.dataset.command === "elect") data.targets = values.getAll("targets");
     for (const el of f.elements) {
       if (!el.name) continue;
@@ -3072,22 +3655,22 @@
     }
     return data;
   }
-  app.addEventListener("click", async (event) => {
-    const target = event.target.closest("button");
+  document.body.addEventListener("click", async (event) => {
+var target = event.target.closest("button, [data-action]");
     if (!target || target.disabled) return;
     if (target.hasAttribute("data-clear-filters")) {
-      const bar = document.querySelector(".catalog-tools");
+var bar = document.querySelector(".catalog-tools");
       bar.querySelector("input").value = "";
       bar.querySelector("[data-catalog-status]").value = "all";
       filterCatalog();
       return;
     }
     if (target.dataset.helpTopic) {
-      const topic = target.dataset.helpTopic;
+var topic = target.dataset.helpTopic;
       helpQuery = "";
       draftsByRoute.delete("help:");
       document.querySelector('[data-tab="help"]').click();
-      const section = document.getElementById(`help-${topic}`);
+var section = document.getElementById(`help-${topic}`);
       if (section) {
         section.open = true;
         section.querySelector("summary").focus();
@@ -3100,7 +3683,7 @@
       return;
     }
     if (target.hasAttribute("data-preview-article")) {
-      const f = document.getElementById("article-form"),
+var f = document.getElementById("article-form"),
         data = formData(f);
       await confirmAction(
         "Article preview",
@@ -3113,7 +3696,7 @@
       saveDraft();
       privateRecipient = target.dataset.recipient;
       render(false);
-      const scope = activePanel() || app;
+var scope = activePanel() || app;
       [...scope.querySelectorAll("[data-recipient]")]
         .find((b) => b.dataset.recipient === privateRecipient)
         ?.focus({ preventScroll: true });
@@ -3121,7 +3704,7 @@
     }
     if (target.dataset.mapTile) {
       const [x, y] = target.dataset.mapTile.split(",").map(Number);
-      const id = state.territories[`${x},${y}`];
+var id = state.territories[`${x},${y}`];
       if (id && id !== n.id) {
         // Toggle nation view when clicking an owned tile
         mapToggleType = "nation";
@@ -3145,40 +3728,48 @@
       render();
       return;
     }
+    if (target.closest('[data-tab-switch]')) {
+      currentTab = target.closest('[data-tab-switch]').dataset.tabSwitch;
+      render();
+      return;
+    }
     if (target.dataset.action === "openNationToggle") {
       mapToggleType = "nation";
-      mapToggleTarget = target.dataset.target;
+      mapToggleTarget = target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : null);
       render();
       return;
     }
     if (target.dataset.action === "openAllianceToggle") {
       mapToggleType = "alliance";
-      mapToggleTarget = target.dataset.target;
+      mapToggleTarget = target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : null);
       render();
       return;
     }
     if (target.dataset.action === "declareWar") {
+      // Pick up target from data-payload (set by game.js button() helper) or data-target (set by map-modals button())
+var _actionPayload = target.dataset.payload ? JSON.parse(target.dataset.payload) : {};
+      if (_actionPayload.target) mapToggleTarget = _actionPayload.target;
+      else if (target.dataset.target) mapToggleTarget = target.dataset.target;
       openModal("declareWar", null);
       return;
     }
     if (target.dataset.action === "proposeTreaty") {
+var _actionPayload = target.dataset.payload ? JSON.parse(target.dataset.payload) : {};
+      if (_actionPayload.target) mapToggleTarget = _actionPayload.target;
+      else if (target.dataset.target) mapToggleTarget = target.dataset.target;
       openModal("proposeTreaty", null);
-      return;
-    }
-    if (target.dataset.action === "launchAttack") {
-      openModal("launchAttack", null);
       return;
     }
     if (target.dataset.action === "openMessage") {
       messageChannel = "private";
-      privateRecipient = target.dataset.target;
+      privateRecipient = target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : "");
       render(false);
       return;
     }
     if (target.dataset.action === "setRelationship") {
       await command("relationship", {
-        target: target.dataset.target,
-        type: target.dataset.type,
+        target: target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : ""),
+        type: target.dataset.type || (target.dataset.payload ? JSON.parse(target.dataset.payload).type : ""),
       });
       render(false);
       return;
@@ -3192,7 +3783,7 @@
       return;
     }
     if (target.hasAttribute("data-map-home")) {
-      const key = state.nation.territories[0] || "0,0";
+var key = state.nation.territories[0] || "0,0";
       selectMapTile(...key.split(",").map(Number), true);
       return;
     }
@@ -3201,67 +3792,16 @@
       switchTab(target.dataset.tab);
       return;
     }
-    if (target.dataset.subTab) {
-      state.userSubTab = target.dataset.subTab;
+    if (target.dataset.rulerSubTab) {
+      rulerSubTab = target.dataset.rulerSubTab;
       render();
       return;
     }
-    if (target.id === "pop-dropdown-btn") {
-      popDropdownOpen = !popDropdownOpen;
-      const dd = document.getElementById("pop-dropdown");
-      const btn = document.getElementById("pop-dropdown-btn");
-      if (dd) dd.classList.toggle("hidden", !popDropdownOpen);
-      if (btn) btn.setAttribute("aria-expanded", String(popDropdownOpen));
-      return;
-    }
-    if (target.id === "account-trigger" || target.closest("#account-trigger")) {
-      accountMenuOpen = !accountMenuOpen;
-      const menu = document.getElementById("account-menu");
-      const trigger = document.getElementById("account-trigger");
-      if (menu) menu.classList.toggle("hidden", !accountMenuOpen);
-      if (trigger) trigger.setAttribute("aria-expanded", String(accountMenuOpen));
-      return;
-    }
-    if (target.id === "notification-trigger" || target.closest("#notification-trigger")) {
-      notificationsOpen = !notificationsOpen;
-      const list = document.getElementById("notification-list");
-      const trigger = document.getElementById("notification-trigger");
-      const badge = document.getElementById("notification-badge");
-      if (list) list.classList.toggle("hidden", !notificationsOpen);
-      if (trigger) trigger.setAttribute("aria-expanded", String(notificationsOpen));
-      if (badge) badge.classList.add("hidden");
-      return;
-    }
-    if (target.id === "account-menu-settings") {
-      accountMenuOpen = false;
-      document.getElementById("account-menu")?.classList.add("hidden");
-      openModal("settings");
-      return;
-    }
-    if (target.id === "account-menu-skills") {
-      accountMenuOpen = false;
-      document.getElementById("account-menu")?.classList.add("hidden");
-      openModal("playerSkill");
-      return;
-    }
-    if (target.id === "account-menu-bugreport") {
-      accountMenuOpen = false;
-      document.getElementById("account-menu")?.classList.add("hidden");
-      openModal("bugReport");
-      return;
-    }
-    if (target.id === "notification-clear") {
-      notificationsOpen = false;
-      document.getElementById("notification-list")?.classList.add("hidden");
-      return;
-    }
     if (target.dataset.action === "openSituation") {
-      notificationsOpen = false;
-      document.getElementById("notification-list")?.classList.add("hidden");
-      const situationId = target.dataset.situationId;
-      const situationType = target.dataset.situationType;
-      const definitionId = target.dataset.definitionId;
-      const situation = state.notifications?.find((n) => n.id === situationId) || {
+      var situationId = target.dataset.situationId;
+var situationType = target.dataset.situationType;
+var definitionId = target.dataset.definitionId;
+var situation = state.notifications?.find((n) => n.id === situationId) || {
         id: situationId,
         situationType,
         definitionId,
@@ -3286,8 +3826,8 @@
       if (view === "promotion") promotionSubTab = value;
       if (view === "allianceSubtab") sessionStorage.setItem("allianceSubtab", value);
       render(false);
-      const scope = activePanel() || app;
-      const nextControl = [...scope.querySelectorAll("[data-view]")].find(
+var scope = activePanel() || app;
+var nextControl = [...scope.querySelectorAll("[data-view]")].find(
         (b) => b.dataset.view === view && b.dataset.value === value,
       );
       (nextControl || document.getElementById("workspace"))?.focus({
@@ -3331,7 +3871,7 @@
       return;
     }
     if (target.dataset.action === "openTeamPlayer") {
-      const d = JSON.parse(target.dataset.payload);
+var d = JSON.parse(target.dataset.payload);
       teamPlayerSport = d.sport;
       teamPlayerId = d.playerId;
       teamPlayerTab = d.tab || "profile";
@@ -3344,47 +3884,47 @@
       return;
     }
     if (target.dataset.action === "openPromotionTicketPrice") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = window.PromotionModals.promotionTicketPriceModalContent(state, catalog);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openPromotionDraft") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = window.PromotionModals.promotionDraftModalContent(state, catalog);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openPromotionBookMatch") {
-      const d = JSON.parse(target.dataset.payload || '{}');
-      const availableWrestlers = d.availableWrestlersJson ? JSON.parse(d.availableWrestlersJson) : [];
-      const dlg = document.getElementById("nation-dialog");
+var d = JSON.parse(target.dataset.payload || '{}');
+var availableWrestlers = d.availableWrestlersJson ? JSON.parse(d.availableWrestlersJson) : [];
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = window.PromotionModals.promotionBookMatchModalContent(state, catalog, availableWrestlers);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openPromotionWrestler") {
-      const d = JSON.parse(target.dataset.payload || '{}');
-      const dlg = document.getElementById("nation-dialog");
+var d = JSON.parse(target.dataset.payload || '{}');
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = window.PromotionModals.promotionWrestlerModalContent(state, d.wrestlerId, d.tab);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openPromotionMassPpv") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = window.PromotionModals.promotionMassPpvModalContent(state, catalog);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openPromotionCreateTagTeam") {
-      const d = JSON.parse(target.dataset.payload || '{}');
-      const dlg = document.getElementById("nation-dialog");
+var d = JSON.parse(target.dataset.payload || '{}');
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = window.PromotionModals.promotionCreateTagTeamModalContent(state, d.wrestlerId);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openFortuneModal") {
-      const d = JSON.parse(target.dataset.payload || '{}');
+var d = JSON.parse(target.dataset.payload || '{}');
       modalFortuneGame = d.game;
       openModal("fortune");
       return;
@@ -3395,117 +3935,129 @@
     }
     if (target.dataset.action && target.dataset.action.startsWith("fortune:")) {
       const [, game, action] = target.dataset.action.split(":");
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      const result = await fortuneApi(game, action, payload);
-      if (game === "wheel" && action === "spin" && result && result.ok && result.physics) {
+var payload = JSON.parse(target.dataset.payload || '{}');
+
+      // Client-only actions have no server handler � update local state only, do not POST.
+var clientOnly = {
+        keno: ["togglePet", "autoSelect", "clear", "updateBet"],
+        gamblerDice: ["setDiceStyle"],
+        tarot: ["shuffle", "deal", "newReading", "setType", "setMode"],
+      };
+var isClientOnly = (clientOnly[game] || []).includes(action);
+
+      if (isClientOnly) {
+var handled = false;
+        if (game === "keno") {
+          if (action === "togglePet") { await window.KenoModalHandlers.togglePet(payload.pet); handled = true; }
+          else if (action === "autoSelect") { await window.KenoModalHandlers.autoSelect(payload.count); handled = true; }
+          else if (action === "clear") { await window.KenoModalHandlers.clear(); handled = true; }
+          else if (action === "updateBet") { await window.KenoModalHandlers.updateBet(payload.bet); handled = true; }
+        } else if (game === "gamblerDice" && action === "setDiceStyle") {
+          await window.GamblerDiceModalHandlers.setDiceStyle(payload.diceStyle); handled = true;
+        } else if (game === "tarot") {
+          if (action === "shuffle") { await window.TarotModalHandlers.shuffle(); handled = true; }
+          else if (action === "deal") { await window.TarotModalHandlers.deal(); handled = true; }
+          else if (action === "newReading") { await window.TarotModalHandlers.newReading(); handled = true; }
+          else if (action === "setType") { await window.TarotModalHandlers.setType(payload.type); handled = true; }
+          else if (action === "setMode") { await window.TarotModalHandlers.setMode(payload.mode); handled = true; }
+        }
+        if (modalMode === "fortune" && modalFortuneGame === game && handled) renderModal();
+        return;
+      }
+
+      // Server-handled actions: fortuneApi performs the single POST + re-render.
+      // Handlers are invoked with the server result to sync client-side state (no duplicate POST).
+var result = await fortuneApi(game, action, payload);
+      if (!result || !result.ok) return;
+
+      if (game === "wheel" && action === "spin" && result.physics) {
         window.WheelModalAnimate(result.physics, result.slice);
       }
-      if (game === "wheel" && action === "stop" && result && result.ok) {
+      if (game === "wheel" && action === "stop") {
         window.WheelModalStop();
       }
-      if (game === "scratchOff" && result && result.ok) {
-        if (action === "buyCard") {
-          await window.ScratchOffModalHandlers.buyCard(payload.cardType);
-        } else if (action === "revealTile") {
-          await window.ScratchOffModalHandlers.revealTile(payload.cardId, payload.tileIndex);
-        } else if (action === "claimPrize") {
-          await window.ScratchOffModalHandlers.claimPrize(payload.cardId);
-        } else if (action === "autoScratch") {
-          await window.ScratchOffModalHandlers.autoScratch(payload.cardId);
-        }
-        if (modalMode === "fortune" && modalFortuneGame === "scratchOff") renderModal();
+      if (game === "keno" && action === "buyTicket") {
+        await window.KenoModalHandlers.buyTicketFromResult(payload.bet, result);
       }
-      if (game === "keno" && result && result.ok) {
-        if (action === "togglePet") {
-          await window.KenoModalHandlers.togglePet(payload.pet);
-        } else if (action === "autoSelect") {
-          await window.KenoModalHandlers.autoSelect(payload.count);
-        } else if (action === "clear") {
-          await window.KenoModalHandlers.clear();
-        } else if (action === "buyTicket") {
-          await window.KenoModalHandlers.buyTicket(payload.bet);
-        }
-        if (modalMode === "fortune" && modalFortuneGame === "keno") renderModal();
+      if (game === "blackjack") {
+        if (action === "joinTable") await window.BlackjackModalHandlers.joinTableFromResult(result);
+        else if (action === "placeBet") await window.BlackjackModalHandlers.placeBetFromResult(payload.amount, result);
+        else if (action === "rebet") await window.BlackjackModalHandlers.rebetFromResult(result);
+        else if (action === "dealInitial") await window.BlackjackModalHandlers.dealInitialFromResult(result);
+        else if (action === "hit") await window.BlackjackModalHandlers.hitFromResult(result);
+        else if (action === "stand") await window.BlackjackModalHandlers.standFromResult(result);
+        else if (action === "doubleDown") await window.BlackjackModalHandlers.doubleDownFromResult(result);
+        else if (action === "split") await window.BlackjackModalHandlers.splitFromResult(result);
+        else if (action === "surrender") await window.BlackjackModalHandlers.surrenderFromResult(result);
+        else if (action === "leaveTable") await window.BlackjackModalHandlers.leaveTableFromResult(result);
+        else if (action === "refresh") await window.BlackjackModalHandlers.refreshFromResult(result);
       }
-      if (game === "blackjack" && result && result.ok) {
-        if (action === "joinTable") {
-          await window.BlackjackModalHandlers.joinTable();
-        } else if (action === "placeBet") {
-          await window.BlackjackModalHandlers.placeBet(payload.amount);
-        } else if (action === "rebet") {
-          await window.BlackjackModalHandlers.rebet();
-        } else if (action === "dealInitial") {
-          await window.BlackjackModalHandlers.dealInitial();
-        } else if (action === "hit") {
-          await window.BlackjackModalHandlers.hit();
-        } else if (action === "stand") {
-          await window.BlackjackModalHandlers.stand();
-        } else if (action === "doubleDown") {
-          await window.BlackjackModalHandlers.doubleDown();
-        } else if (action === "split") {
-          await window.BlackjackModalHandlers.split();
-        } else if (action === "surrender") {
-          await window.BlackjackModalHandlers.surrender();
-        } else if (action === "leaveTable") {
-          await window.BlackjackModalHandlers.leaveTable();
-        } else if (action === "refresh") {
-          await window.BlackjackModalHandlers.refresh();
-        }
-        if (modalMode === "fortune" && modalFortuneGame === "blackjack") renderModal();
-      }
-      if (game === "gamblerDice" && result && result.ok) {
-        if (action === "joinTable") {
-          await window.GamblerDiceModalHandlers.joinTable();
-        } else if (action === "placeBet") {
-          await window.GamblerDiceModalHandlers.placeBet();
-        } else if (action === "rollDice") {
-          await window.GamblerDiceModalHandlers.rollDice();
-        } else if (action === "passDice") {
-          await window.GamblerDiceModalHandlers.passDice();
-        } else if (action === "leaveTable") {
-          await window.GamblerDiceModalHandlers.leaveTable();
-        } else if (action === "refresh") {
-          await window.GamblerDiceModalHandlers.refresh();
-        } else if (action === "setDieSize") {
-          await window.GamblerDiceModalHandlers.setDieSize(payload.dieSize);
-        } else if (action === "setDiceCount") {
-          await window.GamblerDiceModalHandlers.setDiceCount(payload.diceCount);
-        } else if (action === "setDiceStyle") {
-          await window.GamblerDiceModalHandlers.setDiceStyle(payload.diceStyle);
-        } else if (action === "getBetMenu") {
-          await window.GamblerDiceModalHandlers.getBetMenu(payload.dieSize, payload.diceCount);
-        }
-        if (modalMode === "fortune" && modalFortuneGame === "gamblerDice") renderModal();
-      }
-      if (game === "tarot" && result && result.ok) {
-        if (action === "shuffle") {
-          await window.TarotModalHandlers.shuffle();
-        } else if (action === "deal") {
-          await window.TarotModalHandlers.deal();
-        } else if (action === "new") {
-          await window.TarotModalHandlers.newReading();
-        } else if (action === "setType") {
-          await window.TarotModalHandlers.setType(payload.type);
-        } else if (action === "setMode") {
-          await window.TarotModalHandlers.setMode(payload.mode);
-        }
-        if (modalMode === "fortune" && modalFortuneGame === "tarot") renderModal();
+      if (game === "gamblerDice") {
+        if (action === "joinTable") await window.GamblerDiceModalHandlers.joinTableFromResult(result);
+        else if (action === "placeBet") await window.GamblerDiceModalHandlers.placeBetFromResult(result);
+        else if (action === "rollDice") await window.GamblerDiceModalHandlers.rollDiceFromResult(result);
+        else if (action === "passDice") await window.GamblerDiceModalHandlers.passDiceFromResult(result);
+        else if (action === "leaveTable") await window.GamblerDiceModalHandlers.leaveTableFromResult(result);
+        else if (action === "refresh") await window.GamblerDiceModalHandlers.refreshFromResult(result);
+        else if (action === "setDieSize") await window.GamblerDiceModalHandlers.setDieSizeFromResult(payload.dieSize, result);
+        else if (action === "setDiceCount") await window.GamblerDiceModalHandlers.setDiceCountFromResult(payload.diceCount, result);
+        else if (action === "getBetMenu") await window.GamblerDiceModalHandlers.getBetMenuFromResult(payload.dieSize, payload.diceCount, result);
       }
       return;
     }
+    // -- FlagDesigner inline-action buttons ------------------------------
+    if (target.dataset.action === "flagClearPattern") {
+      const dlg = document.getElementById("nation-dialog");
+      const designer = dlg?._flagDesigner;
+      if (designer) {
+        const { slot } = JSON.parse(target.dataset.payload || '{}');
+        designer.clearPattern(slot);
+      }
+      return;
+    }
+    if (target.dataset.action === "flagClearSymbol") {
+      const dlg = document.getElementById("nation-dialog");
+      const designer = dlg?._flagDesigner;
+      if (designer) designer.clearSymbol();
+      return;
+    }
+    if (target.dataset.action === "flagRandomColors") {
+      const dlg = document.getElementById("nation-dialog");
+      const designer = dlg?._flagDesigner;
+      if (designer) designer.generateRandomColors();
+      return;
+    }
+    if (target.dataset.action === "flagHarmoniousColors") {
+      const dlg = document.getElementById("nation-dialog");
+      const designer = dlg?._flagDesigner;
+      if (designer) designer.generateHarmoniousColors();
+      return;
+    }
+    if (target.dataset.action === "flagResetColors") {
+      const dlg = document.getElementById("nation-dialog");
+      const designer = dlg?._flagDesigner;
+      if (designer) designer.resetColors();
+      return;
+    }
+    // -- Bug report screenshot drop-zone click ----------------------------
+    if (target.dataset.action === "bugDropZoneClick") {
+      const fileInput = document.querySelector('#bug-report-form input[name=screenshot]');
+      if (fileInput) fileInput.click();
+      return;
+    }
     if (target.dataset.action === "teamStarter") {
-      const d = JSON.parse(target.dataset.payload);
-      const select = target.closest(".lineup-slot")?.querySelector("select");
-      const playerId = select ? select.value : (d.playerId || "");
+var d = JSON.parse(target.dataset.payload);
+var select = target.closest(".lineup-slot")?.querySelector("select");
+var playerId = select ? select.value : (d.playerId || "");
       if (!playerId) return notice("Select a player for this position first.", true);
       await command("teamStarter", { sport: d.sport, slot: d.slot, playerId });
       return;
     }
     if (target.dataset.action === "teamSetSub") {
-      const d = JSON.parse(target.dataset.payload);
+var d = JSON.parse(target.dataset.payload);
       if (d.add === true || d.add === "true") {
-        const select = target.closest(".lineup-slot")?.querySelector("select");
-        const playerId = select ? select.value : "";
+var select = target.closest(".lineup-slot")?.querySelector("select");
+var playerId = select ? select.value : "";
         if (!playerId) return notice("Select a player to add as a sub first.", true);
         d.playerId = playerId;
       }
@@ -3514,38 +4066,38 @@
       return;
     }
     if (target.dataset.action === "fundDiseaseCure") {
-      const f = document.getElementById("fund-disease-form");
-      const amount = Number(f?.elements.amount?.value || 0);
+var f = document.getElementById("fund-disease-form");
+var amount = Number(f?.elements.amount?.value || 0);
       if (!amount || amount <= 0) return;
       await command("fundDiseaseCure", { amount });
       return;
     }
     if (target.dataset.action === "currencyInvest") {
-      const f = document.getElementById("currency-invest-form");
-      const currencyKey = currencyInvestCurrency;
-      const buy = Number(f?.elements.buy?.value || 0);
-      const sell = Number(f?.elements.sell?.value || 0);
+var f = document.getElementById("currency-invest-form");
+var currencyKey = currencyInvestCurrency;
+var buy = Number(f?.elements.buy?.value || 0);
+var sell = Number(f?.elements.sell?.value || 0);
       if (!currencyKey || (!buy && !sell)) return;
       if (buy > 0) await command("currencyBuy", { currencyKey, points: buy });
       else if (sell > 0) await command("currencySell", { currencyKey, points: sell });
       return;
     }
     if (target.dataset.action === "worldBankLoan") {
-      const f = document.getElementById("loan-modal-form");
-      const amount = Number(f?.elements.amount?.value || 0);
+var f = document.getElementById("loan-modal-form");
+var amount = Number(f?.elements.amount?.value || 0);
       if (!amount || amount <= 0) return;
       await command("worldBankLoan", { amount });
       return;
     }
     if (target.dataset.action === "lotteryPurchaseCustom") {
-      const f = document.getElementById("lottery-picker-form");
-      const count = Number(f?.elements.count?.value || 0);
-      const picks = [];
+var f = document.getElementById("lottery-picker-form");
+var count = Number(f?.elements.count?.value || 0);
+var picks = [];
       for (let i = 0; i < count; i++) {
-        const nums = [];
+var nums = [];
         for (let k = 1; k <= 5; k++) nums.push(f.elements[`pick${i}-n${k}`]?.value);
-        const mult = f.elements[`pick${i}-m`]?.value;
-        const allSix = [...nums, mult];
+var mult = f.elements[`pick${i}-m`]?.value;
+var allSix = [...nums, mult];
         if (new Set(allSix).size !== 6) return notice("All 6 pets must be unique", true);
         picks.push({ numbers: nums, multiplier: mult });
       }
@@ -3553,8 +4105,8 @@
       return;
     }
     if (target.dataset.action === "proposeMotion") {
-      const f = document.getElementById("world-propose-motion-form");
-      const data = formData(f);
+var f = document.getElementById("world-propose-motion-form");
+var data = formData(f);
       data.parameters = {};
       for (const [key, value] of Object.entries(data))
         if (key.startsWith("param-")) {
@@ -3566,22 +4118,22 @@
     }
     if (target.dataset.action === "lotteryQuickPick") {
       const { index } = JSON.parse(target.dataset.payload);
-      const f = document.getElementById("lottery-picker-form");
+var f = document.getElementById("lottery-picker-form");
       if (!f) return;
-      const icons = window.PET_ICONS_UNIQUE || [];
-      const shuffled = [...icons].sort(() => 0.5 - Math.random());
-      const picks = shuffled.slice(0, 6);
+var icons = window.PET_ICONS_UNIQUE || [];
+var shuffled = [...icons].sort(() => 0.5 - Math.random());
+var picks = shuffled.slice(0, 6);
       for (let k = 1; k <= 5; k++) {
-        const el = f.elements[`pick${index}-n${k}`];
+var el = f.elements[`pick${index}-n${k}`];
         if (el) el.value = picks[k - 1];
       }
-      const m = f.elements[`pick${index}-m`];
+var m = f.elements[`pick${index}-m`];
       if (m) m.value = picks[5];
       return;
     }
     if (target.dataset.action === "lotteryPurchaseQuick") {
-      const f = document.getElementById("lottery-form");
-      const count = Number(f?.elements.count?.value || 1);
+var f = document.getElementById("lottery-form");
+var count = Number(f?.elements.count?.value || 1);
       if (!count || count < 1) return;
       await command("lotteryPurchase", { count });
       return;
@@ -3607,14 +4159,14 @@
     }
     if (target.dataset.action === "newsDelete") {
       const { id } = JSON.parse(target.dataset.payload);
-      const confirmed = await confirmCommand("newsArticleDelete", { id });
+var confirmed = await confirmCommand("newsArticleDelete", { id });
       if (!confirmed) return;
       await command("deleteArticle", { id });
       return;
     }
     if (target.dataset.action === "newsReact") {
       const { id } = JSON.parse(target.dataset.payload);
-      const article = state.articles.find((a) => a.id === id);
+var article = state.articles.find((a) => a.id === id);
       if (!article) return;
       newsModalArticleId = id;
       newsModalCommentId = null;
@@ -3630,8 +4182,8 @@
     }
     if (target.dataset.action === "newsCommentReact") {
       const { articleId, commentId } = JSON.parse(target.dataset.payload);
-      const article = state.articles.find((a) => a.id === articleId);
-      const comment = article && article.comments.find((c) => c.id === commentId);
+var article = state.articles.find((a) => a.id === articleId);
+var comment = article && article.comments.find((c) => c.id === commentId);
       if (!comment) return;
       newsModalArticleId = articleId;
       newsModalCommentId = commentId;
@@ -3647,10 +4199,10 @@
     }
     if (target.dataset.action === "newsEditComment") {
       const { commentId } = JSON.parse(target.dataset.payload);
-      let foundArticleId = null;
-      let comment = null;
+var foundArticleId = null;
+var comment = null;
       for (const a of state.articles) {
-        const c = a.comments.find((x) => x.id === commentId);
+var c = a.comments.find((x) => x.id === commentId);
         if (c) {
           foundArticleId = a.id;
           comment = c;
@@ -3665,25 +4217,37 @@
       renderModal();
       return;
     }
-    /* ════════════════════════════════════════════════════════════════════
+    /* --------------------------------------------------------------------
        NATION TAB ACTIONS
-       ══════════════════════════════════════════════════════════════════ */
+       ------------------------------------------------------------------ */
 
     if (target.dataset.action === "openFlagModal") {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.flagModalContent(state);
+      // Old stripe-based flag modal removed — the full FlagDesigner is the only path now.
+var dlg = document.getElementById("nation-dialog");
+      dlg.innerHTML = NationModals.flagDesignerModalContent(state);
       if (!dlg.open) dlg.showModal();
+      if (window.FlagDesigner) {
+var root = document.getElementById("flag-designer-root");
+        if (root && !root.querySelector('.flag-designer')) {
+var designer = new window.FlagDesigner();
+          root.appendChild(designer.element);
+          if (state.nation.flag) {
+            designer.loadFlagData(state.nation.flag);
+          }
+          dlg._flagDesigner = designer;
+        }
+      }
       return;
     }
     if (target.dataset.action === "openFlagDesigner") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.flagDesignerModalContent(state);
       if (!dlg.open) dlg.showModal();
       // Initialize FlagDesigner after the modal is rendered
       if (window.FlagDesigner) {
-        const root = document.getElementById("flag-designer-root");
+var root = document.getElementById("flag-designer-root");
         if (root && !root.querySelector('.flag-designer')) {
-          const designer = new window.FlagDesigner();
+var designer = new window.FlagDesigner();
           root.appendChild(designer.element);
           // Load current flag data if it exists
           if (state.nation.flag) {
@@ -3697,7 +4261,7 @@
       return;
     }
     if (target.dataset.action === "editNationName") {
-      const name = prompt("Enter new nation name:", state.nation.name);
+var name = prompt("Enter new nation name:", state.nation.name);
       if (name && name.trim()) {
         await command("identity", {
           capital: state.nation.capitalCity,
@@ -3708,7 +4272,7 @@
       return;
     }
     if (target.dataset.action === "editRulerName") {
-      const name = prompt("Enter new ruler name:", state.nation.leader);
+var name = prompt("Enter new ruler name:", state.nation.leader);
       if (name && name.trim()) {
         await command("identity", {
           capital: state.nation.capitalCity,
@@ -3719,122 +4283,135 @@
       return;
     }
     if (target.dataset.action === "openGovModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.govReligionModalContent(state, "government");
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openRelModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.govReligionModalContent(state, "religion");
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openCultureModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.cultureModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
-    if (target.dataset.action === "openDevelopModal") {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.developModalContent(state);
+    if (target.dataset.action === "openPetModal") {
+var dlg = document.getElementById("nation-dialog");
+      dlg.innerHTML = NationModals.petModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
-    if (target.dataset.action === "openGovRelModal") {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.govReligionModalContent(state, "government");
+    if (target.dataset.action === "openFoodTypeModal") {
+var dlg = document.getElementById("nation-dialog");
+      dlg.innerHTML = NationModals.foodTypeModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
-    if (target.dataset.action === "openStatsModal") {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.statsModalContent(state);
+    if (target.dataset.action === "openWaterTypeModal") {
+var dlg = document.getElementById("nation-dialog");
+      dlg.innerHTML = NationModals.waterTypeModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
-    if (target.dataset.action === "developLand") {
-      const amt = Number(document.querySelector('input[name="devLandAmount"]')?.value || 1);
-      if (!amt || amt < 1) return;
-      await command("develop", { kind: "land", amount: amt });
+    if (target.dataset.action === "developBuy") {
+      var kind = target.dataset.kind;
+      if (!kind || !["land","infra","tech"].includes(kind)) return;
+      var qInput = document.querySelector(".dev-qty[data-kind=" + JSON.stringify(kind) + "]");
+      var amt = clampDevQty(qInput ? qInput.value : 1);
+      if (target._devPending) return;
+      target._devPending = true; target.disabled = true;
+      var _reBuy = setTimeout(function() { target._devPending = false; target.disabled = false; }, 10000);
+      try { await command("develop", { kind: kind, amount: amt }); }
+      finally { target._devPending = false; target.disabled = false; clearTimeout(_reBuy); }
       return;
     }
-    if (target.dataset.action === "developInfra") {
-      const amt = Number(document.querySelector('input[name="devInfraAmount"]')?.value || 1);
-      if (!amt || amt < 1) return;
-      await command("develop", { kind: "infra", amount: amt });
+    if (target.dataset.action === "developSell") {
+      var kind = target.dataset.kind;
+      if (!kind || !["land","infra","tech"].includes(kind)) return;
+      var qInput = document.querySelector(".dev-qty[data-kind=" + JSON.stringify(kind) + "]");
+      var amt = clampDevQty(qInput ? qInput.value : 1);
+      if (target._devPending) return;
+      target._devPending = true; target.disabled = true;
+      var _reSell = setTimeout(function() { target._devPending = false; target.disabled = false; }, 5000);
+      try { await command("developSell", { kind: kind, amount: amt }); }
+      catch(e) { showDevError(target.closest(".dev-card"), e.message || "Sell failed"); }
+      finally { target._devPending = false; target.disabled = false; clearTimeout(_reSell); }
       return;
     }
-    if (target.dataset.action === "developTech") {
-      const amt = Number(document.querySelector('input[name="devTechAmount"]')?.value || 1);
-      if (!amt || amt < 1) return;
-      await command("develop", { kind: "tech", amount: amt });
+    if (target.classList.contains("dev-qty-minus") || target.classList.contains("dev-qty-plus")) {
+      var kind = target.dataset.kind;
+      var qInput = document.querySelector(".dev-qty[data-kind=" + JSON.stringify(kind) + "]");
+      if (qInput) {
+        var v = clampDevQty(qInput.value);
+        qInput.value = target.classList.contains("dev-qty-minus") ? Math.max(1, v - 1) : Math.min(1000, v + 1);
+        qInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       return;
     }
-    if (target.dataset.action === "openBuildModal") {
-      const cat = target.dataset.buildCat || "improvements";
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.buildModalContent(state, cat);
-      if (!dlg.open) dlg.showModal();
+    if (target.dataset.action === "switchTab") {
+      var stPayload = JSON.parse(target.dataset.payload || "{}");
+      if (stPayload.tab) switchTab(stPayload.tab);
       return;
     }
-    if (target.dataset.action === "openUnitsModal") {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.unitsModalContent(state);
-      if (!dlg.open) dlg.showModal();
+    if (target.dataset.btabCat) {
+      window._buildingsCat = target.dataset.btabCat;
+      render(false);
       return;
     }
     if (target.dataset.action === "openEdictsModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.edictsModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openDiplomacyModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.diplomacyModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openPopDetailedModal") {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.populationDetailedModalContent(state);
-      if (!dlg.open) dlg.showModal();
+      currentTab = "population";
+      render();
       return;
     }
-    /* ═══════════════════════════════════════════════════════════════════════════
+    /* ---------------------------------------------------------------------------
        ALLIANCE TAB MODALS
-       ══════════════════════════════════════════════════════════════════════════ */
+       -------------------------------------------------------------------------- */
     if (target.dataset.action === "openAllianceCreateModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = AllianceModals.allianceCreateModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openAllianceSettingsModal") {
-      const dlg = document.getElementById("nation-dialog");
-      const alliance = state.alliances?.find((x) => x.id === state.nation.allianceId);
+var dlg = document.getElementById("nation-dialog");
+var alliance = state.alliances?.find((x) => x.id === state.nation.allianceId);
       dlg.innerHTML = AllianceModals.allianceSettingsModalContent(state, alliance);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openAllianceSkillsModal") {
-      const dlg = document.getElementById("nation-dialog");
-      const alliance = state.alliances?.find((x) => x.id === state.nation.allianceId);
+var dlg = document.getElementById("nation-dialog");
+var alliance = state.alliances?.find((x) => x.id === state.nation.allianceId);
       dlg.innerHTML = AllianceModals.allianceSkillsModalContent(state, alliance);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openAllianceMemberModal") {
-      const dlg = document.getElementById("nation-dialog");
-      const alliance = state.alliances?.find((x) => x.id === state.nation.allianceId);
+var dlg = document.getElementById("nation-dialog");
+var alliance = state.alliances?.find((x) => x.id === state.nation.allianceId);
       dlg.innerHTML = AllianceModals.allianceMemberBreakdownModalContent(state, alliance);
       if (!dlg.open) dlg.showModal();
       return;
     }
     if (target.dataset.action === "openDiseaseModal") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.diseaseModalContent(state);
       if (!dlg.open) dlg.showModal();
       return;
@@ -3847,11 +4424,11 @@
       return;
     }
     if (target.dataset.action === "save-flag") {
-      const dlg = document.getElementById("nation-dialog");
-      const fileInput = dlg.querySelector('input[name="flagFile"]');
-      const file = fileInput?.files?.[0];
+var dlg = document.getElementById("nation-dialog");
+var fileInput = dlg.querySelector('input[name="flagFile"]');
+var file = fileInput?.files?.[0];
       if (file) {
-        const reader = new FileReader();
+var reader = new FileReader();
         reader.onload = async () => {
           await command("setFlag", { type: "uploaded", data: reader.result, name: file.name });
           dlg.close();
@@ -3860,8 +4437,8 @@
         reader.readAsDataURL(file);
       } else {
         // Check for flag builder design
-        const stripeCount = dlg.querySelector('select[name="stripeCount"]')?.value;
-        const stripeOrientation = dlg.querySelector('select[name="stripeOrientation"]')?.value;
+var stripeCount = dlg.querySelector('select[name="stripeCount"]')?.value;
+var stripeOrientation = dlg.querySelector('select[name="stripeOrientation"]')?.value;
         if (stripeCount && stripeOrientation) {
           await command("setFlag", { type: "designed", stripeCount, stripeOrientation });
           dlg.close();
@@ -3871,17 +4448,17 @@
       return;
     }
     if (target.dataset.action === "flagDesignerSave") {
-      const dlg = document.getElementById("nation-dialog");
-      const designer = dlg._flagDesigner;
+var dlg = document.getElementById("nation-dialog");
+var designer = dlg._flagDesigner;
       if (!designer) {
         alert("Flag designer not initialized.");
         return;
       }
-      const flagData = designer.getFlagData();
+var flagData = designer.getFlagData();
       if (flagData.type === 'uploaded') {
         await command("setFlag", { type: "uploaded", data: flagData.data, name: "custom-flag.png" });
       } else {
-        const d = flagData.data;
+var d = flagData.data;
         await command("setFlag", {
           type: "designed",
           stripeCount: 1,
@@ -3902,8 +4479,8 @@
       return;
     }
     if (target.dataset.action === "save-government") {
-      const dlg = document.getElementById("nation-dialog");
-      const selected = dlg.querySelector('.govrel-option.current')?.dataset.key;
+var dlg = document.getElementById("nation-dialog");
+var selected = dlg.querySelector('.govrel-option.current')?.dataset.key;
       if (selected) {
         await command("government", { value: selected });
         dlg.close();
@@ -3912,8 +4489,8 @@
       return;
     }
     if (target.dataset.action === "save-religion") {
-      const dlg = document.getElementById("nation-dialog");
-      const selected = dlg.querySelector('.govrel-option.current')?.dataset.key;
+var dlg = document.getElementById("nation-dialog");
+var selected = dlg.querySelector('.govrel-option.current')?.dataset.key;
       if (selected) {
         await command("religion", { value: selected });
         dlg.close();
@@ -3922,11 +4499,11 @@
       return;
     }
     if (target.dataset.action === "save-culture") {
-      const dlg = document.getElementById("nation-dialog");
-      const food = dlg.querySelector('input[name="nationalFood"]:checked')?.value;
-      const water = dlg.querySelector('input[name="nationalWater"]:checked')?.value;
-      const pet = dlg.querySelector('input[name="nationalPet"]:checked')?.value;
-      const updates = [];
+var dlg = document.getElementById("nation-dialog");
+var food = dlg.querySelector('input[name="nationalFood"]:checked')?.value;
+var water = dlg.querySelector('input[name="nationalWater"]:checked')?.value;
+var pet = dlg.querySelector('input[name="nationalPet"]:checked')?.value;
+var updates = [];
       if (food !== undefined) updates.push(command("nationalFood", { value: food }));
       if (water !== undefined) updates.push(command("nationalWater", { value: water }));
       if (pet && pet !== "none") updates.push(command("setNationalPet", { petIcon: pet }));
@@ -3935,17 +4512,47 @@
       render(false);
       return;
     }
+    if (target.dataset.action === "save-pet") {
+var dlg = document.getElementById("nation-dialog");
+var pet = dlg.querySelector('input[name="nationalPet"]:checked')?.value;
+      if (pet !== undefined) {
+        if (pet === "none") {
+          await command("setNationalPet", { petIcon: null });
+        } else {
+          await command("setNationalPet", { petIcon: pet });
+        }
+      }
+      dlg.close();
+      render(false);
+      return;
+    }
+    if (target.dataset.action === "save-food-type") {
+var dlg = document.getElementById("nation-dialog");
+var food = dlg.querySelector('input[name="nationalFood"]:checked')?.value;
+      if (food !== undefined) await command("nationalFood", { value: food });
+      dlg.close();
+      render(false);
+      return;
+    }
+    if (target.dataset.action === "save-water-type") {
+var dlg = document.getElementById("nation-dialog");
+var water = dlg.querySelector('input[name="nationalWater"]:checked')?.value;
+      if (water !== undefined) await command("nationalWater", { value: water });
+      dlg.close();
+      render(false);
+      return;
+    }
     if (target.dataset.action === "save-edicts") {
-      const n = state.nation;
+var n = state.nation;
       if (!n.improvementEffects?.canSetPolicies) {
-        const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
         dlg.innerHTML = '<div class="locked">Internal Affairs Office required to set edicts. Build it in the Build tab.</div><button value="close">Close</button>';
         return;
       }
-      const dlg = document.getElementById("nation-dialog");
-      const edicts = {};
+var dlg = document.getElementById("nation-dialog");
+var edicts = {};
       dlg.querySelectorAll('input[name^="edict-"]:checked').forEach((inp) => {
-        const cat = inp.name.replace("edict-", "");
+var cat = inp.name.replace("edict-", "");
         edicts[cat] = inp.value;
       });
       await command("setEdicts", { edicts });
@@ -3954,106 +4561,91 @@
       return;
     }
     if (target.dataset.action === "setRelation") {
-      const payload = JSON.parse(target.dataset.payload);
+var payload = JSON.parse(target.dataset.payload);
       await command("relationship", { target: payload.target, relationship: payload.relationship });
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       if (dlg && dlg.open) {
         dlg.innerHTML = NationModals.diplomacyModalContent(state);
       }
       return;
     }
     if (target.dataset.action === "cureDisease") {
-      const payload = JSON.parse(target.dataset.payload);
+var payload = JSON.parse(target.dataset.payload);
       await command("cureDisease", { outbreakId: payload.outbreakId });
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       if (dlg && dlg.open) {
         dlg.innerHTML = NationModals.diseaseModalContent(state);
       }
       return;
     }
 
-    /* ── Modal tab switching ── */
+    /* -- Modal tab switching -- */
     if (target.dataset.popTab) {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.querySelectorAll(".pop-tab").forEach((b) => b.classList.remove("active"));
       dlg.querySelectorAll(".pop-tab-panel").forEach((p) => p.classList.remove("active"));
       target.classList.add("active");
-      const panel = dlg.querySelector(`#pop-tab-${target.dataset.popTab}`);
+var panel = dlg.querySelector(`#pop-tab-${target.dataset.popTab}`);
       if (panel) panel.classList.add("active");
       return;
     }
-    if (target.dataset.buildCat) {
-      const dlg = document.getElementById("nation-dialog");
-      const cat = target.dataset.buildCat;
-      dlg.innerHTML = NationModals.buildModalContent(state, cat);
-      return;
-    }
 
-    /* ── Gov/Rel option selection ── */
+    /* -- Gov/Rel option selection -- */
     if (target.closest(".govrel-option")) {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.querySelectorAll(".govrel-option").forEach((o) => o.classList.remove("current"));
       target.closest(".govrel-option").classList.add("current");
       return;
     }
 
-    /* ── Culture item selection ── */
+    /* -- Culture item selection -- */
     if (target.closest(".culture-item")) {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       dlg.querySelectorAll(".culture-item").forEach((o) => o.classList.remove("selected"));
       target.closest(".culture-item").classList.add("selected");
-      const radio = target.closest(".culture-item").querySelector('input[type="radio"]');
+var radio = target.closest(".culture-item").querySelector('input[type="radio"]');
       if (radio) radio.checked = true;
       return;
     }
 
-    /* ── Nation tab section toggles ── */
+    /* -- Nation tab section toggles -- */
     if (target.dataset.toggle) {
-      const content = document.getElementById(`toggle-${target.dataset.toggle}`);
+var content = document.getElementById(`toggle-${target.dataset.toggle}`);
       if (content) {
-        const nowHidden = !content.classList.contains("hidden");
+var nowHidden = !content.classList.contains("hidden");
         content.classList.toggle("hidden");
-        target.textContent = nowHidden ? "⌃" : "⌄";
+        target.textContent = nowHidden ? "^" : "?";
       }
       return;
     }
-
-    /* ── Nation tab build category tabs ── */
-    if (target.dataset.buildCat) {
-      const dlg = document.getElementById("nation-dialog");
-      dlg.innerHTML = NationModals.buildModalContent(state, target.dataset.buildCat);
-      if (!dlg.open) dlg.showModal();
-      return;
-    }
-
-    /* ── Nation tab unit buy/sell (respect amount input) ── */
+    /* -- Nation tab unit buy/sell (respect amount input) -- */
     if (target.dataset.action === "buyUnit" || target.dataset.action === "sellUnit") {
-      const payload = JSON.parse(target.dataset.payload || "{}");
-      const type = target.dataset.unitType || payload.type;
-      const input = document.querySelector(`input[name="unitAmount-${type}"]`);
-      const amt = input ? Number(input.value || 1) : (payload.amount || 1);
+var payload = JSON.parse(target.dataset.payload || "{}");
+var type = target.dataset.unitType || payload.type;
+var input = document.querySelector(`input[name="unitAmount-${type}"]`);
+var amt = input ? Number(input.value || 1) : (payload.amount || 1);
       if (!amt || amt < 1) return;
       await command(target.dataset.action, { type, amount: amt });
       return;
     }
 
-    /* ── Nation tab citizen dialog preview ── */
+    /* -- Nation tab citizen dialog preview -- */
     if (target.dataset.action === "openCitizenDialog") {
-      const citizenId = target.dataset.citizenId;
-      const popSys = window.PopulationSystem;
-      const citizenSys = window.CitizenDialogSystem;
+var citizenId = target.dataset.citizenId;
+var popSys = window.PopulationSystem;
+var citizenSys = window.CitizenDialogSystem;
       if (!citizenSys || !popSys) {
         alert("Citizen systems not available.");
         return;
       }
-      const citizen = popSys.citizens?.get(citizenId);
+var citizen = popSys.citizens?.get(citizenId);
       if (!citizen) {
         alert("Citizen not found.");
         return;
       }
-      const content = document.getElementById("citizen-dialog-content");
+var content = document.getElementById("citizen-dialog-content");
       if (content) {
-        const conv = citizenSys.generateConversation(citizen, state.nation);
+var conv = citizenSys.generateConversation(citizen, state.nation);
         content.innerHTML = `
           <div class="dialog-ruler">Ruler asks: ${esc(conv.rulerQuestion)}</div>
           <div class="dialog-citizen">${esc(citizen.name)} answers: ${esc(conv.citizenAnswer)}</div>
@@ -4063,9 +4655,83 @@
       return;
     }
 
-    /* ════════════════════════════════════════════════════════════════════
+    /* --------------------------------------------------------------------
+       OVERHAUL ACTIONS (Tasks 4, 7, 8, 9)
+       ------------------------------------------------------------------- */
+
+    // Task 7: unit stepper data-step-type/data-step-delta
+    if (target.dataset.stepType) {
+      var sType = target.dataset.stepType;
+      var sDelta = parseInt(target.dataset.stepDelta) || 1;
+      var sEl = document.getElementById('unit-stepper-display-'+sType);
+      if (sEl) {
+        var sVal = parseInt((sEl.textContent||'1').replace(/,/g,'')) || 1;
+        sEl.textContent = Math.max(1, sVal+sDelta).toLocaleString();
+      }
+      return;
+    }
+    // Task 4: Scroll to Nation tab section anchor
+    if (target.dataset.action === "scrollToSection") {
+      try {
+        var scrollPayload = JSON.parse(target.dataset.payload || '{}');
+        var sectionEl = document.getElementById(scrollPayload.section);
+        var nationPanel = document.getElementById('panel-nation');
+        if (sectionEl && nationPanel) {
+          var offset = sectionEl.offsetTop - 48;
+          nationPanel.scrollTo({ top: Math.max(0, offset), behavior: 'smooth' });
+        }
+        document.querySelectorAll('.sub-nav-btn').forEach(function(b) {
+          try {
+            var p = JSON.parse(b.dataset.payload || '{}');
+            b.classList.toggle('active', p.section === scrollPayload.section);
+          } catch(e) {}
+        });
+      } catch(e) {}
+      return;
+    }
+
+    // Task 7: � stepper for unit cards
+    if (target.dataset.action === "adjustUnitInput") {
+      try {
+        var stepPayload = JSON.parse(target.dataset.payload || '{}');
+        var displayEl = document.getElementById('unit-stepper-display-' + stepPayload.type);
+        if (displayEl) {
+          var cur = parseInt((displayEl.textContent || '1').replace(/,/g,'')) || 1;
+          var next = Math.max(1, cur + (stepPayload.delta || 0));
+          displayEl.textContent = next.toLocaleString();
+        }
+      } catch(e) {}
+      return;
+    }
+
+    // Task 8: News category filter
+    if (target.dataset.action === "filterNewsCat") {
+      try {
+        var filterPayload = JSON.parse(target.dataset.payload || '{}');
+        sessionStorage.setItem('newsCategoryFilter', filterPayload.cat || 'all');
+        render(false);
+      } catch(e) {}
+      return;
+    }
+
+    // Task 8: Article click from grid card (data-action-article-id)
+    if (target.dataset.articleId) {
+      saveDraft();
+      articleId = target.dataset.articleId;
+      render(false);
+      return;
+    }
+
+    // Task 9: Ranking metric change
+    if (target.dataset.view === "rankingMetric") {
+      rankingMetric = target.value || "militaryStrength";
+      render(false);
+      return;
+    }
+
+    /* --------------------------------------------------------------------
        WARS TAB ACTIONS
-       ═══════════════════════════════════════════════════════════════════ */
+       ------------------------------------------------------------------- */
 
     if (target.dataset.action === "warBack") {
       window.warsCurrentWarId = null;
@@ -4081,33 +4747,53 @@
       return;
     }
     if (target.dataset.action === "warAttack") {
-      const { id: warId, target: targetId } = JSON.parse(target.dataset.payload);
+      const { id: warId } = JSON.parse(target.dataset.payload);
       const tSelect = document.getElementById("warAttackTarget");
-      const finalTarget = tSelect ? tSelect.value : targetId;
+      const finalTarget = tSelect ? tSelect.value : null;
       if (!finalTarget) return notice("Select a target nation", true);
-      await command("attack", { id: warId, target: finalTarget, type: "conventional" });
+      const unitTypes = ['soldiers','tanks','aircraft','ships','missiles','nukes'];
+      const units = {};
+      for (const t of unitTypes) {
+        const inp = document.getElementById(`war-unit-${t}`);
+        units[t] = inp ? (parseInt(inp.value) || 0) : 0;
+      }
+      if (Object.values(units).reduce((s,v)=>s+v,0) < 1)
+        return notice("Select at least 1 unit to deploy", true);
+      await command("attack", { id: warId, target: finalTarget, units });
       return;
     }
-    if (target.dataset.action === "warLaunch") {
-      const { id: warId, target: targetId, type } = JSON.parse(target.dataset.payload);
-      const tSelect = document.getElementById("warAttackTarget");
-      const finalTarget = tSelect ? tSelect.value : targetId;
-      if (!finalTarget) return notice("Select a target nation", true);
-
-      // Track spy damage client-side before the server updates state
-      // (spy damage is not reported per-nation in war.damage by the server)
-      if (type === "spies") {
-        const n = state.nation;
-        const spyCount = n.militaryUnits?.spies || 0;
-        const intuition = state.player?.currentIntuition || 0;
-        const baseDamage = Math.floor(spyCount * 5 + intuition * 2);
-        const estimatedDamage = Math.max(50, baseDamage);
-        if (typeof window.warSpyDamage !== "undefined") {
-          window.WarModals.addSpyDamage(warId, n.id, estimatedDamage);
-        }
+    if (target.dataset.action === "warUnitStep") {
+      const { type, delta } = JSON.parse(target.dataset.payload);
+      const inp = document.getElementById(`war-unit-${type}`);
+      if (!inp) return;
+      const max = parseInt(inp.getAttribute('max')) || 0;
+      inp.value = Math.max(0, Math.min(max, (parseInt(inp.value)||0) + delta));
+      return;
+    }
+    if (target.dataset.action === "warCounterStep") {
+      const { type, delta } = JSON.parse(target.dataset.payload);
+      const inp = document.getElementById(`counter-unit-${type}`);
+      if (!inp) return;
+      const max = parseInt(inp.getAttribute('max')) || 0;
+      inp.value = Math.max(0, Math.min(max, (parseInt(inp.value)||0) + delta));
+      return;
+    }
+    if (target.dataset.action === "warSetCounter") {
+      const { id: warId } = JSON.parse(target.dataset.payload);
+      const counterTypes = ['soldiers','tanks','aircraft','ships'];
+      const units = {};
+      for (const t of counterTypes) {
+        const inp = document.getElementById(`counter-unit-${t}`);
+        units[t] = inp ? (parseInt(inp.value)||0) : 0;
       }
-
-      await command("attack", { id: warId, target: finalTarget, type });
+      if (Object.values(units).reduce((s,v)=>s+v,0) < 1)
+        return notice("Select at least 1 unit to assign to Counter Mode", true);
+      await command("setCounter", { id: warId, units });
+      return;
+    }
+    if (target.dataset.action === "warClearCounter") {
+      const { id: warId } = JSON.parse(target.dataset.payload);
+      await command("setCounter", { id: warId, clear: true });
       return;
     }
     if (target.dataset.action === "warJoin") {
@@ -4116,47 +4802,49 @@
       return;
     }
     if (target.dataset.action === "warFilter") {
-      const cat = target.dataset.warFilter;
+var cat = target.dataset.warFilter;
       window.warsFilter = cat;
       render(false);
       return;
     }
     if (target.dataset.action === "warStat") {
-      const stat = target.dataset.warStat;
+var stat = target.dataset.warStat;
       window.warsStatRank = stat;
       render(false);
       return;
     }
 
-    /* ════════════════════════════════════════════════════════════════════ */
+    /* -------------------------------------------------------------------- */
+
+    if (target.dataset.goalPeriod) {
+      goalPeriod = target.dataset.goalPeriod;
+      window._goalPeriod = goalPeriod;
+      render(false);
+      return;
+    }
+
+    if (target.dataset.action === "settingsToggle") {
+      var payload = JSON.parse(target.dataset.payload || '{}');
+      payload.value = target.checked;
+      await command("settings", payload);
+      return;
+    }
 
     if (target.dataset.action) {
       await command(target.dataset.action, JSON.parse(target.dataset.payload));
       return;
     }
 
-    // User tab settings toggles / ranges / text inputs → command("settings", ...)
-    if (target.dataset.action === "settingsToggle" || target.dataset.action === "settingsRange" || target.dataset.action === "settingsText") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      if (target.dataset.action === "settingsRange" || target.dataset.action === "settingsText") {
-        payload.value = target.value;
-      } else if (target.dataset.action === "settingsToggle") {
-        payload.value = target.checked;
-      }
-      await command("settings", payload);
-      return;
-    }
-
-    // User tab drag-inventory-item reorder → client-side state update
+    // User tab drag-inventory-item reorder ? client-side state update
     if (target.dataset.action === "dragInventoryItem") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
+var payload = JSON.parse(target.dataset.payload || '{}');
       const { category, fromIndex, toIndex } = payload;
-      const p = state.player;
+var p = state.player;
       if (p && p.settings) {
-        const layout = p.settings.inventoryLayout || {};
-        const orders = layout.categoryOrder || {};
-        const order = orders[category] || [];
-        const item = order.splice(fromIndex, 1)[0];
+var layout = p.settings.inventoryLayout || {};
+var orders = layout.categoryOrder || {};
+var order = orders[category] || [];
+var item = order.splice(fromIndex, 1)[0];
         order.splice(toIndex, 0, item);
         orders[category] = order;
         layout.categoryOrder = orders;
@@ -4166,54 +4854,16 @@
       return;
     }
 
-    /* ═══════════════════════════════════════════════════════════════════ */
-
-    if (target.dataset.action) {
-      await command(target.dataset.action, JSON.parse(target.dataset.payload));
-      return;
-    }
-
-    // User tab settings toggles / ranges / text inputs → command("settings", ...)
-    if (target.dataset.action === "settingsToggle" || target.dataset.action === "settingsRange" || target.dataset.action === "settingsText") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      if (target.dataset.action === "settingsRange" || target.dataset.action === "settingsText") {
-        payload.value = target.value;
-      } else if (target.dataset.action === "settingsToggle") {
-        payload.value = target.checked;
-      }
-      await command("settings", payload);
-      return;
-    }
-
-    // User tab drag-inventory-item reorder → client-side state update
-    if (target.dataset.action === "dragInventoryItem") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      const { category, fromIndex, toIndex } = payload;
-      const p = state.player;
-      if (p && p.settings) {
-        const layout = p.settings.inventoryLayout || {};
-        const orders = layout.categoryOrder || {};
-        const order = orders[category] || [];
-        const item = order.splice(fromIndex, 1)[0];
-        order.splice(toIndex, 0, item);
-        orders[category] = order;
-        layout.categoryOrder = orders;
-        p.settings.inventoryLayout = layout;
-      }
-      render(false);
-      return;
-    }
-
-    // User tab buy key/chest → read qty from DOM input at click time
+    // User tab buy key/chest ? read qty from DOM input at click time
     if (target.dataset.action === "buyKey" || target.dataset.action === "buyChest") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      const input = document.querySelector(`input[name="qty-${payload.itemId}"]`);
+var payload = JSON.parse(target.dataset.payload || '{}');
+var input = document.querySelector(`input[name="qty-${payload.itemId}"]`);
       if (input) payload.qty = parseInt(input.value) || 1;
       await command(target.dataset.action, payload);
       return;
     }
     if (target.dataset.sellUnit) {
-      const type = target.dataset.sellUnit;
+var type = target.dataset.sellUnit;
       await command("sellUnit", {
         type,
         amount: Number(
@@ -4226,11 +4876,12 @@
       music.resume();
       return;
     }
-    if (target.id === "logout") {
+    if (target.id === "logout" || target.id === "logout-btn") {
       try {
         await api("/api/logout", {});
         stream?.close();
         state = null;
+        document.getElementById("user-bar")?.setAttribute("hidden", "");
         syncMusic();
         draftsByRoute.clear();
         online = true;
@@ -4240,10 +4891,10 @@
       }
     }
   });
-  app.addEventListener("mousedown", (event) => {
+  document.body.addEventListener("mousedown", (event) => {
     if (event.target.closest("[data-editor]")) event.preventDefault();
   });
-  app.addEventListener(
+document.body.addEventListener(
     "toggle",
     (event) => {
       if (event.target.matches("details") && event.target.open)
@@ -4251,13 +4902,17 @@
     },
     true,
   );
-  app.addEventListener("input", (event) => {
+  document.body.addEventListener("input", (event) => {
     if (event.target.form?.getAttribute("id") === "music-form") {
+    if (event.target.classList && event.target.classList.contains('dev-qty')) {
+      handleDevQtyInput(event.target);
+      return;
+    }
       saveMusicPreferences();
       return;
     }
     if (event.target.id === "help-search") filterHelp();
-    if (event.target.closest(".unit-form")) updateUnitButtons();
+    if (event.target.closest(".unit-form") || event.target.closest("#panel-units")) updateUnitButtons();
     if (event.target.matches("[data-catalog-search]")) filterCatalog();
     if (event.target.id === "warFilterType") {
       window.warsFilterType = event.target.value;
@@ -4272,9 +4927,31 @@
     )
       updateDynamicForms();
   });
-  app.addEventListener("keydown", (event) => {
+  document.body.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === '[') {
+      event.preventDefault();
+      var sb = document.getElementById('left-sidebar');
+      if (sb) {
+        var expanded = sb.classList.toggle('expanded');
+        var expandIcon = document.getElementById('expand-icon');
+        var panels = document.getElementById('tab-panels');
+        var bar = document.querySelector('.user-bar');
+        if (expandIcon) expandIcon.innerHTML = expanded ? '&laquo;' : '&raquo;';
+        if (panels) {
+          panels.style.left = expanded ? '180px' : '52px';
+          if (panels) panels.style.width = '';
+        }
+        if (bar) bar.style.paddingLeft = expanded ? 'calc(180px + 8px)' : 'calc(52px + 8px)';
+        try { localStorage.setItem('se-sidebar-expanded', String(expanded)); } catch(e) {}
+        setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 220);
+        syncRightSidebar();
+      }
+      return;
+    }
+    // Only handle map tile navigation when actually on the map tab
+    if (currentTab !== "map") return;
     if (!event.target.matches("[data-map-tile]")) return;
-    const delta = {
+var delta = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
       ArrowUp: [0, -1],
@@ -4289,7 +4966,7 @@
       );
     }
   });
-  app.addEventListener("change", (event) => {
+  document.body.addEventListener("change", (event) => {
     if (
       ["rankingMetric", "rankingPeriod", "rankingMode"].includes(
         event.target.name,
@@ -4301,7 +4978,7 @@
         rankingPeriod = event.target.value;
       if (event.target.name === "rankingMode") rankingMode = event.target.value;
       render(false);
-      app.querySelector(`[name="${event.target.name}"]`)?.focus();
+      document.body.querySelector(`[name="${event.target.name}"]`)?.focus();
       return;
     }
     if (event.target.form?.getAttribute("id") === "music-form") {
@@ -4309,16 +4986,16 @@
       return;
     }
     if (event.target.id === "news-editor-file") {
-      const file = event.target.files?.[0];
+var file = event.target.files?.[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
         notice("Please select an image file.", true);
         return;
       }
-      const reader = new FileReader();
+var reader = new FileReader();
       reader.onload = () => {
-        const dlg = document.getElementById("nation-dialog");
-        const editor = dlg.querySelector("#news-editor");
+var dlg = document.getElementById("nation-dialog");
+var editor = dlg.querySelector("#news-editor");
         if (!editor) return;
         editor.focus({ preventScroll: true });
         document.execCommand("insertImage", false, reader.result);
@@ -4332,11 +5009,11 @@
       return;
     }
     if (event.target.matches("[data-editor]")) {
-      const dlg = document.getElementById("nation-dialog");
-      const editor = dlg.querySelector("#news-editor");
+var dlg = document.getElementById("nation-dialog");
+var editor = dlg.querySelector("#news-editor");
       if (!editor) return;
       editor.focus({ preventScroll: true });
-      const target = event.target;
+var target = event.target;
       if (target.matches('select[data-editor="fontName"]'))
         document.execCommand("fontName", false, target.value);
       else if (target.matches('select[data-editor="fontSize"]'))
@@ -4359,22 +5036,73 @@
       motionFields();
       updateDynamicForms();
     }
+    // -- Tarot selects (fortune tab inline controls) ---------------------
+    if (event.target.matches("[data-tarot-type-select],[data-tarot-type]")) {
+      if (window.TarotModalHandlers) {
+        window.TarotModalHandlers.setType(event.target.value);
+        if (window.TarotModalRender) window.TarotModalRender();
+      }
+      return;
+    }
+    if (event.target.matches("[data-tarot-deck-select],[data-tarot-deck]")) {
+      if (window.TarotModalHandlers) {
+        window.TarotModalHandlers.setMode(event.target.value);
+        if (window.TarotModalRender) window.TarotModalRender();
+      }
+      return;
+    }
+    // -- Gambler Dice selects ---------------------------------------------
+    if (event.target.matches("[data-gd-die-size]")) {
+      if (window.GamblerDiceModalHandlers) window.GamblerDiceModalHandlers.setDieSize(event.target.value);
+      return;
+    }
+    if (event.target.matches("[data-gd-dice-count]")) {
+      if (window.GamblerDiceModalHandlers) window.GamblerDiceModalHandlers.setDiceCount(event.target.value);
+      return;
+    }
+    if (event.target.matches("[data-gd-dice-style]")) {
+      if (window.GamblerDiceModalHandlers) window.GamblerDiceModalHandlers.setDiceStyle(event.target.value);
+      return;
+    }
+    if (event.target.matches("[data-gd-bet-type]")) {
+      if (window.GamblerDiceModalHandlers) window.GamblerDiceModalHandlers.updateBetType(event.target.value);
+      return;
+    }
+    if (event.target.matches("[data-gd-bet-target]")) {
+      if (window.GamblerDiceModalHandlers) window.GamblerDiceModalHandlers.updateTarget(event.target.value);
+      return;
+    }
+    // -- Keno bet input ---------------------------------------------------
+    if (event.target.matches("[data-keno-bet]")) {
+      if (window.KenoModalHandlers) window.KenoModalHandlers.updateBet(event.target.value);
+      return;
+    }
+    // -- Scratch-off card type --------------------------------------------
+    if (event.target.matches("[data-scratch-card-type]")) {
+      if (window.ScratchOffModalHandlers) window.ScratchOffModalHandlers.setCardType(event.target.value);
+      return;
+    }
+    // -- Bug report screenshot file input ---------------------------------
+    if (event.target.matches("[data-bug-screenshot]")) {
+      if (window.BugReportModal) window.BugReportModal.handleScreenshot(event.target.files);
+      return;
+    }
   });
-  app.addEventListener("submit", async (event) => {
+  document.body.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const f = event.target;
+var f = event.target;
     if (pending) return;
     if (f.dataset.local === "map") {
-      const data = formData(f);
+var data = formData(f);
       selectMapTile(data.x, data.y, true);
       return;
     }
     if (f.getAttribute("id") === "auth-form") {
-      const data = formData(f);
+var data = formData(f);
       pending = true;
       f.querySelector("button").disabled = true;
       try {
-        const payload =
+var payload =
           authMode === "register"
             ? {
                 username: data.username,
@@ -4429,9 +5157,9 @@
   });
   document.addEventListener("keydown", () => music.resume());
   // Nation dialog (skills & edit-nation modals) event handling.
-  const nationDialog = document.getElementById("nation-dialog");
+var nationDialog = document.getElementById("nation-dialog");
   nationDialog.addEventListener("click", async (event) => {
-    const target = event.target.closest("button");
+var target = event.target.closest("button");
     if (!target || target.disabled) return;
     if (target.hasAttribute("data-save-edit-nation")) {
       await saveEditNation();
@@ -4442,10 +5170,10 @@
       return;
     }
     if (target.hasAttribute("data-save-ticket-price")) {
-      const dlg = document.getElementById("nation-dialog");
-      const f = dlg.querySelector("#promotion-ticket-price-form");
+var dlg = document.getElementById("nation-dialog");
+var f = dlg.querySelector("#promotion-ticket-price-form");
       if (!f || !f.reportValidity()) return;
-      const fd = formData(f);
+var fd = formData(f);
       // weekly and monthlyPPV are separate inputs; send both under showType=weekly and showType=monthlyPPV
       await command("wrestlingSetTicketPrice", { showType: "weekly", price: Number(fd.weekly) });
       await command("wrestlingSetTicketPrice", { showType: "monthlyPPV", price: Number(fd.monthlyPPV) });
@@ -4454,11 +5182,11 @@
       return;
     }
     if (target.hasAttribute("data-save-book-match")) {
-      const dlg = document.getElementById("nation-dialog");
-      const f = dlg.querySelector("#promotion-book-match-form");
+var dlg = document.getElementById("nation-dialog");
+var f = dlg.querySelector("#promotion-book-match-form");
       if (!f || !f.reportValidity()) return;
-      const fd = formData(f);
-      const participantIds = Array.from(f.querySelector('select[name="participantIds"]').selectedOptions).map((o) => o.value);
+var fd = formData(f);
+var participantIds = Array.from(f.querySelector('select[name="participantIds"]').selectedOptions).map((o) => o.value);
       await command("wrestlingBookMatch", {
         matchType: fd.matchType,
         stipulation: fd.stipulation,
@@ -4470,10 +5198,10 @@
       return;
     }
     if (target.hasAttribute("data-save-featured-match")) {
-      const dlg = document.getElementById("nation-dialog");
-      const f = dlg.querySelector("#promotion-featured-match-form");
+var dlg = document.getElementById("nation-dialog");
+var f = dlg.querySelector("#promotion-featured-match-form");
       if (!f || !f.reportValidity()) return;
-      const fd = formData(f);
+var fd = formData(f);
       await command("wrestlingChangeFeaturedMatch", {
         wrestlerId: fd.wrestlerId,
         matchType: fd.matchType,
@@ -4485,9 +5213,9 @@
     }
     if (target.dataset.action === "buyUnit" || target.dataset.action === "sellUnit") {
       // Support both dialog input (input[name="unitAmount"]) and main tab input (input[name="unitAmount-${type}"])
-      let amt = 1;
-      const dlgInput = document.getElementById("nation-dialog")?.querySelector('input[name="unitAmount"]');
-      const mainInput = document.querySelector(`input[name="unitAmount-${target.dataset.unitType || JSON.parse(target.dataset.payload || '{}').type}"]`);
+var amt = 1;
+var dlgInput = document.getElementById("nation-dialog")?.querySelector('input[name="unitAmount"]');
+var mainInput = document.querySelector(`input[name="unitAmount-${target.dataset.unitType || JSON.parse(target.dataset.payload || '{}').type}"]`);
       if (dlgInput) amt = Number(dlgInput.value || 1);
       else if (mainInput) amt = Number(mainInput.value || 1);
       if (!amt || amt < 1) return;
@@ -4495,30 +5223,30 @@
       return;
     }
     if (target.dataset.toggle) {
-      const content = document.getElementById(`toggle-${target.dataset.toggle}`);
+var content = document.getElementById(`toggle-${target.dataset.toggle}`);
       if (content) {
         content.classList.toggle("hidden");
-        const btn = target;
-        btn.textContent = content.classList.contains("hidden") ? "⌃" : "⌄";
+var btn = target;
+        btn.textContent = content.classList.contains("hidden") ? "^" : "?";
       }
       return;
     }
     if (target.dataset.action === "openCitizenDialog") {
-      const citizenId = target.dataset.citizenId;
-      const popSys = window.PopulationSystem;
-      const citizenSys = window.CitizenDialogSystem;
+var citizenId = target.dataset.citizenId;
+var popSys = window.PopulationSystem;
+var citizenSys = window.CitizenDialogSystem;
       if (!citizenSys || !popSys) {
         alert("Citizen systems not available.");
         return;
       }
-      const citizen = popSys.citizens?.get(citizenId);
+var citizen = popSys.citizens?.get(citizenId);
       if (!citizen) {
         alert("Citizen not found.");
         return;
       }
-      const nation = state.nation;
-      const conv = citizenSys.generateConversation(citizen, nation);
-      const dlgContent = document.getElementById("citizen-dialog-content");
+var nation = state.nation;
+var conv = citizenSys.generateConversation(citizen, nation);
+var dlgContent = document.getElementById("citizen-dialog-content");
       if (dlgContent) {
         dlgContent.innerHTML = `
           <div class="dialog-ruler">Ruler asks: ${esc(conv.rulerQuestion)}</div>
@@ -4530,20 +5258,20 @@
     }
     if (target.dataset.action === "openNationToggle") {
       mapToggleType = "nation";
-      mapToggleTarget = target.dataset.target;
+      mapToggleTarget = target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : null);
       render();
       return;
     }
     if (target.dataset.action === "openAllianceToggle") {
       mapToggleType = "alliance";
-      mapToggleTarget = target.dataset.target;
+      mapToggleTarget = target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : null);
       render();
       return;
     }
     if (target.dataset.action === "declareWar") {
-      const f = document.getElementById("declare-war-modal-form");
+var f = document.getElementById("declare-war-modal-form");
       if (!f || !f.reportValidity()) return;
-      const data = new FormData(f);
+var data = new FormData(f);
       await command("declareWar", {
         target: data.get("target"),
         reason: data.get("reason"),
@@ -4556,9 +5284,9 @@
       return;
     }
     if (target.dataset.action === "proposeTreaty") {
-      const f = document.getElementById("propose-treaty-modal-form");
+var f = document.getElementById("propose-treaty-modal-form");
       if (!f || !f.reportValidity()) return;
-      const data = new FormData(f);
+var data = new FormData(f);
       await command("treatyPropose", {
         target: data.get("target"),
         type: data.get("type"),
@@ -4570,72 +5298,46 @@
       mapToggleTarget = null;
       return;
     }
-    if (target.dataset.action === "launchAttack") {
-      const f = document.getElementById("launch-attack-modal-form");
-      if (!f || !f.reportValidity()) return;
-      const data = new FormData(f);
-      const attackType = data.get("attackType");
-      const targetId = target.dataset.target || mapToggleTarget;
-      const reason = data.get("reason") || "Territorial dispute";
-      // If not at war, declare war first
-      const isAtWar = (state.wars || []).some(
-        (w) => w.status !== "ended" && w.participants.includes(n?.id) && w.participants.includes(targetId),
-      );
-      if (!isAtWar) {
-        await command("declareWar", { target: targetId, reason, warType: "conventional", casusBelli: "territorial" });
-      }
-      // Find the war and launch attack
-      await new Promise((r) => setTimeout(r, 100));
-      const war = (state.wars || []).find(
-        (w) => w.status !== "ended" && w.participants.includes(n?.id) && w.participants.includes(targetId),
-      );
-      if (war) {
-        await command("attack", { id: war.id, target: targetId, type: attackType });
-      }
-      closeModal();
-      mapToggleType = null;
-      mapToggleTarget = null;
-      return;
-    }
     if (target.dataset.action === "openMessage") {
       closeModal();
       mapToggleType = null;
       mapToggleTarget = null;
       messageChannel = "private";
-      privateRecipient = target.dataset.target;
+      privateRecipient = target.dataset.target || (target.dataset.payload ? JSON.parse(target.dataset.payload).target : "");
       render(false);
       return;
     }
     if (target.dataset.action === "setRelationship") {
+var _srPayload = target.dataset.payload ? JSON.parse(target.dataset.payload) : {};
       await command("relationship", {
-        target: target.dataset.target,
-        type: target.dataset.type,
+        target: target.dataset.target || _srPayload.target,
+        type: target.dataset.type || _srPayload.type,
       });
       render(false);
       return;
     }
     if (target.dataset.action === "flagDesignPreview") {
-      const dlg = document.getElementById("nation-dialog");
-      const count = Number(dlg.querySelector('select[name="stripeCount"]')?.value || 3);
-      const orientation = dlg.querySelector('select[name="stripeOrientation"]')?.value || 'horizontal';
-      const colors = [];
+var dlg = document.getElementById("nation-dialog");
+var count = Number(dlg.querySelector('select[name="stripeCount"]')?.value || 3);
+var orientation = dlg.querySelector('select[name="stripeOrientation"]')?.value || 'horizontal';
+var colors = [];
       dlg.querySelectorAll('input[name^="flagColor"]').forEach((inp) => colors.push(inp.value));
-      const flag = { type: 'designed', stripeCount: count, stripeOrientation: orientation, colors };
+var flag = { type: 'designed', stripeCount: count, stripeOrientation: orientation, colors };
       dlg.querySelector('#flag-builder-canvas').innerHTML = designedFlagPreviewHTML(flag);
       return;
     }
     if (target.dataset.action === "flagRemove") {
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       await command("setFlag", { type: "designed", stripeCount: 1, stripeOrientation: "horizontal", colors: [] });
       dlg.innerHTML = NationModals.flagModalContent(state);
       return;
     }
     if (target.dataset.action === "save-flag") {
-      const dlg = document.getElementById("nation-dialog");
-      const fileInput = dlg.querySelector('input[name="flagFile"]');
-      const file = fileInput?.files?.[0];
+var dlg = document.getElementById("nation-dialog");
+var fileInput = dlg.querySelector('input[name="flagFile"]');
+var file = fileInput?.files?.[0];
       if (file) {
-        const reader = new FileReader();
+var reader = new FileReader();
         reader.onload = async () => {
           await command("setFlag", { type: "uploaded", data: reader.result, name: file.name });
           dlg.close();
@@ -4644,9 +5346,9 @@
         reader.readAsDataURL(file);
         return;
       }
-      const stripeCount = dlg.querySelector('select[name="stripeCount"]')?.value;
-      const stripeOrientation = dlg.querySelector('select[name="stripeOrientation"]')?.value;
-      const colors = [];
+var stripeCount = dlg.querySelector('select[name="stripeCount"]')?.value;
+var stripeOrientation = dlg.querySelector('select[name="stripeOrientation"]')?.value;
+var colors = [];
       dlg.querySelectorAll('input[name^="flagColor"]').forEach((inp) => colors.push(inp.value));
       if (stripeCount && stripeOrientation) {
         await command("setFlag", { type: "designed", stripeCount, stripeOrientation, colors });
@@ -4657,15 +5359,24 @@
     }
     if (target.dataset.action === "newsReactSetSentiment") {
       const { type } = JSON.parse(target.dataset.payload);
-      const d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+var d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
       if (d.sentiment?.type === type) d.sentiment = null;
       else d.sentiment = { type, rating: 1 };
       newsReactionDraft = d;
       renderModal();
       return;
     }
+    if (target.dataset.action === "newsReactSetReaction") {
+      const { type } = JSON.parse(target.dataset.payload);
+var d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+      if (d.reaction?.type === type) d.reaction = null;
+      else d.reaction = { type, rating: 1 };
+      newsReactionDraft = d;
+      renderModal();
+      return;
+    }
     if (target.dataset.action === "newsReactClearSentiment") {
-      const d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+var d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
       d.sentiment = null;
       newsReactionDraft = d;
       renderModal();
@@ -4673,8 +5384,8 @@
     }
     if (target.dataset.action === "newsReactSetLevel") {
       const { group, type, level } = JSON.parse(target.dataset.payload);
-      const key = group === "reaction" ? "reaction" : "sentiment";
-      const d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+var key = group === "reaction" ? "reaction" : "sentiment";
+var d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
       if (d[key]?.type === type) d[key].rating = Number(level);
       else d[key] = { type, rating: Number(level) };
       newsReactionDraft = d;
@@ -4682,7 +5393,7 @@
       return;
     }
     if (target.dataset.action === "newsReactClearReaction") {
-      const d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+var d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
       d.reaction = null;
       newsReactionDraft = d;
       renderModal();
@@ -4690,7 +5401,7 @@
     }
     if (target.dataset.action === "newsReactToggleEmoji") {
       const { emoji } = JSON.parse(target.dataset.payload);
-      const d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+var d = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
       d.emojis = d.emojis || {};
       if (d.emojis[emoji]) delete d.emojis[emoji];
       else d.emojis[emoji] = true;
@@ -4699,11 +5410,11 @@
       return;
     }
     if (target.dataset.action === "newsReactSave") {
-      const dlg = document.getElementById("nation-dialog");
-      const id = dlg.querySelector('input[name="id"]').value;
-      const targetType = dlg.querySelector('input[name="targetType"]').value;
-      const commentId = dlg.querySelector('input[name="commentId"]');
-      const reaction = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
+var dlg = document.getElementById("nation-dialog");
+var id = dlg.querySelector('input[name="id"]').value;
+var targetType = dlg.querySelector('input[name="targetType"]').value;
+var commentId = dlg.querySelector('input[name="commentId"]');
+var reaction = newsReactionDraft || { sentiment: null, reaction: null, emojis: {} };
       if (targetType === "comment") {
         await command("react", { id, commentId: commentId.value, targetType: "comment", reaction });
       } else {
@@ -4713,12 +5424,12 @@
       return;
     }
     if (target.dataset.action === "newsArticleSave") {
-      const dlg = document.getElementById("nation-dialog");
-      const editor = dlg.querySelector("#news-editor");
-      const idField = dlg.querySelector('input[name="id"]');
-      const titleField = dlg.querySelector('input[name="title-field"]');
-      const categoryField = dlg.querySelector('select[name="category-field"]');
-      const isEdit = !!idField.value;
+var dlg = document.getElementById("nation-dialog");
+var editor = dlg.querySelector("#news-editor");
+var idField = dlg.querySelector('input[name="id"]');
+var titleField = dlg.querySelector('input[name="title-field"]');
+var categoryField = dlg.querySelector('select[name="category-field"]');
+var isEdit = !!idField.value;
       if (isEdit) {
         await command("editArticle", {
           id: idField.value,
@@ -4736,20 +5447,20 @@
       return;
     }
     if (target.dataset.action === "newsArticleDelete") {
-      const dlg = document.getElementById("nation-dialog");
-      const id = dlg.querySelector('input[name="id"]').value;
-      const confirmed = await confirmCommand("newsArticleDelete", { id });
+var dlg = document.getElementById("nation-dialog");
+var id = dlg.querySelector('input[name="id"]').value;
+var confirmed = await confirmCommand("newsArticleDelete", { id });
       if (!confirmed) return;
       await command("deleteArticle", { id });
       closeModal();
       return;
     }
     if (target.dataset.action === "newsCommentSave") {
-      const dlg = document.getElementById("nation-dialog");
-      const bodyField = dlg.querySelector('textarea[name="body-field"]');
-      const idField = dlg.querySelector('input[name="id"]');
-      const commentIdField = dlg.querySelector('input[name="commentId"]');
-      const isEdit = !!commentIdField?.value;
+var dlg = document.getElementById("nation-dialog");
+var bodyField = dlg.querySelector('textarea[name="body-field"]');
+var idField = dlg.querySelector('input[name="id"]');
+var commentIdField = dlg.querySelector('input[name="commentId"]');
+var isEdit = !!commentIdField?.value;
       if (isEdit) {
         await command("newsCommentEdit", {
           articleId: idField.value,
@@ -4764,25 +5475,25 @@
     }
     if (target.dataset.action === "newsCommentDelete") {
       const { commentId } = JSON.parse(target.dataset.payload);
-      const article = state.articles.find((a) => a.comments.some((c) => c.id === commentId));
-      const articleId = article?.id;
-      const confirmed = await confirmCommand("newsCommentDelete", { commentId });
+var article = state.articles.find((a) => a.comments.some((c) => c.id === commentId));
+var articleId = article?.id;
+var confirmed = await confirmCommand("newsCommentDelete", { commentId });
       if (!confirmed) return;
       await command("newsCommentDelete", { articleId, commentId });
       closeModal();
       return;
     }
     if (target.dataset.editor) {
-      const dlg = document.getElementById("nation-dialog");
-      const editor = dlg.querySelector("#news-editor");
+var dlg = document.getElementById("nation-dialog");
+var editor = dlg.querySelector("#news-editor");
       if (!editor) return;
       editor.focus({ preventScroll: true });
-      const cmd = target.dataset.editor;
+var cmd = target.dataset.editor;
       if (cmd === "foreColorPicker") {
-        const picker = dlg.querySelector('input[data-editor="foreColor"]');
+var picker = dlg.querySelector('input[data-editor="foreColor"]');
         document.execCommand("foreColor", false, picker.value);
       } else if (cmd === "insertImage") {
-        const fileInput = dlg.querySelector("#news-editor-file");
+var fileInput = dlg.querySelector("#news-editor-file");
         fileInput.value = "";
         fileInput.click();
         return;
@@ -4797,7 +5508,7 @@
       return;
     }
     if (target.dataset.action === "openTeamPlayer") {
-      const d = JSON.parse(target.dataset.payload);
+var d = JSON.parse(target.dataset.payload);
       teamPlayerSport = d.sport;
       teamPlayerId = d.playerId;
       teamPlayerTab = d.tab || "profile";
@@ -4818,41 +5529,37 @@
       return;
     }
 
-    // User tab settings toggles / ranges / text inputs → command("settings", ...)
-    if (target.dataset.action === "settingsToggle" || target.dataset.action === "settingsRange" || target.dataset.action === "settingsText") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      if (target.dataset.action === "settingsRange" || target.dataset.action === "settingsText") {
-        payload.value = target.value;
-      } else if (target.dataset.action === "settingsToggle") {
-        payload.value = target.checked;
-      }
-      await command("settings", payload);
-      return;
-    }
+  });
 
-    // User tab drag-inventory-item reorder → client-side state update
-    if (target.dataset.action === "dragInventoryItem") {
-      const payload = JSON.parse(target.dataset.payload || '{}');
-      const { category, fromIndex, toIndex } = payload;
-      const p = state.player;
-      if (p && p.settings) {
-        const layout = p.settings.inventoryLayout || {};
-        const orders = layout.categoryOrder || {};
-        const order = orders[category] || [];
-        const item = order.splice(fromIndex, 1)[0];
-        order.splice(toIndex, 0, item);
-        orders[category] = order;
-        layout.categoryOrder = orders;
-        p.settings.inventoryLayout = layout;
-      }
-      render(false);
-      return;
+  document.body.addEventListener("input", async (event) => {
+    var target = event.target;
+    if (target.dataset.action === "settingsRange") {
+      var payload = JSON.parse(target.dataset.payload || '{}');
+      payload.value = Number(target.value);
+      await command("settings", payload);
+    } else if (target.dataset.action === "settingsText") {
+      clearTimeout(target._settingsDebounce);
+      target._settingsDebounce = setTimeout(async () => {
+        var payload = JSON.parse(target.dataset.payload || '{}');
+        payload.value = target.value;
+        await command("settings", payload);
+      }, 500);
     }
   });
+
+  document.body.addEventListener("change", async (event) => {
+    var target = event.target;
+    if (target.dataset.action === "settingsSelect") {
+      var payload = JSON.parse(target.dataset.payload || '{}');
+      payload.value = target.value;
+      await command("settings", payload);
+    }
+  });
+
   nationDialog.addEventListener("change", (event) => {
     if (event.target.name === "situationChoice") {
-      const index = Number(event.target.value);
-      const btn = nationDialog.querySelector('[data-action="resolveSituation"]');
+var index = Number(event.target.value);
+var btn = nationDialog.querySelector('[data-action="resolveSituation"]');
       if (btn) {
         btn.dataset.payload = JSON.stringify({
           situationId: modalSituation ? modalSituation.id : "",
@@ -4863,16 +5570,16 @@
   });
   nationDialog.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const f = event.target;
+var f = event.target;
     if (!f.dataset.command) return;
     if (f.dataset.command === "policy") {
-      const fd = new FormData(f);
+var fd = new FormData(f);
       await command("policy", { policy: fd.get("policy"), value: fd.get("value") });
       return;
     }
     if (f.dataset.command === "allianceCreate" || f.dataset.command === "allianceEditSettings") {
       await command(f.dataset.command, formData(f));
-      const dlg = document.getElementById("nation-dialog");
+var dlg = document.getElementById("nation-dialog");
       if (dlg.open) dlg.close();
       return;
     }
@@ -4881,47 +5588,34 @@
     if (modalMode && nationDialog.returnValue === "") modalMode = null;
   });
 
-  // Close dropdowns / account menu when clicking outside
-  document.addEventListener("click", (event) => {
-    const dd = document.getElementById("pop-dropdown");
-    const btn = document.getElementById("pop-dropdown-btn");
-    const menu = document.getElementById("account-menu");
-    const trigger = document.getElementById("account-trigger");
-    if (popDropdownOpen && dd && !dd.contains(event.target) && !btn?.contains(event.target)) {
-      dd.classList.add("hidden");
-      popDropdownOpen = false;
-      btn?.setAttribute("aria-expanded", "false");
-    }
-    if (accountMenuOpen && menu && !menu.contains(event.target) && !trigger?.contains(event.target)) {
-      menu.classList.add("hidden");
-      accountMenuOpen = false;
-      trigger?.setAttribute("aria-expanded", "false");
-    }
-  });
 
   async function boot() {
     try {
       catalog = await api("/api/catalog");
-      const initialTab = location.hash.slice(1);
+var initialTab = location.hash.slice(1);
       if (tabs.some(([key]) => key === initialTab)) currentTab = initialTab;
       online = true;
       // Handle OAuth callback: /auth/google and /auth/discord redirect back
       // to /?token=<jwt>. Exchange it for a cookie session then strip the URL.
-      const oauthParams = new URLSearchParams(location.search);
-      const oauthToken = oauthParams.get("token");
+var oauthParams = new URLSearchParams(location.search);
+var oauthToken = oauthParams.get("token");
       if (oauthToken) {
         history.replaceState({}, "", location.pathname + location.hash);
         try {
-          const oauthRes = await fetch("/api/login-oauth", {
+var oauthRes = await fetch("/api/login-oauth", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token: oauthToken }),
           });
           if (oauthRes.ok) {
-            const json = await oauthRes.json();
-            // OAuth account exists but has no nation yet → nation setup flow.
+var json = await oauthRes.json();
+            // OAuth account exists but has no nation yet ? nation setup flow.
             if (json.hasNation === false) {
               if (window.AccountCreation) {
+                // auth() renders the AccountCreation shell into #app.
+                // showNationSetup() then switches to the nation-setup mode.
+                auth();
                 window.AccountCreation.showNationSetup(
                   json.token || oauthToken,
                   json.user || { username: json.username }
@@ -4935,12 +5629,13 @@
           }
         } catch { /* fall through to normal auth */ }
       }
-      const response = await fetch("/api/state");
+var response = await fetch("/api/state", { credentials: "same-origin" });
       if (response.ok) {
-        const json = await response.json();
-        // Logged in but no nation yet → nation setup flow.
+var json = await response.json();
+        // Logged in but no nation yet ? nation setup flow.
         if (json.hasNation === false) {
           if (window.AccountCreation) {
+            auth();
             window.AccountCreation.showNationSetup(null, json.user);
           }
           return;
@@ -4957,7 +5652,7 @@
       } else {
         // Other error - try to parse error message
         try {
-          const error = await response.json();
+var error = await response.json();
           console.error("Failed to load state:", error);
         } catch {
           console.error("Failed to load state:", response.status);
@@ -4970,7 +5665,7 @@
     }
   }
   window.addEventListener("hashchange", () => {
-    const key = location.hash.slice(1);
+var key = location.hash.slice(1);
     if (state && tabs.some(([id]) => id === key) && key !== currentTab) {
       saveDraft();
       switchTab(key);
@@ -5015,5 +5710,14 @@
   window.KenoModalRender = () => {
     if (modalMode === "fortune") renderModal();
   };
+  window.ScratchOffModalRender = () => {
+    if (modalMode === "fortune") renderModal();
+  };
+
   boot();
 })();
+
+
+
+
+
