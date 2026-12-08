@@ -163,43 +163,29 @@ class WorldCore {
       allianceTemplates: r.allianceTemplates,
       treatyTypes: r.treaties,
       currencies: Object.fromEntries(
-        Object.entries(world.CURRENCIES).map(([key, cfg]) => [key, { ...cfg }]),
+        Object.entries(world.CURRENCIES).map(([key, cfg]) => {
+          const liveRate = world.getCurrencyRate(key);
+          return [key, { ...cfg, rate: liveRate }];
+        }),
       ),
+      foodOptions: {
+        pizza: 'Pizza', steak: 'Steak', cake: 'Cake', cookie: 'Cookie', burger: 'Burger',
+        donut: 'Donut', hotdog: 'Hotdog', ramen: 'Ramen', salad: 'Salad', sushi: 'Sushi', taco: 'Taco',
+        pasta: 'Pasta', icecream: 'Ice Cream', candy: 'Candy', chocolate: 'Chocolate', popcorn: 'Popcorn',
+        pretzel: 'Pretzel', nachos: 'Nachos', chips: 'Chips', marshmallow: 'Marshmallow', fudge: 'Fudge'
+      },
+      waterOptions: {
+        water: 'Water', beer: 'Beer', coffee: 'Coffee', juice: 'Juice', milk: 'Milk',
+        milkshake: 'Milkshake', smoothie: 'Smoothie', soda: 'Soda', wine: 'Wine', liquor: 'Liquor',
+        'energy-drink': 'Energy Drink', tea: 'Tea', lemonade: 'Lemonade', coffee: 'Coffee', milk: 'Milk'
+      },
       pets: world.PET_ICONS_UNIQUE,
-      treatyTypes: r.treaties,
       motionTypes: (() => {
         const src = r.motionTypes || {};
         const out = {};
         for (const [key, def] of Object.entries(src)) {
-          if (key.startsWith("COLOR_") || key.startsWith("WORLD_")) out[key] = def;
+          out[key] = def;
         }
-        out.WORLD_INTEREST_RATE_ADJUST = {
-          name: "World Bank Interest Rate Adjustment",
-          description: "Adjust the World Bank loan interest rate globally.",
-          scope: "world",
-          minSupport: 0.6,
-          parameters: ["newRate"],
-          requiresWonder: "internet",
-          canPropose: ["congress_only"],
-        };
-        out.WORLD_LOAN_LIMIT_ADJUST = {
-          name: "World Bank Loan Limit Adjustment",
-          description: "Adjust the maximum loan multiplier relative to annual tax revenue.",
-          scope: "world",
-          minSupport: 0.6,
-          parameters: ["newLimitMultiplier"],
-          requiresWonder: "internet",
-          canPropose: ["congress_only"],
-        };
-        out.WORLD_LOTTERY_FUNDING_BOOST = {
-          name: "Lottery Funding Boost",
-          description: "Increase World Bank contributions to the National Pet Lottery pool.",
-          scope: "world",
-          minSupport: 0.55,
-          parameters: ["boostPct"],
-          requiresWonder: "internet",
-          canPropose: ["congress_only"],
-        };
         return out;
       })(),
       unitUpkeep: world.unitUpkeep,
@@ -246,12 +232,18 @@ class WorldCore {
   refresh(r, at = this.world.processingAt ?? this.world.clock()) {
     const n = r.nation;
     research.rebuild(r);
-    diplomacy.syncRelations(n);
-    n.sharedTechnology = diplomacy.sharedTechnology(this.world, n);
+    syncRelations(n);
+    n.sharedTechnology = sharedTechnology(this.world, n);
     n.effectiveTech = n.tech + n.sharedTechnology;
     n.improvementEffects = {};
     n.projectEffects = {};
     n.wonderEffects = {};
+
+    // Apply edict effects so edictEffects is current before any stat calculations read it
+    if (this.world.edictSystem && typeof this.world.edictSystem.applyEdictEffects === 'function') {
+      if (!n.edicts) this.world.edictSystem.initializeNationEdicts(n);
+      this.world.edictSystem.applyEdictEffects(n);
+    }
     for (const key of Object.keys(r.projects.projectTypes))
       if (n.projects[key] > 0) r.projects.applyProjectEffects(n, key);
     for (const key of Object.keys(r.wonders.wonderTypes))
@@ -272,9 +264,19 @@ class WorldCore {
       if (n.wonders[key] > 0)
         this.world.resourceSystem.applyWonderEffects(n, key, true);
     this.world.forumMgr.applyMotionModifiers(r);
+    // Equipment bonuses — recomputed each refresh from current equipped items.
+    // Uses '=' (not '+=') so this is idempotent across repeated refresh() calls.
+    if (this.world.equipmentSystem) {
+      const equipBonus = this.world.equipmentSystem.getNationBonuses(n);
+      n.equipmentProductionBonus = equipBonus.production || 0;
+      n.equipmentTaxationBonus = equipBonus.taxation || 0;
+      const equipResourceBonus = this.world.equipmentSystem.getResourceBonus(n);
+      n.equipmentResourceBonus = {};
+      for (const [resourceKey, percentBonus] of Object.entries(equipResourceBonus))
+        n.equipmentResourceBonus[resourceKey] = percentBonus / 100;
+    }
     n.nationStats.happiness = 50;
     n.nationStats.environment = 50;
-    n.calculatePopulation();
     const re = n.researchModifiers;
     const p = n.projectEffects,
       w = n.wonderEffects,
@@ -305,8 +307,20 @@ class WorldCore {
     n.nationStats.disease *= Math.max(0, 1 - re.diseaseResistance / 100);
     n.nationStats.health = Math.min(100, 75 + re.health);
     n.nationStats.disease *= 75 / n.nationStats.health;
+
     const gov = r.governments[n.government],
       rel = r.religions[n.religion];
+
+    // Apply government/religion disease modifier (positive bonus value = reduction)
+    n.nationStats.disease = Math.max(-100, Math.min(100,
+      n.nationStats.disease * (1 - (gov.bonuses.disease || 0)) * (1 - (rel.bonuses.disease || 0))
+    ));
+
+    // Apply government/religion pollution modifier (positive bonus value = reduction)
+    n.nationStats.pollution = Math.max(-500, Math.min(500, Math.floor(
+      n.nationStats.pollution * (1 - (gov.bonuses.pollution || 0)) * (1 + (gov.penalties?.pollution || 0)) *
+      (1 - (rel.bonuses.pollution || 0)) * (1 + (rel.penalties?.pollution || 0))
+    )));
     for (let pass = 0; pass < 12; pass++) {
       n.calculateCrime();
       n.nationStats.crime = Math.max(
@@ -315,6 +329,11 @@ class WorldCore {
       );
       if (n.nationStats.crime > 0)
         n.nationStats.crime *= 1 - re.crimeReduction / 100;
+      // Apply government/religion crime modifier (positive bonus value = reduction)
+      n.nationStats.crime = Math.max(-100, Math.min(100,
+        n.nationStats.crime * (1 - (gov.bonuses.crime || 0)) * (1 + (gov.penalties?.crime || 0)) *
+        (1 - (rel.bonuses.crime || 0)) * (1 + (rel.penalties?.crime || 0))
+      ));
       n.calculateHappiness();
       let h =
         n.nationStats.happiness +
@@ -400,12 +419,18 @@ class WorldCore {
           (gov.penalties?.reputation || 1),
       ),
     );
+    // Apply government/religion modifiers to GDP/tax
+    let gdpMultiplier = 1;
+    gdpMultiplier *= 1 + (gov.bonuses.gdp || 0);
+    gdpMultiplier *= gov.penalties?.gdp || 1;
+    gdpMultiplier *= 1 + (rel.bonuses.gdp || 0);
+    gdpMultiplier *= rel.penalties?.gdp || 1;
+
     n.taxRevenue = Math.floor(
       n.taxRevenue *
         (1 + re.taxEfficiency / 100) *
         (1 + re.taxIncome / 100) *
-        (1 + (gov.bonuses.gdp || 0)) *
-        (gov.penalties?.gdp || 1) *
+        gdpMultiplier *
         n.motionModifiers.tax,
     );
     if (n.allianceId) {
@@ -417,9 +442,73 @@ class WorldCore {
         }
       }
     }
+
+    // Calculate research cost modifier from government/religion
+    let researchCostMod = 1;
+    researchCostMod *= 1 + (gov.bonuses.researchCost || 0);
+    researchCostMod *= gov.penalties?.researchCost || 1;
+    researchCostMod *= 1 + (rel.bonuses.researchCost || 0);
+    researchCostMod *= rel.penalties?.researchCost || 1;
+    n.researchCostModifier = researchCostMod;
+
+    // Calculate land upkeep modifier from government/religion
+    let landUpkeepMod = 1;
+    landUpkeepMod *= 1 + (gov.bonuses.landUpkeep || 0);
+    landUpkeepMod *= gov.penalties?.landUpkeep || 1;
+    landUpkeepMod *= 1 + (rel.bonuses.landUpkeep || 0);
+    landUpkeepMod *= rel.penalties?.landUpkeep || 1;
+    n.landUpkeepModifier = landUpkeepMod;
+
+    // Calculate land cost modifier from government/religion
+    let landCostMod = 1;
+    landCostMod *= 1 + (gov.bonuses.landCost || 0);
+    landCostMod *= gov.penalties?.landCost || 1;
+    landCostMod *= 1 + (rel.bonuses.landCost || 0);
+    landCostMod *= rel.penalties?.landCost || 1;
+    n.landCostModifier = landCostMod;
+
+    // Calculate infrastructure upkeep modifier from government/religion
+    let infraUpkeepMod = 1;
+    infraUpkeepMod *= 1 + (gov.bonuses.infraUpkeep || 0);
+    infraUpkeepMod *= gov.penalties?.infraUpkeep || 1;
+    infraUpkeepMod *= 1 + (rel.bonuses.infraUpkeep || 0);
+    infraUpkeepMod *= rel.penalties?.infraUpkeep || 1;
+    n.infraUpkeepModifier = infraUpkeepMod;
+
+    // Calculate infrastructure cost modifier from government/religion
+    let infraCostMod = 1;
+    infraCostMod *= 1 + (gov.bonuses.infraCost || 0);
+    infraCostMod *= gov.penalties?.infraCost || 1;
+    infraCostMod *= 1 + (rel.bonuses.infraCost || 0);
+    infraCostMod *= rel.penalties?.infraCost || 1;
+    n.infraCostModifier = infraCostMod;
+
+    // Calculate technology cost modifier from government/religion
+    let techCostMod = 1;
+    techCostMod *= 1 + (gov.bonuses.techCost || 0);
+    techCostMod *= gov.penalties?.techCost || 1;
+    techCostMod *= 1 + (rel.bonuses.techCost || 0);
+    techCostMod *= rel.penalties?.techCost || 1;
+    n.techCostModifier = techCostMod;
+
+    // Calculate improvement cost modifier from government/religion
+    let improvementCostMod = 1;
+    improvementCostMod *= 1 + (gov.bonuses.improvementCost || 0);
+    improvementCostMod *= gov.penalties?.improvementCost || 1;
+    improvementCostMod *= 1 + (rel.bonuses.improvementCost || 0);
+    improvementCostMod *= rel.penalties?.improvementCost || 1;
+    n.improvementCostModifier = improvementCostMod;
+
+    // Calculate military upkeep modifier from government/religion
+    let militaryUpkeepMod = 1;
+    militaryUpkeepMod *= 1 + (gov.bonuses.militaryUpkeep || 0);
+    militaryUpkeepMod *= gov.penalties?.militaryUpkeep || 1;
+    militaryUpkeepMod *= 1 + (rel.bonuses.militaryUpkeep || 0);
+    militaryUpkeepMod *= rel.penalties?.militaryUpkeep || 1;
+    n.militaryUpkeepModifier = militaryUpkeepMod;
     n.researchIncome = re.flatIncome;
     n.buildingUpkeep = {
-      improvements: (n.improvements ? Object.values(n.improvements).reduce((a, b) => a + b, 0) : 0) * 25000,
+      improvements: ((n.improvements ? Object.values(n.improvements).reduce((a, b) => a + b, 0) : 0) * 25000) * (n.landUpkeepModifier || 1),
       projects: (n.projects ? Object.values(n.projects).reduce((a, b) => a + b, 0) : 0) * 125000,
       wonders: (n.wonders ? Object.values(n.wonders).reduce((a, b) => a + b, 0) : 0) * 625000,
     };
@@ -427,9 +516,15 @@ class WorldCore {
     n.combatMultiplier =
       (1 + (gov.bonuses.militaryStrength || 0)) *
       (gov.penalties?.militaryStrength || 1) *
+      (rel.penalties?.militaryStrength || 1) *
       (n.bonusEffects.armsPile ? 1.3 : 1) *
       (1 + re.attack / 100);
     n.militaryStrength = Math.floor(n.militaryStrength * n.combatMultiplier);
+
+    // Apply ground/air/sea efficiency from government (Junta has all 3, Absolute Monarchy has ground)
+    n.militaryGroundEfficiency = 1 + (gov.bonuses.militaryGroundEfficiency || 0);
+    n.militaryAirEfficiency   = 1 + (gov.bonuses.militaryAirEfficiency   || 0);
+    n.militarySeaEfficiency   = 1 + (gov.bonuses.militarySeaEfficiency   || 0);
     n.nationStats.militaryMorale = Math.min(
       2,
       Math.max(
@@ -451,10 +546,14 @@ class WorldCore {
         (n.militaryMaintenanceDeficit ? 0.5 : 1),
     );
     n.motionModifiers.upkeep *= 1 - re.upkeepReduction / 100;
-    n.militaryBudget =
-      n.calculateDailyMaintenanceCosts().money * n.motionModifiers.upkeep;
+    
+    // Calculate maintenance costs and apply government/religion modifiers
+    var maintenanceCosts = n.calculateDailyMaintenanceCosts();
+    maintenanceCosts.money *= (n.militaryUpkeepModifier || 1);
+    
+    n.militaryBudget = maintenanceCosts.money * n.motionModifiers.upkeep;
     n.buildingUpkeep = {
-      improvements: (n.improvements ? Object.values(n.improvements).reduce((a, b) => a + b, 0) : 0) * 25000,
+      improvements: ((n.improvements ? Object.values(n.improvements).reduce((a, b) => a + b, 0) : 0) * 25000) * (n.landUpkeepModifier || 1),
       projects: (n.projects ? Object.values(n.projects).reduce((a, b) => a + b, 0) : 0) * 125000,
       wonders: (n.wonders ? Object.values(n.wonders).reduce((a, b) => a + b, 0) : 0) * 625000,
     };

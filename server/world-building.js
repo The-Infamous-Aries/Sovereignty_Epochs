@@ -32,32 +32,43 @@ class BuildingManager {
     const n = r.nation,
       def = r[system][property][key],
       owned = n[category] ? n[category][key] || 0 : 0;
-    const blocks = Math.floor(n.land / 100),
-      capacity =
-        category === "improvements"
-          ? blocks
-          : Math.floor(blocks / (category === "projects" ? 10 : 20));
+    // Slot capacity rules:
+    //   improvements → 1 slot per 50 infra (infra-based, no cooldown)
+    //   projects     → 1 slot per 1000 land (land-based, no cooldown)
+    //   wonders      → unlimited slots     (cooldown-only gate, no capacity cap)
+    const capacity =
+      category === "improvements"
+        ? Math.floor(n.infra / 50)
+        : category === "projects"
+          ? Math.floor(n.land / 1000)
+          : Infinity;  // wonders: no slot cap, only cooldown enforces pacing
     const used = Object.entries(n[category])
       .filter(([id]) => category !== "projects" || id !== "broadcasting")
       .reduce((s, [, v]) => s + v, 0);
+    // Cooldown rules:
+    //   improvements → no cooldown
+    //   projects     → no cooldown
+    //   wonders      → 28-turn cooldown after each build
     const cooldown =
-      category === "improvements"
-        ? 0
-        : Math.max(
+      category === "wonders"
+        ? Math.max(
             0,
-            (n.buildTimers?.[category] ?? n.foundedDay) +
-              (category === "projects" ? 14 : 28) -
-              world.state.day,
-          );
+            (n.buildTimers?.wonders ?? n.foundedDay) + 28 - world.state.day,
+          )
+        : 0;
+    const _buildCostMod = (world.currencyCostModifier ? world.currencyCostModifier(n) : 1.0);
     const cost = Object.fromEntries(
       Object.entries(def.cost).map(([k, v]) => [
         k,
-        Math.ceil(v * (n.motionModifiers?.buildCost || 1)),
+        // Apply currency modifier to money cost only (not resource costs)
+        k === 'money'
+          ? Math.ceil(v * (n.motionModifiers?.buildCost || 1) * _buildCostMod)
+          : Math.ceil(v * (n.motionModifiers?.buildCost || 1)),
       ]),
     );
     const reasons = world.affordability(n, cost);
     if (owned >= def.maxCount) reasons.push("Maximum owned");
-    if (used >= capacity && key !== "broadcasting")
+    if (capacity !== Infinity && used >= capacity && key !== "broadcasting")
       reasons.push("No available slots");
     if (cooldown) reasons.push(`Construction cooldown: ${cooldown} turns`);
     if ((n.effectiveTech ?? n.tech) < (def.techRequired || 0))
@@ -202,7 +213,8 @@ class BuildingManager {
       money: Math.max(
         amount,
         Math.floor(
-          c.money * (1 - totalDiscount) * (n.bonusEffects.armsPile ? 0.8 : 1),
+          c.money * (1 - totalDiscount) * (n.bonusEffects.armsPile ? 0.8 : 1)
+          * (this.world.currencyCostModifier ? this.world.currencyCostModifier(n) : 1.0),
         ),
       ),
       ...c.resources,
@@ -237,6 +249,7 @@ class BuildingManager {
       canSell: n.militaryUnits[type] >= amount,
       refund,
       ...c,
+      populationImpact: 0,
       cost,
     };
   }
@@ -295,19 +308,55 @@ class BuildingManager {
       infra: ["infraCost", "buyInfra"],
       tech: ["techCost", "buyTech"],
     };
+    // Maps kind → the breakdown method that returns { taxAmount, totalCost, … }
+    const computeMethods = {
+      land:  "_computeLandCost",
+      infra: "_computeInfraCost",
+    };
     world.check(own(methods, data.kind), "Unknown development");
     const [cost, buy] = methods[data.kind];
+    const computeMethod = computeMethods[data.kind] || null;
     let total = 0;
     for (let i = 0; i < quantity(data.amount, 1000); i++) {
-      const price = n[cost]();
+      const rawPrice = n[cost]();
+      const costModifier = world.currencyCostModifier ? world.currencyCostModifier(n) : 1.0;
+      const price = Math.ceil(rawPrice * costModifier);
       if (preview) n.money = Math.max(n.money, price);
       const before = n.money;
       world.check(n.money >= price, "Insufficient money");
+      // Capture the tax breakdown before the buy increments the level.
+      let taxAmount = 0;
+      if (computeMethod && typeof n[computeMethod] === "function") {
+        const breakdown = n[computeMethod]();
+        taxAmount = breakdown.taxAmount || 0;
+      }
       world.check(n[buy](), "Purchase failed");
       total += before - n.money;
+      // Route the land/infra purchase tax directly into the server lottery pool.
+      if (taxAmount > 0) {
+        world.state.lottery.pool = (world.state.lottery.pool || 0) + Math.floor(taxAmount);
+      }
       world.refresh(r);
     }
     return total;
+  }
+
+  developSell(r, data, preview = false) {
+    const world = this.world;
+    const n = r.nation;
+    const methods = {
+      land: 'sellLand',
+      infra: 'sellInfra',
+      tech: 'sellTech',
+    };
+    world.check(own(methods, data.kind), 'Unknown development kind');
+    const qty = quantity(data.amount, 1000);
+    const territoriesOwned = data.kind === 'land'
+      ? Object.values(world.state.territories || {}).filter(id => id === r.nation.id).length
+      : 0;
+    const result = n[methods[data.kind]](qty, territoriesOwned);
+    world.check(result.ok, result.reason || 'Sell failed');
+    return result.refund;
   }
 
   setManufacturing(r, data) {

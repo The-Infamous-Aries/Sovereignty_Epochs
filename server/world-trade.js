@@ -2,6 +2,7 @@
 const { randomUUID } = require("node:crypto");
 const { saveWorldBank, saveNation } = require("../core/data-persistence");
 const { EQUIPMENT_WORLD_BANK_PRICES } = require("../assets/data/equipment/chests.js");
+const { worldBankRecord } = require("./world-currency");
 
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
@@ -109,14 +110,20 @@ class TradeManager {
     const rate = world.getCurrencyRate(currencyKey);
     world.check(Number.isFinite(points) && points > 0, "Invalid points");
     const cost = Math.ceil(points * rate);
-    const reasons = world.affordability(n, { money: cost });
+    const reasons = world.affordabilityMulti(n, { money: cost });
     if (reasons.length) throw new Error("Insufficient funds");
-    world.pay(n, { money: cost });
+    world.payMulti(n, { money: cost });
     n.currencyInvestments ||= {};
     n.currencyInvestments[currencyKey] = n.currencyInvestments[currencyKey] || { points: 0, totalSpent: 0 };
     n.currencyInvestments[currencyKey].points += points;
     n.currencyInvestments[currencyKey].totalSpent += cost;
+    // Investment pressure: buying raises rate pressure (+points)
+    if (world.currencyMgr) {
+      world.currencyMgr.addInvestPressure(world.state.worldBank, currencyKey, world.state.day, points);
+      world.currencyMgr.recordSpending(world, currencyKey, cost);
+    }
     world.refresh(r);
+    saveWorldBank(worldBankRecord(world)).catch((e) => console.error('Failed to persist WB after currencyBuy:', e.message));
   }
 
   currencySell(r, data) {
@@ -129,13 +136,19 @@ class TradeManager {
     const inv = (n.currencyInvestments || {})[currencyKey];
     world.check(inv && inv.points >= points, "Not enough currency points");
     const proceeds = Math.floor(points * rate);
-    world.pay(n, { money: -proceeds });
+    world.creditMulti(n, proceeds);
     inv.points -= points;
     if (inv.points <= 0) {
       inv.points = 0;
       inv.totalSpent = 0;
     }
+    // Investment pressure: selling drops rate pressure (-points * 3)
+    if (world.currencyMgr) {
+      world.currencyMgr.addInvestPressure(world.state.worldBank, currencyKey, world.state.day, -points * 3);
+      world.currencyMgr.recordSpending(world, currencyKey, proceeds);
+    }
     world.refresh(r);
+    saveWorldBank(worldBankRecord(world)).catch((e) => console.error('Failed to persist WB after currencySell:', e.message));
   }
 
   proposeAidAction(r, data) {
@@ -145,7 +158,7 @@ class TradeManager {
     const result = world.tradeAidSystem.proposeAid(world, n.id, toNationId, sending || {});
     if (!result.success) throw new Error(result.error);
     try {
-      world.xpGoalsSystem.awardSendAid(1, { target: toNationId, type: 'aid' });
+      world.awardXP(r, 'sendAid', 1);
     } catch (e) {}
     world.refresh(r);
   }
@@ -159,7 +172,7 @@ class TradeManager {
     const slot = world.tradeAidSystem._findSlot(slotId);
     if (slot && accept === true) {
       try {
-        world.xpGoalsSystem.awardReceiveAid(1, { target: slot.fromNationId, type: 'aid' });
+        world.awardXP(r, 'receiveAid', 1);
       } catch (e) {}
     }
     world.refresh(r);
@@ -172,7 +185,7 @@ class TradeManager {
     const result = world.tradeAidSystem.proposeTrade(world, n.id, toNationId, sending || {}, receiving || {});
     if (!result.success) throw new Error(result.error);
     try {
-      world.xpGoalsSystem.awardProposeTrade(1, { target: toNationId });
+      world.awardXP(r, 'proposeTrade', 1);
     } catch (e) {}
     world.refresh(r);
   }
@@ -185,18 +198,18 @@ class TradeManager {
       const result = world.tradeAidSystem.respondToTrade(world, slotId, n.id, false, counterOffer);
       if (!result.success) throw new Error(result.error);
       try {
-        world.xpGoalsSystem.awardProposeTrade(1, { target: slotId, isCounter: true });
+        world.awardXP(r, 'proposeTrade', 1);
       } catch (e) {}
     } else {
       const result = world.tradeAidSystem.respondToTrade(world, slotId, n.id, accept === true);
       if (!result.success) throw new Error(result.error);
       if (accept === true) {
         try {
-          world.xpGoalsSystem.awardAcceptTrade(1, { target: slotId });
+          world.awardXP(r, 'acceptTrade', 1);
         } catch (e) {}
       } else {
         try {
-          world.xpGoalsSystem.awardRejectTrade(1, { target: slotId });
+          world.awardXP(r, 'rejectTrade', 1);
         } catch (e) {}
       }
     }
@@ -211,11 +224,11 @@ class TradeManager {
     if (!result.success) throw new Error(result.error);
     if (accept === true) {
       try {
-        world.xpGoalsSystem.awardAcceptTrade(1, { target: slotId, isCounter: true });
+        world.awardXP(r, 'acceptTrade', 1);
       } catch (e) {}
     } else {
       try {
-        world.xpGoalsSystem.awardRejectTrade(1, { target: slotId, isCounter: true });
+        world.awardXP(r, 'rejectTrade', 1);
       } catch (e) {}
     }
     world.refresh(r);
@@ -235,8 +248,8 @@ class TradeManager {
         activeLoans.length < 3,
         "Maximum 3 active loans from the World Bank",
       );
-      const limit = Math.floor((n.taxRevenue || 0) * 52);
-      world.check(amount <= limit, "Loan exceeds 1 year of tax revenue");
+      const limit = world.loanLimitFor(n);
+      world.check(amount <= limit, "Loan exceeds available credit limit");
       const owed = Math.floor(amount * 1.2);
       n.loans ||= [];
       n.loans.push({
@@ -247,20 +260,12 @@ class TradeManager {
         takenAt: world.state.day,
         status: "active",
       });
-      n.money += amount;
+      world.creditMulti(n, amount);
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank({
-        id: 'world_bank',
-        prices: world.state.worldBank.prices || {},
-        targets: world.state.worldBank.targets || {},
-        inventory: world.state.worldBank.inventory || {},
-        seeded: world.state.worldBank.seeded !== false,
-        loanRate: world.state.worldBank.loanRate || 0.02,
-        loans: world.state.worldBank.loans || [],
-        lottery: world.state.lottery,
-      }).catch(err => console.error('Failed to persist world bank loan:', err.message));
+      saveWorldBank(worldBankRecord(world)).catch(err =>
+        console.error('Failed to persist world bank loan:', err.message));
 
       return;
     }
@@ -271,8 +276,8 @@ class TradeManager {
       const loan = (n.loans || []).find((l) => l.id === loanId);
       world.check(loan && loan.status === "active", "Loan not found or not active");
       world.check(amount <= loan.owed, "Repayment exceeds amount owed");
-      world.check(!world.affordability(n, { money: amount }).length, "Insufficient funds");
-      world.pay(n, { money: amount });
+      world.check(world.affordabilityMulti(n, { money: amount }).length === 0, "Insufficient funds");
+      world.payMulti(n, { money: amount });
       loan.owed -= amount;
       if (loan.owed <= 0) {
         loan.owed = 0;
@@ -281,16 +286,8 @@ class TradeManager {
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank({
-        id: 'world_bank',
-        prices: world.state.worldBank.prices || {},
-        targets: world.state.worldBank.targets || {},
-        inventory: world.state.worldBank.inventory || {},
-        seeded: world.state.worldBank.seeded !== false,
-        loanRate: world.state.worldBank.loanRate || 0.02,
-        loans: world.state.worldBank.loans || [],
-        lottery: world.state.lottery,
-      }).catch(err => console.error('Failed to persist world bank repay:', err.message));
+      saveWorldBank(worldBankRecord(world)).catch(err =>
+        console.error('Failed to persist world bank repay:', err.message));
 
       return;
     }
@@ -308,18 +305,20 @@ class TradeManager {
           n,
           world.state.worldBank,
         );
+        const liveRate = world.getCurrencyRate(n.currency || 'aurel');
+        const currencyFactor = Math.max(0.5, Math.min(2.0, 100_000 / liveRate));
         const inventory = wb.inventory[resourceKey] || 0;
         world.check(inventory >= amount, "World Bank does not have enough stock");
-        const cost = Math.floor(buyPrice * amount);
+        const cost = Math.floor(buyPrice * currencyFactor * amount);
         world.check(
-          !world.affordability(n, { money: cost }).length,
+          world.affordabilityMulti(n, { money: cost }).length === 0,
           "Insufficient funds",
         );
-        world.pay(n, { money: cost });
+        world.payMulti(n, { money: cost });
         // Add to nation equipment keys/chests
         n.equipment = n.equipment || {
           inventory: [],
-          keys: { key1: 0, key2: 0, key3: 0 },
+          keys: { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
           chests: { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
           equipped: { weapon: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
         };
@@ -331,20 +330,11 @@ class TradeManager {
         wb.inventory[resourceKey] = inventory - amount;
         // Route buy tax portion to the World Lottery pot
         world.state.lottery.pool = ((world.state.lottery && world.state.lottery.pool) || 0)
-          + Math.floor(preTaxPrice * taxRate * amount);
+          + Math.floor(preTaxPrice * currencyFactor * taxRate * amount);
         world.refresh(r);
         // Persist
-        saveWorldBank({
-          id: 'world_bank',
-          prices: world.state.worldBank.prices || {},
-          targets: world.state.worldBank.targets || {},
-          inventory: world.state.worldBank.inventory || {},
-          seeded: world.state.worldBank.seeded !== false,
-          loanRate: world.state.worldBank.loanRate || 0.02,
-          loans: world.state.worldBank.loans || [],
-          foodWaterPurchaseHistory: world.state.worldBank.foodWaterPurchaseHistory || {},
-          lottery: world.state.lottery,
-        }).catch(err => console.error('Failed to persist world bank buy (equipment):', err.message));
+        saveWorldBank(worldBankRecord(world)).catch(err =>
+          console.error('Failed to persist world bank buy (equipment):', err.message));
         saveNation(n).catch(err => console.error('Failed to persist nation after equipment buy:', err.message));
         return;
       }
@@ -362,19 +352,21 @@ class TradeManager {
         n,
         world.state.worldBank,
       );
+      const liveRate = world.getCurrencyRate(n.currency || 'aurel');
+      const currencyFactor = Math.max(0.5, Math.min(2.0, 100_000 / liveRate));
       const inventory = wb.inventory[resourceKey] || 0;
       world.check(inventory >= amount, "World Bank does not have enough stock");
-      const cost = Math.floor(buyPrice * amount);
+      const cost = Math.floor(buyPrice * currencyFactor * amount);
       world.check(
-        !world.affordability(n, { money: cost }).length,
+        world.affordabilityMulti(n, { money: cost }).length === 0,
         "Insufficient funds",
       );
-      world.pay(n, { money: cost });
+      world.payMulti(n, { money: cost });
       world.resourceSystem.addResource(n, resourceKey, amount);
       wb.inventory[resourceKey] = inventory - amount;
       // Route buy tax portion to the World Lottery pot
       world.state.lottery.pool = ((world.state.lottery && world.state.lottery.pool) || 0)
-        + Math.floor(preTaxPrice * taxRate * amount);
+        + Math.floor(preTaxPrice * currencyFactor * taxRate * amount);
       // Track food/water purchases for 72-hour price factor
       if (resourceKey === "food" || resourceKey === "water") {
         world.resourceSystem.recordFoodWaterPurchase(resourceKey, amount, world.state.worldBank);
@@ -382,17 +374,8 @@ class TradeManager {
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank({
-        id: 'world_bank',
-        prices: world.state.worldBank.prices || {},
-        targets: world.state.worldBank.targets || {},
-        inventory: world.state.worldBank.inventory || {},
-        seeded: world.state.worldBank.seeded !== false,
-        loanRate: world.state.worldBank.loanRate || 0.02,
-        loans: world.state.worldBank.loans || [],
-        foodWaterPurchaseHistory: world.state.worldBank.foodWaterPurchaseHistory || {},
-        lottery: world.state.lottery,
-      }).catch(err => console.error('Failed to persist world bank buy:', err.message));
+      saveWorldBank(worldBankRecord(world)).catch(err =>
+        console.error('Failed to persist world bank buy:', err.message));
 
       return;
     }
@@ -406,7 +389,7 @@ class TradeManager {
         // Check nation has enough keys/chests
         n.equipment = n.equipment || {
           inventory: [],
-          keys: { key1: 0, key2: 0, key3: 0 },
+          keys: { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
           chests: { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
           equipped: { weapon: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
         };
@@ -421,7 +404,9 @@ class TradeManager {
           n,
           world.state.worldBank,
         );
-        const revenue = Math.floor(sellPrice * amount);
+        const liveRate = world.getCurrencyRate(n.currency || 'aurel');
+        const currencyFactor = Math.max(0.5, Math.min(2.0, 100_000 / liveRate));
+        const revenue = Math.floor(sellPrice * currencyFactor * amount);
         // Deduct from nation equipment
         if (resourceKey.startsWith("key")) {
           nationEquip.keys[resourceKey] -= amount;
@@ -429,23 +414,14 @@ class TradeManager {
           nationEquip.chests[resourceKey] -= amount;
         }
         wb.inventory[resourceKey] = (wb.inventory[resourceKey] || 0) + amount;
-        n.money += revenue;
+        world.creditMulti(n, revenue);
         // Route sell tax withheld to the World Lottery pot
         world.state.lottery.pool = ((world.state.lottery && world.state.lottery.pool) || 0)
-          + Math.floor(preTaxPrice * taxRate * amount);
+          + Math.floor(preTaxPrice * currencyFactor * taxRate * amount);
         world.refresh(r);
         // Persist
-        saveWorldBank({
-          id: 'world_bank',
-          prices: world.state.worldBank.prices || {},
-          targets: world.state.worldBank.targets || {},
-          inventory: world.state.worldBank.inventory || {},
-          seeded: world.state.worldBank.seeded !== false,
-          loanRate: world.state.worldBank.loanRate || 0.02,
-          loans: world.state.worldBank.loans || [],
-          foodWaterPurchaseHistory: world.state.worldBank.foodWaterPurchaseHistory || {},
-          lottery: world.state.lottery,
-        }).catch(err => console.error('Failed to persist world bank sell (equipment):', err.message));
+        saveWorldBank(worldBankRecord(world)).catch(err =>
+          console.error('Failed to persist world bank sell (equipment):', err.message));
         saveNation(n).catch(err => console.error('Failed to persist nation after equipment sell:', err.message));
         return;
       }
@@ -467,27 +443,20 @@ class TradeManager {
         n,
         world.state.worldBank,
       );
-      const revenue = Math.floor(sellPrice * amount);
+      const liveRate = world.getCurrencyRate(n.currency || 'aurel');
+      const currencyFactor = Math.max(0.5, Math.min(2.0, 100_000 / liveRate));
+      const revenue = Math.floor(sellPrice * currencyFactor * amount);
       world.resourceSystem.deductResource(n, resourceKey, amount);
       wb.inventory[resourceKey] = (wb.inventory[resourceKey] || 0) + amount;
-      n.money += revenue;
+      world.creditMulti(n, revenue);
       // Route sell tax withheld to the World Lottery pot
       world.state.lottery.pool = ((world.state.lottery && world.state.lottery.pool) || 0)
-        + Math.floor(preTaxPrice * taxRate * amount);
+        + Math.floor(preTaxPrice * currencyFactor * taxRate * amount);
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank({
-        id: 'world_bank',
-        prices: world.state.worldBank.prices || {},
-        targets: world.state.worldBank.targets || {},
-        inventory: world.state.worldBank.inventory || {},
-        seeded: world.state.worldBank.seeded !== false,
-        loanRate: world.state.worldBank.loanRate || 0.02,
-        loans: world.state.worldBank.loans || [],
-        foodWaterPurchaseHistory: world.state.worldBank.foodWaterPurchaseHistory || {},
-        lottery: world.state.lottery,
-      }).catch(err => console.error('Failed to persist world bank sell:', err.message));
+      saveWorldBank(worldBankRecord(world)).catch(err =>
+        console.error('Failed to persist world bank sell:', err.message));
 
       return;
     }

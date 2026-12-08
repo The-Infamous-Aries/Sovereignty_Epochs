@@ -8,7 +8,15 @@ const {
   combatBonus,
 } = require("./world-diplomacy");
 const { view: warView } = require("./world-war");
+const rankings = require("./rankings");
+const { RELICS } = require("../systems/Resource/relics-system.js");
+const { getNextResetInstant } = require("../systems/XP/xp-goals-system.js");
 const HOUR = 3_600_000;
+const TICKET_COST = 100000;
+const MAX_TICKETS_PER_NATION = 25;
+function own(object, key) {
+  return typeof key === "string" && Object.hasOwn(object, key);
+}
 function check(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -27,6 +35,55 @@ function quantity(value, max = 1_000_000) {
     `Quantity must be a whole number from 1 to ${max}`,
   );
   return value;
+}
+
+/**
+ * Build the goals slice of the view payload for one account.
+ * @param {XPGoalsSystem|null} sys - the account's XPGoalsSystem instance
+ * @returns {object|null}
+ */
+function goalsSlice(sys) {
+  if (!sys) return null;
+  const baseCosts = { daily: 50_000, weekly: 250_000, monthly: 1_000_000 };
+  const streakKeys = { daily: 'dailyStreak', weekly: 'weeklyStreak', monthly: 'monthlyStreak' };
+  const result = {};
+
+  for (const period of ['daily', 'weekly', 'monthly']) {
+    const goals = (sys.goals[period] || []).map(g => ({
+      id:           g.id,
+      title:        g.title,
+      description:  g.description,
+      category:     g.category,
+      type:         g.type,
+      current:      g.current,
+      target:       g.target,
+      xpReward:     g.xpReward,
+      completed:    g.completed  || false,
+      claimed:      g.claimed    || false,
+      rewardIcons:  g.rewardIcons || [],
+    }));
+
+    const completedCount = sys.completedGoalIds[period]
+      ? sys.completedGoalIds[period].size : 0;
+    const streak = sys[streakKeys[period]] || 0;
+    const refreshCount = sys.refreshCounts[period]?.count ?? 0;
+    const refreshCost = baseCosts[period] * Math.pow(2, refreshCount);
+    const lastReset = sys.lastReset?.[period] ?? 0;
+    const expiresAt = getNextResetInstant(period, lastReset || Date.now());
+
+    result[period] = {
+      goals,
+      expiresAt,
+      completedCount,
+      totalGoals:   goals.length,
+      bonusClaimed: sys.completionBonusAwarded?.[period] ?? false,
+      streak,
+      refreshCost,
+    };
+  }
+
+  result.loginStreak = sys.loginStreak || {};
+  return result;
 }
 
 class ViewManager {
@@ -88,15 +145,15 @@ class ViewManager {
         ? other.player.totalLegendaryLevels
         : null,
       relics: other.player.settings.privacy.showStatistics
-        ? ((other.nation.relics || []).map(r => {
-            const def = window.RelicSystem?.getRelic?.(r.relicId);
+        ? (other.nation.relics || []).map(r => {
+            const def = RELICS.get(r.relicId);
             return {
               relicId: r.relicId,
               name: def ? def.name : r.relicId,
-              icon: def ? def.icon : `assets/images/Relics/${r.relicId}.png`,
+              icon: def ? def.icon : null,
               weeksRemaining: r.weeksRemaining,
             };
-          }))
+          })
         : null,
       username: other.player.settings.privacy.showStatistics
         ? other.player.username
@@ -123,12 +180,22 @@ class ViewManager {
       .slice(-200);
     const snapshot = r.snapshot();
     snapshot.nation.intelligence = intelligence(world, n);
+    // Activity log (last 10 entries for UI feed)
+    snapshot.nation.activityLog = Array.isArray(n.activityLog) ? n.activityLog.slice(0, 10) : [];
     return {
       revision: world.state.revision,
       serverTime: world.clock(),
       day: world.state.day,
       nextTurnAt: world.state.startedAt + (world.state.day + 1) * HOUR,
       worldName: world.state.worldName,
+      latestRelic: (() => {
+        // Use lastSpawnedRelicId from the system, which persists even after relics expire
+        const relicId = world.relicSystem?.lastSpawnedRelicId ?? world.state.relics?.lastSpawnedRelicId;
+        if (!relicId) return null;
+        const def = RELICS.get(relicId);
+        if (!def) return null;
+        return { relicId, name: def.name, icon: def.icon };
+      })(),
       sports: world.sports.view(id),
       wrestling: world.wrestling.view(id),
       rankings: rankings.view(world, id),
@@ -241,7 +308,7 @@ class ViewManager {
         [t.from, t.to].includes(id),
       ),
       wars: Object.values(world.state.wars).filter((w) =>
-        w.participants.includes(id),
+        w.status !== "ended",
       ),
       motions: Object.values(world.state.motions).filter((m) =>
         m.scope === "world"
@@ -266,6 +333,23 @@ class ViewManager {
           ]),
         ),
         currencyRates: world.state.worldBank.currencyRates || {},
+        // Server-authoritative per-currency rate history (spec world-bank-fix,
+        // Requirement 1.2): one entry per turn, capped at 90 entries.
+        currencyHistory: world.state.worldBank.currencyHistory || {},
+        spending: world.state.worldBank.spending || {},
+        dominance: world.state.worldBank.dominance || {},
+        // Server-authoritative loan limit (spec world-bank-fix, Requirement 4.3):
+        // max(90 × taxRevenue, 250_000) minus active-loan owed total, min 0.
+        // The client modal renders this number verbatim — no client recomputation.
+        loanLimit: world.loanLimitFor ? world.loanLimitFor(n) : 0,
+                avgCurrencyRate: world.worldAvgCurrencyRate ? world.worldAvgCurrencyRate(n.currency || 'aurel') : 100_000,
+                costModifier: world.currencyCostModifier ? world.currencyCostModifier(n) : 1.0,
+                investPressure: Object.fromEntries(
+                  Object.keys(world.CURRENCIES || {}).map((k) => {
+                    const ip = world.state.worldBank.investPressure && world.state.worldBank.investPressure[k];
+                    return [k, ip ? ip.sumNet : 0];
+                  })
+                ),
       },
       globalResources: world.state.globalResources || {},
       lottery: {
@@ -295,6 +379,7 @@ class ViewManager {
       },
       globalWorld:         world.diseaseMgr.computeGlobalWorld(),
       notifications: this.getNotifications(id),
+      goals: goalsSlice(world.goalSystems.get(id)),
     };
   }
 
@@ -303,10 +388,20 @@ class ViewManager {
     const n = world.nation(nationId).nation;
     const notifications = [];
 
-    // Active situations from nation rule state
-    const nationSituations = n.nationSituations || [];
-    const populationSituations = n.populationSituations || [];
-    const militarySituations = n.militarySituations || [];
+    // Active situations from nation rule state — read from both legacy flat arrays
+    // and the new n.events.active structure populated by server-side spawning
+    const nationSituations = [
+      ...(n.nationSituations || []),
+      ...((n.events?.active?.nation) || [])
+    ];
+    const populationSituations = [
+      ...(n.populationSituations || []),
+      ...((n.events?.active?.population) || [])
+    ];
+    const militarySituations = [
+      ...(n.militarySituations || []),
+      ...((n.events?.active?.military) || [])
+    ];
     const allSituations = [...nationSituations, ...populationSituations, ...militarySituations];
     for (const s of allSituations) {
       if (s.status === "pending") {

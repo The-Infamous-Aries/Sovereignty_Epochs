@@ -89,41 +89,37 @@ class DiplomacyManager {
         // Award XP for accepting/rejecting a treaty
         try {
           if (d.accept === true) {
-            const now = Date.now();
             const fromNation = t.from;
             const toNation = t.to;
             const treatyType = t.type;
-            // Check 28-day cooldown between this nation pair for ANY treaty type
-            if (world.xpGoalsSystem.canAwardTreatyXP(fromNation, toNation, now)) {
-              // Proposer gets higher XP (they initiated and got it accepted)
-              world.xpGoalsSystem.awardTreatyAcceptedProposer(treatyType, { treatyType, target: t.from, acceptedBy: t.to });
-              // Acceptor gets lower XP
-              world.xpGoalsSystem.awardTreatyAcceptedAcceptor(treatyType, { treatyType, target: t.to, acceptedFrom: t.from });
-              // Record cooldown for this nation pair
-              world.xpGoalsSystem.recordTreatyXP(fromNation, toNation, now);
-              // Alliance-wide XP: if either nation is in an alliance, award to all alliance members
-              const fromNat = world.nation(fromNation);
-              const toNat = world.nation(toNation);
-              const fromAlliance = fromNat?.allianceId;
-              const toAlliance = toNat?.allianceId;
-              const allianceMembers = new Set();
-              if (fromAlliance) {
-                const members = world.xpGoalsSystem.getAllianceMembers(fromAlliance) || [];
-                members.forEach(m => allianceMembers.add(m));
-              }
-              if (toAlliance) {
-                const members = world.xpGoalsSystem.getAllianceMembers(toAlliance) || [];
-                members.forEach(m => allianceMembers.add(m));
-              }
-              allianceMembers.forEach(memberId => {
-                if (memberId !== fromNation && memberId !== toNation) {
-                  // Alliance members get acceptor-level XP (they didn't propose)
-                  world.xpGoalsSystem.awardTreatyAcceptedAcceptor(treatyType, { treatyType, target: memberId, acceptedFrom: t.from, allianceBonus: true });
-                }
-              });
+            // Proposer gets higher XP (they initiated and got it accepted)
+            const proposerR = world.rules.get(fromNation);
+            if (proposerR) world.awardXP(proposerR, 'treatyAccepted_' + treatyType, 1);
+            // Acceptor gets lower XP
+            world.awardXP(r, 'treatyJoined_' + treatyType, 1);
+            // Alliance-wide XP: if either nation is in an alliance, award to all alliance members
+            const fromNat = world.nation(fromNation);
+            const toNat = world.nation(toNation);
+            const fromAlliance = fromNat?.allianceId;
+            const toAlliance = toNat?.allianceId;
+            const allianceMembers = new Set();
+            if (fromAlliance) {
+              const allianceNations = [...world.rules.values()].filter(ar => ar.nation?.allianceId === fromAlliance);
+              allianceNations.forEach(ar => allianceMembers.add(ar.nation.id));
             }
+            if (toAlliance) {
+              const allianceNations = [...world.rules.values()].filter(ar => ar.nation?.allianceId === toAlliance);
+              allianceNations.forEach(ar => allianceMembers.add(ar.nation.id));
+            }
+            allianceMembers.forEach(memberId => {
+              if (memberId !== fromNation && memberId !== toNation) {
+                // Alliance members get acceptor-level XP (they didn't propose)
+                const memberR = world.rules.get(memberId);
+                if (memberR) world.awardXP(memberR, 'treatyJoined_' + treatyType, 1);
+              }
+            });
           } else {
-            world.xpGoalsSystem.awardRejectTreaty(1, { treatyType: t.type, target: t.from });
+            world.awardXP(r, 'rejectTreaty', 1);
           }
         } catch(e) {
           console.error('Diplomacy: Treaty XP award failed:', e.message);
@@ -178,7 +174,7 @@ class DiplomacyManager {
         };
         const xpSource = relXPMap[d.relationship];
         if (xpSource) {
-          world.xpGoalsSystem[xpSource](1, { target: other.id });
+          world.awardXP(r, xpSource, 1);
         }
       } catch(e) {
         console.error('Diplomacy: Relationship XP award failed:', e.message);
@@ -248,7 +244,7 @@ class DiplomacyManager {
         expiresAt: world.clock() + 7 * DAY,
       };
       // Award XP for proposing a treaty
-      try { world.xpGoalsSystem.awardProposeTreaty(1, { treatyType: d.type, target: other.id }); } catch(e) { console.error('Diplomacy: Propose treaty XP failed:', e.message); }
+      try { world.awardXP(r, 'proposeTreaty', 1); } catch(e) { console.error('Diplomacy: Propose treaty XP failed:', e.message); }
     }
   }
 
@@ -262,7 +258,7 @@ class DiplomacyManager {
         "Alliance Headquarters or the diplomatic founding conditions required",
       );
       world.check(
-        ["democratic", "trio", "autocratic"].includes(d.government),
+        Object.keys(world.base.allianceTemplates || {}).includes(d.government),
         "Choose an alliance government",
       );
       const name = text(d.name, "Alliance name", 60, 3);
@@ -562,6 +558,37 @@ function treatyReasons(world, from, to, type, excluding = null) {
     )
   )
     reasons.push("Treaty already exists");
+
+  // Category conflict: peace, defense/aggression, and protection/unity types
+  // cannot coexist between the same two nations.
+  const categoryConflicts = {
+    protection: ["protection", "unity"],
+    unity: ["protection", "unity"],
+    defense: ["defense", "aggression", "peace"],
+    aggression: ["defense", "aggression", "peace"],
+    peace: ["defense", "aggression", "peace"],
+    intelligence: [],
+  };
+  const newCat = def.category;
+  const conflicting = categoryConflicts[newCat] || [];
+  if (conflicting.length > 0) {
+    const pairTreaties = current.filter(
+      (t) =>
+        [t.from, t.to].includes(from.id) &&
+        [t.from, t.to].includes(to.id) &&
+        t.id !== excluding,
+    );
+    for (const t of pairTreaties) {
+      const existDef = world.base.treaties[t.type];
+      if (existDef && conflicting.includes(existDef.category)) {
+        reasons.push(
+          `Cannot combine ${type} (${newCat}) with ${t.type} (${existDef.category})`,
+        );
+        break;
+      }
+    }
+  }
+
   for (const [n, other] of [
     [from, to],
     [to, from],
@@ -570,6 +597,9 @@ function treatyReasons(world, from, to, type, excluding = null) {
       reasons.push(`${n.name}: Foreign Affairs Office required`);
     if ((n.improvements.embassy || 0) < (def.requiresEmbassies || 0))
       reasons.push(`${n.name}: ${def.requiresEmbassies} embassies required`);
+    // Intelligence pact requires Financial Assistance Office on both sides
+    if (type === "intelligence" && def.requiresFinancialOffice && !n.projects.financialAssistanceOffice)
+      reasons.push(`${n.name}: Financial Assistance Office required`);
     const limit = treatyLimit(def, n, other.id);
     if (
       current.filter((t) => t.type === type && [t.from, t.to].includes(n.id))

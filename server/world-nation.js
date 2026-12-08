@@ -80,20 +80,59 @@ class NationManager {
     const world = this.world;
     const n = r.nation;
     const key = this.choiceCheck(r, action, data);
+    // Statue lock: once the corresponding statue project is built, changes are
+    // locked until the matching Monument wonder is completed.
+    const isGov = action === "government";
+    const statueKey = isGov ? "governmentStatue" : "religiousStatue";
+    const monumentKey = isGov ? "governmentMonument" : "religiousMonument";
+    const locked = !!n.projects?.[statueKey] && !n.wonders?.[monumentKey];
+    check(
+      !locked,
+      isGov
+        ? "Government is locked by the Government Statue. Build the Government Monument wonder to unlock changes."
+        : "Religion is locked by the Religious Statue. Build the Religious Monument wonder to unlock changes.",
+    );
+    // Cooldown: 14 turns between changes (7 with the matching Monument wonder).
+    const changedDayKey = `${action}ChangedDay`;
+    const last = n[changedDayKey];
+    const cooldownDays = n.wonders?.[monumentKey] ? 7 : 14;
+    if (last !== undefined) {
+      const elapsed = world.state.day - last;
+      check(
+        elapsed >= cooldownDays,
+        `${isGov ? "Government" : "Religion"} can only be changed once every ${cooldownDays} game turns (${cooldownDays - elapsed} remaining).`,
+      );
+    }
     n[action] = key;
+﻿    // Activity log entry for government/religion change
+    try {
+      var _actLabel = action === 'government' ? 'Changed government to' : 'Changed religion to';
+      var _actCat = action === 'government' ? r.governments : r.religions;
+      var _actName = (_actCat && _actCat[key] && _actCat[key].name) || key;
+      if (n.logActivity) n.logActivity(_actLabel + ' ' + _actName);
+    } catch (_e) {}
     n[`${action}ChangedDay`] = world.state.day;
     if (n.demandTimer) {
       n.demandTimer[`${action}DaysRemaining`] = 30;
       n.demandTimer[
         `isDemanding${action[0].toUpperCase() + action.slice(1)}`
       ] = false;
+      n.demandTimer[
+        `current${isGov ? "Government" : "Religion"}Hint`
+      ] = null;
+      n.demandTimer[
+        `demanded${isGov ? "Government" : "Religion"}`
+      ] = null;
+      n.demandTimer[
+        `${action}ResponseDaysRemaining`
+      ] = 0;
     }
     // Award XP for government/religion changes
     try {
       if (action === "government") {
-        world.xpGoalsSystem.awardChangeGovernment(1, { newGovernment: key });
+        world.awardXP(r, 'changeGovernment', 1);
       } else {
-        world.xpGoalsSystem.awardChangeReligion(1, { newReligion: key });
+        world.awardXP(r, 'changeReligion', 1);
       }
     } catch(e) {}
   }
@@ -119,7 +158,7 @@ class NationManager {
     }
     // Award XP for national food change
     try {
-      world.xpGoalsSystem.awardChangeNationalFood(1, { newFood: n.nationalFood });
+      world.awardXP(r, 'changeNationalFood', 1);
     } catch(e) {}
   }
 
@@ -144,7 +183,7 @@ class NationManager {
     }
     // Award XP for national water change
     try {
-      world.xpGoalsSystem.awardChangeNationalWater(1, { newWater: n.nationalWater });
+      world.awardXP(r, 'changeNationalWater', 1);
     } catch(e) {}
   }
 
@@ -185,67 +224,78 @@ class NationManager {
     check(typeof situationId === "string", "Situation ID required");
     check(Number.isInteger(choiceIndex) && choiceIndex >= 0, "Choice index required");
     const n = r.nation;
+
+    // Look in both r.events (old path) and n.events.active (new server-spawned path)
     let situation = null;
+    let situationType = null;
     for (const type of ["nation", "population", "military"]) {
-      const list = r.events?.active?.[type] || [];
-      const found = list.find((s) => s.id === situationId && s.status === "pending");
-      if (found) {
-        situation = found;
-        break;
-      }
+      // Check server-spawned situations on the nation
+      const nList = n.events?.active?.[type] || [];
+      const nFound = nList.find((s) => s.id === situationId && s.status === "pending");
+      if (nFound) { situation = nFound; situationType = type; break; }
+      // Check legacy r.events path
+      const rList = r.events?.active?.[type] || [];
+      const rFound = rList.find((s) => s.id === situationId && s.status === "pending");
+      if (rFound) { situation = rFound; situationType = type; break; }
     }
     check(situation, "Situation not found or already resolved");
     check(situation.status === "pending", "Situation is not pending");
-    const def = situation.definition;
+    const def = situation.definition || situation;
     check(def && def.choices && def.choices[choiceIndex], "Invalid choice index");
-    const events = globalThis.EventsSystem;
-    if (events && typeof events.resolveSituation === "function") {
-      events.resolveSituation(situation, choiceIndex);
-    } else {
-      situation.status = "resolved";
-      situation.resolvedAt = Date.now();
-      situation.resolvedChoice = choiceIndex;
-      const choice = def.choices[choiceIndex];
-      if (choice && choice.effects && situation.happinessPenaltyApplied) {
-        const stats = n.nationStats || {};
-        stats.happiness = Math.min(100, Math.max(0, (stats.happiness || 50) + 10));
+
+    // Mark resolved and remove happiness penalty
+    situation.status = "resolved";
+    situation.resolvedAt = Date.now();
+    situation.resolvedChoice = choiceIndex;
+    if (situation.happinessPenaltyApplied) {
+      const stats = n.nationStats || {};
+      stats.happiness = Math.min(100, Math.max(0, (stats.happiness || 50) + 10));
+      n.happiness = stats.happiness;
+      situation.happinessPenaltyApplied = false;
+    }
+
+    // Apply choice effects
+    const choice = def.choices[choiceIndex];
+    if (choice && choice.effects) {
+      const effects = choice.effects;
+      const stats = n.nationStats || {};
+      if (effects.happiness !== undefined) {
+        stats.happiness = Math.min(100, Math.max(0, (stats.happiness || 50) + effects.happiness));
         n.happiness = stats.happiness;
-        situation.happinessPenaltyApplied = false;
       }
-      if (choice && choice.effects) {
-        const effects = choice.effects;
-        if (effects.happiness !== undefined) {
-          const stats = n.nationStats || {};
-          stats.happiness = Math.min(100, Math.max(0, (stats.happiness || 50) + effects.happiness));
-          n.happiness = stats.happiness;
+      if (effects.money !== undefined) {
+        // Positive = flat gain; negative = % of current money
+        if (effects.money < 0) {
+          const pct = Math.min(20, Math.max(5, 5 + (Math.abs(effects.money) - 1000) * 15 / 14000));
+          n.money = Math.max(0, (n.money || 0) - Math.floor((n.money || 0) * pct / 100));
+        } else {
+          n.money = (n.money || 0) + effects.money;
         }
-        if (effects.money !== undefined) {
-          n.money = Math.max(0, (n.money || 0) + effects.money);
-        }
-        if (effects.disease !== undefined) {
-          const stats = n.nationStats || {};
-          stats.disease = Math.min(50, Math.max(0, (stats.disease || 10) + effects.disease));
-        }
-        if (effects.crime !== undefined) {
-          const stats = n.nationStats || {};
-          stats.crime = Math.min(80, Math.max(0, (stats.crime || 15) + effects.crime));
-        }
-        if (effects.pollution !== undefined) {
-          const stats = n.nationStats || {};
-          stats.pollution = Math.min(100, Math.max(0, (stats.pollution || 0) + effects.pollution));
-        }
-        if (effects.environment !== undefined) {
-          const stats = n.nationStats || {};
-          stats.environment = Math.min(100, Math.max(0, (stats.environment || 50) + effects.environment));
-        }
-        if (effects.literacy !== undefined) {
-          const stats = n.nationStats || {};
-          stats.literacy = Math.min(100, Math.max(0, (stats.literacy || 50) + effects.literacy));
-        }
+      }
+      if (effects.disease !== undefined) {
+        stats.disease = Math.min(50, Math.max(0, (stats.disease || 10) + effects.disease));
+      }
+      if (effects.crime !== undefined) {
+        stats.crime = Math.min(80, Math.max(0, (stats.crime || 15) + effects.crime));
+      }
+      if (effects.pollution !== undefined) {
+        stats.pollution = Math.min(500, Math.max(-500, (stats.pollution || 0) + effects.pollution));
+      }
+      if (effects.environment !== undefined) {
+        stats.environment = Math.min(100, Math.max(0, (stats.environment || 50) + effects.environment));
+      }
+      if (effects.population !== undefined) {
+        n.population = Math.max(0, Math.floor((n.population || 0) + effects.population));
+      }
+      if (effects.infra !== undefined) {
+        n.infra = Math.max(0, (n.infra || 0) + effects.infra);
+      }
+      if (effects.tech !== undefined) {
+        n.tech = Math.max(0, (n.tech || 0) + effects.tech);
       }
     }
+
     world.refresh(r);
-    broadcast();
   }
 
   setNationalPetAction(r, data) {
@@ -268,7 +318,7 @@ class NationManager {
     world.refresh(r);
     // Award XP for national pet change
     try {
-      world.xpGoalsSystem.awardChangeNationalPet(1, { newPet: n.nationalPet });
+      world.awardXP(r, 'changeNationalPet', 1);
     } catch(e) {}
   }
 

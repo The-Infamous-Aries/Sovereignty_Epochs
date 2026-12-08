@@ -53,22 +53,20 @@ class MilitaryManager {
         n.militaryPopulationCommitted[popUnitType] = (n.militaryPopulationCommitted[popUnitType] || 0) + amount;
       }
     }
-    if (q.populationImpact)
-      n.applyTemporaryPopulationReduction(q.populationImpact);
     if (q.happinessImpact)
       n.applyTemporaryHappinessReduction(q.happinessImpact);
     // Award XP via XP Goals System
     const unitXpMap = {
-      soldiers: 'awardTrainSoldiers',
-      tanks: 'awardTrainTanks',
-      aircraft: 'awardTrainAircraft',
-      ships: 'awardTrainShips',
-      missiles: 'awardBuyMissiles',
-      nukes: 'awardBuyNukes',
+      soldiers: 'trainSoldiers',
+      tanks: 'trainTanks',
+      aircraft: 'trainAircraft',
+      ships: 'trainShips',
+      missiles: 'buyMissiles',
+      nukes: 'buyNukes',
     };
-    const unitMethod = unitXpMap[type];
-    if (unitMethod && typeof world.xpGoalsSystem[unitMethod] === 'function') {
-      world.xpGoalsSystem[unitMethod](amount, { type, action: 'buyUnit' });
+    const unitSource = unitXpMap[type];
+    if (unitSource) {
+      world.awardXP(r, unitSource, amount, { type, action: 'buyUnit' });
     } else {
       r.player._awardExperience(amount * 8, 'Military training');
     }
@@ -175,8 +173,9 @@ class MilitaryManager {
       };
       // Award XP for declaring war (attacker) and being attacked (defender)
       try {
-        world.xpGoalsSystem.awardWarAttack(1, { warId: id, target: target.id });
-        world.xpGoalsSystem.awardWarDefend(1, { warId: id, target: target.id });
+        world.awardXP(r, 'warAttack', 1, { warId: id, target: target.id });
+        const targetR = world.rules.get(target.id);
+        if (targetR) world.awardXP(targetR, 'warDefend', 1, { warId: id, target: target.id });
       } catch(e) {}
       invite(world, world.state.wars[id]);
 
@@ -221,6 +220,14 @@ class MilitaryManager {
       if (w.peace.length === 2) {
         w.status = "ended";
         w.result = "White peace";
+        // Zero all counter pool entries on war end (units are destroyed, not returned)
+        for (const nationId of (w.participants || [])) {
+          if (w.counterUnits && w.counterUnits[nationId]) {
+            for (const type of ["soldiers", "tanks", "aircraft", "ships"]) {
+              w.counterUnits[nationId][type] = 0;
+            }
+          }
+        }
         warProcess(world, now);
       }
 
@@ -443,12 +450,14 @@ class MilitaryManager {
       key1:   { base: 10,   mult: 1.0, type: 'key' },
       key2:   { base: 7.5,  mult: 0.75, type: 'key' },
       key3:   { base: 5,    mult: 0.5, type: 'key' },
+      key4:   { base: 1,    mult: 0.25, type: 'key' },
+      key5:   { base: 0.5,  mult: 0.05, type: 'key' },
       chest1: { base: 1,    mult: 0.1, type: 'chest' },
       chest2: { base: 0.5,  mult: 0.05, type: 'chest' },
       chest3: { base: 0.1,  mult: 0.01, type: 'chest' },
       chest4: { base: 0.01, mult: 0.005, type: 'chest' },
     };
-    nation.equipment.keys   = nation.equipment.keys   || { key1: 0, key2: 0, key3: 0 };
+    nation.equipment.keys   = nation.equipment.keys   || { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 };
     nation.equipment.chests = nation.equipment.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 };
 
     for (const [drop, def] of Object.entries(drops)) {

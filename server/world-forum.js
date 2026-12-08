@@ -29,7 +29,7 @@ class ForumManager {
       now = world.clock();
     if (action === "proposeMotion") {
       world.check(
-        world.own(world.base.motionTypes, d.type) && /^(COLOR_|WORLD_)/.test(d.type),
+        world.own(world.base.motionTypes, d.type),
         "Unknown motion",
       );
       const def = world.base.motionTypes[d.type];
@@ -73,15 +73,9 @@ class ForumManager {
       };
       try {
         if (def.scope === "world") {
-          world.xpGoalsSystem.awardProposeWorldMotion(1, {
-            motionId: id,
-            motionType: d.type,
-          });
+          world.awardXP(r, 'proposeWorldMotion', 1);
         } else if (def.scope === "color") {
-          world.xpGoalsSystem.awardProposeColorMotion(1, {
-            motionId: id,
-            motionType: d.type,
-          });
+          world.awardXP(r, 'proposeColorMotion', 1);
         }
       } catch(e) {
         console.error(`Forum: XP award failed for proposeMotion ${id}:`, e.message);
@@ -109,17 +103,9 @@ class ForumManager {
       m.votes[n.id] = { vote: d.vote, faction: n.factionKey, at: now };
       try {
         if (m.scope === "world") {
-          world.xpGoalsSystem.awardVoteWorldMotion(1, {
-            motionId: m.id,
-            motionType: m.type,
-            vote: d.vote,
-          });
+          world.awardXP(r, 'voteWorldMotion', 1);
         } else if (m.scope === "color") {
-          world.xpGoalsSystem.awardVoteColorMotion(1, {
-            motionId: m.id,
-            motionType: m.type,
-            vote: d.vote,
-          });
+          world.awardXP(r, 'voteColorMotion', 1);
         }
       } catch(e) {
         console.error(`Forum: XP award failed for vote on motion ${m.id}:`, e.message);
@@ -228,21 +214,6 @@ class ForumManager {
     }
     if (type === "WORLD_NAME_CHANGE")
       result.newWorldName = world.text(result.newWorldName, "World name", 80, 3);
-    if (type === "WORLD_NUCLEAR_BAN")
-      world.check(
-        result.penaltyType === "immediate_disarmament",
-        "Only immediate disarmament is supported",
-      );
-    if (type === "WORLD_TRADE_REGULATION")
-      world.check(
-        result.tradeRestrictions === "none",
-        "Use a resource embargo motion for resource restrictions",
-      );
-    if (type === "WORLD_INFRASTRUCTURE_PROJECT")
-      world.check(
-        result.projectType === "infrastructure" && result.benefits >= 1,
-        "Infrastructure projects must grant at least 1 infrastructure",
-      );
     if ("duration" in result)
       world.check(
         result.duration >= 1 && result.duration <= 30,
@@ -334,15 +305,39 @@ class ForumManager {
           );
           break;
         case "COLOR_CHILD_LABOR":
-          m.happiness -= p.happinessPenalty || 0;
+          m.happiness -= p.happinessPenalty ?? 50;
           break;
         case "COLOR_NEW_BUILD_OBJECTIVE":
-          m.buildCost *= 1 - pct("buildingCostReduction") || 1;
+          m.buildCost *= 1 - (p.landPurchaseDiscount ?? 15) / 100;
+          m.upkeep *= 1 + (p.landUpkeepIncrease ?? 10) / 100;
           break;
         case "COLOR_RESTORATION_ACT":
-          m.buildCost *= 1 + pct("buildingCostReduction") || 1;
+          m.upkeep *= 1 - (p.landUpkeepDiscount ?? 15) / 100;
+          m.buildCost *= 1 + (p.landPurchaseIncrease ?? 10) / 100;
           break;
         // ══ WORLD MOTIONS ══
+        case "ADVANCED_GLOBAL_HEALTHCARE":
+          m.happiness += p.happinessBoost ?? 15;
+          m.tax *= 1 - (p.taxableIncomePenalty ?? 10) / 100;
+          break;
+        case "GREEN_GOALS":
+          m.pollutionLimit = Math.min(
+            m.pollutionLimit,
+            p.pollutionReduction ?? 30,
+          );
+          m.tax *= 1 - (p.taxableIncomePenalty ?? 10) / 100;
+          break;
+        case "CHILD_LABOR":
+          m.happiness -= p.happinessPenalty ?? 50;
+          break;
+        case "NEW_BUILD_OBJECTIVE":
+          m.buildCost *= 1 - (p.landPurchaseDiscount ?? 15) / 100;
+          m.upkeep *= 1 + (p.landUpkeepIncrease ?? 10) / 100;
+          break;
+        case "RESTORATION_ACT":
+          m.upkeep *= 1 - (p.landUpkeepDiscount ?? 15) / 100;
+          m.buildCost *= 1 + (p.landPurchaseIncrease ?? 10) / 100;
+          break;
         case "ANTI_NUCLEAR_MANDATE":
           m.nuclearBan = true;
           break;

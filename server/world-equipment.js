@@ -27,6 +27,7 @@ class EquipmentManager {
       items: result.items,
       tier: result.tier,
       keysConsumed: result.keysConsumed,
+      skeletonKeyGrantedKey: result.skeletonKeyGrantedKey,
     };
   }
 

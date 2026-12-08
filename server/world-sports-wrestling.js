@@ -13,6 +13,8 @@ const WrestlerSystem = require("../systems/Sports/wrestler-system");
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const script = new vm.Script(
+  fs.readFileSync(path.join(__dirname, "../entities/Team.js"), "utf8") +
+    "\n" +
   fs.readFileSync(path.join(__dirname, "../systems/Sports/team-player-system.js"), "utf8") +
     "\n" +
   fs.readFileSync(path.join(__dirname, "../systems/Sports/draft-system.js"), "utf8") +
@@ -75,7 +77,7 @@ class Sports {
     this.engine.hasWonder = (id, key) => !!world.nation(id).nation.wonders[key];
     this.engine.hasStadiumWonder = (id, sport) =>
       this.engine.hasWonder(id, `${sport}Stadium`);
-    if (saved) this.engine.setState(decode(saved.data));
+    if (saved?.data != null) this.engine.setState(decode(saved.data));
   }
   snapshot() {
     return {
@@ -167,7 +169,7 @@ class Sports {
         upgradeType: d.upgradeType,
       });
     } else if (action === "teamStarter") {
-      check(team.players.includes(d.playerId), "Player is not on your team");
+      check(team.players.has(d.playerId), "Player is not on your team");
       const p = e.players.get(d.playerId);
       check(!p.isInjured && !p.isRetired, "Player is unavailable");
       check(
@@ -450,35 +452,9 @@ class Sports {
   turn(at, day) {
     this.at = at;
     const e = this.engine;
-
-    // Drive the global season cycle (registration -> draft -> active -> championship -> offseason)
-    e.advanceSeasonCycle();
-
-    // Phase-specific processing
-    switch (e.seasonCycle.phase) {
-      case 'active':
-        e.processDailyGames();
-        break;
-      case 'leagueChampionship':
-      case 'worldChampionship':
-        e.processChampionshipGames();
-        break;
-      case 'offseason':
-        e.processOffseason();
-        break;
-    }
-
-    // Per-player development, retirement, injuries
-    for (const p of e.players.values()) {
-      if (day % 360 === 0) p.age++;
-      if (!p.isRetired) {
-        e.processPlayerDevelopment(p);
-        e.checkRetirement(p);
-      }
-    }
-    e.processInjuries();
-    e.processTeamRevenue();
-    e.processYouthAcademies();
+    // Delegate entirely to the engine's own turn() which correctly handles
+    // player development, retirement, injuries, season cycle, and games.
+    e.turn(at, day);
   }
   view(id) {
     const e = this.engine;
@@ -507,7 +483,7 @@ class Sports {
               upgradeCosts: Object.fromEntries(
                 e.stadiumUpgrades.map((key) => [
                   key,
-                  e.getUpgradeCost(key, t.stadium.upgrades[key] + 1),
+                  e.getUpgradeCost(key, (t.stadium[e.upgradeKeyMap[key]] || 0) + 1),
                 ]),
               ),
             },
@@ -543,6 +519,8 @@ class SportsWrestlingManager {
     this.wrestling = new WrestlingSystem(world, wrestlingSaved);
     // Wire WrestlerSystem into WrestlingSystem
     this.wrestling.wrestlerSystem = new WrestlerSystem(this.wrestling);
+    // Back-reference so WrestlingSystem can find the Sports engine
+    world.sportsWrestling = this;
   }
 
   // ══════════════════════════════════════════════════════════════════════════════
@@ -638,6 +616,7 @@ class SportsWrestlingManager {
       this.wrestling = new WrestlingSystem(this.world, saved.wrestling);
       this.wrestling.wrestlerSystem = new WrestlerSystem(this.wrestling);
     }
+    this.world.sportsWrestling = this;
   }
 }
 

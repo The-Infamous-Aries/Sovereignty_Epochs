@@ -81,19 +81,17 @@ class ActionDispatcher {
           n.buildingBasis[category] ||= {};
           n.buildingBasis[category][key] ||= [];
           n.buildingBasis[category][key].push(clone(q.cost));
-          if (category !== "improvements") {
+          if (category === "wonders") {
             n.buildTimers ||= {};
-            n.buildTimers[category] = world.state.day;
+            n.buildTimers.wonders = world.state.day;
           }
           r.player._onBuildingConstructed();
         } else {
           const rate = n.projects.salvageYard
-            ? { improvements: 0.15, projects: 0.1, wonders: 0.05 }[category] *
+            ? { improvements: 0.33, projects: 0.25, wonders: 0.17 }[category] *
               (n.wonders.enhancedSalvage ? 2 : 1)
             : 0;
           const paid = n.buildingBasis?.[category]?.[key]?.pop() || def.cost;
-          n.buildTimers ||= {};
-          n.buildTimers.projects = world.state.day;
           world.pay(
             n,
             Object.fromEntries(
@@ -102,7 +100,6 @@ class ActionDispatcher {
             -1,
           );
           n[category][key]--;
-          if (category === "projects") n.buildTimers.projects = world.state.day;
         }
         break;
       }
@@ -114,6 +111,10 @@ class ActionDispatcher {
         break;
       case "develop": {
         world.buildingMgr.develop(r, data);
+        break;
+      }
+      case "developSell": {
+        world.buildingMgr.developSell(r, data);
         break;
       }
       case "elect":
@@ -431,6 +432,8 @@ class ActionDispatcher {
       case "allianceTransfer":
       case "allianceDeposit":
       case "allianceWithdraw":
+      case "allianceUpgradeSkill":
+      case "allianceRemoveTreaty":
         world.diplomacyMgr.allianceAction(r, action, data);
         break;
       case "proposeMotion":
@@ -463,16 +466,53 @@ class ActionDispatcher {
         break;
       case "settings": {
         const { group, key, value } = data;
+        const UI_KEYS = new Set([
+          'musicEnabled', 'musicVolume', 'theme', 'textSize', 'reduceMotion',
+          'flagImage', 'nationalFood', 'nationalWater', 'nationalPet'
+        ]);
+        const CUSTOM_IMAGE_KEYS = new Set([
+          'flagImage', 'militaryUnits', 'nationalFood', 'nationalWater', 'nationalPet'
+        ]);
+        const INVENTORY_KEYS = new Set(['reverseTierOrder']);
+
         check(
-          ["notifications", "privacy", "ui", "customImages"].includes(group) &&
-            r.player.settings &&
-            r.player.settings[group] !== undefined &&
-            (group === "customImages"
-              ? ["flagImage","militaryUnits","nationalFood","nationalWater","nationalPet"].includes(key)
-              : own(r.player.settings[group], key)),
-          "Invalid setting",
+          ['notifications', 'privacy', 'ui', 'customImages', 'inventory'].includes(group),
+          'Invalid setting group'
         );
-        r.player.settings[group][key] = value;
+
+        if (group === 'notifications' || group === 'privacy') {
+          // Key must already exist on the player's settings object
+          check(
+            r.player.settings?.[group] !== undefined &&
+            own(r.player.settings[group], key),
+            'Invalid setting key'
+          );
+        } else if (group === 'ui') {
+          check(UI_KEYS.has(key), 'Invalid setting key');
+          if (key === 'musicVolume') {
+            check(
+              Number.isInteger(value) && value >= 0 && value <= 100,
+              'musicVolume must be an integer 0–100'
+            );
+          }
+        } else if (group === 'customImages') {
+          check(CUSTOM_IMAGE_KEYS.has(key), 'Invalid setting key');
+        } else if (group === 'inventory') {
+          check(INVENTORY_KEYS.has(key), 'Invalid setting key');
+        }
+
+        // Route to correct location
+        if (group === 'inventory') {
+          r.player.settings.inventoryLayout = r.player.settings.inventoryLayout || {};
+          r.player.settings.inventoryLayout[key] = value;
+        } else if (group === 'customImages') {
+          // customImages keys are stored on player.settings.customImages
+          r.player.settings.customImages = r.player.settings.customImages || {};
+          r.player.settings.customImages[key] = value;
+        } else {
+          r.player.settings[group] = r.player.settings[group] || {};
+          r.player.settings[group][key] = value;
+        }
         break;
       }
       case "treatyPropose":
@@ -507,6 +547,7 @@ class ActionDispatcher {
       case "declareWar":
       case "attack":
       case "peace":
+      case "setCounter":
         world.warMgr.warAction(r, action, data);
         break;
       case "setFlag":
@@ -542,6 +583,40 @@ class ActionDispatcher {
       case "buyChest":
         world.equipmentMgr.buyChestAction(r, data);
         break;
+      case "claimGoal": {
+        const { period, goalId } = data;
+        check(
+          ['daily', 'weekly', 'monthly'].includes(period),
+          'Invalid period'
+        );
+        check(typeof goalId === 'string' && goalId.length > 0, 'Invalid goalId');
+        const goalSys = world.goalSystems.get(r.nation.id);
+        check(goalSys, 'Goal system not found for this account');
+        goalSys.claimGoal(goalId, period);
+        break;
+      }
+      case "claimPeriodBonus": {
+        const { period } = data;
+        check(
+          ['daily', 'weekly', 'monthly'].includes(period),
+          'Invalid period'
+        );
+        const goalSys = world.goalSystems.get(r.nation.id);
+        check(goalSys, 'Goal system not found for this account');
+        goalSys.claimPeriodBonus(period);
+        break;
+      }
+      case "refreshGoals": {
+        const { period } = data;
+        check(
+          ['daily', 'weekly', 'monthly'].includes(period),
+          'Invalid period'
+        );
+        const goalSys = world.goalSystems.get(r.nation.id);
+        check(goalSys, 'Goal system not found for this account');
+        goalSys.refreshGoals(period);
+        break;
+      }
       default:
         throw new Error("Unknown action");
     }
@@ -564,6 +639,14 @@ class ActionDispatcher {
           r.nation.money >= result.cost.money,
           "Insufficient money for the full purchase",
         );
+      } else if (action === "developSell") {
+        quantity(data.amount, 1000);
+        const kinds = { land: true, infra: true, tech: true };
+        check(kinds[data.kind], 'Unknown development kind');
+        const simulated = createRules(world.state.day, r.snapshot());
+        const refund = world.buildingMgr.developSell(simulated, data, true);
+        result.cost = { money: -refund };
+        result.canAct = true;
       } else if (["government", "religion"].includes(action)) {
         world.nationMgr.choiceCheck(r, action, data);
       } else if (["declareWar", "attack"].includes(action)) {

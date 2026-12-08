@@ -20,6 +20,7 @@ const { CasinoManager } = require("./world-casino");
 const { ElectionManager } = require("./world-elect");
 const { TerritoryManager } = require("./world-claim");
 const { NationManager } = require("./world-nation");
+const { CurrencyManager, worldBankRecord } = require("./world-currency");
 const { ViewManager } = require("./world-view");
 const { ActionDispatcher } = require("./world-actions");
 const research = require("./research");
@@ -38,14 +39,14 @@ const KenoSystem = require("../systems/Casino/keno-system.js");
 const ScratchOffSystem = require("../systems/Casino/scratch-off-system.js");
 const BlackjackSystem = require("../systems/Casino/cards/blackjack-system.js");
 const GamblerDiceSystem = require("../systems/Casino/dice/gambler-dice-system.js");
+const { AIManager } = require("./ai-manager.js");
+const { HivemindManager } = require("./hivemind-manager.js");
 const { EQUIPMENT_WORLD_BANK_PRICES } = require("../assets/data/equipment/chests.js");
 const XPGoalsSystem = require("../systems/XP/xp-goals-system.js");
-const xpGoalsSystem = new XPGoalsSystem();
-const xpGoals = xpGoalsSystem;
+const { getNextResetInstant } = require("../systems/XP/xp-goals-system.js");
 const edictSystem = new EdictSystem();
 const equipmentSystem = new EquipmentLootSystem();
 equipmentSystem.initialize();
-xpGoalsSystem.setEquipmentSystem(equipmentSystem);
 const tradeAidSystem = new TradeAidSystem();
 tradeAidSystem.initialize();
 const relicSystem = new RelicSystem();
@@ -108,7 +109,7 @@ const CURRENCIES = {
   talon: { key: 'talon', name: 'Talon', abbrev: 'TLN', symbol: 'â‚®', baseRate: 100 },
 };
 
-const PET_ICONS = [
+var PET_ICONS = [
   'Axolotl','Anteater','Ant','Alligator','Badger','Bat','Beaver','Bee','Beetle','Bison',
   'BlueTang','Camel','Cardinal','Cat','Centipede','Cheetah','Chicken','Clownfish','Cow','Crab',
   'Crow','Deer','Dog','Dolphin','Duck','Eagle','Elephant','Emu','Firefly','Fox',
@@ -136,9 +137,70 @@ class World {
     this.rules = new Map();
     this.base = createRules();
     research.validate(this.base.research);
-    // SportsWrestlingManager owns both Sports and Wrestling sub-systems.
-    // Must be instantiated before restore() so restore can delegate to it.
+
+    // -- Primitive constants / module-level singletons ----------------------
+    // These are plain assignments with no dependencies on world state,
+    // so they must be set before restore() and advance() run.
+    this.check = check;
+    this.text = text;
+    this.own = own;
+    this.CURRENCIES = CURRENCIES;
+    this.PET_ICONS_UNIQUE = PET_ICONS_UNIQUE;
+    this.TICKET_COST = TICKET_COST;
+    this.MAX_TICKETS_PER_NATION = MAX_TICKETS_PER_NATION;
+    this.TICKET_PICK_COUNT = TICKET_PICK_COUNT;
+    this.CLAIM_WINDOW_MS = CLAIM_WINDOW_MS;
+    this.unitUpkeep = unitUpkeep;
+    this.casinoSystem = casinoSystem;
+    this.kenoSystem = kenoSystem;
+    this.scratchOffSystem = scratchOffSystem;
+    this.blackjackSystem = blackjackSystem;
+    this.gamblerDiceSystem = gamblerDiceSystem;
+    this.sovereignWheelSystem = sovereignWheelSystem;
+    this.categories = categories;
+    this.goalSystems = new Map();
+    this.equipmentSystem = equipmentSystem;
+    this.edictSystem = edictSystem;
+    this.tradeAidSystem = tradeAidSystem;
+
+    // -- Managers ------------------------------------------------------------
+    // All managers must be assigned before restore() and advance() so that
+    // any tick/turn/process methods called during startup can resolve them.
+    // SportsWrestlingManager is first because restore() delegates to it.
     this.sportsWrestlingMgr = new SportsWrestlingManager(this);
+    this.core = new WorldCore(this);
+    this.buildingMgr = new BuildingManager(this);
+    this.militaryMgr = new MilitaryManager(this);
+    this.tradeMgr = new TradeManager(this);
+    this.diplomacyMgr = new DiplomacyManager(this);
+    this.warMgr = new WarManager(this);
+    this.forumMgr = new ForumManager(this);
+    if (!this.base.motionTypes) {
+      this.base.motionTypes = this.forumMgr.defaultMotionTypes();
+    }
+    this.chatMgr = new ChatManager(this);
+    this.lotteryMgr = new LotteryManager(this);
+    this.diseaseMgr = new DiseaseManager(this);
+    this.casinoMgr = new CasinoManager(this);
+    this.equipmentMgr = new EquipmentManager(this);
+    this.loginMgr = new LoginManager(this);
+    this.researchMgr = new ResearchManager(this);
+    this.electionMgr = new ElectionManager(this);
+    this.claimMgr = new TerritoryManager(this);
+    this.nationMgr = new NationManager(this);
+    // Currency rate engine (spec world-bank-fix): owns
+    // world.state.worldBank.{currencyRates, currencyHistory, spending}.
+    this.currencyMgr = new CurrencyManager(this);
+    // Backward-compat aliases: SportsWrestlingManager owns both sub-systems
+    this.sports = this.sportsWrestlingMgr.sports;
+    this.wrestling = this.sportsWrestlingMgr.wrestling;
+    this.viewMgr = new ViewManager(this);
+    this.actionMgr = new ActionDispatcher(this, categories);
+    this.aiManager = new AIManager();
+    this.hivemindManager = new HivemindManager();
+
+    // -- Load save + run first tick -------------------------------------------
+    // restore() and advance() run last so all managers are available to them.
     const saved =
       file && fs.existsSync(file)
         ? (() => {
@@ -167,63 +229,38 @@ class World {
         messages: [],
         wars: {},
         worldBank: {},
-        lottery: { pool: 0, tickets: {}, nextTicketId: 1, drawings: [], currentDrawing: null, lastDrawing: null },
+        lottery: { pool: 0, tickets: {}, nextTicketId: 1, drawings: [], currentDrawing: null, lastDrawing: null, seeded10M: false },
         worldName: "Epochus",
         receipts: {},
         bugReports: [],
         debugErrors: [],
         moderationHistory: [],
         citizens: {},
-        xpGoalsState: null,
       },
     );
-    this.advance(now());
-    this.check = check;
-    this.text = text;
-    this.own = own;
-    this.CURRENCIES = CURRENCIES;
-    this.PET_ICONS_UNIQUE = PET_ICONS_UNIQUE;
-    this.TICKET_COST = TICKET_COST;
-    this.MAX_TICKETS_PER_NATION = MAX_TICKETS_PER_NATION;
-    this.TICKET_PICK_COUNT = TICKET_PICK_COUNT;
-    this.CLAIM_WINDOW_MS = CLAIM_WINDOW_MS;
-    this.unitUpkeep = unitUpkeep;
-    this.casinoSystem = casinoSystem;
-    this.kenoSystem = kenoSystem;
-    this.scratchOffSystem = scratchOffSystem;
-    this.blackjackSystem = blackjackSystem;
-    this.gamblerDiceSystem = gamblerDiceSystem;
-    this.sovereignWheelSystem = sovereignWheelSystem;
-    this.categories = categories;
-    this.xpGoalsSystem = xpGoalsSystem;
-    this.equipmentSystem = equipmentSystem;
-    this.edictSystem = edictSystem;
-    this.tradeAidSystem = tradeAidSystem;
-    this.core = new WorldCore(this);
-    this.buildingMgr = new BuildingManager(this);
-    this.militaryMgr = new MilitaryManager(this);
-    this.tradeMgr = new TradeManager(this);
-    this.diplomacyMgr = new DiplomacyManager(this);
-    this.warMgr = new WarManager(this);
-    this.forumMgr = new ForumManager(this);
-    if (!this.base.motionTypes) {
-      this.base.motionTypes = this.forumMgr.defaultMotionTypes();
+    // â”€â”€ One-time population seed migration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Runs once to seed nations that were created before the new formula
+    // (land Ã— infra Ã— age based, tech as multiplier) was introduced.
+    // The popSeed flag in world.state.migrations prevents re-running.
+    if (!this.state.migrations?.popSeed) {
+        let seeded = 0;
+        for (const [id, r] of this.rules) {
+            const n = r.nation;
+            if (n.land > 0 && n.infra > 0 && n.population === 0) {
+                try {
+                    this.refresh(r);
+                    seeded++;
+                } catch (e) {
+                    console.error(`popSeed: failed to refresh nation ${n.name || id}:`, e.message);
+                }
+            }
+        }
+        this.state.migrations = { ...(this.state.migrations || {}), popSeed: true };
+        this.save();
+        if (seeded > 0) console.log(`popSeed migration: seeded population for ${seeded} nations`);
     }
-    this.chatMgr = new ChatManager(this);
-    this.lotteryMgr = new LotteryManager(this);
-    this.diseaseMgr = new DiseaseManager(this);
-    this.casinoMgr = new CasinoManager(this);
-    this.equipmentMgr = new EquipmentManager(this);
-    this.loginMgr = new LoginManager(this);
-    this.researchMgr = new ResearchManager(this);
-    this.electionMgr = new ElectionManager(this);
-    this.claimMgr = new TerritoryManager(this);
-    this.nationMgr = new NationManager(this);
-    // Backward-compat aliases: SportsWrestlingManager owns both sub-systems
-    this.sports = this.sportsWrestlingMgr.sports;
-    this.wrestling = this.sportsWrestlingMgr.wrestling;
-    this.viewMgr = new ViewManager(this);
-    this.actionMgr = new ActionDispatcher(this, categories);
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    this.advance(now());
   }
   restore(state) {
     check(state.version === 1, "Unsupported world save version");
@@ -233,32 +270,30 @@ class World {
     this.state.aid ||= {};
     this.state.citizens ||= {};
     this.state.lottery ||= { pool: 0, tickets: {}, nextTicketId: 1, drawings: [], currentDrawing: null, lastDrawing: null };
+    if (!this.state.lottery.seeded10M) {
+      this.state.lottery.pool = Math.max(this.state.lottery.pool || 0, 10_000_000);
+      this.state.lottery.seeded10M = true;
+    }
     this.state.worldBank ||= {};
     this.state.worldBank.currencyRates ||= {};
     for (const [key, cfg] of Object.entries(CURRENCIES)) {
       this.state.worldBank.currencyRates[key] ??= cfg.baseRate;
     }
-    if (this.state.xpGoalsState) {
-      try {
-        Object.assign(xpGoalsSystem, XPGoalsSystem.deserialize(this.state.xpGoalsState));
-      } catch (e) {
-        console.error('Failed to restore XP Goals state:', e.message);
-      }
-    }
     this.state.globalResources ||= {};
     this.state.tradeAidSlots ||= {};
-    this.state.relics ||= { activeRelics: [], lastSpawnDay: 0 };
+    this.state.relics ||= { activeRelics: [], lastSpawnAt: 0, lastSpawnedRelicId: null, nextSpawn1At: 0, nextSpawn2At: 0, cycleStartedAt: 0, spawn1Fired: false, spawn2Fired: false };
     this.resourceSystem = new ResourceSystem();
     this.resourceSystem.initialize();
     tradeAidSystem.restore(this.state.tradeAidSlots);
     relicSystem.restore(this.state.relics);
+    this.relicSystem = relicSystem; // expose so world-view.js can read live activeRelics
     if (!this.state.worldBank.seeded) {
       this.state.worldBank.seeded = true;
     }
     // Seed World Bank inventory/targets for equipment keys & chests
     this.state.worldBank.inventory = this.state.worldBank.inventory || {};
     this.state.worldBank.targets = this.state.worldBank.targets || {};
-    const wbKeys = { key1: 5, key2: 3, key3: 2 };
+    const wbKeys = { key1: 5, key2: 3, key3: 2, key4: 1, key5: 1 };
     const wbChests = { chest1: 10, chest2: 6, chest3: 4, chest4: 2 };
     for (const [k, v] of Object.entries(wbKeys)) {
       if (this.state.worldBank.inventory[k] === undefined) this.state.worldBank.inventory[k] = v;
@@ -292,6 +327,36 @@ class World {
     for (const w of Object.values(state.wars)) ensure(w);
     for (const r of this.rules.values()) this.refresh(r, state.lastProcessed);
     this.sportsWrestlingMgr.restore(state);
+    // Build per-account goal systems
+    this.goalSystems = new Map();
+    for (const [id, r] of this.rules) {
+      const saved = state.goalSystemsState?.[id];
+      let sys;
+      if (saved) {
+        try {
+          sys = XPGoalsSystem.deserialize(saved);
+        } catch (e) {
+          console.error('Failed to deserialize goal system for', id, e.message);
+          sys = new XPGoalsSystem();
+        }
+      } else {
+        sys = new XPGoalsSystem();
+      }
+      sys.setRefs(r.player, r.nation);
+      sys.setEquipmentSystem(equipmentSystem);
+      if (!saved) {
+        const now = this.clock();
+        sys.generateGoalsForPeriod('daily');
+        sys.generateGoalsForPeriod('weekly');
+        sys.generateGoalsForPeriod('monthly');
+        sys.lastReset = { daily: now - 1, weekly: now - 1, monthly: now - 1 };
+      }
+      this.goalSystems.set(id, sys);
+    }
+    // Migrate: remove old single-instance state key
+    if (state.xpGoalsState) {
+      delete state.xpGoalsState;
+    }
     rankings.ensure(this);
     if (state.casino) casinoSystem.setState(state.casino);
     // Initialize casino data for all nations
@@ -299,13 +364,45 @@ class World {
       casinoSystem.ensureCasino(r.nation);
       r.casino = casinoSystem.getCasino(r.nation);
     }
+    // Expire sessions belonging to accounts that never completed nation setup.
+    // This ensures returning users see the nation creation form rather than a
+    // blank game screen. Sessions for accounts WITH nations are left untouched.
+    if (this.state.sessions && this.state.accounts) {
+      const now = Date.now();
+      for (const [token, session] of Object.entries(this.state.sessions)) {
+        if (!session || session.expires <= now) continue;
+        const accountId = session.id;
+        if (accountId && this.state.accounts[accountId] && !this.state.nations?.[accountId]) {
+          // Account exists but has no nation ï¿½ expire this session so the
+          // user is routed to nation setup on their next visit.
+          session.expires = 0;
+        }
+      }
+    }
+    // Seed / re-discover AI nations (must run after all rules are restored)
+    this.aiManager.seed(this);
+    // Seed / re-discover the Hive Mind alliance
+    this.hivemindManager.seed(this);
   }
   snapshot() {
     return clone({
       ...this.state,
+      relics: {
+        activeRelics: relicSystem.activeRelics,
+        lastSpawnAt: relicSystem.lastSpawnAt,
+        lastSpawnedRelicId: relicSystem.lastSpawnedRelicId,
+        nextSpawn1At: relicSystem.nextSpawn1At,
+        nextSpawn2At: relicSystem.nextSpawn2At,
+        cycleStartedAt: relicSystem.cycleStartedAt,
+        spawn1Fired: relicSystem.spawn1Fired,
+        spawn2Fired: relicSystem.spawn2Fired,
+      },
       sports: this.sportsWrestlingMgr.snapshot(),
       tradeAidSlots: tradeAidSystem.slots,
       casino: casinoSystem.getState(),
+      goalSystemsState: Object.fromEntries(
+        [...this.goalSystems.entries()].map(([id, sys]) => [id, sys.serialize()])
+      ),
       nations: Object.fromEntries(
         [...this.rules].map(([id, r]) => [id, r.snapshot()]),
       ),
@@ -328,7 +425,6 @@ class World {
     const previous = this.snapshot();
     try {
       const result = fn();
-      this.state.xpGoalsState = xpGoalsSystem.serialize();
       rankings.record(this, this.processingAt ?? this.clock());
       this.state.revision++;
       this.save();
@@ -342,10 +438,10 @@ class World {
     return this.core.nation(id);
   }
   register(username, passwordHash, nationData, existingId = null) {
-    username = text(username, "Username", 32, 3);
+    username = text(username, "Username", 32, 2);
     check(
-      /^[a-zA-Z0-9_-]+$/.test(username),
-      "Username may contain letters, numbers, _ and -",
+      /^[a-zA-Z0-9_ \-]+$/.test(username),
+      "Username may contain letters, numbers, spaces, _ and -",
     );
     // Username uniqueness only applies when creating a brand-new account.
     if (!existingId) {
@@ -419,6 +515,16 @@ class World {
       }
       this.rules.set(id, r);
       this.refresh(r);
+      // Create per-account XPGoalsSystem
+      const goalSys = new XPGoalsSystem();
+      goalSys.setRefs(r.player, r.nation);
+      goalSys.setEquipmentSystem(equipmentSystem);
+      goalSys.generateGoalsForPeriod('daily');
+      goalSys.generateGoalsForPeriod('weekly');
+      goalSys.generateGoalsForPeriod('monthly');
+      const now = this.clock();
+      goalSys.lastReset = { daily: now - 1, weekly: now - 1, monthly: now - 1 };
+      this.goalSystems.set(id, goalSys);
       saveAccount(this.state.accounts[id]).catch(err =>
         console.error('Failed to persist account on register:', err.message)
       );
@@ -538,6 +644,181 @@ class World {
     }
     return out;
   }
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // MULTI-CURRENCY PAYMENT CORE (world-bank-fix, Task 1.2)
+  // One foreign-currency point is worth its live rate in aurel.
+  // currencyBalances.aurel counts 1:1 with money.
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  balanceFor(n) {
+    let value = Math.max(0, n.money || 0);
+    const balances = n.currencyBalances;
+    if (!balances) return value;
+    for (const [key, bal] of Object.entries(balances)) {
+      if (!bal || bal <= 0) continue;
+      value += key === 'aurel' ? bal : bal * this.getCurrencyRate(key);
+    }
+    return value;
+  }
+
+  affordabilityMulti(n, cost) {
+    const money = (cost && cost.money) || 0;
+    // Prototype-qualified call: works when `this` is a minimal harness that
+    // only provides getCurrencyRate (see tests/world-payment-core.test.js).
+    if (World.prototype.balanceFor.call(this, n) + 1e-9 < money) {
+      return [`Need ${money.toLocaleString()} money`];
+    }
+    return [];
+  }
+
+  payMulti(n, cost) {
+    const money = (cost && cost.money) || 0;
+    if (World.prototype.affordabilityMulti.call(this, n, { money }).length > 0) {
+      return false;
+    }
+
+    let remaining = money;
+    const moneyBal = Math.max(0, n.money || 0);
+    const fromMoney = Math.min(moneyBal, remaining);
+    n.money = moneyBal - fromMoney;
+    remaining -= fromMoney;
+
+    if (remaining > 0 && n.currencyBalances) {
+      const balances = n.currencyBalances;
+
+      // Aurel balance is money-equivalent 1:1.
+      const aurelBal = Math.max(0, balances.aurel || 0);
+      if (aurelBal > 0) {
+        const fromAurel = Math.min(aurelBal, remaining);
+        balances.aurel = aurelBal - fromAurel;
+        remaining -= fromAurel;
+      }
+
+      if (remaining > 0) {
+        // Foreign balances in descending live-rate order, floored conversions.
+        const foreign = Object.entries(balances)
+          .filter(([key, bal]) => key !== 'aurel' && bal > 0)
+          .sort(
+            (a, b) =>
+              this.getCurrencyRate(b[0]) - this.getCurrencyRate(a[0]),
+          );
+        for (const [key, bal] of foreign) {
+          const rate = this.getCurrencyRate(key);
+          if (!rate || rate <= 0) continue;
+          const need = remaining / rate;
+          const spend = Math.min(bal, Math.ceil(need));
+          balances[key] = bal - spend;
+          remaining -= spend * rate;
+          if (remaining <= 0) break;
+        }
+      }
+    }
+    return true;
+  }
+
+  creditMulti(n, amount) {
+    const primary = n.currency || 'aurel';
+    if (!n.currencyBalances) {
+      n.money = (n.money || 0) + amount;
+      return;
+    }
+    if (primary === 'aurel') {
+      n.currencyBalances.aurel = (n.currencyBalances.aurel || 0) + amount;
+      return;
+    }
+    const rate = this.getCurrencyRate(primary) || 100;
+    n.currencyBalances[primary] =
+      (n.currencyBalances[primary] || 0) + Math.floor(amount / rate);
+  }
+
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // LOAN LIMIT (world-bank-fix, Task 4.2)
+  // Returns the remaining credit available to a nation:
+  //   max(90 Ã— floor(taxRevenue), 250_000) âˆ’ total owed on active loans, min 0
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  loanLimitFor(n) {
+    const cap = Math.max(90 * Math.floor(n.taxRevenue || 0), 250_000);
+    const activeOwed = (n.loans || [])
+      .filter((l) => l.status === 'active')
+      .reduce((s, l) => s + (l.owed || 0), 0);
+    return Math.max(0, cap - activeOwed);
+  }
+
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // AUTO REPAYMENTS (world-bank-fix, Task 5.2)
+  // Per-turn, per-nation: pay floor(taxRevenue Ã— 0.15) split across active loans
+  // proportionally by owed amount; interest (payment Ã— loan.rate) routes into
+  // world.state.lottery.pool; payments clamped to available multi-currency funds.
+  //
+  // Algorithm 4 from design.md.
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  processAutoRepayments(n) {
+    const active = (n.loans || []).filter((l) => l.status === 'active' && l.owed > 0);
+    if (active.length === 0) return;
+
+    const budget = Math.floor((n.taxRevenue || 0) * 0.15);
+    if (budget <= 0) return;
+
+    const payable = Math.min(budget, Math.floor(this.balanceFor(n)));
+    if (payable <= 0) return;
+
+    const totalOwed = active.reduce((s, l) => s + l.owed, 0);
+    if (totalOwed <= 0) return;
+
+    // Ensure lottery pool is initialised.
+    if (!this.state.lottery) this.state.lottery = {};
+    if (typeof this.state.lottery.pool !== 'number') this.state.lottery.pool = 0;
+
+    let totalPaid = 0;
+    let totalInterest = 0;
+
+    for (const loan of active) {
+      // Proportional share of the payable budget for this loan.
+      const rawPayment = Math.floor(payable * loan.owed / totalOwed);
+      // Actual deduction is capped to what is still owed (prevents over-payment).
+      const actualPayment = Math.min(rawPayment, loan.owed);
+      const interest = Math.floor(actualPayment * (loan.rate || 0.2));
+
+      loan.owed = Math.max(0, loan.owed - rawPayment);
+      if (loan.owed <= 0) loan.status = 'repaid';
+
+      totalPaid += actualPayment;
+      totalInterest += interest;
+    }
+
+    this.state.lottery.pool += totalInterest;
+    this.payMulti(n, { money: totalPaid });
+  }
+
+
+  // ── Currency cost modifier (spec: currency-investment, Tasks 8/9/10) ────────
+  // Returns the arithmetic mean of the 5 currencies OTHER than excludeKey.
+  // The player's own currency is excluded so it doesn't contaminate the benchmark.
+  worldAvgCurrencyRate(excludeKey) {
+    const rates = (this.state.worldBank && this.state.worldBank.currencyRates) || {};
+    const others = Object.entries(rates).filter(([k]) => k !== excludeKey);
+    if (others.length === 0) return 100_000;
+    const sum = others.reduce((s, [, v]) => s + (Number.isFinite(v) ? v : 100_000), 0);
+    return sum / others.length;
+  }
+
+  // Returns the currency-weighted cost modifier for a nation.
+  // modifier < 1 when player currency is strong (costs cheaper),
+  // modifier > 1 when player currency is weak (costs more expensive).
+  currencyCostModifier(nation) {
+    const BASE_RATE = 100_000;
+    const K_UP   = 0.01086;  // gentle slope up (strong currency = cheaper)
+    const K_DOWN = 0.02172;  // steeper slope down (weak currency = pricier)
+    const currencyKey = (nation && nation.currency) || 'aurel';
+    const rate    = this.getCurrencyRate(currencyKey);
+    const avgRate = this.worldAvgCurrencyRate(currencyKey);
+    const ref     = (BASE_RATE + avgRate) / 2;
+    const lnRatio = Math.log(rate / ref);
+    if (!Number.isFinite(lnRatio)) return 1.0;
+    const modifier = rate >= ref
+      ? 1 - lnRatio * K_UP
+      : 1 - lnRatio * K_DOWN;
+    return Number.isFinite(modifier) ? modifier : 1.0;
+  }
   worldBankPrice(resourceKey, stage = null, nation = null) {
     const price = this.resourceSystem.getWorldBankPrice(
       resourceKey,
@@ -620,7 +901,11 @@ class World {
               // Award XP to newly elected congress representatives
               try {
                 election.representatives[faction].forEach((repId) => {
-                  xpGoalsSystem.awardElectedCongress(1, { faction, electedAt: now });
+                  const repR = this.rules.get(repId);
+                  if (repR) {
+                    const sys = this.goalSystems.get(repId);
+                    if (sys) sys.awardXP('electedCongress', 1, { faction, electedAt: now });
+                  }
                 });
               } catch(e) {}
             }
@@ -724,25 +1009,11 @@ class World {
             }
             m.support = support;
             m.status = support >= m.threshold ? "passed" : "failed";
-            m.effectEndsAt = at + (m.parameters.duration || 7) * DAY;
+            const def = this.base.motionTypes[m.type];
+            m.effectEndsAt = def?.neutral ? null : at + (m.parameters.duration || 7) * DAY;
             if (m.status === "passed") {
               if (m.type === "WORLD_NAME_CHANGE")
                 this.state.worldName = m.parameters.newWorldName;
-              if (m.type === "WORLD_NUCLEAR_BAN")
-                for (const r of this.rules.values())
-                  this.removeUnits(
-                    r.nation,
-                    "nukes",
-                    r.nation.militaryUnits.nukes,
-                  );
-              if (m.type === "WORLD_INFRASTRUCTURE_PROJECT")
-                for (const r of this.rules.values()) {
-                  const cost = m.parameters.costPerNation || 0;
-                  if (r.nation.money >= cost) {
-                    r.nation.money -= cost;
-                    r.nation.infra += Number(m.parameters.benefits) || 1;
-                  }
-                }
             }
           }
           this.warMgr.process(this, at);
@@ -755,7 +1026,7 @@ class World {
               const a = w.attacker,
                 b = w.defender,
                 totals = sidesDamage(w);
-              this.processRoundCasualties(w);
+              this.militaryMgr.processRoundCasualties(w);
               if (totals.attacker !== totals.defender)
                 w.wins[totals.attacker > totals.defender ? a : b]++;
               if (Math.max(...Object.values(w.wins)) >= 2 || w.round === 3) {
@@ -766,6 +1037,14 @@ class World {
                     : w.wins[a] > w.wins[b]
                       ? a
                       : b;
+                // Zero all counter pool entries on war end (units are destroyed, not returned)
+                for (const nationId of (w.participants || [])) {
+                  if (w.counterUnits && w.counterUnits[nationId]) {
+                    for (const type of ["soldiers", "tanks", "aircraft", "ships"]) {
+                      w.counterUnits[nationId][type] = 0;
+                    }
+                  }
+                }
                 for (const id of w.participants) {
                   const r = this.nation(id),
                     n = r.nation;
@@ -798,10 +1077,38 @@ class World {
           }
           if (this.state.startedAt + (this.state.day + 1) * HOUR <= at) {
             this.state.day++;
-            // Weekly relic spawn + decay (state.day % 7 === 0)
-            if (this.state.day % 7 === 0) {
-              relicSystem.spawnWeeklyRelic(this);
-              relicSystem.decayWeeklyRelics(this);
+            // Currency rates update once per game-day (not per nation) â€”
+            // runs before the per-nation processTurn loop below so every
+            // nation's turn sees this day's live rates.
+            try {
+              this.currencyMgr.updateRates(this);
+            } catch (e) {
+              console.error("currencyMgr.updateRates failed:", e.message);
+            }
+            // Mirror the currency state to the worldbank database so rates
+            // and history survive restarts alongside the world save.
+            try {
+              saveWorldBank(worldBankRecord(this)).catch((e) =>
+                console.error("Failed to persist world bank currency rates:", e.message)
+              );
+            } catch (e) {
+              console.error("worldBankRecord failed:", e.message);
+            }
+            // Real-time relic spawn checks and expiry (runs every turn)
+            {
+              const relicNow = at; // at = wall-clock ms, already in scope
+              relicSystem.checkSpawns(this, relicNow);
+              relicSystem.decayRelics(this, relicNow);
+              this.state.relics = {
+                activeRelics: relicSystem.activeRelics,
+                lastSpawnAt: relicSystem.lastSpawnAt,
+                lastSpawnedRelicId: relicSystem.lastSpawnedRelicId,
+                nextSpawn1At: relicSystem.nextSpawn1At,
+                nextSpawn2At: relicSystem.nextSpawn2At,
+                cycleStartedAt: relicSystem.cycleStartedAt,
+                spawn1Fired: relicSystem.spawn1Fired,
+                spawn2Fired: relicSystem.spawn2Fired,
+              };
             }
             this.turnTechMaximum = Math.max(
               0,
@@ -810,6 +1117,11 @@ class World {
             for (const r of this.rules.values()) {
               r.setDay(this.state.day);
               this.processTurn(r);
+            }
+            // Check UTC period resets for each account's goal system
+            const goalNow = this.processingAt ?? this.clock();
+            for (const [, sys] of this.goalSystems) {
+              sys.checkPeriodResets(goalNow);
             }
             this.warMgr.collectDebts();
             tradeAidSystem.processFalloffs(this);
@@ -824,8 +1136,12 @@ class World {
                 else n.resources[offer.resource] += offer.amount;
                 delete this.state.offers[offer.id];
               }
-            this.rollGlobalDiseaseSpawn();
+            this.diseaseMgr.rollGlobalDiseaseSpawn();
             this.lotteryMgr.runLotteryDrawing();
+            // AI nations take their daily action after all player turns resolve
+            this.aiManager.tick(this);
+            // Hive Mind alliance management tick
+            this.hivemindManager.tick(this);
           }
           for (const r of this.rules.values()) this.refresh(r);
           rankings.record(this, at);
@@ -869,25 +1185,21 @@ class World {
       const prod = n.resourceProduction || {};
       const rawProduced = prod.rawProduced || {};
       const manufacturedProduced = prod.manufacturedProduced || {};
+      const nationGoalSys = this.goalSystems.get(n.id);
       for (const mineral of ['steel', 'bronze', 'lead', 'aluminum', 'copper', 'uranium', 'gasoline']) {
         const rawAmt = rawProduced[mineral] || 0;
         const manuAmt = manufacturedProduced[mineral] || 0;
-        if (rawAmt > 0) {
-          xpGoalsSystem.awardProduceRaw(rawAmt, { resourceKey: mineral, nation: n });
+        if (rawAmt > 0 && nationGoalSys) {
+          nationGoalSys.awardXP('produceRaw', rawAmt, { resourceKey: mineral, nation: n });
         }
-        if (manuAmt > 0) {
-          xpGoalsSystem.awardProduceManufactured(manuAmt, { resourceKey: mineral, nation: n });
+        if (manuAmt > 0 && nationGoalSys) {
+          nationGoalSys.awardXP('produceManufactured', manuAmt, { resourceKey: mineral, nation: n });
         }
       }
     } catch(e) {}
-    // Goal-based chest rewards: daily (every turn), weekly (every 7 days), monthly (every 30 days)
+    // Goal-based chest rewards: monthly login chest on day % 30
     try {
-      xpGoalsSystem.grantDailyGoalChest(n);
-      if (this.state.day % 7 === 0) {
-        xpGoalsSystem.grantWeeklyGoalChest(n);
-      }
       if (this.state.day % 30 === 0) {
-        xpGoalsSystem.grantMonthlyGoalChest(n);
         this.loginMgr.grantMonthlyLoginChest(n);
       }
       // Yearly reset for chest stacks (chest3/chest4 accumulation)
@@ -909,13 +1221,13 @@ class World {
     let costs = { money: upkeep.money };
     for (const key of Object.keys(costs))
       costs[key] *= n.motionModifiers.upkeep;
-    // Add building upkeep
+    // Add building upkeep ï¿½ apply gov/religion landUpkeepModifier and infraUpkeepModifier
     let buildingUpkeepTotal = 0;
-    // Improvements: small upkeep
-    buildingUpkeepTotal += (n.improvements ? Object.values(n.improvements).reduce((a,b)=>a+b,0) : 0) * 25000;
-    // Projects: medium upkeep
-    buildingUpkeepTotal += (n.projects ? Object.values(n.projects).reduce((a,b)=>a+b,0) : 0) * 125000;
-    // Wonders: high upkeep
+    // Improvements: small upkeep (reduced by landUpkeepModifier from gov/religion)
+    buildingUpkeepTotal += ((n.improvements ? Object.values(n.improvements).reduce((a,b)=>a+b,0) : 0) * 25000) * (n.landUpkeepModifier || 1);
+    // Projects: medium upkeep (reduced by infraUpkeepModifier from gov/religion)
+    buildingUpkeepTotal += ((n.projects ? Object.values(n.projects).reduce((a,b)=>a+b,0) : 0) * 125000) * (n.infraUpkeepModifier || 1);
+    // Wonders: high upkeep (no modifier ï¿½ wonders are always full cost)
     buildingUpkeepTotal += (n.wonders ? Object.values(n.wonders).reduce((a,b)=>a+b,0) : 0) * 625000;
     costs.money += buildingUpkeepTotal * (n.motionModifiers.upkeep || 1);
     n.militaryMaintenanceDeficit = this.affordability(n, costs).length > 0;
@@ -948,19 +1260,124 @@ class World {
     );
     r.player.regenerateIntuition();
     r.player._onDayPassed();
+    // Auto loan repayments: nation receives tax income above, then services debt.
+    this.processAutoRepayments(r.nation);
     n.statistics.totalTurns++;
     if (n.projects.governmentStatue) {
       n.demandTimer.governmentDaysRemaining = 30;
       n.demandTimer.isDemandingGovernment = false;
+      n.demandTimer.currentGovernmentHint = null;
+      n.demandTimer.demandedGovernment = null;
+      n.demandTimer.governmentResponseDaysRemaining = 0;
     }
     // Resources removed
     if (n.projects.religiousStatue) {
       n.demandTimer.religionDaysRemaining = 30;
       n.demandTimer.isDemandingReligion = false;
+      n.demandTimer.currentReligionHint = null;
+      n.demandTimer.demandedReligion = null;
+      n.demandTimer.religionResponseDaysRemaining = 0;
     }
     n.checkDemands();
     // Per-turn relic random effects (The Jar, Loot Bag, Wild Card, Tax Die re-roll)
-    relicSystem.processTurn(n);
+    relicSystem.processTurn(n, r.player);
+
+    // -- Situation spawning ---------------------------------------------------
+    // Spawn nation/population/military situations server-side every 6 turns.
+    // Situations are stored on n.events.active and displayed to the player via the view.
+    if (this.state.day > 0 && this.state.day % 6 === 0) {
+      this._spawnSituations(r);
+    }
+  }
+  // -- Convenience router: award XP through a nation's per-account goal system -
+  awardXP(r, source, multiplier = 1, ctx = {}) {
+    const sys = this.goalSystems.get(r.nation.id);
+    if (!sys) return 0;
+    return sys.awardXP(source, multiplier, ctx);
+  }
+
+  // -- Server-side situation spawning ----------------------------------------
+  // Spawns nation/population/military situations onto n.events.active so the
+  // client can display them and the player can resolve them via resolveSituation.
+  _spawnSituations(r) {
+    const world = this;
+    const n = r.nation;
+    const defs = world.base.situationDefinitions || {};
+
+    // Ensure n.events structure exists
+    n.events = n.events || {};
+    n.events.active = n.events.active || { nation: [], population: [], military: [] };
+    const active = n.events.active;
+
+    // Count total pending slots (happiness-penalised situations awaiting choice)
+    const totalPending = (active.nation || []).filter(s => s.status === 'pending').length
+      + (active.population || []).filter(s => s.status === 'pending').length
+      + (active.military || []).filter(s => s.status === 'pending').length;
+    const SLOT_LIMIT = 5;
+    if (totalPending >= SLOT_LIMIT) return;
+
+    // Determine war/peace state
+    const atWar = Object.values(world.state.wars || {}).some(
+      w => w.status !== 'ended' && (w.attacker === n.id || w.defender === n.id)
+    );
+
+    // Pick a type weighted by war/peace
+    const weights = {
+      nation:     atWar ? 0.25 : 0.30,
+      population: atWar ? 0.25 : 0.35,
+      military:   atWar ? 0.40 : 0.25,
+    };
+    const totalWeight = weights.nation + weights.population + weights.military;
+    let roll = Math.random() * totalWeight;
+    let type = 'nation';
+    if (roll < weights.nation) type = 'nation';
+    else if (roll < weights.nation + weights.population) type = 'population';
+    else type = 'military';
+
+    // Type slot limits
+    const typeLimit = { nation: 3, population: 3, military: 3 };
+    const typeCount = (active[type] || []).filter(s => s.status === 'pending').length;
+    if (typeCount >= typeLimit[type]) return;
+
+    // Pick a random definition from the loaded catalog
+    const categoryMap = defs[type] || defs[`${type}situations`] || {};
+    const pool = Object.values(categoryMap).flat();
+    if (!pool.length) return;
+
+    // Filter military situations by war/peace
+    let eligible = pool;
+    if (type === 'military') {
+      const warFiltered = pool.filter(ev => ev.war_peace === (atWar ? 'war' : 'peace'));
+      if (warFiltered.length > 0) eligible = warFiltered;
+    }
+
+    const def = eligible[Math.floor(Math.random() * eligible.length)];
+    if (!def) return;
+
+    // Avoid duplicate active situation with the same id
+    const alreadyActive = (active[type] || []).some(s => s.id === def.id && s.status === 'pending');
+    if (alreadyActive) return;
+
+    const instance = {
+      id: def.id,
+      title: def.title,
+      description: def.description,
+      choices: def.choices,
+      type,
+      situationType: type,
+      status: 'pending',
+      spawnedAt: world.state.day,
+      happinessPenaltyApplied: true,
+      definition: def,
+    };
+
+    active[type] = active[type] || [];
+    active[type].push(instance);
+
+    // Apply -10 happiness penalty for pending situation
+    n.nationStats = n.nationStats || {};
+    n.nationStats.happiness = Math.max(0, (n.nationStats.happiness || 50) - 10);
+    n.happiness = n.nationStats.happiness;
   }
 }
-module.exports = { World, HOUR, DAY, check, text, quantity, xpGoalsSystem };
+module.exports = { World, HOUR, DAY, check, text, quantity };

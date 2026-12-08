@@ -12,8 +12,8 @@ function quantity(value, max = 1_000_000_000) {
   return value;
 }
 
-const GLOBAL_DISEASES_DATA = require("../../assets/data/diseases/global-diseases.js");
-const NATIONAL_DISEASES_DATA = require("../../assets/data/diseases/national-diseases.js");
+const GLOBAL_DISEASES_DATA = require("../assets/data/diseases/global-diseases.js");
+const NATIONAL_DISEASES_DATA = require("../assets/data/diseases/national-diseases.js");
 
 class DiseaseManager {
   constructor(world) {

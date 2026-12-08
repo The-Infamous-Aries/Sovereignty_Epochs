@@ -5,6 +5,14 @@ const vm = require("node:vm");
 const Module = require("node:module");
 const { randomBytes } = require("node:crypto");
 const root = path.resolve(__dirname, "..");
+// EquipmentLootSystem is required here so it can be injected into each per-nation
+// VM sandbox as window.EquipmentSystem. Player.applyToNation() reads equipment
+// bonuses (production, taxation, resource, clothing/armor set stats) from it.
+// The read methods are pure functions of the passed nation object, so sharing a
+// single instance across all sandboxes is safe.
+const { EquipmentLootSystem } = require(path.join(root, "systems/Equipment/equipment-loot-system.js"));
+const sharedEquipmentSystem = new EquipmentLootSystem();
+sharedEquipmentSystem.initialize();
 
 function sandboxRequire(id) {
     const resolved = path.resolve(root, id);
@@ -19,6 +27,8 @@ const files = [
   "systems/Nation/edict-system.js",
   "systems/Nation/government-system.js",
   "systems/Nation/religion-system.js",
+  "systems/Nation/nation-stats-calculator.js",
+  "systems/nation-system.js",
   "systems/Building/improvements-system.js",
   "systems/Building/projects-system.js",
   "systems/Building/wonders-system.js",
@@ -73,6 +83,7 @@ function createRules(day = 0, saved) {
   const WarTermsSystem = require("../systems/War/war-terms-system.js");
   sandbox.window = sandbox;
   sandbox.window.WarTermsSystem = WarTermsSystem;
+  sandbox.window.EquipmentSystem = sharedEquipmentSystem;
   // Inject core/config.js exports into the VM sandbox so rule classes can
   // reference GameConfig, GameEvents, etc. as globals without each file
   // redeclaring them (which caused "Identifier 'X' has already been declared"
@@ -80,6 +91,45 @@ function createRules(day = 0, saved) {
   Object.assign(sandbox, require(path.join(root, "core/config.js")));
   const context = vm.createContext(sandbox);
   for (const script of scripts) script.runInContext(context);
+
+  // Inject NationSystem calculate methods onto NationClass.prototype so that
+  // world-core.refresh() can call n.calculateCrime(), n.calculateHappiness(), etc.
+  // NationSystem is a system class whose methods operate on `this.nation` — we
+  // rebind them to operate on `this` (the nation instance) directly.
+  vm.runInContext(`
+    (function injectNationSystemMethods() {
+      var ns = new NationSystem();
+      var methodsToInject = [
+        'calculatePopulation', 'calculateLiteracy', 'calculatePollution',
+        'calculateDisease', 'calculateCrime', 'calculateHappiness',
+        'calculateEnvironment', 'calculateDerivedEffects', 'calculateEconomy',
+        'calculateDailyMaintenanceCosts', 'updateMilitaryStrength',
+        '_nationAgeDays', 'tierMultiplier', 'worldAverageMultiplier',
+        'getWorldAverage', 'getCurrencyTaxRate',
+        'landCost', 'infraCost', 'techCost',
+        '_costAtLevel', 'sellLand', 'sellInfra', 'sellTech'
+      ];
+      methodsToInject.forEach(function(methodName) {
+        if (typeof ns[methodName] === 'function') {
+          NationClass.prototype[methodName] = function() {
+            ns.nation = this;
+            return ns[methodName].apply(ns, arguments);
+          };
+        }
+      });
+    })();
+  `, context);
+
+  // Apply edict effects on the nation so edictEffects is populated before refresh()
+  vm.runInContext(`
+    (function applyInitialEdictEffects() {
+      if (window.EdictSystem && typeof window.EdictSystem.initializeNationEdicts === 'function') {
+        window.EdictSystem.initializeNationEdicts(Nation);
+        window.EdictSystem.applyEdictEffects(Nation);
+      }
+    })();
+  `, context);
+
   vm.runInContext(
     `DiplomacySystem.prototype.initialize = function () { this.isInitialized = true; };`,
     context,
@@ -94,6 +144,17 @@ function createRules(day = 0, saved) {
   sandbox.Player = rules.player;
   sandbox.GameEngine.systems = rules;
   rules.nation.wonders ||= {};
+  
+  // Initialize new cost modifier fields from government/religion bonuses
+  rules.nation.researchCostModifier = 1;
+  rules.nation.landUpkeepModifier = 1;
+  rules.nation.landCostModifier = 1;
+  rules.nation.infraUpkeepModifier = 1;
+  rules.nation.infraCostModifier = 1;
+  rules.nation.techCostModifier = 1;
+  rules.nation.improvementCostModifier = 1;
+  rules.nation.militaryUpkeepModifier = 1;
+  
   // One treasury and one unit inventory, including automatic project production.
   Object.defineProperty(rules.nation.resources, "money", {
     configurable: true,

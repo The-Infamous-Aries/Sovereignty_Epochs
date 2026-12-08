@@ -131,8 +131,8 @@ class LotteryManager {
     if (lottery.drawings.length > 52) lottery.drawings = lottery.drawings.slice(-52);
 
     lottery.pool = Math.max(0, lottery.pool - totalPayout);
-    if (jackpotWinners.length > 0) {
-      lottery.pool = Math.floor((drawResult.poolBefore - totalPayout + lottery.pool) * 0.0001) || 0;
+    if (jackpotWinners.length > 0 && lottery.pool <= 0) {
+      lottery.pool = 10_000_000;
     }
 
     this._recordLotteryUnclaimed(drawResult);
@@ -189,9 +189,9 @@ class LotteryManager {
     const existing = Object.values(lottery.tickets).filter((t) => t.nationId === n.id).length;
     if (existing + effectiveCount > world.MAX_TICKETS_PER_NATION) throw new Error(`Already have ${existing} tickets, max ${world.MAX_TICKETS_PER_NATION} per drawing`);
     const totalCost = effectiveCount * world.TICKET_COST;
-    const reasons = world.affordability(n, { money: totalCost });
+    const reasons = world.affordabilityMulti(n, { money: totalCost });
     if (reasons.length) throw new Error("Insufficient funds");
-    world.pay(n, { money: totalCost });
+    world.payMulti(n, { money: totalCost });
     const purchased = [];
     const picksToUse = ticketPicks || [];
     for (let i = 0; i < effectiveCount; i++) {
@@ -265,7 +265,7 @@ class LotteryManager {
     if (unclaimed.nationId !== n.id) throw new Error("Ticket does not belong to this nation");
     if (Date.now() > unclaimed.expiresAt) { unclaimed.claimed = true; unclaimed.expired = true; throw new Error("Prize expired"); }
     const prize = unclaimed.prize;
-    n.money = (n.money || 0) + prize;
+    world.creditMulti(n, prize);
     unclaimed.claimed = true;
     unclaimed.claimedAt = Date.now();
     world.refresh(r);

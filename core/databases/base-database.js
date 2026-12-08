@@ -167,8 +167,18 @@ class BaseDatabase {
             // null is treated as "absent" for optional fields; only required
             // fields reject null (handled above). This lets records store null
             // for optional values without failing type checks.
-            if (value !== undefined && value !== null && config.type && typeof value !== config.type) {
-                throw new Error(`Field ${field} must be of type ${config.type}`);
+            if (value !== undefined && value !== null && config.type) {
+                // 'array' is not a typeof result (typeof [] === 'object'), so
+                // arrays must be checked with Array.isArray. This was the
+                // root cause of "Field loans must be of type array" on every
+                // worldbank save — typeof [] !== 'array' is always true.
+                if (config.type === 'array') {
+                    if (!Array.isArray(value)) {
+                        throw new Error(`Field ${field} must be of type array`);
+                    }
+                } else if (typeof value !== config.type) {
+                    throw new Error(`Field ${field} must be of type ${config.type}`);
+                }
             }
             if (value !== undefined && config.validate && !config.validate(value)) {
                 throw new Error(`Field ${field} failed validation in ${this.name}`);
@@ -262,7 +272,9 @@ class BaseDatabase {
                 return;
             }
             const raw = fs.readFileSync(this.file, 'utf8');
-            const parsed = JSON.parse(raw);
+            // Strip a UTF-8 BOM: Windows editors (and PowerShell utf8 writes)
+            // can prefix the file with EF BB BF, which JSON.parse rejects.
+            const parsed = JSON.parse(raw.replace(/^\uFEFF/, ''));
             this.version = parsed.version || 1;
             this.lastModified = parsed.lastModified || Date.now();
 

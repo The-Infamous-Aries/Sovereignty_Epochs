@@ -1,0 +1,318 @@
+﻿"use strict";
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// CurrencyManager â€” server-side currency rate engine (spec: world-bank-fix)
+//
+// Ports the four rate factors from the client
+// EconomySystem.updateCurrencyRates() (systems/Nation/economy-system.js
+// ~lines 715-782):
+//   - usage factor      : 1 + (usageCount - 5) * 0.05, clamped to [0.5, 1.5]
+//   - circulation factor: 1 + log10(max(circulation, 1)) * 0.02, clamped [0.5, 1.5]
+//   - spending factor   : 1 - (spentRecently / 1e6) * 0.1, clamped [0.5, 1.5]
+//                         (spentRecently decays 10% per turn)
+//   - random fluctuation: 0.95 + rand() * 0.1  (Â±5%)
+//
+// Unlike the client (which recomputes from baseRate each day), the server
+// compounds on the live rate per design Algorithm 1, clamped to [25, 400].
+//
+// State lives on world.state.worldBank:
+//   currencyRates:  { [currency]: Number }           (live rates, band [25, 400])
+//   currencyHistory:{ [currency]: [{ turn, rate, at }] }  (capped at 90 entries)
+//   spending:       { [currency]: Number }           (recent spending, 10%/turn decay)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+const CURRENCIES = {
+  aurel: { key: "aurel", name: "Aurel", baseRate: 100 },
+  velt: { key: "velt", name: "Velt", baseRate: 100 },
+  krona: { key: "krona", name: "Krona", baseRate: 100 },
+  drachma: { key: "drachma", name: "Drachma", baseRate: 100 },
+  sovereign: { key: "sovereign", name: "Sovereign", baseRate: 100 },
+  talon: { key: "talon", name: "Talon", baseRate: 100 },
+};
+
+// Full world-bank DB mirror record (saves/db/worldbank.json). Includes the
+// currency-engine state so rates, history, spending and dominance counters
+// survive restarts alongside the pre-existing fields.
+function worldBankRecord(world) {
+  const state = world && world.state;
+  const bank = (state && state.worldBank) || {};
+  return {
+    id: "world_bank",
+    prices: bank.prices || {},
+    targets: bank.targets || {},
+    inventory: bank.inventory || {},
+    seeded: bank.seeded !== false,
+    loanRate: bank.loanRate || 0.02,
+    loans: bank.loans || [],
+    foodWaterPurchaseHistory: bank.foodWaterPurchaseHistory || {},
+    currencyRates: bank.currencyRates || {},
+    currencyHistory: bank.currencyHistory || {},
+    spending: bank.spending || {},
+
+    currencyRates100k: bank.currencyRates100k || false,
+    investPressure: bank.investPressure || {},
+    dominance: bank.dominance || {},
+    globalResources: bank.globalResources || {},
+    lottery: (state && state.lottery) || {},
+  };
+}
+
+const HISTORY_CAP = 90;
+const SPENDING_DECAY = 0.9; // 10% decay per turn, mirrors the client
+const BASE_RATE = 100_000; // Starting live rate for all currencies (spec currency-investment)
+
+class CurrencyManager {
+  constructor(world, { rand = Math.random, minRate = 1, maxRate = Infinity } = {}) {
+    this.world = world;
+    this.rand = rand;
+    this.minRate = minRate;
+    this.maxRate = maxRate;
+  }
+
+  // â”€â”€ state accessors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+  _bank(world) {
+    const w = world || this.world;
+    const state = w && w.state;
+    const bank = (state && state.worldBank) || {};
+    if (state) state.worldBank = bank;
+    bank.currencyRates ||= {};
+    bank.currencyHistory ||= {};
+    bank.spending ||= {};
+    bank.dominance ||= {};
+    bank.investPressure ||= {};
+    for (const key of Object.keys(CURRENCIES)) {
+      bank.currencyRates[key] ??= CURRENCIES[key].baseRate;
+    }
+    return { world: w, bank };
+  }
+
+  // Live nations: prefer the in-memory rules map (r.nation is the live object);
+  // fall back to world.state.nations (persisted snapshot / test fixtures).
+  _nations(world) {
+    const w = world || this.world;
+    if (w && w.rules && typeof w.rules.values === "function" && w.rules.size > 0) {
+      const out = [];
+      for (const r of w.rules.values()) if (r && r.nation) out.push(r.nation);
+      if (out.length > 0) return out;
+    }
+    const persisted = w && w.state && w.state.nations;
+    return persisted ? Object.values(persisted) : [];
+  }
+
+  _currentTurn(world) {
+    const w = world || this.world;
+    return (w && w.state && Number.isFinite(w.state.day) ? w.state.day : 0) || 0;
+  }
+
+  // â”€â”€ rate factors (ported from systems/Nation/economy-system.js) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+  _usageCount(world, key) {
+    let usageCount = 0;
+    for (const n of this._nations(world)) {
+      if (n && n.currency === key) usageCount++;
+    }
+    return usageCount;
+  }
+
+  _totalCirculation(world, key) {
+    let totalCirculation = 0;
+    for (const n of this._nations(world)) {
+      if (!n) continue;
+      // Client: aurel balance falls back to n.money.
+      const bal =
+        (n.currencyBalances && n.currencyBalances[key]) ||
+        (key === "aurel" ? n.money || 0 : 0);
+      totalCirculation += Number.isFinite(bal) ? bal : 0;
+    }
+    return totalCirculation;
+  }
+
+  _usageFactor(world, key) {
+    const usageCount = this._usageCount(world, key);
+    // More users = more stable/valuable (0.5 to 1.5).
+    const raw = 1 + (usageCount - 5) * 0.05;
+    return Number.isFinite(raw) ? Math.max(0.5, Math.min(1.5, raw)) : 1.0;
+  }
+
+  _circulationFactor(world, key) {
+    const totalCirculation = this._totalCirculation(world, key);
+    // High circulation relative to base = more velocity (0.5 to 1.5).
+    const raw = 1 + Math.log10(Math.max(totalCirculation, 1)) * 0.02;
+    return Number.isFinite(raw) ? Math.max(0.5, Math.min(1.5, raw)) : 1.0;
+  }
+
+  _spendingFactor(bank, key) {
+    const spentRecently = bank.spending[key] || 0;
+    // Recently spent currency loses value slightly (inflationary pressure).
+    const raw = 1 - (spentRecently / 1000000) * 0.1;
+    return Number.isFinite(raw) ? Math.max(0.5, Math.min(1.5, raw)) : 1.0;
+  }
+
+  _randomFactor() {
+    return 0.95 + this.rand() * 0.1; // Â±5% fluctuation
+  }
+
+  // â”€â”€ public API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+    // 5th rate factor: investment pressure from buy/sell over 72 turns.
+  _investFactor(bank, key, currentTurn) {
+    this.expireInvestBuckets(bank, key, currentTurn);
+    const net = (bank.investPressure && bank.investPressure[key] && bank.investPressure[key].sumNet) || 0;
+    const K_UP = 50000;
+    const K_DOWN = 16666;
+    let factor;
+    if (net > 0) {
+      factor = 1 + Math.log(1 + net / K_UP);
+    } else if (net < 0) {
+      factor = 1 - Math.log(1 + Math.abs(net) / K_DOWN);
+    } else {
+      factor = 1.0;
+    }
+    return Number.isFinite(factor) ? Math.max(0.1, Math.min(10.0, factor)) : 1.0;
+  }
+
+  // Main entry: recompute every currency rate for this turn.
+  updateRates(world) {
+    const { bank } = this._bank(world);
+
+    for (const key of Object.keys(CURRENCIES)) {
+      // Decay recent spending 10% per turn (client: floor(spent * 0.9)).
+      bank.spending[key] = Math.floor((bank.spending[key] || 0) * SPENDING_DECAY);
+
+      const usageFactor = this._usageFactor(world, key);
+      const circulationFactor = this._circulationFactor(world, key);
+      const spendingFactor = this._spendingFactor(bank, key);
+      const investFactor = this._investFactor(bank, key, this._currentTurn(world));
+      const randomFactor = this._randomFactor();
+
+      let rate = bank.currencyRates[key] ?? CURRENCIES[key].baseRate;
+      rate = Math.floor(rate * usageFactor * circulationFactor * spendingFactor * investFactor * randomFactor);
+      if (!Number.isFinite(rate)) rate = CURRENCIES[key].baseRate; // Scenario 5 fallback
+
+      bank.currencyRates[key] = Math.max(this.minRate, rate);
+    }
+
+    // Dominance failsafe (design Algorithm 2): may further decay a dominant
+    // currency's live rate BEFORE history is recorded, so the history entry
+    // always equals the post-decay live rate.
+    this.applyDominanceFailsafe(world);
+
+    for (const key of Object.keys(CURRENCIES)) {
+      this.appendHistory(world, key, bank.currencyRates[key]);
+    }
+    return bank.currencyRates;
+  }
+
+  // â”€â”€ dominance failsafe (design Component 3 / Algorithm 2) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  //
+  // If >= 75% of active nations use the same currency, that currency's
+  // consecutive-dominance counter (bank.dominance[key].dominantTurns)
+  // increments; on every 3rd consecutive dominant turn its live rate is
+  // multiplied by 0.85, floored at this.minRate (25). When the share drops
+  // below 75% the counter resets to 0, so the next decay needs 3 fresh
+  // dominant turns. With no active nations the failsafe is skipped entirely
+  // (Scenario 6: no division by zero, no counters created).
+  applyDominanceFailsafe(world) {
+    const { bank, world: w } = this._bank(world);
+    const nations = this._nations(w);
+    if (!nations || nations.length === 0) return; // Scenario 6: skip safely
+
+    const dominance = bank.dominance;
+    for (const key of Object.keys(CURRENCIES)) {
+      const usageCount = this._usageCount(w, key);
+      const share = usageCount / nations.length;
+      if (share >= 0.75) {
+        const entry = (dominance[key] ||= { dominantTurns: 0 });
+        entry.dominantTurns = (entry.dominantTurns || 0) + 1;
+        if (entry.dominantTurns % 3 === 0) {
+          const rate = bank.currencyRates[key] ?? CURRENCIES[key].baseRate;
+          const decayed = Math.floor(rate * 0.85);
+          bank.currencyRates[key] = Math.max(
+            this.minRate,
+            Number.isFinite(decayed) ? decayed : this.minRate,
+          );
+        }
+      } else if (dominance[key]) {
+        // Dominance broken: reset the consecutive counter.
+        dominance[key].dominantTurns = 0;
+      }
+    }
+    return bank.dominance;
+  }
+
+  getRate(currency, world) {
+    const { bank } = this._bank(world);
+    const key = CURRENCIES[currency] ? currency : "aurel";
+    return bank.currencyRates[key] ?? CURRENCIES[key].baseRate;
+  }
+
+  getHistory(currency, world) {
+    const { bank } = this._bank(world);
+    if (!CURRENCIES[currency]) return [];
+    return bank.currencyHistory[currency] || [];
+  }
+
+  // Append one history entry for a currency; keeps the last 90 entries.
+  appendHistory(world, currency, rate) {
+    const { bank, world: w } = this._bank(world);
+    if (!CURRENCIES[currency]) return;
+    const history = (bank.currencyHistory[currency] ||= []);
+    history.push({
+      turn: this._currentTurn(w),
+      rate: Math.round(rate * 1000) / 1000,
+      at: Date.now(),
+    });
+    while (history.length > HISTORY_CAP) history.shift();
+    return history;
+  }
+
+
+  // ── Investment pressure (spec: currency-investment, Task 2.2) ─────────────
+  // Sparse per-turn bucket model:
+  // bank.investPressure[key] = { buckets:[{turn,net}], sumNet }
+
+  // Upsert delta into the current turn bucket; merge if same turn exists.
+  addInvestPressure(bank, currencyKey, currentTurn, delta) {
+    if (!CURRENCIES[currencyKey]) return;
+    const d = Number(delta);
+    if (!Number.isFinite(d) || d === 0) return;
+    if (!bank.investPressure) bank.investPressure = {};
+    if (!bank.investPressure[currencyKey]) {
+      bank.investPressure[currencyKey] = { buckets: [], sumNet: 0 };
+    }
+    const ip = bank.investPressure[currencyKey];
+    const existing = ip.buckets.find((b) => b.turn === currentTurn);
+    if (existing) {
+      existing.net += d;
+    } else {
+      ip.buckets.push({ turn: currentTurn, net: d });
+    }
+    ip.sumNet += d;
+  }
+
+  // Remove buckets where currentTurn - bucket.turn >= 72; update sumNet.
+  expireInvestBuckets(bank, currencyKey, currentTurn) {
+    if (!CURRENCIES[currencyKey]) return;
+    if (!bank.investPressure || !bank.investPressure[currencyKey]) return;
+    const ip = bank.investPressure[currencyKey];
+    let removed = 0;
+    ip.buckets = ip.buckets.filter((b) => {
+      if (currentTurn - b.turn >= 72) { removed += b.net; return false; }
+      return true;
+    });
+    if (removed !== 0) ip.sumNet -= removed;
+  }
+  // Record spending for currency rate dynamics (wired into currencyBuy and
+  // other money actions in task 9).
+  recordSpending(world, currencyKey, amount) {
+    const { bank } = this._bank(world);
+    if (!CURRENCIES[currencyKey]) return;
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return;
+    bank.spending[currencyKey] = (bank.spending[currencyKey] || 0) + value;
+    return bank.spending[currencyKey];
+  }
+}
+
+module.exports = { CurrencyManager, CURRENCIES, worldBankRecord, BASE_RATE };

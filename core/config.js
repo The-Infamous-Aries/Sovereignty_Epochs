@@ -16,7 +16,7 @@ var GameConfig = {
 
     INITIAL_LAND:   1000,   // miles
     INITIAL_INFRA:  100,
-    INITIAL_TECH:   1,     // Must be at least 1 for population to exist
+    INITIAL_TECH:   0,     // Starting tech level; higher tech multiplies population growth (no longer gates existence)
 
     // Miles of land per visible map block
     MILES_PER_BLOCK: 100,
@@ -32,7 +32,7 @@ var GameConfig = {
     BASE_LUCK:     5,     // %
     BASE_TAX_RATE: 2.5,   // % — matches the Taxation skill at level 0
 
-    INITIAL_POPULATION: 0,    // population = 0 until tech > 0
+    INITIAL_POPULATION: 0,    // Computed from land × infra × age; tech multiplies it
     INITIAL_HAPPINESS:  50,
     INITIAL_GDP:        0,
     INITIAL_MILITARY:   50,   // = BASE_ATTACK + BASE_DEFENSE flat value
@@ -45,9 +45,11 @@ var GameConfig = {
     // ── Formulas (documented here, implemented in Nation.js) ─────────────
     //
     //  POPULATION:
-    //    pop = Land * Infra * Tech * ageFactor
-    //    ageFactor = max(1, nationAgeDays / 30)
-    //    (Tech=0 → pop=0; buy tech to unlock population)
+    //    basePop    = Land * Infra * ageFactor
+    //    techMult   = 1 + (effectiveTech * 0.1)   // tech=0 → ×1.0, tech=10 → ×2.0, no cap
+    //    pop        = basePop * techMult * efficiencyMultipliers
+    //    ageFactor  = max(1, nationAgeDays / 30)
+    //    (Tech=0 is valid — nation starts with base population from land and infra alone)
     //
     //  LAND COST (per new 100-mile block after the first 10):
     //    cost = nextBlockNumber * (population / 1000) * 10
@@ -190,9 +192,8 @@ var out = {};
     
     // Population Growth
     POPULATION_GROWTH: {
-        BASE_RATE: 0.001,  // 0.1% per day
-        HAPPINESS_MODIFIER: 0.002,  // Additional growth based on happiness
-        CAPACITY_MODIFIER: 0.5  // Reduced growth when near capacity
+        BASE_RATE: 0.001,        // 0.1% per day
+        HAPPINESS_MODIFIER: 0.002  // Additional growth based on happiness
     },
     
     // Happiness Factors

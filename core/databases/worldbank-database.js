@@ -19,6 +19,13 @@ class WorldBankDatabase extends BaseDatabase {
             loanRate: { type: 'number', default: 0.02 },
             loans: { type: 'array', default: [] },
             lottery: { type: 'object', default: null }, // world lottery state (pool, tickets, drawings)
+            // Currency engine state (spec world-bank-fix / currency-investment)
+            currencyRates: { type: 'object', default: {} },
+            currencyHistory: { type: 'object', default: {} },
+            spending: { type: 'object', default: {} },
+            dominance: { type: 'object', default: {} },
+            investPressure: { type: 'object', default: {} },
+            currencyRates100k: { type: 'boolean', default: false },
             version: { type: 'number', default: 1 }
         };
 
