@@ -685,6 +685,15 @@ var privacy = settings.privacy || {};
         <option value="cyberpunk" ${(ui.theme||"dark")==="cyberpunk"?"selected":""}>Cyberpunk</option>
         <option value="sunset" ${(ui.theme||"dark")==="sunset"?"selected":""}>Sunset</option>
         <option value="arctic" ${(ui.theme||"dark")==="arctic"?"selected":""}>Arctic</option>
+        ${(state.market && state.market.elite && state.market.elite.active) ? `
+        <optgroup label="── Elite Themes ──">
+          <option value="obsidian" ${(ui.theme||"dark")==="obsidian"?"selected":""}>✦ Obsidian (Elite)</option>
+          <option value="aurum" ${(ui.theme||"dark")==="aurum"?"selected":""}>✦ Aurum (Elite)</option>
+        </optgroup>` : `
+        <optgroup label="── Elite Themes (requires Elite) ──" disabled>
+          <option value="obsidian" disabled>✦ Obsidian (Elite only)</option>
+          <option value="aurum" disabled>✦ Aurum (Elite only)</option>
+        </optgroup>`}
       </select>
     </div>
     <div class="settings-item">
@@ -728,6 +737,20 @@ var label = key.charAt(0).toUpperCase() + key.slice(1);
       <div class="settings-item-label">Flag image</div>
       <input type="text" name="flagImage" value="${esc(ui.flagImage || "")}" placeholder="Image URL" data-action="settingsText" data-payload="${esc(JSON.stringify({group:"ui", key:"flagImage"}))}">
     </div>
+    ${(() => {
+      var eliteActive = state.market && state.market.elite && state.market.elite.active;
+      var rulerImg = eliteActive &&
+        state.market.elite.cosmeticPrefs &&
+        state.market.elite.cosmeticPrefs.rulerImage;
+      if (!eliteActive) return '';
+      return `<div class="settings-item">
+        <div class="settings-item-label">&#10022; Ruler Image <span class="badge good" style="font-size:10px;margin-left:4px;">Elite</span></div>
+        ${rulerImg
+          ? `<div style="margin-bottom:8px;"><img src="${esc(rulerImg)}" alt="Custom Ruler Image" style="width:72px;height:72px;object-fit:cover;border-radius:50%;border:2px solid var(--accent-color);" onerror="this.style.display='none'"></div>`
+          : `<div class="muted" style="margin-bottom:8px;font-size:12px;">No custom ruler image set.</div>`}
+        <div class="muted" style="font-size:12px;">Upload a ruler image in the Market &rsaquo; Cosmetics tab (PNG/JPG/GIF, max 5 MB).</div>
+      </div>`;
+    })()}
     <div class="settings-item">
       <div class="settings-item-label">National food</div>
       <input type="text" name="nationalFood" value="${esc(ui.nationalFood || "")}" placeholder="Image URL" data-action="settingsText" data-payload="${esc(JSON.stringify({group:"ui", key:"nationalFood"}))}">

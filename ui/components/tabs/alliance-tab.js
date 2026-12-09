@@ -244,7 +244,7 @@ var govActions = [];
 var rows = "";
     breakdown.forEach((m) => {
       rows += `<tr>
-        <td>${esc(m.name)} ${m.founder ? badge("Founder", "good") : ""}</td>
+        <td>${window.renderEliteName ? window.renderEliteName(m.name, m.nationId, state.nations) : esc(m.name)} ${m.founder ? badge("Founder", "good") : ""}</td>
         <td>${esc(m.role)}</td>
         <td>${number(m.population)}</td>
         <td>${money(m.taxRevenue)}</td>

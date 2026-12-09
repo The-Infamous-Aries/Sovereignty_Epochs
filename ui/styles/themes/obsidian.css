@@ -1,0 +1,302 @@
+/**
+ * obsidian.css — Elite Theme: Obsidian (dark with gold accents)
+ * Sovereignty Epochs Theme System — ELITE EXCLUSIVE
+ *
+ * Applied via [data-theme="obsidian"] on <html> (see ui/live/game.js).
+ * Requires active Elite Status; gated in applyPreferences().
+ */
+
+[data-theme="obsidian"] {
+  /* ═══ game.css system ═══ */
+  color-scheme: dark;
+  --bg:       #0a0a0f;
+  --surface:  #12121a;
+  --raised:   #1a1a24;
+  --border:   #2a2a3a;
+  --text:     #e8d5a3;
+  --muted:    #a89060;
+  --accent:   #c9a84c;
+  --gold:     #c9a84c;
+  --danger:   #c96a66;
+  --radius:   10px;
+
+  /* ═══ components.css / theme-variables system ═══ */
+  --bg-primary:     #0a0a0f;
+  --bg-secondary:   #12121a;
+  --bg-tertiary:    #1a1a24;
+  --bg-quaternary:  #22202e;
+  --bg-overlay:     rgba(0, 0, 0, 0.88);
+  --bg-glass:       rgba(10, 10, 15, 0.94);
+  --bg-glass-hover: rgba(10, 10, 15, 0.98);
+
+  --text-primary:   #e8d5a3;
+  --text-secondary: #c4a870;
+  --text-tertiary:  #a89060;
+  --text-inverse:   #0a0a0f;
+  --text-accent:    #c9a84c;
+  --text-muted:     #5a4e38;
+
+  --primary-color:   #c9a84c;
+  --primary-hover:   #e0be6a;
+  --primary-light:   rgba(201, 168, 76, 0.14);
+  --secondary-color: #7a6a4a;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #c9a84c;
+  --accent-hover:    #e0be6a;
+  --success-color:   #4ade80;
+  --success-light:   rgba(74, 222, 128, 0.14);
+  --warning-color:   #facc15;
+  --warning-light:   rgba(250, 204, 21, 0.14);
+  --error-color:     #f87171;
+  --error-light:     rgba(248, 113, 113, 0.14);
+  --info-color:      #c9a84c;
+  --info-light:      rgba(201, 168, 76, 0.14);
+
+  --border-color:   #2a2a3a;
+  --border-light:   #1e1e2a;
+  --border-hover:   #3a3a50;
+  --border-focus:   #c9a84c;
+  --border-accent:  rgba(201, 168, 76, 0.40);
+
+  --hover-bg:   rgba(201, 168, 76, 0.07);
+  --active-bg:  rgba(201, 168, 76, 0.12);
+  --focus-ring: rgba(201, 168, 76, 0.35);
+
+  --input-bg:          #12121a;
+  --input-border:      #2a2a3a;
+  --input-focus:       #c9a84c;
+  --input-text:        #e8d5a3;
+  --input-placeholder: #a89060;
+
+  --shadow-sm: 0 1px 3px  rgba(0, 0, 0, 0.60);
+  --shadow-md: 0 4px 8px  rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.72);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.80);
+
+  --nav-bg:     linear-gradient(90deg, #07070c 0%, #12121a 100%);
+  --nav-border: #2a2a3a;
+  --nav-height: 56px;
+  --nav-text:   #e8d5a3;
+
+  --menu-bg:           rgba(7, 7, 12, 0.98);
+  --menu-border:       #2a2a3a;
+  --menu-hover:        rgba(201, 168, 76, 0.07);
+  --menu-active-bg:    rgba(201, 168, 76, 0.14);
+  --menu-active-color: #c9a84c;
+  --menu-active-border:rgba(201, 168, 76, 0.40);
+  --menu-height: 72px;
+
+  --status-bg:    #07070c;
+  --status-height: 22px;
+
+  --popup-bg:          rgba(10, 10, 15, 0.98);
+  --popup-border:      #2a2a3a;
+  --popup-header-text: #c9a84c;
+  --popup-height:      360px;
+
+  /* Map */
+  --map-bg:            #0a0a0f;
+  --territory-stroke:  rgba(201, 168, 76, 0.30);
+  --water-color:       #1a1a40;
+  --land-base:         #1a1a24;
+  --terrain-plains:    #3d5c40;
+  --terrain-forest:    #2a4a30;
+  --terrain-hills:     #4a4a4a;
+  --terrain-mountain:  #2a2a35;
+  --terrain-swamp:     #3a4a38;
+  --map-grid:          rgba(201, 168, 76, 0.06);
+  --map-hover:         rgba(201, 168, 76, 0.55);
+  --map-selected:      rgba(224, 190, 106, 0.65);
+  --map-control-bg:    rgba(7, 7, 12, 0.88);
+  --map-control-border:#2a2a3a;
+
+  /* Scrollbar */
+  --scrollbar-track:       rgba(201, 168, 76, 0.04);
+  --scrollbar-thumb:       rgba(201, 168, 76, 0.18);
+  --scrollbar-thumb-hover: rgba(201, 168, 76, 0.32);
+
+  /* Typography / Radius / Transitions / Z-index */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                 'Helvetica Neue', Arial, sans-serif;
+  --text-size-base: 1rem;
+  --text-size-sm:   0.875rem;
+  --text-size-lg:   1.125rem;
+  --text-size-xl:   1.25rem;
+  --text-size-2xl:  1.5rem;
+
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+
+  --transition-fast:   0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --z-map:      0;
+  --z-overlay:  100;
+  --z-menu:     1000;
+  --z-popup:    999;
+  --z-nav:      1002;
+  --z-status:   1001;
+  --z-modal:    1050;
+  --z-toast:    2000;
+  --z-top:      9999;
+
+  --disabled-opacity: 0.45;
+
+  /* Name / Nation customisation */
+  --name-font:              var(--font-family);
+  --name-color:             var(--text-primary);
+  --nation-color-primary:   #c9a84c;
+  --nation-color-secondary: #8a6a2a;
+
+  /* Elite badge */
+  --btn-primary:          #c9a84c;
+  --btn-primary-text:     #0a0a0f;
+  --btn-primary-hover:    #e0be6a;
+}
+
+/* ═══ Obsidian component overrides ═══ */
+
+[data-theme="obsidian"] .modal-header,
+[data-theme="obsidian"] .panel-header,
+[data-theme="obsidian"] .reference-header,
+[data-theme="obsidian"] .popup-header,
+[data-theme="obsidian"] .settings-header,
+[data-theme="obsidian"] .settings-footer {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+[data-theme="obsidian"] .modal-footer {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+}
+
+[data-theme="obsidian"] .modal-close,
+[data-theme="obsidian"] .popup-close,
+[data-theme="obsidian"] .settings-close {
+    background: rgba(201, 168, 76, 0.07);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+[data-theme="obsidian"] .modal-close:hover,
+[data-theme="obsidian"] .popup-close:hover,
+[data-theme="obsidian"] .settings-close:hover {
+    background: var(--error-light);
+    border-color: var(--error-color);
+    color: var(--error-color);
+}
+
+[data-theme="obsidian"] .nav-button {
+    background: rgba(201, 168, 76, 0.06);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+[data-theme="obsidian"] .nav-button:hover {
+    background: rgba(201, 168, 76, 0.10);
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+}
+[data-theme="obsidian"] .nav-button.active {
+    background: var(--primary-light);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+[data-theme="obsidian"] .top-nav {
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme="obsidian"] .stat-card,
+[data-theme="obsidian"] .skill-item,
+[data-theme="obsidian"] .list-item {
+    background: rgba(201, 168, 76, 0.03);
+    border-color: var(--border-color);
+}
+[data-theme="obsidian"] .stat-card:hover,
+[data-theme="obsidian"] .skill-item:hover,
+[data-theme="obsidian"] .list-item:hover {
+    background: var(--hover-bg);
+    border-color: var(--border-hover);
+}
+
+[data-theme="obsidian"] .connected-popup {
+    background: var(--popup-bg);
+    border-color: var(--popup-border);
+    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.80);
+    color: var(--text-primary);
+}
+[data-theme="obsidian"] .connected-popup::before {
+    background: var(--border-hover);
+}
+
+[data-theme="obsidian"] .tab-nav-item.active {
+    background: var(--primary-light);
+    border-bottom-color: var(--faction-color);
+    color: var(--primary-color);
+}
+[data-theme="obsidian"] .nation-tab.active,
+[data-theme="obsidian"] .category-btn.active {
+    background: var(--primary-light);
+    border-color: var(--faction-color);
+    color: var(--primary-color);
+}
+
+[data-theme="obsidian"] .menu-tab.active {
+    background: var(--menu-active-bg);
+    border-color: var(--faction-color);
+    color: var(--primary-color);
+}
+
+[data-theme="obsidian"] .btn-secondary {
+    background: rgba(201, 168, 76, 0.06);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+[data-theme="obsidian"] .btn-secondary:hover:not(:disabled) {
+    background: var(--hover-bg);
+    border-color: var(--border-hover);
+}
+
+[data-theme="obsidian"] .form-group select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+[data-theme="obsidian"] .nation-name {
+    color: var(--text-secondary);
+}
+
+[data-theme="obsidian"] .modal-body::-webkit-scrollbar-thumb,
+[data-theme="obsidian"] .panel-body::-webkit-scrollbar-thumb,
+[data-theme="obsidian"] .settings-tab-content::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+}
+[data-theme="obsidian"] .modal-body::-webkit-scrollbar-thumb:hover,
+[data-theme="obsidian"] .panel-body::-webkit-scrollbar-thumb:hover,
+[data-theme="obsidian"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+[data-theme="obsidian"] .notification {
+    border-color: rgba(201, 168, 76, 0.18);
+}
+
+[data-theme="obsidian"] .tab-label,
+[data-theme="obsidian"] .menu-tab {
+    color: var(--text-tertiary);
+}
+[data-theme="obsidian"] .menu-tab:hover {
+    color: var(--text-primary);
+}
+
+/* Elite badge indicator */
+[data-theme="obsidian"] .elite-badge {
+    background: linear-gradient(135deg, #c9a84c 0%, #e0be6a 100%);
+    color: #0a0a0f;
+}

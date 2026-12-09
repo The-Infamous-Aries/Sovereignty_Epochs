@@ -294,6 +294,33 @@ var event = new CustomEvent('flagClicked', {
             this.canvas.parentNode.removeChild(this.canvas);
         }
     }
+
+    /**
+     * Display an Elite custom flag from a URL in place of the generated flag.
+     * When eliteFlagUrl is falsy, falls back to the last-set flagData.
+     * @param {string|null} eliteFlagUrl - Direct image URL from Elite cosmeticPrefs.flag
+     */
+    updateEliteFlag(eliteFlagUrl) {
+        if (!eliteFlagUrl) {
+            // No Elite custom flag; re-draw from stored flagData
+            this.drawFlag();
+            return;
+        }
+        if (!this.ctx) return;
+        var img = new Image();
+        var self = this;
+        img.onload = function() {
+            if (self.ctx) {
+                self.ctx.clearRect(0, 0, self.canvas.width, self.canvas.height);
+                self.ctx.drawImage(img, 0, 0, self.canvas.width, self.canvas.height);
+            }
+        };
+        img.onerror = function() {
+            // Fall back to the standard flag on load failure
+            self.drawFlag();
+        };
+        img.src = eliteFlagUrl;
+    }
 }
 
 // Make FlagDisplay globally available

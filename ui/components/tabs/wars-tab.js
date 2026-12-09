@@ -426,7 +426,7 @@ var canJoin = isAllianceGovernment(n.id, state);
     <article class="war-card card section" data-war-id="${esc(war.id)}">
       <div class="row spread">
         <div>
-          <h4>${esc(nationName(war.attacker, state))} vs ${esc(nationName(war.defender, state))}</h4>
+          <h4>${window.renderEliteName ? window.renderEliteName(nationName(war.attacker, state), war.attacker, state.nations) : esc(nationName(war.attacker, state))} vs ${window.renderEliteName ? window.renderEliteName(nationName(war.defender, state), war.defender, state.nations) : esc(nationName(war.defender, state))}</h4>
           <p class="muted">${esc(war.reason)}</p>
         </div>
         <div class="war-status">${statusBadge}</div>
@@ -439,13 +439,13 @@ var canJoin = isAllianceGovernment(n.id, state);
       </div>
       <div class="tug-of-war">
         <div class="tug-side tug-attacker" style="flex-basis: ${attackerPct}%">
-          <div class="tug-label">${esc(nationName(war.attacker, state))}</div>
+          <div class="tug-label">${window.renderEliteName ? window.renderEliteName(nationName(war.attacker, state), war.attacker, state.nations) : esc(nationName(war.attacker, state))}</div>
           <div class="tug-bar-fill" style="width: 100%; background: var(--danger);"></div>
           <div class="tug-value">${number(attackerDamage)} dmg</div>
         </div>
         <div class="tug-center">${attackerPct}% — ${defenderPct}%</div>
         <div class="tug-side tug-defender" style="flex-basis: ${defenderPct}%">
-          <div class="tug-label">${esc(nationName(war.defender, state))}</div>
+          <div class="tug-label">${window.renderEliteName ? window.renderEliteName(nationName(war.defender, state), war.defender, state.nations) : esc(nationName(war.defender, state))}</div>
           <div class="tug-bar-fill" style="width: 100%; background: var(--accent);"></div>
           <div class="tug-value">${number(defenderDamage)} dmg</div>
         </div>
@@ -457,7 +457,7 @@ var canJoin = isAllianceGovernment(n.id, state);
           </div>
           ${sides.attacker.map((id) => {
 var isMe = id === n.id;
-            return `<div class="war-side-nation${isMe ? " me" : ""}">${renderNationStatuses(war, id)}${esc(nationName(id, state))}${isMe ? " <span class='badge me-badge'>You</span>" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
+            return `<div class="war-side-nation${isMe ? " me" : ""}">${renderNationStatuses(war, id)}${window.renderEliteName ? window.renderEliteName(nationName(id, state), id, state.nations) : esc(nationName(id, state))}${isMe ? " <span class='badge me-badge'>You</span>" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
           }).join("")}
         </div>
         <div class="war-side">
@@ -466,7 +466,7 @@ var isMe = id === n.id;
           </div>
           ${sides.defender.map((id) => {
 var isMe = id === n.id;
-            return `<div class="war-side-nation${isMe ? " me" : ""}">${renderNationStatuses(war, id)}${esc(nationName(id, state))}${isMe ? " <span class='badge me-badge'>You</span>" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
+            return `<div class="war-side-nation${isMe ? " me" : ""}">${renderNationStatuses(war, id)}${window.renderEliteName ? window.renderEliteName(nationName(id, state), id, state.nations) : esc(nationName(id, state))}${isMe ? " <span class='badge me-badge'>You</span>" : ""} — ${number(war.damage?.[id] || 0)} dmg</div>`;
           }).join("")}
         </div>
       </div>

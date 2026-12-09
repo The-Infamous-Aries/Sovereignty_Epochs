@@ -2948,3 +2948,9 @@ html.reduce-motion *::after {
   #right-sidebar { display: none; }
 }
 
+
+/* ── Elite name cosmetics ─────────────────────────────────────── */
+.elite-name {
+  font-weight: 500;
+  transition: color 0.15s;
+}

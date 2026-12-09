@@ -564,13 +564,12 @@ var dependents = totalPop - workforce;
         <div class="nation-right-col">
           <div class="nation-name-row">
             <h1 class="nation-name-display" id="nation-name-display">${esc(n.name)}</h1>
-            <button class="icon-btn" data-action="editNationName" title="Edit nation name">&#9998;</button>
           </div>
           <div class="nation-ruler-row">
             <span class="nation-ruler-label">Ruler:</span>
             <span class="nation-ruler-value" id="nation-ruler-display">${esc(n.leader)}</span>
-            <button class="icon-btn" data-action="editRulerName" title="Edit ruler name">&#9998;</button>
           </div>
+          <p class="locked-notice">🔒 Nation and ruler names are locked. Use a Token from the Market tab to change them.</p>
           <div class="nation-pet-score-row">
             <span class="nation-pet-display">
               <span class="nation-pet-icon">${(function(){ var pm={'Cat':'\u{1f431}','cat':'\u{1f431}','Dog':'\u{1f436}','dog':'\u{1f436}','Eagle':'\u{1f985}','eagle':'\u{1f985}','Lion':'\u{1f981}','lion':'\u{1f981}','Wolf':'\u{1f43a}','wolf':'\u{1f43a}','Dragon':'\u{1f409}','dragon':'\u{1f409}'}; return n.nationalPet && pm[n.nationalPet] ? pm[n.nationalPet] : (n.nationalPet && n.nationalPet !== 'None' && n.nationalPet !== 'none' ? n.nationalPet : '\u{1f43e}'); })()}</span>

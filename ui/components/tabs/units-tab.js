@@ -73,7 +73,16 @@ function effPct(type, n) {
    ICON HELPER
    --------------------------------------------------------------------------- */
 
-function unitIcon(type) {
+function unitIcon(type, state) {
+  // If the owner has active Elite with a custom icon for this unit type, use it
+  var custom = state && state.market && state.market.elite &&
+    state.market.elite.active &&
+    state.market.elite.cosmeticPrefs &&
+    state.market.elite.cosmeticPrefs.militaryIcons &&
+    state.market.elite.cosmeticPrefs.militaryIcons[type];
+  if (custom) {
+    return '<img class="game-icon" src="' + esc(custom) + '" alt="' + esc(type) + '" width="36" height="36" loading="lazy" decoding="async">';
+  }
   if (!window.EmpiresAssets) return "";
   var src = window.EmpiresAssets.icon("Military", type);
   if (!src) return "";
@@ -120,7 +129,7 @@ function renderUpkeepChips(type, n, catalog) {
    UNIT CARD
    --------------------------------------------------------------------------- */
 
-function renderUnitCard(type, q, n, catalog) {
+function renderUnitCard(type, q, n, catalog, state) {
   var owned    = q.owned    || 0;
   var capacity = q.capacity || 0;
   var fillPct  = capacity > 0 ? Math.min(100, Math.round(owned / capacity * 100)) : 0;
@@ -136,7 +145,7 @@ function renderUnitCard(type, q, n, catalog) {
     '<article class="utab-unit-card' + (isLocked ? ' locked' : '') + '" data-unit-type="' + esc(type) + '">' +
       /* Header */
       '<div class="utab-card-header">' +
-        unitIcon(type) +
+        unitIcon(type, state) +
         '<div class="utab-unit-info">' +
           '<div class="utab-unit-name">' + esc(UNIT_LABELS[type]) + '</div>' +
           '<div class="utab-unit-count">' + number(owned) + ' / ' + number(capacity) + '</div>' +
@@ -257,7 +266,7 @@ function renderUnitsTab(state) {
     return renderUnitCard(type, units[type] || {
       owned: 0, capacity: 0, cost: {}, reasons: ["Data unavailable"],
       canBuy: false, canSell: false, refund: 0, techRequired: 0
-    }, n, catalog);
+    }, n, catalog, state);
   }).join("");
 
   return (

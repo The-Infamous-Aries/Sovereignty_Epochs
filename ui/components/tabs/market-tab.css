@@ -1,0 +1,55 @@
+/* Market Tab Styles */
+.market-status-panel { display:flex; gap:1rem; flex-wrap:wrap; padding:1rem; align-items:flex-start; }
+.market-status-panel .stat-block { flex:1 1 auto; min-width:120px; }
+.market-tier-badge { font-size:1.4rem; font-weight:700; display:inline-block; margin-bottom:0.25rem; }
+.market-tier-none  { color:var(--text-secondary, #888); }
+.market-tier-bronze { color:#cd7f32; }
+.market-tier-silver { color:#a8a9ad; }
+.market-tier-gold   { color:#ffd700; }
+
+/* Sub-nav */
+.market-subnav { display:flex; gap:0.4rem; padding:0.5rem 1rem; flex-wrap:wrap; border-bottom:1px solid var(--border); }
+.market-subnav button { padding:0.35rem 0.75rem; border:1px solid var(--border); border-radius:4px; background:transparent; color:var(--text); cursor:pointer; font-size:0.9rem; }
+.market-subnav button.active, .market-subnav button:hover { background:var(--accent); color:var(--btn-primary-text,#fff); border-color:var(--accent); }
+
+/* Bundle grid */
+.market-bundles-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.75rem; padding:1rem; }
+.market-bundle-card { border:1px solid var(--border); border-radius:6px; padding:0.75rem; text-align:center; position:relative; }
+.market-bundle-card strong { display:block; font-size:1.1rem; }
+.market-bundle-card .price { color:var(--text-secondary); font-size:0.9rem; margin:0.25rem 0; }
+.market-bundle-free { background:var(--accent,#5865F2); color:var(--btn-primary-text,#fff); border-radius:4px; padding:2px 6px; font-size:0.8rem; font-weight:700; display:inline-block; margin:0.25rem 0; }
+.market-bundle-total { font-size:0.8rem; color:var(--text-secondary); margin-bottom:0.5rem; }
+
+/* Progress bar */
+.market-progress-wrap { padding:0.5rem 1rem 1rem; }
+.market-progress-label { font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.3rem; }
+.market-progress-bar { height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin:0.3rem 0; }
+.market-progress-fill { height:100%; background:var(--accent,#5865F2); border-radius:4px; transition:width 0.3s; }
+
+/* Subscription cards */
+.market-sub-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:0.75rem; padding:1rem; }
+.market-sub-card { border:1px solid var(--border); border-radius:6px; padding:1rem; }
+.market-sub-card h3 { margin:0 0 0.4rem; }
+.market-sub-card .price { font-size:1.2rem; font-weight:700; color:var(--accent); }
+.market-sub-card ul { margin:0.5rem 0; padding-left:1.2rem; font-size:0.9rem; }
+.market-sub-card.active-tier { border-color:var(--accent); }
+
+/* Spend grid */
+.market-spend-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:0.75rem; padding:1rem; }
+.market-spend-card { border:1px solid var(--border); border-radius:6px; padding:0.75rem; }
+.market-spend-card h4 { margin:0 0 0.3rem; font-size:0.95rem; }
+.market-spend-card p { font-size:0.8rem; color:var(--text-secondary); margin:0 0 0.5rem; }
+.market-spend-card .cost-badge { font-size:0.8rem; color:var(--accent); font-weight:600; margin-bottom:0.4rem; }
+.market-spend-card select, .market-spend-card input[type="text"] { width:100%; margin-bottom:0.4rem; padding:0.25rem; font-size:0.85rem; }
+.market-token-balance { font-size:1.1rem; font-weight:700; padding:0.5rem 1rem; }
+
+/* Cosmetics sub-tab */
+.market-locked-banner { text-align:center; padding:2rem; color:var(--text-secondary); font-size:1rem; }
+.market-grace-banner { text-align:center; padding:0.5rem 1rem; background:var(--warning-bg,#443000); color:var(--warning,#f5a623); border-radius:4px; margin:0 1rem 0.5rem; font-size:0.9rem; }
+.market-cosmetics-section { padding:1rem; border-bottom:1px solid var(--border); }
+.market-cosmetics-section h3 { margin:0 0 0.75rem; font-size:1rem; }
+.market-cosmetics-row { display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center; margin-bottom:0.5rem; }
+.market-cosmetics-row label { font-size:0.9rem; min-width:100px; }
+.market-upload-preview { width:40px; height:40px; object-fit:cover; border-radius:4px; border:1px solid var(--border); }
+.market-upload-group { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; }
+.market-upload-error { color:var(--error,#e74c3c); font-size:0.8rem; }

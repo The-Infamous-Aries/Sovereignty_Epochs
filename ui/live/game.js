@@ -25,6 +25,7 @@ var catalog,
     teamSport = "soccer",
     promotionSubTab = "overview",
     rulerSubTab = "inventory",
+    marketSubTab = "overview",
     goalPeriod = "daily",
     _goalCountdownInterval = null,
     selectedTile = [0, 0],
@@ -86,10 +87,11 @@ var saveDraft = () => {
     "dark", "light", "sea", "fire", "forest",
     "royal", "neon", "cyberpunk", "sunset", "arctic",
   ]);
+  var ELITE_THEMES = new Set(["obsidian", "aurum"]);
   function applyPreferences() {
-var theme = VALID_THEMES.has(preferences.theme)
-      ? preferences.theme
-      : "dark";
+var theme = preferences.theme || "dark";
+var isEliteActive = !!(state && state.market && state.market.elite && state.market.elite.active);
+    if (!VALID_THEMES.has(theme) && !(ELITE_THEMES.has(theme) && isEliteActive)) theme = "dark";
     document.documentElement.dataset.theme = theme;
     document.documentElement.classList.toggle(
       "comfortable",
@@ -108,7 +110,7 @@ var theme = VALID_THEMES.has(preferences.theme)
   function initTabButtonContent() {
     document.querySelectorAll('#bottom-tabs .tab-btn').forEach(function(btn) {
       if (btn.querySelector('.tab-icon')) return;
-      var ico = btn.dataset.icon || '🌐';
+      var ico = btn.dataset.icon || 'ðŸŒ';
       var label = btn.textContent.trim();
       btn.textContent = '';
       var iconSpan = document.createElement('span');
@@ -181,6 +183,7 @@ var tabs = [
     ["fortune", "\uD83C\uDF20", "Fortune"],
     ["population", "\uD83D\uDC65", "Population"],
     ["buildings", "\uD83C\uDFD7", "Buildings"],
+    ["market", "\uD83D\uDC8E", "Market"],
   ];
 var esc = (value) =>
     String(value ?? "").replace(
@@ -202,6 +205,26 @@ var human = (value) =>
 var number = (value) =>
     Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 var money = (value) => "$" + number(value);
+var renderEliteName = function(name, nationId, nationsOrMap) {
+  // Resolve cosmetics from either an array of nation objects (state.nations)
+  // or an eliteCosmetics map keyed by nation id.
+  var c = null;
+  if (nationsOrMap && nationId) {
+    if (Array.isArray(nationsOrMap)) {
+      var entry = nationsOrMap.find(function(n) { return n.id === nationId; });
+      c = entry && entry.elite && entry.elite.cosmetics ? entry.elite.cosmetics : null;
+    } else {
+      var raw = nationsOrMap[nationId];
+      c = raw && raw.cosmetics ? raw.cosmetics : (raw && (raw.nameFont || raw.nameColor) ? raw : null);
+    }
+  }
+  if (!c || (!c.nameFont && !c.nameColor)) return esc(name);
+  var style = '';
+  if (c.nameFont)  style += 'font-family:' + esc(c.nameFont) + ';';
+  if (c.nameColor) style += 'color:' + esc(c.nameColor) + ';';
+  return '<span class="elite-name" style="' + style + '">' + esc(name) + '</span>';
+};
+window.renderEliteName = renderEliteName;
 var imageIcon = (src, style = "", alt = "") =>
     src
       ? `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(alt)}" width="40" height="40" loading="lazy" decoding="async">`
@@ -682,7 +705,7 @@ var preferences = next.player.settings.notifications;
         notice("The trade exchange has been updated.");
     }
     state = next;
-    // ── Server-authoritative currency rates (spec world-bank-fix Task 2.4) ──
+    // â”€â”€ Server-authoritative currency rates (spec world-bank-fix Task 2.4) â”€â”€
     // Push the world view's currency rates/history into any live game-system
     // instances so panels, modals, and legacy readers see server values.
     // The client never computes rates; it only renders what the server sent.
@@ -772,7 +795,7 @@ var citizens = Array.from(window.PopulationSystem.citizens.values());
         body: JSON.stringify({ citizens }),
       });
     } catch (e) {
-      // Silently fail � server may be temporarily unavailable
+      // Silently fail ï¿½ server may be temporarily unavailable
     }
   }
   function connect() {
@@ -881,7 +904,7 @@ var log = document.querySelector(".chat-log");
   };
 
   /**
-   * Admin action handler � fetches data from admin API endpoints and
+   * Admin action handler ï¿½ fetches data from admin API endpoints and
    * updates the admin tab UI in place. Does not modify game state.
    */
   async function handleAdminAction(action, data) {
@@ -953,9 +976,23 @@ var json = await res.json();
         } else {
           alert(json.error || "Failed to clear reports.");
         }
+      } else if (action === "adminLoadMarketAccounts") {
+var res = await api("/api/admin/market/accounts");
+        if (res && res.accounts) {
+          state.adminMarket = state.adminMarket || {};
+          state.adminMarket.accounts = res.accounts;
+          render();
+        }
+      } else if (action === "adminLoadMarketLog") {
+var res = await api("/api/admin/market/log");
+        if (res && res.log) {
+          state.adminMarket = state.adminMarket || {};
+          state.adminMarket.log = res.log;
+          render();
+        }
       }
     } catch (err) {
-      alert("Admin action failed � check your connection.");
+      alert("Admin action failed \u2014 check your connection.");
       console.error("Admin action error:", err);
     }
   }
@@ -977,9 +1014,9 @@ var wrap = document.getElementById("admin-bugs-list");
             <span class="admin-badge admin-status-${esc(r.status || "open")}">${esc(r.status || "open")}</span>
           </div>
           <div class="admin-report-meta">
-            <div>${esc(r.player?.username || "�")} � ${date(r.timestamp)}</div>
+            <div>${esc(r.player?.username || "ï¿½")} ï¿½ ${date(r.timestamp)}</div>
             <div class="bug-url">${esc(r.pageUrl || "")}</div>
-            <div>${esc(r.description?.slice(0, 120))}${r.description?.length > 120 ? "�" : ""}</div>
+            <div>${esc(r.description?.slice(0, 120))}${r.description?.length > 120 ? "ï¿½" : ""}</div>
           </div>
         </div>
       `,
@@ -1022,7 +1059,7 @@ var wrap = document.getElementById("admin-query-log-list");
         (r) => `
         <div class="admin-query-row">
           <div class="admin-query-meta">
-            <span>${esc(r.nationId || "�")}</span>
+            <span>${esc(r.nationId || "ï¿½")}</span>
             <span>${date(r.timestamp)}</span>
           </div>
           <div class="admin-query-text">${esc(r.query || "").slice(0, 200)}</div>
@@ -1048,8 +1085,8 @@ var wrap = document.getElementById("admin-mod-history");
             <span class="admin-badge admin-mod-${esc(h.action)}">${esc(h.action)}</span>
           </div>
           <div class="admin-mod-meta">
-            <div>${esc(h.reason || "�")}</div>
-            <div>${esc(h.moderator || "�")} � ${date(h.timestamp)}</div>
+            <div>${esc(h.reason || "ï¿½")}</div>
+            <div>${esc(h.moderator || "ï¿½")} ï¿½ ${date(h.timestamp)}</div>
           </div>
         </div>
       `,
@@ -1166,6 +1203,7 @@ var visibleTabs = {
       population: true,
       buildings: true,
       units: true,
+      market: true,
     };
 
     if (!visibleTabs[currentTab]) currentTab = "nation";
@@ -1234,10 +1272,10 @@ var scope = activePanel() || app;
   }
 
   /* --------------------------------------------------------------------
-     USER BAR � population, currency, account (wired to server state)
+     USER BAR ï¿½ population, currency, account (wired to server state)
      ------------------------------------------------------------------- */
 
-  // ── Top bar constants ──
+  // â”€â”€ Top bar constants â”€â”€
   var UB_CURRENCY_DEF = {
     aurel:    { name: 'Aurel'     },
     velt:     { name: 'Velt'      },
@@ -1255,7 +1293,7 @@ var scope = activePanel() || app;
     var n = state.nation;
     var p = state.player;
 
-    // ── Init once: dropdown toggle handlers ──────────────────────────────
+    // â”€â”€ Init once: dropdown toggle handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if (!_ubInited) {
       _ubInited = true;
       document.addEventListener('click', function(e) {
@@ -1290,7 +1328,7 @@ var scope = activePanel() || app;
 
     var factionHex = catalog?.colors?.[n.factionKey]?.hex || '';
 
-    // ── Slot 1: Nation flag + name ────────────────────────────────────────
+    // â”€â”€ Slot 1: Nation flag + name â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var flagCanvas = document.getElementById('ub-flag');
     if (flagCanvas) {
       var ctx = flagCanvas.getContext('2d');
@@ -1308,12 +1346,12 @@ var scope = activePanel() || app;
       }
     }
     var nationNameEl = document.getElementById('ub-nation-name');
-    if (nationNameEl) nationNameEl.textContent = n.name || '';
+    if (nationNameEl) nationNameEl.innerHTML = renderEliteName(n.name || '', state.nation.id, state.nations);
 
-    // ── Slot 2: Ruler name (faction color) + XP bar ──────────────────────
+    // â”€â”€ Slot 2: Ruler name (faction color) + XP bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var rulerNameEl = document.getElementById('ub-ruler-name');
     if (rulerNameEl) {
-      rulerNameEl.textContent = n.leader || '';
+      rulerNameEl.innerHTML = renderEliteName(n.leader || '', state.nation.id, state.nations);
       rulerNameEl.style.color = factionHex;
     }
     var xpFill = document.getElementById('ub-xp-fill');
@@ -1325,11 +1363,11 @@ var scope = activePanel() || app;
       xpFill.style.background = factionHex || 'var(--gold)';
     }
 
-    // ── Slot 3: Population ───────────────────────────────────────────────
+    // â”€â”€ Slot 3: Population â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var popEl = document.getElementById('ub-pop-val');
     if (popEl) popEl.textContent = compact(n.population);
 
-    // ── Slot 4: Currency type rate (colored by movement from base 100) ───
+    // â”€â”€ Slot 4: Currency type rate (colored by movement from base 100) â”€â”€â”€
     var currencyKey = n.currency || 'aurel';
     var rates       = state.worldBank?.currencyRates || {};
     var nationRate  = rates[currencyKey] ?? 100;
@@ -1360,7 +1398,7 @@ var scope = activePanel() || app;
       currDrop.innerHTML = currRows;
     }
 
-    // ── Slot 5: Total money ──────────────────────────────────────────────
+    // â”€â”€ Slot 5: Total money â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var moneyIcon = document.getElementById('ub-money-icon');
     var moneyVal  = document.getElementById('ub-money-val');
     if (moneyIcon) {
@@ -1369,7 +1407,7 @@ var scope = activePanel() || app;
     }
     if (moneyVal) moneyVal.textContent = compact(n.money ?? 0);
 
-    // ── Slot 6: Food (most-held type drives icon) ────────────────────────
+    // â”€â”€ Slot 6: Food (most-held type drives icon) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var foodCounts  = n.resources?.foodTypes || {};
     var totalFood   = n.resources?.food ?? 0;
     var bestFoodKey = UB_FOOD_TYPES.reduce(function(best, k) {
@@ -1395,7 +1433,7 @@ var scope = activePanel() || app;
       foodDrop.innerHTML = foodRows;
     }
 
-    // ── Slot 7: Water (most-held type drives icon) ───────────────────────
+    // â”€â”€ Slot 7: Water (most-held type drives icon) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var waterCounts  = n.resources?.waterTypes || {};
     var totalWater   = n.resources?.water ?? 0;
     var bestWaterKey = UB_WATER_TYPES.reduce(function(best, k) {
@@ -1421,7 +1459,7 @@ var scope = activePanel() || app;
       waterDrop.innerHTML = waterRows;
     }
 
-    // ── Slot 8: Keys (most-held drives animated slot icon) ───────────────
+    // â”€â”€ Slot 8: Keys (most-held drives animated slot icon) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var keyData      = n.equipment && n.equipment.keys ? n.equipment.keys : {};
     var totalKeys    = Object.values(keyData).reduce(function(a,b){return a+b;},0);
     var bestGameKey  = ['key1','key2','key3','key4','key5'].reduce(function(best, k) {
@@ -1465,7 +1503,7 @@ var scope = activePanel() || app;
       keysDrop.innerHTML = keyRows;
     }
 
-    // ── Slot 9: Chests (most-held drives icon) ────────────────────────────
+    // â”€â”€ Slot 9: Chests (most-held drives icon) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var chestData   = n.equipment && n.equipment.chests ? n.equipment.chests : {};
     var totalChests = Object.values(chestData).reduce(function(a,b){return a+b;},0);
     var CHEST_DEFS  = [
@@ -1500,13 +1538,13 @@ var scope = activePanel() || app;
       chestsDrop.innerHTML = chestRows;
     }
 
-    // ── Faction-color left border on active tab ──────────────────────────
+    // â”€â”€ Faction-color left border on active tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var fHexTab = catalog?.colors?.[n.factionKey]?.hex || '';
     document.querySelectorAll('.tab-btn').forEach(function(btn) {
       btn.style.borderLeftColor = btn.classList.contains('active') && fHexTab ? fHexTab : '';
     });
 
-    // ── Admin tab visibility ─────────────────────────────────────────────
+    // â”€â”€ Admin tab visibility â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     var isAdminMod = n?.isAdmin === true || n?.role === 'admin' || n?.role === 'moderator'
                   || p?.isAdmin === true || p?.role === 'admin' || p?.role === 'moderator';
     var adminBtn = document.querySelector('.tab-btn[data-tab="admin"]');
@@ -1670,7 +1708,7 @@ var btn = document.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
   }
 
   /* --------------------------------------------------------------------
-     WARS PAGE � placeholder (built next, one tab at a time)
+     WARS PAGE ï¿½ placeholder (built next, one tab at a time)
      ------------------------------------------------------------------- */
 
   function warsPage() {
@@ -1697,7 +1735,7 @@ var participants = w.participants || [w.attacker, w.defender];
 var nonTies = activeWars.filter(
       (w) => !allies.includes(w) && !opposition.includes(w),
     );
-var section = (title, rows) => `<section class="card section"><h3>${title}</h3>${rows.length ? rows.map(w => `<article class="section"><div class="row spread"><h4>${esc(nationName(w.attacker))} vs ${esc(nationName(w.defender))}</h4>${badge(w.status)}</div><p>${esc(w.reason)}</p><p>Round ${w.round} � ${w.status === "ended" ? "Result: " + esc(nationName(w.result)) : `<span data-deadline="${w.endsAt}"></span>`}</p></article>`).join("") : '<p class="muted">No wars in this category.</p>'}</section>`;
+var section = (title, rows) => `<section class="card section"><h3>${title}</h3>${rows.length ? rows.map(w => `<article class="section"><div class="row spread"><h4>${esc(nationName(w.attacker))} vs ${esc(nationName(w.defender))}</h4>${badge(w.status)}</div><p>${esc(w.reason)}</p><p>Round ${w.round} ï¿½ ${w.status === "ended" ? "Result: " + esc(nationName(w.result)) : `<span data-deadline="${w.endsAt}"></span>`}</p></article>`).join("") : '<p class="muted">No wars in this category.</p>'}</section>`;
     return `${heading("Active Wars", "All wars in the living world, grouped by your relationships.", "Global conflict")}${section("Allies", allies)}${section("Opposition", opposition)}${section("Non-Ties", nonTies)}`;
   }
 
@@ -1746,9 +1784,9 @@ var datePart = "";
     if (window.TimeSystem) {
 var t = window.TimeSystem.getTime();
 var monthName = window.TimeSystem.getMonthName(t.month);
-      datePart = ` � ${monthName} ${t.day}, Year ${t.year}`;
+      datePart = ` ï¿½ ${monthName} ${t.day}, Year ${t.year}`;
     }
-    document.title = `Sovereignty Epochs � ${tabName}${datePart}`;
+    document.title = `Sovereignty Epochs ï¿½ ${tabName}${datePart}`;
   }
 
   function updateClock() {
@@ -1817,9 +1855,9 @@ var lvl = i + 1;
 var filled = i < skill.level;
 var legendary =
                     i >= skill.level && i < totalLevels;
-var tooltip = `Level ${lvl} � ${cumulativeCostToLevel(
+var tooltip = `Level ${lvl} ï¿½ ${cumulativeCostToLevel(
                     lvl,
-                  )} SP total � Boost: ${boostAtLevel(def, lvl)}`;
+                  )} SP total ï¿½ Boost: ${boostAtLevel(def, lvl)}`;
                   return `<span class="skill-slot${
                     filled ? " filled" : ""
                   }${legendary ? " legendary" : ""}" title="${esc(
@@ -1846,14 +1884,14 @@ var canLegendary = p.unallocatedLegendarySkillPoints > 0;
               }</div><div class="row">${
                 canUpgrade
                   ? button(
-                      `Upgrade � ${state.skills[key].cost} SP`,
+                      `Upgrade ï¿½ ${state.skills[key].cost} SP`,
                       "skill",
                       { key },
                       true,
                       "primary",
                     )
                   : state.skills[key].cost !== null
-                    ? `<button disabled title="Not enough skill points">Upgrade � ${state.skills[key].cost} SP</button>`
+                    ? `<button disabled title="Not enough skill points">Upgrade ï¿½ ${state.skills[key].cost} SP</button>`
                     : `<span class="badge good">Max level</span>`
               }${
                 canLegendary
@@ -1875,7 +1913,7 @@ var canLegendary = p.unallocatedLegendarySkillPoints > 0;
     )}</strong></div></div><div class="modal-body">${skillCards}</div>${
       p.level === 100
         ? `<div class="modal-legendary-action">${button(
-            "Go legendary � reset normal skills, gain permanent progression",
+            "Go legendary ï¿½ reset normal skills, gain permanent progression",
             "legendary",
             {},
             true,
@@ -1961,12 +1999,12 @@ var factionDisabled = factionCooldownLeft > 0;
       "nationalFood",
       foodOptions,
       n.nationalFood,
-    )}<p class="help">Cosmetic only � shown on your nation profile. No gameplay effect.</p></div><div class="modal-section"><h3>National Water</h3><div class="choice-image-sm">${icon("Water", n.nationalWater)}</div>${select(
+    )}<p class="help">Cosmetic only ï¿½ shown on your nation profile. No gameplay effect.</p></div><div class="modal-section"><h3>National Water</h3><div class="choice-image-sm">${icon("Water", n.nationalWater)}</div>${select(
       "National Water",
       "nationalWater",
       waterOptions,
       n.nationalWater,
-    )}<p class="help">Cosmetic only � shown on your nation profile. No gameplay effect.</p></div></div><div class="row dialog-actions"><button value="cancel">Cancel</button><button value="save" class="primary" data-save-edit-nation>Save changes</button></div></form>`;
+    )}<p class="help">Cosmetic only ï¿½ shown on your nation profile. No gameplay effect.</p></div></div><div class="row dialog-actions"><button value="cancel">Cancel</button><button value="save" class="primary" data-save-edit-nation>Save changes</button></div></form>`;
   }
   function openModal(mode, situation) {
     modalMode = mode;
@@ -2509,7 +2547,7 @@ var quote = UI.unitTotals(state.nation, q, amount);
         if (buyBtnLeg)  buyBtnLeg.disabled  = pending || !online || !quote.canBuy;
         if (sellBtnLeg) sellBtnLeg.disabled = pending || !online || !quote.canSell;
         var reasonEl = document.getElementById(`unit-reason-${type}`);
-        if (reasonEl) reasonEl.textContent = quote.reasons.join(" · ") || "Ready to recruit";
+        if (reasonEl) reasonEl.textContent = quote.reasons.join(" Â· ") || "Ready to recruit";
       }
       // --- Units tab (panel-units) ---
 var panel = document.getElementById("panel-units");
@@ -2533,7 +2571,7 @@ var refAmt = legacyForm
           : refInput ? Number(refInput.value || 1) : 1;
 var tq = UI.unitTotals(state.nation, q, refAmt);
         totalEl.innerHTML =
-          `<small>Purchase total</small>${cost({ money: tq.money, ...tq.resources })}<small>Happiness reduction: ${number(tq.happinessImpact)} (one turn)</small><small>Sale return: ${money(tq.refund)}${tq.canSell ? "" : " · Not enough units to sell"}</small>`;
+          `<small>Purchase total</small>${cost({ money: tq.money, ...tq.resources })}<small>Happiness reduction: ${number(tq.happinessImpact)} (one turn)</small><small>Sale return: ${money(tq.refund)}${tq.canSell ? "" : " Â· Not enough units to sell"}</small>`;
       }
     }
   }
@@ -2734,7 +2772,7 @@ var messages = state.messages.filter(
         (messageChannel !== "private" ||
           [m.author, m.target].includes(privateRecipient)),
     );
-    return `${heading("Communications", "Talk with the world, coordinate with your alliance, or send a private message.", "Dispatches")}${subnav("messages", { world: "World", alliance: "Alliance", private: "Private" }, messageChannel)}<div class="communications-layout">${messageChannel === "private" ? `<aside class="card conversation-list"><h2>Direct messages</h2><p class="muted">Choose a nation to view your conversation.</p>${others.map((other) => `<button class="conversation ${privateRecipient === other.id ? "active" : ""}" data-recipient="${other.id}" aria-pressed="${privateRecipient === other.id}"><strong>${esc(other.name)}</strong><small>${esc(other.leader)}</small></button>`).join("") || empty("Other nations will appear here when they join.")}</aside>` : ""}<section class="card chat-panel"><div class="row spread"><h2>${messageChannel === "private" ? (privateRecipient ? esc(nationName(privateRecipient)) : "Direct messages") : messageChannel === "alliance" ? "Alliance dispatches" : "World channel"}</h2>${badge(messageChannel === "private" ? "Private conversation" : messageChannel === "alliance" ? "Members only" : "Public")}</div>${messageChannel === "alliance" && !n.allianceId ? empty("Join an alliance to use its private channel.") : `<div class="chat-log" role="log" aria-label="${esc(human(messageChannel))} messages" tabindex="0">${messages.map((m) => `<div class="chat-bubble ${m.author === n.id ? "mine" : ""}"><small>${esc(nationName(m.author))} ? ${date(m.createdAt)}</small><p>${esc(m.body)}</p></div>`).join("") || empty("No messages yet. Start the conversation below.")}</div><div class="section">${form("message-form", "message", `<input type="hidden" name="channel" value="${messageChannel}">${messageChannel === "private" ? `<input type="hidden" name="target" value="${esc(privateRecipient)}">` : ""}${textarea("Message", "body", "", 'required maxlength="2000" placeholder="Write your dispatch?"')}`, "Send message", messageChannel !== "private" || !!others.find((n) => n.id === privateRecipient)?.acceptsMessages)}<small>Up to 2,000 characters. ${messageChannel === "world" ? "Visible to every nation." : "Only participants can read this channel. Recipients can disable private messages in Settings."}</small></div>`}</section></div>`;
+    return `${heading("Communications", "Talk with the world, coordinate with your alliance, or send a private message.", "Dispatches")}${subnav("messages", { world: "World", alliance: "Alliance", private: "Private" }, messageChannel)}<div class="communications-layout">${messageChannel === "private" ? `<aside class="card conversation-list"><h2>Direct messages</h2><p class="muted">Choose a nation to view your conversation.</p>${others.map((other) => `<button class="conversation ${privateRecipient === other.id ? "active" : ""}" data-recipient="${other.id}" aria-pressed="${privateRecipient === other.id}"><strong>${esc(other.name)}</strong><small>${esc(other.leader)}</small></button>`).join("") || empty("Other nations will appear here when they join.")}</aside>` : ""}<section class="card chat-panel"><div class="row spread"><h2>${messageChannel === "private" ? (privateRecipient ? esc(nationName(privateRecipient)) : "Direct messages") : messageChannel === "alliance" ? "Alliance dispatches" : "World channel"}</h2>${badge(messageChannel === "private" ? "Private conversation" : messageChannel === "alliance" ? "Members only" : "Public")}</div>${messageChannel === "alliance" && !n.allianceId ? empty("Join an alliance to use its private channel.") : `<div class="chat-log" role="log" aria-label="${esc(human(messageChannel))} messages" tabindex="0">${messages.map((m) => `<div class="chat-bubble ${m.author === n.id ? "mine" : ""}"><small>${renderEliteName(nationName(m.author), m.author, state.nations)} ? ${date(m.createdAt)}</small><p>${esc(m.body)}</p></div>`).join("") || empty("No messages yet. Start the conversation below.")}</div><div class="section">${form("message-form", "message", `<input type="hidden" name="channel" value="${messageChannel}">${messageChannel === "private" ? `<input type="hidden" name="target" value="${esc(privateRecipient)}">` : ""}${textarea("Message", "body", "", 'required maxlength="2000" placeholder="Write your dispatch?"')}`, "Send message", messageChannel !== "private" || !!others.find((n) => n.id === privateRecipient)?.acceptsMessages)}<small>Up to 2,000 characters. ${messageChannel === "world" ? "Visible to every nation." : "Only participants can read this channel. Recipients can disable private messages in Settings."}</small></div>`}</section></div>`;
   }
   function mapPage() {
 var n = state.nation,
@@ -2762,7 +2800,7 @@ var a = state.alliances?.find((x) => x.id === mapToggleTarget);
       return worldTabPage(state);
     }
 
-    return `${heading("World atlas", "All territories are visible to all nations. Claim adjacent unclaimed tiles using your land blocks (1 block per 100 land).", "Territory & influence")}<div class="map-layout"><section class="card"><div class="map-toolbar"><h2>World territories</h2><div class="row"><button data-map-zoom="-4" aria-label="Zoom out" ${mapZoom <= 16 ? "disabled" : ""}>-</button><span>${Math.round((mapZoom / 24) * 100)}%</span><button data-map-zoom="4" aria-label="Zoom in" ${mapZoom >= 40 ? "disabled" : ""}>+</button><button data-map-home>My nation</button></div></div><p class="help">The entire 51�51 world grid is visible to everyone. Select an unclaimed tile adjacent to your existing territory to claim it. Each land block (earned from 100 land) allows one territory claim. New claims must share an edge with your nation.</p><div class="map-shell" tabindex="0" aria-label="Scrollable world map"><div class="world-grid" role="group" aria-label="Territory grid" style="--tile-size:${mapZoom}px">${Array.from(
+    return `${heading("World atlas", "All territories are visible to all nations. Claim adjacent unclaimed tiles using your land blocks (1 block per 100 land).", "Territory & influence")}<div class="map-layout"><section class="card"><div class="map-toolbar"><h2>World territories</h2><div class="row"><button data-map-zoom="-4" aria-label="Zoom out" ${mapZoom <= 16 ? "disabled" : ""}>-</button><span>${Math.round((mapZoom / 24) * 100)}%</span><button data-map-zoom="4" aria-label="Zoom in" ${mapZoom >= 40 ? "disabled" : ""}>+</button><button data-map-home>My nation</button></div></div><p class="help">The entire 51ï¿½51 world grid is visible to everyone. Select an unclaimed tile adjacent to your existing territory to claim it. Each land block (earned from 100 land) allows one territory claim. New claims must share an edge with your nation.</p><div class="map-shell" tabindex="0" aria-label="Scrollable world map"><div class="world-grid" role="group" aria-label="Territory grid" style="--tile-size:${mapZoom}px">${Array.from(
       { length: 51 * 51 },
       (_, index) => {
 var x = (index % 51) - 25,
@@ -2903,6 +2941,7 @@ var pages = {
     promotion: (state) => window.PromotionTab?.render?.(state, catalog, promotionSubTab) || '<div class="empty">Promotion tab is loading.</div>',
     ruler: (state) => window.RulerTab?.render?.(state, catalog, rulerSubTab) || '<div class="empty">Ruler tab is loading.</div>',
     fortune: renderFortuneTab,
+    market: (state) => window.MarketTab?.render?.(state, catalog, marketSubTab) || '<div class="empty">Market loading.</div>',
     population: (state) => window.renderPopulationTab?.(state) || '<div class="empty">Population tab loading.</div>',
     build: buildPage,
     military: militaryPage,
@@ -3001,7 +3040,7 @@ var pages = {
 
     var moneyOk = state && state.nation && state.nation.money >= roughCost;
     if (totalEl)  totalEl.textContent  = '$' + roughCost.toLocaleString(undefined, { maximumFractionDigits: 2 });
-    if (refundEl) refundEl.textContent = '$' + roughRefund.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '�back�(' + rateLabel + ')';
+    if (refundEl) refundEl.textContent = '$' + roughRefund.toLocaleString(undefined, { maximumFractionDigits: 2 }) + 'ï¿½backï¿½(' + rateLabel + ')';
     if (buyBtn)   buyBtn.disabled  = !moneyOk || roughCost <= 0;
     if (sellBtn)  sellBtn.disabled = !isSellable(kind, qty, state);
 
@@ -3021,7 +3060,7 @@ var pages = {
         var sellQ = await api('/api/quote', { action: 'developSell', data: { kind: kind, amount: qty } });
         if (sellQ && sellQ.cost && refundEl) {
           var exactR = Math.abs(sellQ.cost.money || roughRefund);
-          refundEl.textContent = '$' + exactR.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '�back�(' + rateLabel + ')';
+          refundEl.textContent = '$' + exactR.toLocaleString(undefined, { maximumFractionDigits: 2 }) + 'ï¿½backï¿½(' + rateLabel + ')';
         }
         if (sellBtn) sellBtn.disabled = !isSellable(kind, qty, state) || (sellQ && !sellQ.canAct);
       } catch(_) {}
@@ -3824,6 +3863,7 @@ var situation = state.notifications?.find((n) => n.id === situationId) || {
       if (view === "tradeView") tradeView = value;
       if (view === "sport") teamSport = value;
       if (view === "promotion") promotionSubTab = value;
+      if (view === "market") marketSubTab = value;
       if (view === "allianceSubtab") sessionStorage.setItem("allianceSubtab", value);
       render(false);
 var scope = activePanel() || app;
@@ -3937,7 +3977,7 @@ var d = JSON.parse(target.dataset.payload || '{}');
       const [, game, action] = target.dataset.action.split(":");
 var payload = JSON.parse(target.dataset.payload || '{}');
 
-      // Client-only actions have no server handler � update local state only, do not POST.
+      // Client-only actions have no server handler ï¿½ update local state only, do not POST.
 var clientOnly = {
         keno: ["togglePet", "autoSelect", "clear", "updateBet"],
         gamblerDice: ["setDiceStyle"],
@@ -4222,7 +4262,7 @@ var c = a.comments.find((x) => x.id === commentId);
        ------------------------------------------------------------------ */
 
     if (target.dataset.action === "openFlagModal") {
-      // Old stripe-based flag modal removed — the full FlagDesigner is the only path now.
+      // Old stripe-based flag modal removed â€” the full FlagDesigner is the only path now.
 var dlg = document.getElementById("nation-dialog");
       dlg.innerHTML = NationModals.flagDesignerModalContent(state);
       if (!dlg.open) dlg.showModal();
@@ -4690,7 +4730,7 @@ var conv = citizenSys.generateConversation(citizen, state.nation);
       return;
     }
 
-    // Task 7: � stepper for unit cards
+    // Task 7: ï¿½ stepper for unit cards
     if (target.dataset.action === "adjustUnitInput") {
       try {
         var stepPayload = JSON.parse(target.dataset.payload || '{}');
@@ -4829,6 +4869,118 @@ var stat = target.dataset.warStat;
       await command("settings", payload);
       return;
     }
+
+    /* ─── Market tab actions ──────────────────────────────────────────── */
+
+    if (target.dataset.action === "marketCheckout") {
+      var mcPayload = JSON.parse(target.dataset.payload || '{}');
+      try {
+        var mcResult = await api('/api/market/checkout', mcPayload);
+        if (mcResult && mcResult.url) {
+          window.open(mcResult.url, '_blank');
+        } else {
+          notice('Checkout session created. Check the new tab.', false);
+        }
+      } catch (err) {
+        notice('Checkout failed: ' + (err.message || 'Unknown error'), true);
+      }
+      return;
+    }
+
+    if (target.dataset.action === "marketCancelSub") {
+      var mcsPayload = JSON.parse(target.dataset.payload || '{}');
+      try {
+        await api('/api/market/cancel-sub', mcsPayload);
+        notice('Subscription cancellation requested. It remains active until the billing period ends.');
+        try { receive(await api('/api/state')); } catch(e) {}
+      } catch (err) {
+        notice('Cancel failed: ' + (err.message || 'Unknown error'), true);
+      }
+      return;
+    }
+
+    if (target.dataset.action === "openMarketSpendConfirm") {
+      var spendActionId = target.dataset.actionId || '';
+      var spendCard = target.closest('.market-spend-card');
+      var choice = null;
+      if (spendCard) {
+        var resourceSel = spendCard.querySelector('.market-resource-select');
+        if (resourceSel) choice = resourceSel.value || null;
+        var nameInputs = spendCard.querySelectorAll('input[type="text"]');
+        if (nameInputs.length >= 2) {
+          // name change action — open name-change modal instead
+          var dlg = document.getElementById('nation-dialog');
+          if (dlg && window.MarketModals) {
+            dlg.innerHTML = window.MarketModals.nameChangeModal(state);
+            if (!dlg.open) dlg.showModal();
+          }
+          return;
+        }
+      }
+      var dlg = document.getElementById('nation-dialog');
+      if (dlg && window.MarketModals) {
+        dlg.innerHTML = window.MarketModals.tokenSpendConfirm(state, spendActionId, choice);
+        if (!dlg.open) dlg.showModal();
+      }
+      return;
+    }
+
+    if (target.dataset.action === "submitNameChange") {
+      var dlg = document.getElementById('nation-dialog');
+      var nationNameEl = dlg && dlg.querySelector('#nc-nation-name');
+      var rulerNameEl  = dlg && dlg.querySelector('#nc-ruler-name');
+      var nationErr = dlg && dlg.querySelector('#nc-nation-err');
+      var rulerErr  = dlg && dlg.querySelector('#nc-ruler-err');
+      var valid = true;
+      var nationName = nationNameEl ? nationNameEl.value.trim() : '';
+      var rulerName  = rulerNameEl  ? rulerNameEl.value.trim()  : '';
+      if (nationErr) nationErr.textContent = '';
+      if (rulerErr)  rulerErr.textContent  = '';
+      if (!nationName || nationName.length < 3 || nationName.length > 60) {
+        if (nationErr) nationErr.textContent = 'Nation name must be 3–60 characters.';
+        valid = false;
+      }
+      if (!rulerName || rulerName.length < 3 || rulerName.length > 60) {
+        if (rulerErr) rulerErr.textContent = 'Ruler name must be 3–60 characters.';
+        valid = false;
+      }
+      if (!valid) return;
+      if (dlg && dlg.open) dlg.close();
+      await command('tokenSpend', { actionId: 'changeName', choice: null, name: nationName, leader: rulerName });
+      return;
+    }
+
+    if (target.dataset.action === "saveCosmeticFont") {
+      var fontPanel = document.querySelector('.market-tab-body');
+      var fontSel = fontPanel && fontPanel.querySelector('select[name="nameFont"]');
+      if (fontSel) {
+        await command('setCosmetics', { nameFont: fontSel.value });
+      }
+      return;
+    }
+
+    if (target.dataset.action === "saveCosmeticColors") {
+      var colPanel = document.querySelector('.market-tab-body');
+      var nameColorEl = colPanel && colPanel.querySelector('input[name="nameColor"]');
+      var chatColorEl = colPanel && colPanel.querySelector('input[name="chatColor"]');
+      await command('setCosmetics', {
+        nameColor: nameColorEl ? nameColorEl.value : undefined,
+        chatColor: chatColorEl ? chatColorEl.value : undefined,
+      });
+      return;
+    }
+
+    if (target.dataset.action === "saveCosmeticTheme") {
+      var themePanel = document.querySelector('.market-tab-body');
+      var themeSel = themePanel && themePanel.querySelector('select[name="eliteTheme"]');
+      if (themeSel) {
+        await command('settings', { ui: { theme: themeSel.value } });
+      }
+      return;
+    }
+
+    /* ─── Market file uploads ─────────────────────────────────────────── */
+    // Note: file input changes are handled via the 'change' event listener below.
 
     if (target.dataset.action) {
       await command(target.dataset.action, JSON.parse(target.dataset.payload));
@@ -5087,6 +5239,36 @@ var target = event.target;
       if (window.BugReportModal) window.BugReportModal.handleScreenshot(event.target.files);
       return;
     }
+    // -- Market cosmetic file uploads -------------------------------------
+    if (event.target.matches(".market-file-input[data-upload-type]")) {
+      var uploadType = event.target.dataset.uploadType;
+      var uploadFile = event.target.files && event.target.files[0];
+      var uploadErrEl = document.getElementById('upload-err-' + (uploadType.replace('unit-', '')));
+      if (!uploadFile) return;
+      var allowed = ['image/png', 'image/jpeg', 'image/gif'];
+      if (!allowed.includes(uploadFile.type)) {
+        if (uploadErrEl) uploadErrEl.textContent = 'Only PNG, JPG, or GIF files are accepted.';
+        return;
+      }
+      if (uploadFile.size > 5 * 1024 * 1024) {
+        if (uploadErrEl) uploadErrEl.textContent = 'File exceeds 5 MB limit.';
+        return;
+      }
+      if (uploadErrEl) uploadErrEl.textContent = '';
+      var uploadReader = new FileReader();
+      uploadReader.onload = async function() {
+        try {
+          await api('/api/market/upload', { iconType: uploadType, dataUrl: uploadReader.result });
+          notice('Upload saved.');
+          try { receive(await api('/api/state')); } catch(e) {}
+        } catch(uploadErr) {
+          if (uploadErrEl) uploadErrEl.textContent = uploadErr.message || 'Upload failed.';
+          else notice('Upload failed: ' + (uploadErr.message || 'Unknown error'), true);
+        }
+      };
+      uploadReader.readAsDataURL(uploadFile);
+      return;
+    }
   });
   document.body.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -5141,6 +5323,22 @@ var payload =
           "Display updated for this session. This browser could not save it.",
           true,
         );
+      }
+      return;
+    }
+    if (f.dataset.command === "adminMarketGrant") {
+      if (!f.reportValidity()) return;
+var fd = formData(f);
+      try {
+var res = await api("/api/admin/market/grant", { targetId: fd.targetId, grantType: fd.grantType, amount: Number(fd.amount) });
+        if (res && res.success) {
+          notice("Grant applied successfully.");
+          f.reset();
+        } else {
+          notice((res && res.error) || "Grant failed.", true);
+        }
+      } catch (err) {
+        notice(err.message || "Grant failed.", true);
       }
       return;
     }
@@ -5716,8 +5914,3 @@ var key = location.hash.slice(1);
 
   boot();
 })();
-
-
-
-
-

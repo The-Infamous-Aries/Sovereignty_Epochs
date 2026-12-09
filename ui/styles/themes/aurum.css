@@ -1,0 +1,302 @@
+/**
+ * aurum.css — Elite Theme: Aurum (rich purple and gold)
+ * Sovereignty Epochs Theme System — ELITE EXCLUSIVE
+ *
+ * Applied via [data-theme="aurum"] on <html> (see ui/live/game.js).
+ * Requires active Elite Status; gated in applyPreferences().
+ */
+
+[data-theme="aurum"] {
+  /* ═══ game.css system ═══ */
+  color-scheme: dark;
+  --bg:       #0d0010;
+  --surface:  #180022;
+  --raised:   #220033;
+  --border:   #3a0055;
+  --text:     #f0e0ff;
+  --muted:    #c9a0e8;
+  --accent:   #d4a800;
+  --gold:     #d4a800;
+  --danger:   #c96a66;
+  --radius:   10px;
+
+  /* ═══ components.css / theme-variables system ═══ */
+  --bg-primary:     #0d0010;
+  --bg-secondary:   #180022;
+  --bg-tertiary:    #220033;
+  --bg-quaternary:  #2c0044;
+  --bg-overlay:     rgba(0, 0, 0, 0.90);
+  --bg-glass:       rgba(13, 0, 16, 0.95);
+  --bg-glass-hover: rgba(13, 0, 16, 0.99);
+
+  --text-primary:   #f0e0ff;
+  --text-secondary: #d4b8f0;
+  --text-tertiary:  #c9a0e8;
+  --text-inverse:   #0d0010;
+  --text-accent:    #d4a800;
+  --text-muted:     #5a3a6e;
+
+  --primary-color:   #d4a800;
+  --primary-hover:   #f0c000;
+  --primary-light:   rgba(212, 168, 0, 0.14);
+  --secondary-color: #8a5aaa;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #d4a800;
+  --accent-hover:    #f0c000;
+  --success-color:   #4ade80;
+  --success-light:   rgba(74, 222, 128, 0.14);
+  --warning-color:   #d4a800;
+  --warning-light:   rgba(212, 168, 0, 0.14);
+  --error-color:     #f87171;
+  --error-light:     rgba(248, 113, 113, 0.14);
+  --info-color:      #c9a0e8;
+  --info-light:      rgba(201, 160, 232, 0.14);
+
+  --border-color:   #3a0055;
+  --border-light:   #2a003e;
+  --border-hover:   #550077;
+  --border-focus:   #d4a800;
+  --border-accent:  rgba(212, 168, 0, 0.40);
+
+  --hover-bg:   rgba(212, 168, 0, 0.07);
+  --active-bg:  rgba(212, 168, 0, 0.12);
+  --focus-ring: rgba(212, 168, 0, 0.35);
+
+  --input-bg:          #180022;
+  --input-border:      #3a0055;
+  --input-focus:       #d4a800;
+  --input-text:        #f0e0ff;
+  --input-placeholder: #c9a0e8;
+
+  --shadow-sm: 0 1px 3px  rgba(0, 0, 0, 0.65);
+  --shadow-md: 0 4px 8px  rgba(0, 0, 0, 0.70);
+  --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.78);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.85);
+
+  --nav-bg:     linear-gradient(90deg, #090010 0%, #180022 100%);
+  --nav-border: #3a0055;
+  --nav-height: 56px;
+  --nav-text:   #f0e0ff;
+
+  --menu-bg:           rgba(9, 0, 16, 0.98);
+  --menu-border:       #3a0055;
+  --menu-hover:        rgba(212, 168, 0, 0.07);
+  --menu-active-bg:    rgba(212, 168, 0, 0.14);
+  --menu-active-color: #d4a800;
+  --menu-active-border:rgba(212, 168, 0, 0.40);
+  --menu-height: 72px;
+
+  --status-bg:    #090010;
+  --status-height: 22px;
+
+  --popup-bg:          rgba(13, 0, 16, 0.98);
+  --popup-border:      #3a0055;
+  --popup-header-text: #d4a800;
+  --popup-height:      360px;
+
+  /* Map */
+  --map-bg:            #0d0010;
+  --territory-stroke:  rgba(201, 160, 232, 0.30);
+  --water-color:       #1a004a;
+  --land-base:         #220033;
+  --terrain-plains:    #3a2a4a;
+  --terrain-forest:    #2a1a3a;
+  --terrain-hills:     #4a3a5a;
+  --terrain-mountain:  #2a2035;
+  --terrain-swamp:     #3a2a40;
+  --map-grid:          rgba(212, 168, 0, 0.06);
+  --map-hover:         rgba(212, 168, 0, 0.55);
+  --map-selected:      rgba(240, 192, 0, 0.65);
+  --map-control-bg:    rgba(9, 0, 16, 0.90);
+  --map-control-border:#3a0055;
+
+  /* Scrollbar */
+  --scrollbar-track:       rgba(212, 168, 0, 0.04);
+  --scrollbar-thumb:       rgba(212, 168, 0, 0.18);
+  --scrollbar-thumb-hover: rgba(212, 168, 0, 0.32);
+
+  /* Typography / Radius / Transitions / Z-index */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                 'Helvetica Neue', Arial, sans-serif;
+  --text-size-base: 1rem;
+  --text-size-sm:   0.875rem;
+  --text-size-lg:   1.125rem;
+  --text-size-xl:   1.25rem;
+  --text-size-2xl:  1.5rem;
+
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+
+  --transition-fast:   0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --z-map:      0;
+  --z-overlay:  100;
+  --z-menu:     1000;
+  --z-popup:    999;
+  --z-nav:      1002;
+  --z-status:   1001;
+  --z-modal:    1050;
+  --z-toast:    2000;
+  --z-top:      9999;
+
+  --disabled-opacity: 0.45;
+
+  /* Name / Nation customisation */
+  --name-font:              var(--font-family);
+  --name-color:             var(--text-primary);
+  --nation-color-primary:   #d4a800;
+  --nation-color-secondary: #7700aa;
+
+  /* Elite badge */
+  --btn-primary:          #d4a800;
+  --btn-primary-text:     #0d0010;
+  --btn-primary-hover:    #f0c000;
+}
+
+/* ═══ Aurum component overrides ═══ */
+
+[data-theme="aurum"] .modal-header,
+[data-theme="aurum"] .panel-header,
+[data-theme="aurum"] .reference-header,
+[data-theme="aurum"] .popup-header,
+[data-theme="aurum"] .settings-header,
+[data-theme="aurum"] .settings-footer {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+[data-theme="aurum"] .modal-footer {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+}
+
+[data-theme="aurum"] .modal-close,
+[data-theme="aurum"] .popup-close,
+[data-theme="aurum"] .settings-close {
+    background: rgba(212, 168, 0, 0.07);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+[data-theme="aurum"] .modal-close:hover,
+[data-theme="aurum"] .popup-close:hover,
+[data-theme="aurum"] .settings-close:hover {
+    background: var(--error-light);
+    border-color: var(--error-color);
+    color: var(--error-color);
+}
+
+[data-theme="aurum"] .nav-button {
+    background: rgba(212, 168, 0, 0.06);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+[data-theme="aurum"] .nav-button:hover {
+    background: rgba(212, 168, 0, 0.10);
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+}
+[data-theme="aurum"] .nav-button.active {
+    background: var(--primary-light);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+[data-theme="aurum"] .top-nav {
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.80);
+}
+
+[data-theme="aurum"] .stat-card,
+[data-theme="aurum"] .skill-item,
+[data-theme="aurum"] .list-item {
+    background: rgba(212, 168, 0, 0.03);
+    border-color: var(--border-color);
+}
+[data-theme="aurum"] .stat-card:hover,
+[data-theme="aurum"] .skill-item:hover,
+[data-theme="aurum"] .list-item:hover {
+    background: var(--hover-bg);
+    border-color: var(--border-hover);
+}
+
+[data-theme="aurum"] .connected-popup {
+    background: var(--popup-bg);
+    border-color: var(--popup-border);
+    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.85);
+    color: var(--text-primary);
+}
+[data-theme="aurum"] .connected-popup::before {
+    background: var(--border-hover);
+}
+
+[data-theme="aurum"] .tab-nav-item.active {
+    background: var(--primary-light);
+    border-bottom-color: var(--faction-color);
+    color: var(--primary-color);
+}
+[data-theme="aurum"] .nation-tab.active,
+[data-theme="aurum"] .category-btn.active {
+    background: var(--primary-light);
+    border-color: var(--faction-color);
+    color: var(--primary-color);
+}
+
+[data-theme="aurum"] .menu-tab.active {
+    background: var(--menu-active-bg);
+    border-color: var(--faction-color);
+    color: var(--primary-color);
+}
+
+[data-theme="aurum"] .btn-secondary {
+    background: rgba(212, 168, 0, 0.06);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+[data-theme="aurum"] .btn-secondary:hover:not(:disabled) {
+    background: var(--hover-bg);
+    border-color: var(--border-hover);
+}
+
+[data-theme="aurum"] .form-group select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+[data-theme="aurum"] .nation-name {
+    color: var(--text-secondary);
+}
+
+[data-theme="aurum"] .modal-body::-webkit-scrollbar-thumb,
+[data-theme="aurum"] .panel-body::-webkit-scrollbar-thumb,
+[data-theme="aurum"] .settings-tab-content::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+}
+[data-theme="aurum"] .modal-body::-webkit-scrollbar-thumb:hover,
+[data-theme="aurum"] .panel-body::-webkit-scrollbar-thumb:hover,
+[data-theme="aurum"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+[data-theme="aurum"] .notification {
+    border-color: rgba(212, 168, 0, 0.18);
+}
+
+[data-theme="aurum"] .tab-label,
+[data-theme="aurum"] .menu-tab {
+    color: var(--text-tertiary);
+}
+[data-theme="aurum"] .menu-tab:hover {
+    color: var(--text-primary);
+}
+
+/* Elite badge indicator */
+[data-theme="aurum"] .elite-badge {
+    background: linear-gradient(135deg, #d4a800 0%, #f0c000 50%, #c9a0e8 100%);
+    color: #0d0010;
+}

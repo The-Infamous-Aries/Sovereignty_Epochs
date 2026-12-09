@@ -56,6 +56,82 @@ var p = state?.player || {};
   );
 }
 
+/* Render the Market & Payments admin section */
+function renderMarketSection(state) {
+  var accounts = (state && state.adminMarket && state.adminMarket.accounts) || null;
+  var log = (state && state.adminMarket && state.adminMarket.log) || null;
+
+  return `
+    <!-- Market & Payments -->
+    <section class="admin-card admin-card-wide">
+      <div class="admin-card-header">
+        <h2>💎 Market &amp; Payments</h2>
+      </div>
+
+      <div class="admin-subsection">
+        <h3>Manual Grant</h3>
+        <form id="admin-grant-form" data-command="adminMarketGrant" data-allowed="true">
+          <div class="form-stack">
+            <label>Target account ID or username<input type="text" name="targetId" placeholder="e.g. abc123 or PlayerName" required></label>
+            <label>Grant type
+              <select name="grantType">
+                <option value="tokens">Tokens</option>
+                <option value="eliteDays">Elite Days</option>
+              </select>
+            </label>
+            <label>Amount<input type="number" name="amount" min="1" max="1000000" value="1" required></label>
+          </div>
+          <div class="form-footer">
+            <button class="primary">Grant</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="admin-subsection">
+        <h3>Account Market Stats</h3>
+        <button class="admin-btn secondary" data-action="adminLoadMarketAccounts">Load Stats</button>
+        ${accounts ? `
+          <div class="admin-table-wrap">
+            <table>
+              <thead><tr>
+                <th>Username</th><th>Tokens</th><th>Elite</th>
+                <th>Days Left</th><th>Tenure</th><th>Streak</th>
+                <th>Lifetime Spend</th><th>Sub</th>
+              </tr></thead>
+              <tbody>${accounts.map(function(a) { return `<tr>
+                <td>${esc(a.username)}</td>
+                <td>${esc(String(a.tokens))}</td>
+                <td>${esc(a.eliteTier || '\u2014')}</td>
+                <td>${esc(String(Math.max(0, a.eliteActive ? a.daysRemaining || 0 : 0)))}</td>
+                <td>${esc(a.tenureDays ? Math.floor(a.tenureDays / 30) + ' mo' : '\u2014')}</td>
+                <td>${esc(String(a.goldStreak || 0))}</td>
+                <td>$${esc(String(a.lifetimeSpendUsd || '0.00'))}</td>
+                <td>${esc(a.subscriptionStatus || '\u2014')}</td>
+              </tr>`; }).join('')}</tbody>
+            </table>
+          </div>` : '<p class="admin-loading">Click Load Stats to fetch.</p>'}
+      </div>
+
+      <div class="admin-subsection">
+        <h3>Recent Transactions</h3>
+        <button class="admin-btn secondary" data-action="adminLoadMarketLog">Load Log</button>
+        ${log ? `
+          <div class="admin-table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Account</th><th>Type</th><th>Amount</th><th>Details</th></tr></thead>
+              <tbody>${log.map(function(e) { return `<tr>
+                <td>${esc(new Date(e.ts || e.atMs || 0).toLocaleString())}</td>
+                <td>${esc(e.accountId || '\u2014')}</td>
+                <td>${esc(e.type || '\u2014')}</td>
+                <td>${esc(String(e.amount || e.quantity || e.tokens || '\u2014'))}</td>
+                <td>${esc(JSON.stringify(e.details || {}))}</td>
+              </tr>`; }).join('')}</tbody>
+            </table>
+          </div>` : '<p class="admin-loading">Click Load Log to fetch.</p>'}
+      </div>
+    </section>`;
+}
+
 /* Render the admin tab */
 function renderAdminTab(state) {
   if (!state || !isAdminOrMod(state)) {
@@ -132,6 +208,8 @@ var p = state.player || {};
           </div>
         </div>
       </section>
+
+      ${renderMarketSection(state)}
     </div>
 
     <div class="admin-actions-bar">
