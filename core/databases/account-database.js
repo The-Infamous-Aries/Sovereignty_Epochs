@@ -14,8 +14,32 @@
 
 const { BaseDatabase } = require('./base-database');
 
+/**
+ * Default monetary/market state for an account (design §Data Models).
+ * lifetimeSpendUsd is stored as integer CENTS (lifetimeSpendUsdCents)
+ * and rendered to 2 decimal places at the view layer.
+ */
+const DEFAULT_ELITE = () => ({
+    expiresAt: 0,                    // epoch ms; 0 = never Elite
+    tenureDays: 0,                   // active Elite days only
+    tier: null,                      // 'bronze' | 'silver' | 'gold'
+    cosmeticPrefs: {
+        nameFont: null, nameColor: null, chatColor: null, theme: null,
+        militaryIcons: {},           // { soldiers: '/uploads/<id>/soldiers.png', ... } ≤ 7
+        rulerImage: null, flag: null
+    }
+});
+
+const DEFAULT_SUBSCRIPTION = () => ({
+    tier: null,                      // current subscription tier
+    stripeSubscriptionId: null,
+    stripeCustomerId: null,
+    status: null                     // e.g. 'active' | 'past_due' | 'canceled'
+});
+
 class AccountDatabase extends BaseDatabase {
     constructor() {
+        const isNonNegInt = (v) => Number.isInteger(v) && v >= 0;
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             username: { type: 'string', required: true, indexed: true },
@@ -31,10 +55,86 @@ class AccountDatabase extends BaseDatabase {
             isActive: { type: 'boolean', default: true, indexed: true },
             isAdmin: { type: 'boolean', default: false, indexed: true },
             nationId: { type: 'string', indexed: true },
+            // ─── Market / monetary fields (market-elite-tokens, Req 8.1) ──
+            tokens: { type: 'number', default: 0, validate: isNonNegInt },
+            purchasedCounter: { type: 'number', default: 0, validate: isNonNegInt },
+            negativeTokenBalance: { type: 'number', default: 0, validate: isNonNegInt },
+            elite: {
+                type: 'object',
+                default: null,
+                validate: (v) => v === null ||
+                    (typeof v === 'object' &&
+                    Number.isInteger(v.expiresAt) && v.expiresAt >= 0 &&
+                    Number.isInteger(v.tenureDays) && v.tenureDays >= 0)
+            },
+            goldStreakMonths: { type: 'number', default: 0, validate: isNonNegInt },
+            lastGoldInvoiceAt: { type: 'number' },
+            lifetimeSpendUsdCents: { type: 'number', default: 0, validate: isNonNegInt },
+            subscription: {
+                type: 'object',
+                default: null,
+                validate: (v) => v === null || typeof v === 'object'
+            },
             version: { type: 'number', default: 1 }
         };
 
         super('accounts', schema);
+    }
+
+    // ─── Legacy migration (Req 8.1, 8.2) ────────────────────────────────
+
+    /**
+     * Lazily initialize the monetary/market fields on a (possibly legacy)
+     * account record. Missing fields get their minimums; fields already
+     * present are left byte-identical. Mutates and returns the account.
+     */
+    ensureMarketFields(account) {
+        if (!account || typeof account !== 'object') return account;
+
+        account.tokens ??= 0;
+        account.purchasedCounter ??= 0;
+        account.negativeTokenBalance ??= 0;
+        account.goldStreakMonths ??= 0;
+        account.lastGoldInvoiceAt ??= null;
+        account.lifetimeSpendUsdCents ??= 0;
+        account.subscription ??= DEFAULT_SUBSCRIPTION();
+
+        // "never Elite" is represented by the zero-state elite block
+        // (expiresAt 0, tier null); a present elite object keeps every
+        // field verbatim (Req 7.6 prefs preservation).
+        if (account.elite === undefined || account.elite === null) {
+            account.elite = DEFAULT_ELITE();
+        } else {
+            const e = account.elite;
+            e.expiresAt ??= 0;
+            e.tenureDays ??= 0;
+            e.tier ??= null;
+            e.cosmeticPrefs ??= DEFAULT_ELITE().cosmeticPrefs;
+        }
+        return account;
+    }
+
+    /**
+     * Post-read lazy migration pass: runs after loadData() has hydrated every
+     * record, so legacy accounts are upgraded before any purchase/spend/grant
+     * can be processed. Persisted only when at least one record changed.
+     */
+    loadData() {
+        super.loadData();
+        let changed = false;
+        const before = new Map();
+        for (const [id, record] of this.data) {
+            before.set(id, JSON.stringify(record));
+            this.ensureMarketFields(record);
+            if (JSON.stringify(record) !== before.get(id)) {
+                changed = true;
+                this.updateIndexes(id, record);
+            }
+        }
+        if (changed) {
+            console.log('[accounts] migrated legacy records with market defaults');
+            this.saveData();
+        }
     }
 
     // ─── Create ──────────────────────────────────────────────────────────
@@ -60,6 +160,17 @@ class AccountDatabase extends BaseDatabase {
             version: 1
         };
 
+        // Monetary/market defaults (Req 8.1) — same shape the legacy
+        // migration produces, applied at creation.
+        account.tokens = 0;
+        account.purchasedCounter = 0;
+        account.negativeTokenBalance = 0;
+        account.elite = DEFAULT_ELITE();
+        account.goldStreakMonths = 0;
+        account.lastGoldInvoiceAt = null;
+        account.lifetimeSpendUsdCents = 0;
+        account.subscription = DEFAULT_SUBSCRIPTION();
+
         // Local accounts must have a password; OAuth accounts (Google/Discord)
         // authenticate via their provider and legitimately have no passwordHash.
         const isOAuth = account.authProvider === 'google' ||
@@ -82,6 +193,29 @@ class AccountDatabase extends BaseDatabase {
     }
 
     // ─── Read / Find ─────────────────────────────────────────────────────
+
+    /**
+     * Any insertion path gets the monetary defaults (defensive: createAccount
+     * already sets them, but e.g. tests or restore code may insert directly).
+     */
+    async insert(id, record) {
+        this.ensureMarketFields(record);
+        return await super.insert(id, record);
+    }
+
+    /** Every record read is guaranteed to carry the monetary fields. */
+    findById(id, permissions = ['public']) {
+        const record = this.data.get(id);
+        if (!record) return null;
+        this.ensureMarketFields(record);
+        return super.findById(id, permissions);
+    }
+
+    findByIndex(field, value, permissions = ['public']) {
+        const results = super.findByIndex(field, value, permissions);
+        for (const record of results) this.ensureMarketFields(record);
+        return results;
+    }
 
     /**
      * Find account by username.
@@ -136,6 +270,17 @@ class AccountDatabase extends BaseDatabase {
     }
 
     // ─── Update ──────────────────────────────────────────────────────────
+
+    /**
+     * Lifetime USD spend rendered as a 2-decimal number (stored as integer
+     * cents in `lifetimeSpendUsdCents`).
+     */
+    getLifetimeSpendUsd(id) {
+        const record = this.data.get(id);
+        if (!record) return 0;
+        this.ensureMarketFields(record);
+        return Math.round(record.lifetimeSpendUsdCents) / 100;
+    }
 
     /**
      * Update account fields.

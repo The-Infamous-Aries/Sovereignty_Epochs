@@ -507,11 +507,19 @@ var allCompleted = league.schedule.every(d => d.completed);
             team2.stats.losses++;
 var winnerNation = this.getNation(team1.nationId);
             if (winnerNation) winnerNation.statistics.sportsGamesWon = (winnerNation.statistics.sportsGamesWon || 0) + 1;
+            // Notify AI system of sport match outcomes
+            if (typeof this.notifyMatchResult === 'function') {
+                this.notifyMatchResult(team1.nationId, team2.nationId);
+            }
         } else if (result.score2 > result.score1) {
             team2.stats.wins++;
             team1.stats.losses++;
 var winnerNation = this.getNation(team2.nationId);
             if (winnerNation) winnerNation.statistics.sportsGamesWon = (winnerNation.statistics.sportsGamesWon || 0) + 1;
+            // Notify AI system of sport match outcomes
+            if (typeof this.notifyMatchResult === 'function') {
+                this.notifyMatchResult(team2.nationId, team1.nationId);
+            }
         } else {
             team1.stats.draws++;
             team2.stats.draws++;
@@ -970,6 +978,10 @@ var nation = championTeam.nationId ? this.getNation(championTeam.nationId) : nul
                 if (nation) nation.statistics.seasonTournamentsWon = (nation.statistics.seasonTournamentsWon || 0) + 1;
                 if (championTeam.nationId) {
                     this.updateNationTournamentWin(championTeam.nationId, tournament.sport, false);
+                }
+                // Notify AI system of season championship win
+                if (typeof this.notifySeasonWon === 'function') {
+                    this.notifySeasonWon(championTeam.nationId);
                 }
             }
         }

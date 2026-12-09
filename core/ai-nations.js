@@ -1,4 +1,4 @@
-/**
+﻿/**
  * core/ai-nations.js — CLIENT-SIDE AI NATIONS HELPER
  *
  * AI nations are fully managed server-side by server/ai-manager.js.
@@ -15,6 +15,10 @@ class AINationsSystem {
   constructor() {
     // Set of nation IDs that are AI-controlled (populated from server state)
     this.aiNationIds = new Set();
+    // Map: nationId -> aiPersonalityLabel string
+    this._labelMap = new Map();
+    // Map: nationId -> aiRelationshipHistory array
+    this._historyMap = new Map();
     this.isInitialized = false;
   }
 
@@ -27,9 +31,17 @@ class AINationsSystem {
    */
   updateFromState(state) {
     this.aiNationIds.clear();
+    this._labelMap.clear();
+    this._historyMap.clear();
     for (const nation of (state.nations || [])) {
       if (nation.username && nation.username.startsWith('AI_')) {
         this.aiNationIds.add(nation.id);
+      }
+      if (nation.aiPersonalityLabel != null) {
+        this._labelMap.set(nation.id, nation.aiPersonalityLabel);
+      }
+      if (Array.isArray(nation.aiRelationshipHistory)) {
+        this._historyMap.set(nation.id, nation.aiRelationshipHistory);
       }
     }
     this.isInitialized = true;
@@ -59,20 +71,55 @@ class AINationsSystem {
    * @param {object} nation - entry from state.nations
    * @returns {string}
    */
+  /**
+   * Returns the dominant personality trait label from server data.
+   * @param {object} nation - entry from state.nations (or just { id })
+   * @returns {string|null}
+   */
   getPersonalityLabel(nation) {
-    // We infer personality from observable state rather than storing it client-side
-    const username = nation.username || '';
-    if (username.includes('Velthar') || username.includes('Aetherian') || username.includes('Lumenar'))
-      return 'Aggressive';
-    if (username.includes('Neredia') || username.includes('Caldera') || username.includes('Nexoria'))
-      return 'Diplomatic';
-    if (username.includes('Innovus') || username.includes('Ironmark'))
-      return 'Economic';
-    if (username.includes('Praxis') || username.includes('Meridian'))
-      return 'Balanced';
-    if (username.includes('Solara'))
-      return 'Isolationist';
-    return 'Neutral';
+    const id = typeof nation === 'string' ? nation : nation?.id;
+    return this._labelMap.get(id) || null;
+  }
+
+  /**
+   * Returns the dominant trait name for a given AI nation ID.
+   * @param {string} nationId
+   * @returns {string|null}
+   */
+  getDominantTrait(nationId) {
+    return this._labelMap.get(nationId) || null;
+  }
+
+  /**
+   * Returns the relationship history between this player and the given AI nation.
+   * Events are ordered most-recent first. Delta values are not included.
+   * @param {string} nationId
+   * @returns {Array<{type: string, at: number, actor: string, target: string, isHuman: boolean}>}
+   */
+  getRelationshipHistory(nationId) {
+    return this._historyMap.get(nationId) || [];
+  }
+
+  /**
+   * Maps an event type key to a human-readable display string.
+   * @param {string} type
+   * @returns {string}
+   */
+  getEventLabel(type) {
+    const labels = {
+      attackReceived:    'Attacked us',
+      attackDelivered:   'Attacked them',
+      treatyAccepted:    'Signed treaty',
+      treatyBroken:      'Broke treaty',
+      aidSent:           'Sent aid',
+      aidReceived:       'Received aid',
+      relationshipSet:   'Set relationship',
+      relationshipRemoved: 'Ended relationship',
+      warWon:            'Won war against us',
+      warLost:           'Lost war to us',
+      spiedOn:           'Conducted espionage',
+    };
+    return labels[type] || type;
   }
 }
 
