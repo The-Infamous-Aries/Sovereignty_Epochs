@@ -77,6 +77,18 @@ class Sports {
     this.engine.hasWonder = (id, key) => !!world.nation(id).nation.wonders[key];
     this.engine.hasStadiumWonder = (id, sport) =>
       this.engine.hasWonder(id, `${sport}Stadium`);
+    // Wire AI notification callbacks
+    this.engine.notifyMatchResult = (winnerId, loserId) => {
+      if (world.aiManager?.notifyEvent) {
+        if (winnerId) world.aiManager.notifyEvent(world, 'sportMatchWon', { nationId: winnerId });
+        if (loserId) world.aiManager.notifyEvent(world, 'sportMatchLost', { nationId: loserId });
+      }
+    };
+    this.engine.notifySeasonWon = (nationId) => {
+      if (world.aiManager?.notifyEvent) {
+        world.aiManager.notifyEvent(world, 'sportSeasonWon', { nationId });
+      }
+    };
     if (saved?.data != null) this.engine.setState(decode(saved.data));
   }
   snapshot() {

@@ -1,4 +1,5 @@
 "use strict";
+const { saveAccount, saveNation } = require("../core/data-persistence");
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
 function check(condition, message) {
@@ -51,12 +52,79 @@ class NationManager {
     const n = r.nation;
     n.capitalCity = text(data.capital, "Capital", 60);
     n.motto = text(data.motto, "Motto", 160, 0);
-    if (data.name && typeof data.name === "string") {
-      n.name = text(data.name, "Nation name", 60, 3);
+    // Name locking (market-elite-tokens Req 6.1, 6.2): ruler and nation
+    // names are immutable after creation. Any name/leader fields supplied
+    // through this path are ignored and never persisted; names change only
+    // via the token-costed `changeName` action (below).
+  }
+
+  /**
+   * Token-costed name change (token spend action 21, Req 6.3–6.6).
+   * data = { leader, name }. Called inside world.transact() (via the
+   * ActionDispatcher `changeName` route), so validation failures and the
+   * token deduction are atomic with the name persistence.
+   *
+   * NOTE for the MarketManager (task 4.1): tokenSpend must route
+   * actionId 21 here instead of applying generic deduct+apply, otherwise
+   * the token would be deducted twice. This method performs the full
+   * validate → deduct → persist → log sequence itself.
+   */
+  changeName(r, data, requestId) {
+    const world = this.world;
+    const n = r.nation;
+    // Length validation first (Req 6.3, 6.4) — text() throws a message that
+    // names the length violation ("must contain 3–60 characters").
+    const leader = text(data.leader, "Ruler name", 60, 3);
+    const name = text(data.name, "Nation name", 60, 3);
+    // Nation-name uniqueness — same rule as world.register (case-insensitive
+    // over all rules, excluding self). Req 6.3, 6.4.
+    check(
+      ![...world.rules.values()].some(
+        (rule) =>
+          rule.nation.id !== n.id &&
+          rule.nation.name.toLowerCase() === name.toLowerCase(),
+      ),
+      "Nation name is already registered (uniqueness conflict)",
+    );
+    // Token balance check — the account id equals the nation/player id.
+    const accountId = n.playerId || n.id;
+    const account = world.state.accounts[accountId];
+    check(account, "Account not found for nation");
+    check(
+      (account.tokens ?? 0) >= 1,
+      "Insufficient tokens",
+    );
+    // Deduct exactly 1 token and persist both names (Req 6.5). All of this
+    // runs inside the surrounding world.transact(), so any throw rolls
+    // everything back.
+    account.tokens = (account.tokens ?? 0) - 1;
+    n.leader = leader;
+    n.name = name;
+    world.refresh(r);
+    // Persist the account's new token balance and the nation's new names.
+    saveAccount(account).catch((err) =>
+      console.error("Failed to persist account after name change:", err.message),
+    );
+    saveNation(n).catch((err) =>
+      console.error("Failed to persist nation after name change:", err.message),
+    );
+    // Market transaction audit log (write-before-ack, Req 6.5 / 8.3).
+    const marketDb = world.marketDb || null;
+    if (marketDb) {
+      Promise.resolve(
+        marketDb.logSpend({
+          accountId,
+          actionId: 21,
+          receipt: requestId || null,
+          at: Date.now(),
+          details: { kind: "changeName", leader, name },
+        }),
+      ).catch((err) =>
+        console.error("Failed to log name-change token spend:", err.message),
+      );
     }
-    if (data.leader && typeof data.leader === "string") {
-      n.leader = text(data.leader, "Ruler name", 60, 3);
-    }
+    // No cooldown beyond the token cost (Req 6.6).
+    return { ok: true, tokens: account.tokens };
   }
 
   changeFaction(r, data) {

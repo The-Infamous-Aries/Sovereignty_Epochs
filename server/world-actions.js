@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 const { clone } = require("./rules");
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
@@ -260,6 +260,7 @@ class ActionDispatcher {
       case "lotteryClaim": {
         const ticketId = data.ticketId;
         world.lotteryMgr.lotteryClaim(r, ticketId);
+        if (world.aiManager?.notifyEvent) world.aiManager.notifyEvent(world, "lotteryWon", { nationId: n.id });
         break;
       }
       case "casinoSetCardSet": {
@@ -492,7 +493,7 @@ class ActionDispatcher {
           if (key === 'musicVolume') {
             check(
               Number.isInteger(value) && value >= 0 && value <= 100,
-              'musicVolume must be an integer 0–100'
+              'musicVolume must be an integer 0â€“100'
             );
           }
         } else if (group === 'customImages') {
@@ -583,6 +584,14 @@ class ActionDispatcher {
       case "buyChest":
         world.equipmentMgr.buyChestAction(r, data);
         break;
+      case "tokenSpend":
+        return world.marketMgr.tokenSpendAction(r, data);
+      case "changeName":
+        return world.nationMgr.changeName(r, data, r._requestId);
+      case "setCosmetics": {
+        const accountId = r.nation.playerId || r.nation.id;
+        return world.marketMgr.setCosmetics(accountId, data.prefs || data);
+      }
       case "claimGoal": {
         const { period, goalId } = data;
         check(
@@ -726,3 +735,4 @@ class ActionDispatcher {
 }
 
 module.exports = { ActionDispatcher };
+

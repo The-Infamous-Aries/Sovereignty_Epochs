@@ -969,6 +969,24 @@ function createServer(options = {}) {
           broadcast();
           return json(res, 200, { success: true, ...world.viewMgr.view(id), hasNation: true });
         }
+        // ── POST /api/payments/webhook ─────────────────────────────────────────
+        // Raw-body webhook from Stripe — must come BEFORE session auth so the
+        // signature covers exact bytes (no body-parser interference).
+        if (url.pathname === '/api/payments/webhook' && req.method === 'POST') {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          const rawBody = Buffer.concat(chunks);
+          const { StripeWebhooks } = require('./server/payments/stripe-webhooks');
+          const wh = new StripeWebhooks(world);
+          try {
+            const result = await wh.handle(rawBody, req.headers['stripe-signature']);
+            return json(res, 200, { received: true, ...result });
+          } catch (err) {
+            const status = err.statusCode || 500;
+            return json(res, status, { error: err.message });
+          }
+        }
+
         const auth = session(req);
         if (!auth) return json(res, 401, { error: "Please sign in" });
         if (url.pathname === "/api/state" && req.method === "GET") {
@@ -1473,8 +1491,205 @@ function createServer(options = {}) {
           return json(res, 200, { ok: true });
         }
 
+        // ── POST /api/market/checkout ─────────────────────────────────────────
+        if (url.pathname === '/api/market/checkout' && req.method === 'POST') {
+          rateLimit(req);
+          let mktData;
+          try { mktData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+          const { kind, bundleId, tier } = mktData;
+          const { stripeApi, buildBundleLineItem, buildSubLineItem } = require('./server/payments/stripe-api');
+          let lineItem;
+          try {
+            if (kind === 'bundle') lineItem = buildBundleLineItem(bundleId);
+            else if (kind === 'sub') lineItem = buildSubLineItem(tier);
+            else return json(res, 400, { error: 'Invalid kind' });
+          } catch (err) {
+            return json(res, err.status || 400, { error: err.message });
+          }
+          try {
+            const baseUrl = process.env.SERVER_URL || 'http://localhost:3000';
+            const stripeSession = await stripeApi.createCheckoutSession({
+              mode: kind === 'sub' ? 'subscription' : 'payment',
+              lineItems: [lineItem],
+              successUrl: `${baseUrl}/api/market/return?session_id={CHECKOUT_SESSION_ID}`,
+              cancelUrl: `${baseUrl}/#market`,
+              clientReferenceId: auth.id,
+              metadata: { kind, bundleId: bundleId || '', tier: tier || '', accountId: auth.id },
+            });
+            return json(res, 200, { url: stripeSession.url, sessionId: stripeSession.id });
+          } catch (err) {
+            return json(res, err.status || 500, { error: err.message });
+          }
+        }
+
+        // ── POST /api/market/cosmetics ────────────────────────────────────────
+        if (url.pathname === '/api/market/cosmetics' && req.method === 'POST') {
+          rateLimit(req);
+          let mktData;
+          try { mktData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+          world.marketMgr.setCosmetics(auth.id, mktData.prefs || {});
+          broadcast();
+          return json(res, 200, { ok: true });
+        }
+
+        // ── POST /api/market/upload ───────────────────────────────────────────
+        if (url.pathname === '/api/market/upload' && req.method === 'POST') {
+          rateLimit(req);
+          let uploadData;
+          try { uploadData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+
+          const ALLOWED_TYPES = ['soldier','tank','aircraft','ships','spies','missiles','nukes','rulerImage','flag'];
+          const { iconType, dataUrl } = uploadData || {};
+
+          if (!ALLOWED_TYPES.includes(iconType)) return json(res, 400, { error: 'Invalid iconType' });
+          if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return json(res, 400, { error: 'Invalid dataUrl' });
+
+          // Elite active check
+          const uploadAccount = world.state.accounts[auth.id];
+          let eliteActive = false;
+          try {
+            const { EliteSystemInstance } = require('./systems/Market/elite-system');
+            eliteActive = EliteSystemInstance.isActive(uploadAccount?.elite || {}, Date.now());
+          } catch (e) {}
+          if (!eliteActive) return json(res, 403, { error: 'Elite status required for custom icons' });
+
+          // Parse MIME and validate type
+          const ALLOWED_MIME = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif' };
+          const mimeMatch = dataUrl.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+          if (!mimeMatch || !ALLOWED_MIME[mimeMatch[1]]) return json(res, 400, { error: 'Only PNG, JPG, and GIF files are allowed' });
+          const mimeType = mimeMatch[1];
+          const ext = ALLOWED_MIME[mimeType];
+          const base64Data = mimeMatch[2];
+
+          // Size check: 5 MB limit (Req 7.1)
+          const byteSize = Math.ceil(base64Data.length * 0.75);
+          if (byteSize > 5 * 1024 * 1024) return json(res, 400, { error: 'File must be under 5 MB' });
+
+          // Write to disk under saves/uploads/<accountId>/
+          const uploadDir = process.env.MARKET_UPLOAD_DIR || path.join(root, 'saves', 'uploads');
+          const accountDir = path.join(uploadDir, auth.id);
+          fs.mkdirSync(accountDir, { recursive: true });
+          const fileName = iconType + ext;
+          const filePath = path.join(accountDir, fileName);
+          fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+
+          // Build URL and store in cosmetics prefs
+          const fileUrl = '/uploads/' + auth.id + '/' + fileName;
+          const existingAccount = world.state.accounts[auth.id];
+          const existing = existingAccount?.elite?.cosmeticPrefs || {};
+          const militaryIconTypes = ['soldier','tank','aircraft','ships','spies','missiles','nukes'];
+          let newPrefs;
+          if (militaryIconTypes.includes(iconType)) {
+            newPrefs = { ...existing, militaryIcons: { ...(existing.militaryIcons || {}), [iconType]: fileUrl } };
+          } else {
+            newPrefs = { ...existing, [iconType]: fileUrl };
+          }
+          if (world.marketMgr) world.marketMgr.setCosmetics(auth.id, newPrefs);
+
+          broadcast();
+          return json(res, 200, { ok: true, url: fileUrl });
+        }
+
+        // ── POST /api/admin/market/grant ──────────────────────────────────────
+        if (url.pathname === '/api/admin/market/grant' && req.method === 'POST') {
+          const isAdminMod = () => {
+            const account = world.state.accounts?.[auth.id];
+            if (account?.isAdmin === true || account?.role === 'admin' || account?.role === 'moderator') return true;
+            const r = world.rules?.get(auth.id);
+            return r?.nation?.isAdmin === true || r?.nation?.role === 'admin' || r?.nation?.role === 'moderator';
+          };
+          if (!isAdminMod()) return json(res, 403, { error: 'Admin required' });
+          rateLimit(req);
+          let mktData;
+          try { mktData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+          const { targetId, grantType, amount } = mktData;
+          if (!targetId || !world.state.accounts[targetId]) return json(res, 400, { error: 'Invalid target account' });
+          if (grantType === 'tokens') {
+            if (!Number.isInteger(amount) || amount < 1 || amount > 1_000_000) return json(res, 400, { error: 'Token amount must be 1–1,000,000' });
+            world.marketMgr.grantTokens(targetId, amount, 'manualGrant');
+          } else if (grantType === 'eliteDays') {
+            if (!Number.isInteger(amount) || amount < 1 || amount > 3650) return json(res, 400, { error: 'Elite days must be 1–3,650' });
+            world.marketMgr.grantEliteDays(targetId, amount, null, 'manualGrant');
+          } else {
+            return json(res, 400, { error: 'grantType must be tokens or eliteDays' });
+          }
+          if (world.marketDb) world.marketDb.logManualGrant({ adminId: auth.id, targetId, grantType, amount, ts: new Date().toISOString() });
+          broadcast();
+          return json(res, 200, { ok: true });
+        }
+
+        // ── GET /api/market/status ────────────────────────────────────────────
+        if (url.pathname === '/api/market/status' && req.method === 'GET') {
+          const view = world.marketMgr ? world.marketMgr.getMarketView(auth.id) : {};
+          return json(res, 200, view);
+        }
+
+        // ── GET /api/market/return ────────────────────────────────────────────
+        // Stripe redirects here after checkout — just return ok; client refreshes state.
+        if (url.pathname === '/api/market/return' && req.method === 'GET') {
+          return json(res, 200, { ok: true });
+        }
+
+        // ── GET /api/admin/market/log ─────────────────────────────────────────
+        if (url.pathname === '/api/admin/market/log' && req.method === 'GET') {
+          const account = world.state.accounts?.[auth.id];
+          const isAdminCheck = account?.isAdmin === true || account?.role === 'admin' || account?.role === 'moderator';
+          if (!isAdminCheck) return json(res, 403, { error: 'Admin required' });
+          const log = world.marketDb ? world.marketDb.recentLog(100) : [];
+          return json(res, 200, { log });
+        }
+
+        // ── GET /api/admin/market/accounts ────────────────────────────────────
+        if (url.pathname === '/api/admin/market/accounts' && req.method === 'GET') {
+          const account = world.state.accounts?.[auth.id];
+          const isAdminCheck = account?.isAdmin === true || account?.role === 'admin' || account?.role === 'moderator';
+          if (!isAdminCheck) return json(res, 403, { error: 'Admin required' });
+          const accounts = Object.entries(world.state.accounts || {}).map(([id, acct]) => ({
+            id, username: acct.username,
+            tokens: acct.tokens || 0,
+            eliteTier: acct.elite?.tier || null,
+            eliteActive: acct.elite?.expiresAt ? acct.elite.expiresAt > Date.now() : false,
+            tenureDays: acct.elite?.tenureDays || 0,
+            goldStreak: acct.goldStreakMonths || 0,
+            lifetimeSpendUsd: ((acct.lifetimeSpendUsdCents || 0) / 100).toFixed(2),
+            subscriptionStatus: acct.subscription?.status || null,
+          }));
+          return json(res, 200, { accounts });
+        }
+
         return json(res, 404, { error: "API route not found" });
       }
+      // ── Serve uploaded Elite icons (/uploads/<accountId>/<file>) ─────────
+      if (url.pathname.startsWith('/uploads/')) {
+        if (!["GET", "HEAD"].includes(req.method))
+          return json(res, 405, { error: "Method not allowed" });
+        const uploadDir = process.env.MARKET_UPLOAD_DIR || path.join(root, 'saves', 'uploads');
+        const relativePath = decodeURIComponent(url.pathname).replace(/^\/uploads\//, '');
+        const filePath = path.resolve(uploadDir, relativePath);
+        // Security: prevent path traversal outside the uploads directory
+        const baseResolved = path.resolve(uploadDir);
+        if (!filePath.startsWith(baseResolved + path.sep) && filePath !== baseResolved) {
+          return json(res, 403, { error: 'Forbidden' });
+        }
+        try {
+          const real = fs.realpathSync(filePath);
+          if (!real.startsWith(baseResolved + path.sep) || !fs.statSync(real).isFile()) {
+            return json(res, 404, { error: 'File not found' });
+          }
+          // Serve with nosniff header (Req 7.1 security)
+          const serveRes = Object.assign(res, {});
+          const originalWriteHead = res.writeHead.bind(res);
+          res.writeHead = (status, headers) => {
+            const h = typeof headers === 'object' && headers ? { ...headers } : {};
+            h['X-Content-Type-Options'] = 'nosniff';
+            return originalWriteHead(status, h);
+          };
+          return serve(req, res, real);
+        } catch (e) {
+          return json(res, 404, { error: 'File not found' });
+        }
+      }
+
       if (!["GET", "HEAD"].includes(req.method))
         return json(res, 405, { error: "Method not allowed" });
       const pathname = decodeURIComponent(url.pathname);

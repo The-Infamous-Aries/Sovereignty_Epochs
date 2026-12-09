@@ -20,6 +20,7 @@ const { CasinoManager } = require("./world-casino");
 const { ElectionManager } = require("./world-elect");
 const { TerritoryManager } = require("./world-claim");
 const { NationManager } = require("./world-nation");
+const { MarketManager } = require("./world-market");
 const { CurrencyManager, worldBankRecord } = require("./world-currency");
 const { ViewManager } = require("./world-view");
 const { ActionDispatcher } = require("./world-actions");
@@ -191,6 +192,8 @@ class World {
     // Currency rate engine (spec world-bank-fix): owns
     // world.state.worldBank.{currencyRates, currencyHistory, spending}.
     this.currencyMgr = new CurrencyManager(this);
+    // Market / Elite Tokens (market-elite-tokens, task 4.1)
+    this.marketMgr = new MarketManager(this);
     // Backward-compat aliases: SportsWrestlingManager owns both sub-systems
     this.sports = this.sportsWrestlingMgr.sports;
     this.wrestling = this.sportsWrestlingMgr.wrestling;
@@ -287,6 +290,13 @@ class World {
     tradeAidSystem.restore(this.state.tradeAidSlots);
     relicSystem.restore(this.state.relics);
     this.relicSystem = relicSystem; // expose so world-view.js can read live activeRelics
+    // Market DB reference (market-elite-tokens, task 4.1)
+    try {
+      const { DatabaseManager_Instance } = require("../core/database-manager");
+      this.marketDb = DatabaseManager_Instance.get("market");
+    } catch (e) {
+      this.marketDb = null;
+    }
     if (!this.state.worldBank.seeded) {
       this.state.worldBank.seeded = true;
     }
@@ -1009,6 +1019,9 @@ class World {
             }
             m.support = support;
             m.status = support >= m.threshold ? "passed" : "failed";
+            if (this.aiManager?.notifyEvent && m.proposerId) {
+              this.aiManager.notifyEvent(this, m.status === "passed" ? "motionPassed" : "motionFailed", { nationId: m.proposerId });
+            }
             const def = this.base.motionTypes[m.type];
             m.effectEndsAt = def?.neutral ? null : at + (m.parameters.duration || 7) * DAY;
             if (m.status === "passed") {
@@ -1062,6 +1075,15 @@ class World {
                     amount: won ? 5 : 3,
                     turnsRemaining: won ? 72 : 48,
                   });
+                }
+                // Notify AI system of war outcome
+                if (this.aiManager?.notifyEvent) {
+                  if (w.result !== 'Draw') {
+                    const winnerId = w.result;
+                    const loserId = w.participants.find(pid => pid !== w.result);
+                    this.aiManager.notifyEvent(this, 'warWon', { winnerId, participants: w.participants });
+                    this.aiManager.notifyEvent(this, 'warLost', { loserId, opponentId: winnerId });
+                  }
                 }
               } else {
                 w.round++;
@@ -1175,11 +1197,16 @@ class World {
     r.resourceSystem.processTurn(n);
     r.resourceSystem.processFoodWater(n);
     this.refresh(r);
+    if (this.aiManager?.notifyEvent && (n.happiness || 0) > 75) {
+      this.aiManager.notifyEvent(this, "happinessHigh", { nationId: n.id });
+    }
     // Equipment durability decay (flat 1/turn on equipped items)
     equipmentSystem.processTurn(n);
     // Track login streak - treat processTurn as daily login activity
     this.loginMgr.updateLoginDate(n);
     this.loginMgr.grantLoginChest(n);
+    // Elite day processing (market-elite-tokens, Req 7.5/7.7) — tenure + grace eval
+    if (this.marketMgr) this.marketMgr.processEliteDay(this.processingAt ?? this.clock());
     // Award XP for resource production (raw and manufactured per mineral)
     try {
       const prod = n.resourceProduction || {};
@@ -1279,6 +1306,9 @@ class World {
       n.demandTimer.religionResponseDaysRemaining = 0;
     }
     n.checkDemands();
+    if (this.aiManager?.notifyEvent && (n.demandTimer?.isDemandingGovernment || n.demandTimer?.isDemandingReligion)) {
+      this.aiManager.notifyEvent(this, "demandFired", { nationId: n.id });
+    }
     // Per-turn relic random effects (The Jar, Loot Bag, Wild Card, Tax Die re-roll)
     relicSystem.processTurn(n, r.player);
 
@@ -1381,3 +1411,4 @@ class World {
   }
 }
 module.exports = { World, HOUR, DAY, check, text, quantity };
+

@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 const { randomUUID } = require("node:crypto");
 
 const HOUR = 3_600_000;
@@ -13,7 +13,7 @@ function text(value, name, max = 100, min = 1) {
     typeof value === "string" &&
       value.trim().length >= min &&
       value.trim().length <= max,
-    `${name} must contain ${min}–${max} characters`,
+    `${name} must contain ${min}â€“${max} characters`,
   );
   return value.trim();
 }
@@ -46,6 +46,10 @@ class DiplomacyManager {
         if (aid.type === "money") n.money += aid.amount;
         else n.tech += aid.amount;
         aid.status = "accepted";
+        if (world.aiManager?.notifyEvent) {
+          world.aiManager.notifyEvent(world, "aidReceived", { recipientId: n.id, senderId: aid.from });
+          world.aiManager.notifyEvent(world, "aidSent", { senderId: aid.from, recipientId: n.id });
+        }
         aid.endsAt = world.clock() + 3 * DAY;
       } else {
         aid.status = "returning";
@@ -86,6 +90,9 @@ class DiplomacyManager {
           world.nation(t.from).player._onTreatySigned();
         }
         t.status = d.accept === true ? "active" : "rejected";
+        if (d.accept === true && world.aiManager?.notifyEvent) {
+          world.aiManager.notifyEvent(world, "treatyAccepted", { nationId: n.id, partnerId: t.from === n.id ? t.to : t.from });
+        }
         // Award XP for accepting/rejecting a treaty
         try {
           if (d.accept === true) {
@@ -134,6 +141,9 @@ class DiplomacyManager {
           "Peace pacts cannot be cancelled before expiry",
         );
         t.status = "cancelled";
+        if (world.aiManager?.notifyEvent) {
+          world.aiManager.notifyEvent(world, "treatyBroken", { nationId: n.id, partnerId: t.from === n.id ? t.to : t.from });
+        }
       }
       return;
     }
@@ -158,11 +168,17 @@ class DiplomacyManager {
         }
         delete n.relationships[other.id];
         delete n.relationshipAddedDay[other.id];
+        if (world.aiManager?.notifyEvent) {
+          world.aiManager.notifyEvent(world, "relationshipRemoved", { nationId: n.id, targetId: other.id });
+        }
       } else {
-        // Adding/changing a relationship — always allowed, record the day
+        // Adding/changing a relationship â€” always allowed, record the day
         n.relationshipAddedDay = n.relationshipAddedDay || {};
         n.relationshipAddedDay[other.id] = world.state.day;
         n.relationships[other.id] = d.relationship;
+        if (world.aiManager?.notifyEvent) {
+          world.aiManager.notifyEvent(world, "relationshipSet", { nationId: n.id, targetId: other.id, tier: d.relationship });
+        }
       }
       // Award XP for relationship changes
       try {
@@ -305,6 +321,9 @@ class DiplomacyManager {
       };
       n.allianceId = aid;
       r.player._onAllianceFormed();
+      if (world.hivemindManager?.onAllianceCreated && d.government === "hiveMind") {
+        world.hivemindManager.onAllianceCreated(world, aid);
+      }
       return;
     }
     if (action === "allianceApply") {
@@ -336,6 +355,9 @@ class DiplomacyManager {
           );
           a.members[other.id] = roles.at(-1).id;
           other.allianceId = a.id;
+          if (world.aiManager?.notifyEvent && a.founder) {
+            world.aiManager.notifyEvent(world, "allianceMemberJoined", { nationId: a.founder });
+          }
         }
         a.applications = a.applications.filter((x) => x !== d.target);
         break;
@@ -457,6 +479,9 @@ class DiplomacyManager {
         );
         delete a.members[d.target];
         world.nation(d.target).nation.allianceId = null;
+        if (world.aiManager?.notifyEvent && a.founder) {
+          world.aiManager.notifyEvent(world, "allianceMemberLeft", { nationId: a.founder });
+        }
         break;
       case "allianceLeave":
         world.check(
@@ -468,6 +493,9 @@ class DiplomacyManager {
           delete world.state.alliances[a.id];
         } else delete a.members[id];
         n.allianceId = null;
+        if (world.aiManager?.notifyEvent && a?.founder && a.founder !== id) {
+          world.aiManager.notifyEvent(world, "allianceMemberLeft", { nationId: a.founder });
+        }
         break;
       case "allianceDeposit": {
         const amount = quantity(d.amount, 1_000_000_000);
@@ -498,9 +526,9 @@ class DiplomacyManager {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // DIPLOMACY HELPER FUNCTIONS (consolidated from diplomacy.js)
-// ═══════════════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 const friendly = new Set(["friend", "bestFriend"]);
 const hostile = new Set(["foe", "nemesis"]);
@@ -732,3 +760,4 @@ module.exports = {
   intelligence,
   demolitionReasons,
 };
+

@@ -1,5 +1,8 @@
 "use strict";
 // Persistent, bounded calendar aggregates. Values come only from authoritative rules.
+// Elite cosmetics: public per-nation slice (active/grace only, Req 7.3/7.4/7.7, Task 9.1).
+// lifetimeSpend: intentionally omitted from rankings — self-only field (Req 10.2/10.3).
+const { eliteEntry } = require("./elite-view");
 const metrics = {
   strength: {
     name: "Highest Strength Overall",
@@ -202,6 +205,10 @@ function view(world, requester) {
       factionKey: r.nation.factionKey,
       since: entry.since,
       total: entry.total,
+      // Elite cosmetics and public tenure for this ranked nation (Task 9.1, Req 7.7).
+      // Served only while active or in grace (Req 7.3/7.4). Never contains
+      // token, counter, or lifetimeSpend data (Req 10.2/10.3).
+      eliteCosmetics: eliteEntry(world.state.accounts?.[id], at),
       periods: Object.fromEntries(
         Object.entries(entry.periods).map(([period, p]) => [
           period,

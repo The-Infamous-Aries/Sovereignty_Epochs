@@ -817,6 +817,13 @@ class WarManager {
       saveWar(w).catch((err) =>
         console.error("Failed to persist war damage:", err.message),
       );
+
+      // Notify AI system of attack
+      if (world.aiManager?.notifyEvent) {
+        world.aiManager.notifyEvent(world, 'attackReceived', { targetId: targetId, attackerId: n.id });
+        world.aiManager.notifyEvent(world, 'attackDelivered', { attackerId: n.id, targetId: targetId });
+      }
+
       return;
     }
 
@@ -897,6 +904,12 @@ class WarManager {
     saveWar(w).catch((err) =>
       console.error("Failed to persist war damage:", err.message),
     );
+
+    // Notify AI system of attack (legacy path)
+    if (world.aiManager?.notifyEvent) {
+      world.aiManager.notifyEvent(world, 'attackReceived', { targetId: t.id, attackerId: n.id });
+      world.aiManager.notifyEvent(world, 'attackDelivered', { attackerId: n.id, targetId: t.id });
+    }
   }
 
   _rollWarLoot(nation, player) {

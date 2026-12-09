@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 const {
   intelligence,
   relationshipTypes,
@@ -9,6 +9,8 @@ const {
 } = require("./world-diplomacy");
 const { view: warView } = require("./world-war");
 const rankings = require("./rankings");
+const { eliteEntry, marketSlice } = require("./elite-view");
+// lifetimeSpend: intentionally omitted from all non-self paths — see marketSlice (Req 10.2/10.3)
 const { RELICS } = require("../systems/Resource/relics-system.js");
 const { getNextResetInstant } = require("../systems/XP/xp-goals-system.js");
 const HOUR = 3_600_000;
@@ -106,8 +108,25 @@ class ViewManager {
         ),
       ]),
     );
+    // ─── Elite cosmetics map (Task 9.1, Req 7.3/7.4/7.7) ───────────────
+    // Built ONCE per view. Entry per nation id (account id == nation id):
+    // served cosmetics only while Elite active or in grace, plus the
+    // public tenure label. Cosmetic fields ONLY — token, spend, and
+    // counter data are never present here (Req 10.2).
+    const now = world.clock();
+    const eliteCosmetics = {};
+    for (const other of world.rules.values()) {
+      eliteCosmetics[other.nation.id] = eliteEntry(
+        world.state.accounts?.[other.nation.id],
+        now,
+      );
+    }
+
     const nations = [...world.rules.values()].map((other) => ({
       id: other.nation.id,
+      // Per-nation elite slice (design §View payload additions): the same
+      // computed entry object as eliteCosmetics[id] — no extra work.
+      elite: eliteCosmetics[other.nation.id],
       name: other.nation.name,
       leader: other.nation.leader,
       factionKey: other.nation.factionKey,
@@ -158,6 +177,22 @@ class ViewManager {
       username: other.player.settings.privacy.showStatistics
         ? other.player.username
         : null,
+      aiPersonalityLabel: (() => {
+        const acc = world.state.accounts?.[other.nation.id];
+        if (!acc?.isAI || !acc?.aiTraits) return null;
+        const ORDER = ['Belligerence','Cunning','Diplomacy','Loyalty','Ambition','Greed','Pride','Paranoia','Populism','Prestige'];
+        let best = ORDER[0], bestVal = acc.aiTraits[ORDER[0]] || 0;
+        for (const k of ORDER) if ((acc.aiTraits[k] || 0) > bestVal) { best = k; bestVal = acc.aiTraits[k]; }
+        return best;
+      })(),
+      aiRelationshipHistory: (() => {
+        const acc = world.state.accounts?.[other.nation.id];
+        if (!acc?.isAI || !acc?.aiRelationships) return [];
+        const pairKey = [other.nation.id, id].sort().join(':');
+        const entry = acc.aiRelationships[pairKey];
+        if (!entry?.events?.length) return [];
+        return [...entry.events].slice(-5).reverse().map(({ type, at, actor, target, isHuman }) => ({ type, at, actor, target, isHuman }));
+      })(),
     }));
     const alliances = Object.values(world.state.alliances).map((a) => ({
       ...a,
@@ -380,6 +415,11 @@ class ViewManager {
       globalWorld:         world.diseaseMgr.computeGlobalWorld(),
       notifications: this.getNotifications(id),
       goals: goalsSlice(world.goalSystems.get(id)),
+      // Market/Elite self-only slice (Task 9.1, Req 9.2, 10.2, 10.3).
+      // lifetimeSpendUsdCents is ONLY present in this owner payload;
+      // it is intentionally absent from all per-nation entries and
+      // from eliteCosmetics above (Req 10.2/10.3).
+      market: marketSlice(world.state.accounts?.[id], now),
     };
   }
 
