@@ -1,4 +1,4 @@
-const HealthcareResearch = {
+var HealthcareResearch = {
 
     herbal_remedies: {
         id: 'herbal_remedies', name: 'Herbal Remedies', category: 'healthcare', tier: 1,

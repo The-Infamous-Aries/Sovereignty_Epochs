@@ -1,4 +1,4 @@
-const EconomyResearch = {
+var EconomyResearch = {
 
     basic_barter: {
         id: 'basic_barter', name: 'Barter System', category: 'economy', tier: 1,

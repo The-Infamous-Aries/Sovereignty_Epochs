@@ -5,8 +5,7 @@
  * Finishers are match-ending type moves, higher damage than signatures.
  * Each has: id, name, type, damage (higher than signature), fanImpact (higher than signature), finisherRating
  */
-
-const finisherMoves = [
+var finisherMoves = [
     // Power Finishers - Grappling Slams (1-30)
     { id: 'fin_001', name: 'Tombstone Piledriver', type: 'grappling', damage: 65, fanImpact: 18, finisherRating: 90 },
     { id: 'fin_002', name: 'Attitude Adjustment', type: 'grappling', damage: 63, fanImpact: 17, finisherRating: 88 },
@@ -299,3 +298,5 @@ if (typeof window !== 'undefined') {
         getRandomFinisher,
     };
 }
+
+

@@ -5,8 +5,7 @@
  * Signature moves are mid-match performance boosters, lesser than finishers.
  * Each has: id, name, type, damage (lower than finisher), fanImpact (lower than finisher)
  */
-
-const signatureMoves = [
+var signatureMoves = [
     // Grappling Throws (1-25)
     { id: 'sig_001', name: 'Suplex', type: 'grappling', damage: 25, fanImpact: 5 },
     { id: 'sig_002', name: 'German Suplex', type: 'grappling', damage: 28, fanImpact: 7 },
@@ -299,3 +298,5 @@ if (typeof window !== 'undefined') {
         getRandomSignature,
     };
 }
+
+

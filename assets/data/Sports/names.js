@@ -1,4 +1,4 @@
-const maleFirstNames = [
+var maleFirstNames = [
     'Aaron','Adam','Adrian','Aiden','Alan','Albert','Alejandro','Alex','Alexander','Alfred',
     'Ali','Allan','Allen','Alonso','Alvin','Andre','Andrew','Andy','Angel','Angelo',
     'Anthony','Antonio','Archer','Archie','Arnold','Aron','Arthur','Arturo','Asa','Axel',
@@ -50,8 +50,7 @@ const maleFirstNames = [
     'Preston','Quentin','Rafael','Ralph','Ramiro','Ramon','Randall','Randolph','Randy','Ray',
     'Raymond','Reed','Reginald','Rene','Reuben','Rex','Ricardo','Richard','Rico','Riley'
 ];
-
-const femaleFirstNames = [
+var femaleFirstNames = [
     'Abigail','Adeline','Adriana','Aileen','Aimee','Aisha','Aja','Akasha','Alana','Alannah',
     'Alberta','Alecia','Aleandra','Alesha','Alessia','Alex','Alexa','Alexandra','Alexandria','Alexia',
     'Alexis','Alia','Alice','Alicia','Alina','Alison','Allison','Ally','Allyson','Alma',
@@ -103,8 +102,7 @@ const femaleFirstNames = [
     'Jillian','Jo','Joan','Joana','Joanna','Joanne','Jocelyn','Jodi','Jodie','Jody',
     'Johanna','Jolene','Joni','Jordan','Josefina','Josephine','Josie','Journey','Joy','Joyce'
 ];
-
-const middleNames = [
+var middleNames = [
     'Michael','Rose','David','Jane','William','Ann',
     'Thomas','Christopher','Daniel','Matthew','Anthony','Mark','Donald','Steven','Paul','Andrew',
     'Joshua','Kenneth','Kevin','Brian','George','Edward','Ronald','Timothy','Jason','Jeffrey',
@@ -115,17 +113,16 @@ const middleNames = [
     'Terence','Austin','Sean','Willie','Billy','Jesse','Roy','Bruce','Joe','Dylan',
     'Jordan','Carlos','Russell','Wayne','Albert','Eugene','Alexander','Marie','James','Grace',
 ];
-
-const middleExtraPrefixes = ['An','El','Jo','Ma','Ka','Da','La','Sha','Tre','Ke','Ra','Ty','Br','Cr','Dr','Fr','Gr','Kr','Pr','Tr','Ca','Ro','Vi','Lu','Mi','Na','Jo','El','An','Ma','Ka','Da','La','Sha','Tre','Ke','Ra','Ty','Br','Cr','Dr','Fr','Gr','Kr','Pr','Tr'];
-const middleExtraMids = ['la','li','lo','lu','a','e','i','o','u','el','il','on','en','in','an','un','ar','er','ir','or','ur','al','ol','em','im','om','um','ay','oy','ey','iy','uy'];
-const middleExtraSuffixes = ['a','e','i','o','u','n','s','t','r','l','m','y','d','g','p','b','v','c','k','h','field','brook','stone','wood','hill','dale','vale','ford','port','haven'];
+var middleExtraPrefixes = ['An','El','Jo','Ma','Ka','Da','La','Sha','Tre','Ke','Ra','Ty','Br','Cr','Dr','Fr','Gr','Kr','Pr','Tr','Ca','Ro','Vi','Lu','Mi','Na','Jo','El','An','Ma','Ka','Da','La','Sha','Tre','Ke','Ra','Ty','Br','Cr','Dr','Fr','Gr','Kr','Pr','Tr'];
+var middleExtraMids = ['la','li','lo','lu','a','e','i','o','u','el','il','on','en','in','an','un','ar','er','ir','or','ur','al','ol','em','im','om','um','ay','oy','ey','iy','uy'];
+var middleExtraSuffixes = ['a','e','i','o','u','n','s','t','r','l','m','y','d','g','p','b','v','c','k','h','field','brook','stone','wood','hill','dale','vale','ford','port','haven'];
 
 while (middleNames.length < 1000) {
-    let added = 0;
+var added = 0;
     for (const p of middleExtraPrefixes) {
         for (const m of middleExtraMids) {
             for (const s of middleExtraSuffixes) {
-                const name = (p + m + s).charAt(0).toUpperCase() + (p + m + s).slice(1).toLowerCase();
+var name = (p + m + s).charAt(0).toUpperCase() + (p + m + s).slice(1).toLowerCase();
                 if (!middleNames.includes(name)) {
                     middleNames.push(name);
                     added++;
@@ -138,8 +135,7 @@ while (middleNames.length < 1000) {
     }
     if (added === 0) break;
 }
-
-const lastNames = [
+var lastNames = [
   "Threewit", "Chaney", "Abbott", "Abernathy", "Acheson", "Ackerman", "Adair", "Adams", "Adkins",
   "Ainsworth", "Albright", "Aldridge", "Alexander", "Alford", "Allen", "Allgood", "Allison", "Allred", "Ambrose",
   "Ames", "Amos", "Andersen", "Anderson", "Andrade", "Andrews", "Anthony", "Archer", "Archibald", "Armitage",
@@ -301,11 +297,11 @@ function pickRandom(arr) {
 }
 
 function generateName() {
-    const gender = Math.random() < 0.5 ? 'male' : 'female';
-    const firstLists = { male: maleFirstNames, female: femaleFirstNames };
-    const first = pickRandom(firstLists[gender]);
-    const middle = Math.random() < 0.3 ? pickRandom(middleNames) + ' ' : '';
-    const last = pickRandom(lastNames);
+var gender = Math.random() < 0.5 ? 'male' : 'female';
+var firstLists = { male: maleFirstNames, female: femaleFirstNames };
+var first = pickRandom(firstLists[gender]);
+var middle = Math.random() < 0.3 ? pickRandom(middleNames) + ' ' : '';
+var last = pickRandom(lastNames);
     return `${first} ${middle}${last}`.trim();
 }
 
@@ -330,3 +326,6 @@ if (typeof window !== 'undefined') {
         generateName,
     };
 }
+
+
+

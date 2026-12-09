@@ -1,4 +1,4 @@
-const injuryParts = [
+var injuryParts = [
     'ankle', 'knee', 'shoulder', 'elbow', 'wrist', 'thumb', 'finger', 'toe', 'foot', 'shin',
     'calf', 'quadricep', 'hamstring', 'groin', 'hip', 'heel', 'achilles', 'sole', 'arch', 'ball',
     'back', 'neck', 'spine', 'ribcage', 'collarbone', 'pelvis', 'skull', 'jaw', 'nose', 'eye',
@@ -8,8 +8,7 @@ const injuryParts = [
     'palm', 'knuckle', 'forearm', 'bicep', 'triceps', 'rotator cuff', 'clavicle', 'scapula', 'humerus', 'radius',
     'thigh', 'shinbone', 'femur', 'patella', 'achilles tendon', 'plantar fascia', 'metatarsal', 'calcaneus',
 ];
-
-const injuryBySeverity = {
+var injuryBySeverity = {
     1: [
         { injury: 'Bruised', part: 'thigh' }, { injury: 'Sore', part: 'muscle' },
         { injury: 'Twisted', part: 'ankle' }, { injury: 'Strained', part: 'ligament' },
@@ -120,8 +119,7 @@ const injuryBySeverity = {
         { injury: 'Severed', part: 'achilles tendon' }, { injury: 'Destroyed', part: 'neck' },
     ],
 };
-
-const severityMeta = {
+var severityMeta = {
     1: { name: 'Knock', gamesOut: 0, description: 'Still Able to Play' },
     2: { name: 'Minor Injury', gamesOut: 1, description: '1 Game Out' },
     3: { name: 'Moderate Injury', gamesOut: 5, description: 'Multiple Games Out' },
@@ -134,9 +132,9 @@ function pickRandom(arr) {
 }
 
 function generateInjuryName(severity) {
-    const options = injuryBySeverity[severity];
+var options = injuryBySeverity[severity];
     if (!options || options.length === 0) return 'Unknown Injury';
-    const option = pickRandom(options);
+var option = pickRandom(options);
     return `${option.injury} ${option.part}`;
 }
 
@@ -168,3 +166,6 @@ if (typeof window !== 'undefined') {
     window.injuryBySeverity = injuryBySeverity;
     window.severityMeta = severityMeta;
 }
+
+
+

@@ -1,4 +1,4 @@
-const WarResearch = {
+var WarResearch = {
 
     primitive_weapons: {
         id: 'primitive_weapons', name: 'Primitive Weapons', category: 'war', tier: 1,

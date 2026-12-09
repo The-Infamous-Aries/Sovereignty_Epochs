@@ -1,5 +1,4 @@
-
-const goodSingle = {
+var goodSingle = {
     sniper:        { name: 'Sniper',               type: 'good', attributeBonus: { shooting: 10 },                 description: '+10% shooting' },
     sprinter:      { name: 'Sprinter',             type: 'good', attributeBonus: { speed: 10 },                  description: '+10% speed' },
     tank:          { name: 'Tank',                 type: 'good', attributeBonus: { strength: 10 },               description: '+10% strength' },
@@ -45,8 +44,7 @@ const goodSingle = {
     strongman_iv:  { name: 'Strongman IV',         type: 'good', attributeBonus: { strength: 10 },               description: '+10% strength' },
     durable_iv:    { name: 'Durable IV',           type: 'good', attributeBonus: { endurance: 10 },              description: '+10% endurance' },
 };
-
-const goodSingleExtra = {
+var goodSingleExtra = {
     marksman_iii:  { name: 'Marksman III',         type: 'good', attributeBonus: { shooting: 10 },               description: '+10% shooting' },
     burner_v:      { name: 'Burner V',             type: 'good', attributeBonus: { speed: 10 },                  description: '+10% speed' },
     strongman_v:   { name: 'Strongman V',          type: 'good', attributeBonus: { strength: 10 },               description: '+10% strength' },
@@ -62,8 +60,7 @@ const goodSingleExtra = {
     sniper_eye_iii:{ name: 'Sniper Eye III',       type: 'good', attributeBonus: { awareness: 10 },              description: '+10% awareness' },
     pure_shooter:  { name: 'Pure Shooter',         type: 'good', attributeBonus: { shooting: 10 },               description: '+10% shooting' },
 };
-
-const goodDouble = {
+var goodDouble = {
     clutch:            { name: 'Clutch',                type: 'good', attributeBonus: { shooting: 8, passing: 5 },  description: '+8% shooting, +5% passing' },
     playmaker:         { name: 'Playmaker',             type: 'good', attributeBonus: { passing: 8, awareness: 5 }, description: '+8% passing, +5% awareness' },
     stopper:           { name: 'Stopper',               type: 'good', attributeBonus: { defense: 8, spirit: 5 },    description: '+8% defense, +5% spirit' },
@@ -157,8 +154,7 @@ const goodDouble = {
     menace_iv:         { name: 'Menace IV',             type: 'good', attributeBonus: { strength: 6, spirit: 5 },   description: '+6% strength, +5% spirit, significantly increases opponent injury chance', opponentInjuryBonus: 0.12 },
     chaos_iv:          { name: 'Chaos IV',             type: 'good', attributeBonus: { speed: 6, awareness: 5 },   description: '+6% speed, +5% awareness, increases opponent injury chance', opponentInjuryBonus: 0.10 },
 };
-
-const goodTriple = {
+var goodTriple = {
     complete_player:   { name: 'Complete Player',     type: 'good', attributeBonus: { speed: 6, strength: 6, awareness: 5 },   description: '+6% speed, +6% strength, +5% awareness' },
     two_way:           { name: 'Two Way',             type: 'good', attributeBonus: { defense: 6, shooting: 6, stamina: 5 }, description: '+6% defense, +6% shooting, +5% stamina' },
     floor_leader:      { name: 'Floor Leader',        type: 'good', attributeBonus: { passing: 6, awareness: 6, stamina: 5 }, description: '+6% passing, +6% awareness, +5% stamina' },
@@ -250,8 +246,7 @@ const goodTriple = {
     versatile_iii:     { name: 'Versatile III',       type: 'good', attributeBonus: { speed: 6, defense: 6, awareness: 5 }, description: '+6% speed, +6% defense, +5% awareness' },
     iron_lungs_iii:    { name: 'Iron Lungs III',      type: 'good', attributeBonus: { stamina: 6, endurance: 6, speed: 5 }, description: '+6% stamina, +6% endurance, +5% speed' },
 };
-
-const goodQuad = {
+var goodQuad = {
     natural:        { name: 'Natural',        type: 'good', attributeBonus: { speed:2, stamina:2, passing:2, awareness:2, endurance:2, shooting:2, defense:2, rebounding:2, stealing:2 }, description: '+2% to all attributes' },
     prodigy:        { name: 'Prodigy',        type: 'good', attributeBonus: { potential: 10 },              description: '+10 to potential' },
     leader:         { name: 'Leader',         type: 'good', attributeBonus: { morale:10, awareness:5, stamina:5 }, description: '+10% team morale, +5% awareness, +5% stamina' },
@@ -263,11 +258,8 @@ const goodQuad = {
     floor_master:   { name: 'Floor Master',   type: 'good', attributeBonus: { passing:4, awareness:4, stamina:4, strength:4 }, description: '+4% passing, +4% awareness, +4% stamina, +4% strength' },
     shutdown_master:{ name: 'Shutdown Master',type: 'good', attributeBonus: { defense:4, stealing:4, speed:4, spirit:4 }, description: '+4% defense, +4% stealing, +4% speed, +4% spirit' },
 };
-
-const goodTraits = { ...goodSingle, ...goodSingleExtra, ...goodDouble, ...goodTriple, ...goodQuad };
-
-
-const badSingle = {
+var goodTraits = { ...goodSingle, ...goodSingleExtra, ...goodDouble, ...goodTriple, ...goodQuad };
+var badSingle = {
     glass:      { name: 'Glass',        type: 'bad', attributeBonus: { endurance: -12 }, description: '-12% endurance, +25% injury chance' },
     sluggish:   { name: 'Sluggish',     type: 'bad', attributeBonus: { speed: -12 },            description: '-12% speed' },
     frail:      { name: 'Frail',        type: 'bad', attributeBonus: { strength: -12 },          description: '-12% strength' },
@@ -299,8 +291,7 @@ const badSingle = {
     fumbling_iii: { name: 'Fumbling III', type: 'bad', attributeBonus: { stealing: -12 },          description: '-12% stealing' },
     panic_iii:    { name: 'Panic III',    type: 'bad', attributeBonus: { spirit: -12 },            description: '-12% spirit' },
 };
-
-const badDouble = {
+var badDouble = {
     injury_prone:     { name: 'Injury Prone',     type: 'bad', attributeBonus: { endurance: -5, stamina: -5 }, description: '-5% endurance, -5% stamina, +25% injury chance' },
     out_of_shape:     { name: 'Out of Shape',     type: 'bad', attributeBonus: { stamina: -5, speed: -5 },       description: '-5% stamina, -5% speed' },
     weakling:         { name: 'Weakling',         type: 'bad', attributeBonus: { strength: -5, defense: -5 },   description: '-5% strength, -5% defense' },
@@ -337,8 +328,7 @@ const badDouble = {
     clueless_iv:      { name: 'Clueless IV',      type: 'bad', attributeBonus: { awareness: -8, passing: -8 },   description: '-8% awareness, -8% passing' },
     bricked_iv:       { name: 'Bricked IV',       type: 'bad', attributeBonus: { shooting: -8, catching: -8 },  description: '-8% shooting, -8% catching' },
 };
-
-const badTriple = {
+var badTriple = {
     liability:     { name: 'Liability',     type: 'bad', attributeBonus: { defense: -5, shooting: -5, stamina: -5 },   description: '-5% defense, -5% shooting, -5% stamina' },
     disaster:      { name: 'Disaster',      type: 'bad', attributeBonus: { passing: -5, speed: -5, strength: -5 },     description: '-5% passing, -5% speed, -5% strength' },
     hazard:        { name: 'Hazard',        type: 'bad', attributeBonus: { stealing: -5, defense: -5, awareness: -5 }, description: '-5% stealing, -5% defense, -5% awareness' },
@@ -365,8 +355,7 @@ const badTriple = {
     train_wreck_v: { name: 'Train Wreck V', type: 'bad', attributeBonus: { endurance: -9, stamina: -9, speed: -9 },     description: '-9% endurance, -9% stamina, -9% speed' },
     mess_v:        { name: 'Mess V',        type: 'bad', attributeBonus: { catching: -9, passing: -9, shooting: -9 }, description: '-9% catching, -9% passing, -9% shooting' },
 };
-
-const badSingleExtra = {
+var badSingleExtra = {
     glass_v:   { name: 'Glass V',   type: 'bad', attributeBonus: { endurance: -12 }, description: '-12% endurance' },
     sluggish_v: { name: 'Sluggish V', type: 'bad', attributeBonus: { speed: -12 },           description: '-12% speed' },
     frail_v:     { name: 'Frail V',     type: 'bad', attributeBonus: { strength: -12 },          description: '-12% strength' },
@@ -378,10 +367,8 @@ const badSingleExtra = {
     fumbling_v:  { name: 'Fumbling V',  type: 'bad', attributeBonus: { stealing: -12 },          description: '-12% stealing' },
     panic_v:     { name: 'Panic V',     type: 'bad', attributeBonus: { spirit: -12 },            description: '-12% spirit' },
 };
-
-const badTraits = { ...badSingle, ...badSingleExtra, ...badDouble, ...badTriple };
-
-const allTraits = { ...goodTraits, ...badTraits };
+var badTraits = { ...badSingle, ...badSingleExtra, ...badDouble, ...badTriple };
+var allTraits = { ...goodTraits, ...badTraits };
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -402,3 +389,5 @@ if (typeof window !== 'undefined') {
         badTraitKeys: Object.keys(badTraits),
     };
 }
+
+

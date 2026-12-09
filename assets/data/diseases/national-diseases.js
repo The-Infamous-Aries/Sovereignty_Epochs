@@ -1,5 +1,4 @@
-if (typeof window !== 'undefined') {
-    window.NATIONAL_DISEASES = {
+var NATIONAL_DISEASES_DATA = {
         minor: [
             { 
                 id: 'crimson_cough', name: 'Crimson Cough', severity: 'minor', scope: 'national',
@@ -1265,8 +1264,13 @@ if (typeof window !== 'undefined') {
             }
         ]
     };
+
+if (typeof window !== 'undefined') {
+    window.NATIONAL_DISEASES = NATIONAL_DISEASES_DATA;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = window.NATIONAL_DISEASES;
+    module.exports = NATIONAL_DISEASES_DATA;
 }
+
+

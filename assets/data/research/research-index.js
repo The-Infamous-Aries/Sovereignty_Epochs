@@ -13,8 +13,7 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined') {
 var EconomyResearchData = _EconomyResearch;
 var HealthcareResearchData = _HealthcareResearch;
 var WarResearchData = _WarResearch;
-
-const ResearchDatabase = {
+var ResearchDatabase = {
     categories: {
         economy: {
             name: 'Economy',
@@ -70,8 +69,8 @@ initialize() {
     },
 
 validateResearchData() {
-        const errors = [];
-        const warnings = [];
+var errors = [];
+var warnings = [];
 
         Object.entries(this.research).forEach(([id, research]) => {
             if (!research.name) errors.push(`Research ${id} missing name`);
@@ -91,8 +90,8 @@ validateResearchData() {
             }
 
             if (research.effects) {
-                const effectCount = Object.keys(research.effects).length;
-                const maxEffects = research.tier < 6 ? 1 : 2;
+var effectCount = Object.keys(research.effects).length;
+var maxEffects = research.tier < 6 ? 1 : 2;
                 if (effectCount > maxEffects) {
                     errors.push(`Research ${id} (tier ${research.tier}) has ${effectCount} boosts, max ${maxEffects} allowed`);
                 }
@@ -153,7 +152,7 @@ getResearchByCategoryAndTier(category, tier) {
     },
 
 getPrerequisites(researchId) {
-        const research = this.research[researchId];
+var research = this.research[researchId];
         if (!research?.requirements?.prerequisites) return [];
         
         return research.requirements.prerequisites.map(prereqId => ({
@@ -163,7 +162,7 @@ getPrerequisites(researchId) {
     },
 
 getUnlocks(researchId) {
-        const research = this.research[researchId];
+var research = this.research[researchId];
         if (!research?.unlocks) return [];
         
         return research.unlocks.map(unlockId => ({
@@ -173,8 +172,8 @@ getUnlocks(researchId) {
     },
 
 getResearchTree(category) {
-        const categoryResearch = this.getResearchByCategory(category);
-        const tree = {};
+var categoryResearch = this.getResearchByCategory(category);
+var tree = {};
 
         for (let tier = 1; tier <= 12; tier++) {
             tree[tier] = Object.entries(categoryResearch)
@@ -191,7 +190,7 @@ getResearchTree(category) {
     },
 
 canUnlock(researchId, completedResearch = new Set()) {
-        const research = this.research[researchId];
+var research = this.research[researchId];
         if (!research) return false;
 
 
@@ -207,7 +206,7 @@ canUnlock(researchId, completedResearch = new Set()) {
     },
 
 getAvailableResearch(completedResearch = new Set(), techLevel = 1, category = null) {
-        const available = [];
+var available = [];
 
         Object.entries(this.research).forEach(([id, research]) => {
             if (category && research.category !== category) return;
@@ -228,7 +227,7 @@ getAvailableResearch(completedResearch = new Set(), techLevel = 1, category = nu
     },
 
 getStatistics() {
-        const stats = {
+var stats = {
             total: Object.keys(this.research).length,
             byCategory: {},
             byTier: {},
@@ -241,7 +240,7 @@ getStatistics() {
         });
 
         for (let tier = 1; tier <= 12; tier++) {
-            const tierResearch = Object.values(this.research).filter(r => r.tier === tier);
+var tierResearch = Object.values(this.research).filter(r => r.tier === tier);
             stats.byTier[tier] = tierResearch.length;
             
             if (tierResearch.length > 0) {
@@ -264,3 +263,5 @@ if (typeof module !== 'undefined' && module.exports) {
 if (EconomyResearchData && HealthcareResearchData && WarResearchData) {
     ResearchDatabase.initialize();
 }
+
+

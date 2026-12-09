@@ -5,8 +5,7 @@
  * Generates wrestling-style names like {The Axe}, {Loco Polo}, {Ol' Psycho}
  * using exactly 250 unique first parts and 250 unique last parts.
  */
-
-const wrestlingFirstParts = [
+var wrestlingFirstParts = [
     // Titles & Honorifics (50)
     'The', 'Loco', "Ol'", 'Big', 'Little', 'Tiny', 'Huge', 'Giant', 'Mighty', 'Powerful',
     'Supreme', 'Ultra', 'Mega', 'Hyper', 'Super', 'Elite', 'Prime', 'Alpha', 'Omega', 'Grand',
@@ -43,8 +42,7 @@ const wrestlingFirstParts = [
     'Strike', 'Slam', 'Crush', 'Smash', 'Bash', 'Pow', 'Blast', 'Bomb', 'Grenade', 'Missile',
     'Rocket', 'Bullet', 'Shot', 'Shell', 'Slug', 'Round'
 ];
-
-const wrestlingLastParts = [
+var wrestlingLastParts = [
     // Weapons & Combat (50)
     'Axe', 'Sword', 'Blade', 'Edge', 'Point', 'Spike', 'Sting', 'Slash', 'Smash', 'Bash',
     'Whack', 'Thump', 'Thwack', 'Bang', 'Boom', 'Cannon', 'Gun', 'Rifle', 'Pistol', 'Revolver',
@@ -88,8 +86,8 @@ function pickRandom(arr) {
 }
 
 function generateWrestlerName() {
-    const first = pickRandom(wrestlingFirstParts);
-    const last = pickRandom(wrestlingLastParts);
+var first = pickRandom(wrestlingFirstParts);
+var last = pickRandom(wrestlingLastParts);
     return `${first} ${last}`;
 }
 
@@ -110,3 +108,6 @@ if (typeof window !== 'undefined') {
         generateWrestlerName,
     };
 }
+
+
+

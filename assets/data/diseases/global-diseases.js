@@ -1,5 +1,4 @@
-if (typeof window !== 'undefined') {
-    window.GLOBAL_DISEASES = {
+var GLOBAL_DISEASES_DATA = {
         minor: [
             { 
                 id: 'global_shimmer_syndrome', name: 'Global Shimmer Syndrome', severity: 'minor', scope: 'global',
@@ -1013,8 +1012,13 @@ if (typeof window !== 'undefined') {
             }
         ]
     };
+
+if (typeof window !== 'undefined') {
+    window.GLOBAL_DISEASES = GLOBAL_DISEASES_DATA;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = window.GLOBAL_DISEASES;
+    module.exports = GLOBAL_DISEASES_DATA;
 }
+
+
