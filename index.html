@@ -1,10 +1,11 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101820" />
     <title>Sovereignty Epochs · A living world</title>
+    <link id="favicon" rel="icon" type="image/png" />
     <link rel="stylesheet" href="ui/live/game.css" />
 
     <!-- ─── Core foundation (loaded first — no dependencies) ─── -->
@@ -141,23 +142,29 @@
     <script defer src="map/enhanced-map-renderer.js"></script>
     <script defer src="map/map-interaction.js"></script>
     <script defer src="map/map-integration.js"></script>
+    <script defer src="map/map-ui-collapsible.js"></script>
     <link rel="stylesheet" href="map/map-ui-styles.css" />
     <link rel="stylesheet" href="ui/components/tabs/nation-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/buildings-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/units-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/alliance-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/news-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/world-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/war-tab.css" />
 <link rel="stylesheet" href="ui/components/tabs/team-tab.css" />
 <link rel="stylesheet" href="ui/components/tabs/promotion-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/user-tab.css" />
+<link rel="stylesheet" href="ui/components/tabs/ruler-tab.css" />
 <link rel="stylesheet" href="ui/components/tabs/admin-tab.css" />
 <link rel="stylesheet" href="ui/components/tabs/fortune-tab.css" />
+<link rel="stylesheet" href="ui/components/tabs/population-tab.css">
+<link rel="stylesheet" href="ui/components/tabs/market-tab.css" />
     <link rel="stylesheet" href="ui/styles/player-skill-modal.css" />
 
     <!-- ─── Theme system (variables → base components → theme overrides) ─── -->
     <link rel="stylesheet" href="ui/styles/theme-variables.css" />
     <link rel="stylesheet" href="ui/styles/main.css" />
     <link rel="stylesheet" href="ui/styles/components.css" />
+    <link rel="stylesheet" href="ui/styles/account-creation.css" />
     <link rel="stylesheet" href="ui/styles/settings.css" />
     <link rel="stylesheet" href="ui/styles/themes/dark.css" />
     <link rel="stylesheet" href="ui/styles/themes/light.css" />
@@ -169,6 +176,9 @@
     <link rel="stylesheet" href="ui/styles/themes/royal.css" />
     <link rel="stylesheet" href="ui/styles/themes/neon.css" />
     <link rel="stylesheet" href="ui/styles/themes/cyberpunk.css" />
+    <!-- ─── Elite-only themes (gated in applyPreferences via ELITE_THEMES) ─── -->
+    <link rel="stylesheet" href="ui/styles/themes/obsidian.css" />
+    <link rel="stylesheet" href="ui/styles/themes/aurum.css" />
 
     <!-- ─── UI (game.js last — depends on all systems) ─── -->
     <script defer src="ui/live/assets.js"></script>
@@ -180,13 +190,16 @@
     <script defer src="ui/components/modals/alliance-modals.js"></script>
     <script defer src="ui/components/modals/news-modals.js"></script>
     <script defer src="ui/components/tabs/nation-tab.js"></script>
+    <script defer src="ui/components/tabs/buildings-tab.js"></script>
+    <script defer src="ui/components/tabs/population-tab.js"></script>
     <script defer src="ui/components/tabs/alliance-tab.js"></script>
     <script defer src="ui/components/tabs/news-tab.js"></script>
     <script defer src="ui/components/tabs/world-tab.js"></script>
     <script defer src="ui/components/tabs/wars-tab.js"></script>
+<script defer src="ui/components/tabs/units-tab.js"></script>
 <script defer src="ui/components/tabs/team-tab.js"></script>
 <script defer src="ui/components/tabs/promotion-tab.js"></script>
-<script defer src="ui/components/tabs/user-tab.js"></script>
+<script defer src="ui/components/tabs/ruler-tab.js"></script>
 <script defer src="ui/components/modals/promotion-modals.js"></script>
 <script defer src="ui/components/modals/user-modals.js"></script>
 <script defer src="ui/components/modals/world-modals.js"></script>
@@ -202,6 +215,8 @@
 <script defer src="ui/components/tabs/admin-tab.js"></script>
 <script defer src="ui/components/tabs/fortune-tab.js"></script>
 <script defer src="ui/components/modals/fortune-modals.js"></script>
+<script defer src="ui/components/tabs/market-tab.js"></script>
+<script defer src="ui/components/modals/market-modals.js"></script>
 <script defer src="ui/components/modals/scratch-off-modal.js"></script>
 <script defer src="ui/components/modals/wheel-modal.js"></script>
 <script defer src="ui/components/modals/keno-modal.js"></script>
@@ -222,96 +237,135 @@
     <div class="shell-frame frame-left" aria-hidden="true"></div>
     <div class="shell-frame frame-right" aria-hidden="true"></div>
 
-    <!-- ─── Top user bar: starts slightly right of middle, extends to corner ─── -->
-    <header class="user-bar" id="user-bar">
-      <div class="user-stats">
+    <!-- ─── Top user bar: 9-slot resource bar ─── -->
+    <header class="user-bar" id="user-bar" hidden>
+      <div class="ub-slots">
 
-        <!-- Notifications: bell icon with badge, opens notification list -->
-        <div class="stat-block notifications" id="stat-notifications" role="group" aria-label="Notifications">
-          <button class="notification-trigger" id="notification-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="notification-list">
-            <span class="notification-icon">𔔧</span>
-            <span class="notification-badge hidden" id="notification-badge">0</span>
-          </button>
-          <div class="notification-list hidden" id="notification-list" role="menu" aria-label="Notifications">
-            <div class="notification-header">Notifications</div>
-            <div class="notification-items" id="notification-items"></div>
-            <div class="notification-footer">
-              <button class="notification-clear" id="notification-clear">Clear all</button>
-            </div>
-          </div>
+        <!-- 1: Nation flag + name -->
+        <div class="ub-slot" id="ub-nation">
+          <canvas class="ub-flag" id="ub-flag" width="24" height="16"></canvas>
+          <span class="ub-nation-name" id="ub-nation-name"></span>
         </div>
 
-        <!-- Population: total + demographic dropdown -->
-        <div class="stat-block population" id="stat-population" role="group" aria-label="Population">
-          <span class="stat-label">Population</span>
-          <span class="stat-value" id="pop-value">0</span>
-          <button class="stat-dropdown-btn" id="pop-dropdown-btn" aria-expanded="false" aria-controls="pop-dropdown">
-            <span class="chevron">▾</span>
-          </button>
-          <div class="stat-dropdown hidden" id="pop-dropdown" role="menu" aria-label="Demographic breakdown">
-            <div class="dropdown-header">Demographics</div>
-            <div class="dropdown-list" id="pop-demographics"></div>
-          </div>
+        <div class="ub-div"></div>
+
+        <!-- 2: Ruler name + faction XP bar -->
+        <div class="ub-slot" id="ub-ruler">
+          <span class="ub-ruler-name" id="ub-ruler-name"></span>
+          <div class="ub-xp-bar"><div class="ub-xp-fill" id="ub-xp-fill"></div></div>
         </div>
 
-        <!-- Currency: selected currency icon + amount -->
-        <div class="stat-block currency" id="stat-currency" role="group" aria-label="Currency">
-          <img class="currency-icon" id="currency-icon" src="" alt="Currency icon" width="28" height="28">
-          <span class="stat-label">Currency</span>
-          <span class="stat-value" id="currency-value">$0</span>
+        <div class="ub-div"></div>
+
+        <!-- 3: Population -->
+        <div class="ub-slot" id="ub-pop">
+          <span class="ub-label">Pop</span>
+          <span class="ub-val" id="ub-pop-val">0</span>
         </div>
 
-        <!-- Account icon: click shows level + settings -->
-        <div class="stat-block account" id="stat-account" role="group" aria-label="Account">
-          <div class="account-trigger" id="account-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">
-            <img class="account-avatar" id="account-avatar" src="" alt="Account avatar" width="36" height="36">
-            <span class="account-level-badge" id="account-level-badge">Lv 1</span>
-          </div>
-          <div class="account-menu hidden" id="account-menu" role="menu" aria-label="Account menu">
-            <div class="account-menu-header">
-              <span class="account-menu-name" id="account-menu-name">Player</span>
-              <span class="account-menu-level" id="account-menu-level">Level 1</span>
-            </div>
-            <button class="account-menu-item" id="account-menu-skills">
-              <span class="menu-icon">⚡</span> Skills
-            </button>
-            <button class="account-menu-item" id="account-menu-bugreport">
-              <span class="menu-icon">🐛</span> Report Bug
-            </button>
-            <button class="account-menu-item" id="account-menu-settings">
-              <span class="menu-icon">⚙</span> Settings
-            </button>
-          </div>
+        <div class="ub-div"></div>
+
+        <!-- 4: Currency type rate (toggleable) -->
+        <div class="ub-slot ub-slot--toggle" id="ub-currency">
+          <img class="ub-icon" id="ub-currency-icon" src="" alt="">
+          <span class="ub-val" id="ub-currency-val">100</span>
+          <span class="ub-chevron">&#9662;</span>
+          <div class="ub-dropdown" id="ub-currency-drop"></div>
+        </div>
+
+        <!-- 5: Total money -->
+        <div class="ub-slot" id="ub-money">
+          <img class="ub-icon" id="ub-money-icon" src="" alt="">
+          <span class="ub-val" id="ub-money-val">0</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 6: Food total (toggleable) -->
+        <div class="ub-slot ub-slot--toggle" id="ub-food">
+          <img class="ub-icon" id="ub-food-icon" src="" alt="">
+          <span class="ub-val" id="ub-food-val">0</span>
+          <span class="ub-chevron">&#9662;</span>
+          <div class="ub-dropdown" id="ub-food-drop"></div>
+        </div>
+
+        <!-- 7: Water total (toggleable) -->
+        <div class="ub-slot ub-slot--toggle" id="ub-water">
+          <img class="ub-icon" id="ub-water-icon" src="" alt="">
+          <span class="ub-val" id="ub-water-val">0</span>
+          <span class="ub-chevron">&#9662;</span>
+          <div class="ub-dropdown" id="ub-water-drop"></div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 8: Keys total (toggleable, animated icon) -->
+        <div class="ub-slot ub-slot--toggle" id="ub-keys">
+          <img class="ub-icon-key key-anim" id="ub-key-icon"
+               src="" alt=""
+               data-key-id="" data-key-color="GOLD" data-key-index="0">
+          <span class="ub-val" id="ub-keys-val">0</span>
+          <span class="ub-chevron">&#9662;</span>
+          <div class="ub-dropdown" id="ub-keys-drop"></div>
+        </div>
+
+        <!-- 9: Chests total (toggleable) -->
+        <div class="ub-slot ub-slot--toggle" id="ub-chests">
+          <img class="ub-icon" id="ub-chest-icon" src="" alt="">
+          <span class="ub-val" id="ub-chests-val">0</span>
+          <span class="ub-chevron">&#9662;</span>
+          <div class="ub-dropdown" id="ub-chests-drop"></div>
         </div>
 
       </div>
     </header>
+    <!-- Left Sidebar: Icon navigation tabs (Task 2 of UI overhaul) -->
+    <aside id="left-sidebar" class="sidebar sidebar-left">
+      <nav class="bottom-tabs" id="bottom-tabs" aria-label="Main navigation">
+        <button class="tab-btn" data-tab="ruler" data-icon="&#128081;" aria-current="false">Ruler</button>
+        <button class="tab-btn active" data-tab="nation" data-icon="&#127963;" aria-current="true">Nation</button>
+        <button class="tab-btn" data-tab="alliance" data-icon="&#129309;">Alliance</button>
+        <button class="tab-btn" data-tab="news" data-icon="&#128240;">News</button>
+        <button class="tab-btn" data-tab="map" data-icon="&#128506;">Map</button>
+        <button class="tab-btn" data-tab="world" data-icon="&#127757;">World</button>
+                <button class="tab-btn" data-tab="units" data-icon="&#9876;">Units</button>
+<button class="tab-btn" data-tab="wars" data-icon="&#9876;">Wars</button>
+        <button class="tab-btn" data-tab="team" data-icon="&#127942;">Team</button>
+        <button class="tab-btn" data-tab="promotion" data-icon="&#129340;" style="display:none;">Promotion</button>
+        <button class="tab-btn" data-tab="fortune" data-icon="&#127920;">Fortune</button>
+        <button class="tab-btn" data-tab="population" data-icon="&#128101;">Population</button>
+                <button class="tab-btn" data-tab="buildings" data-icon="&#127959;">Buildings</button>
+        <button class="tab-btn" data-tab="admin" data-icon="&#128295;" style="display:none;">Admin</button>
+      </nav>
+      <button class="sidebar-expand-btn" id="sidebar-expand-btn" aria-label="Toggle sidebar labels">
+        <span class="expand-icon" id="expand-icon">&raquo;</span>
+        <span class="expand-label">Collapse</span>
+      </button>
+    </aside>
+
+
+    <!-- ─── Right Sidebar: Map Controls (collapsible groups added via JS) ── -->
+    <aside id="right-sidebar" class="sidebar sidebar-right" style="display: none;">
+      <!-- Map filters and controls will be injected here by map-ui-collapsible.js -->
+    </aside>
 
     <!-- ─── Tab content panels (overlay on the map) ─── -->
     <div id="tab-panels" class="tab-panels">
+      <div class="tab-panel hidden" id="panel-ruler"></div>
       <div class="tab-panel active" id="panel-nation"></div>
       <div class="tab-panel hidden" id="panel-alliance"></div>
       <div class="tab-panel hidden" id="panel-news"></div>
+      <div class="tab-panel hidden" id="panel-map"></div>
       <div class="tab-panel hidden" id="panel-world"></div>
       <div class="tab-panel hidden" id="panel-wars"></div>
+      <div class="tab-panel hidden" id="panel-units"></div>
       <div class="tab-panel hidden" id="panel-worldbank"></div>
       <div class="tab-panel hidden" id="panel-team"></div>
 <div class="tab-panel hidden" id="panel-promotion"></div>
 <div class="tab-panel hidden" id="panel-fortune"></div>
+<div class="tab-panel hidden" id="panel-population"></div>
+<div class="tab-panel hidden" id="panel-buildings"></div>
     </div>
-
-    <!-- ─── Bottom tabs ─── -->
-<nav class="bottom-tabs" id="bottom-tabs" aria-label="Main navigation">
-      <button class="tab-btn active" data-tab="nation" draggable="true" aria-current="true">Nation</button>
-      <button class="tab-btn" data-tab="alliance" draggable="true">Alliance</button>
-      <button class="tab-btn" data-tab="news" draggable="true">News</button>
-      <button class="tab-btn" data-tab="world" draggable="true">World</button>
-      <button class="tab-btn" data-tab="wars" draggable="true">Wars</button>
-      <button class="tab-btn" data-tab="team" draggable="true">Team</button>
-      <button class="tab-btn" data-tab="promotion" draggable="true" style="display:none;">🤼 Promotion</button>
-      <button class="tab-btn" data-tab="fortune" draggable="true">🎰 Fortune</button>
-      <button class="tab-btn hidden" data-tab="admin" style="display:none;">Admin</button>
-    </nav>
 
     <!-- ─── Auth shell (shown only when not logged in) ─── -->
     <div id="app"></div>
@@ -326,3 +380,8 @@
     >
   </body>
 </html>
+
+
+
+
+
