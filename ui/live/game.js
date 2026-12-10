@@ -1436,6 +1436,11 @@ var visibleTabs = {
 
     if (!visibleTabs[currentTab]) currentTab = "nation";
 
+    // Initialize MapRenderer on map tab if needed
+    if (currentTab === "map" && !window._mapRenderer) {
+      window._mapRenderer = new window.MapRenderer();
+    }
+
     // Wire user bar stats from server state.
     updateUserBar();
 
@@ -3006,20 +3011,15 @@ var messages = state.messages.filter(
     return `${heading("Communications", "Talk with the world, coordinate with your alliance, or send a private message.", "Dispatches")}${subnav("messages", { world: "World", alliance: "Alliance", private: "Private" }, messageChannel)}<div class="communications-layout">${messageChannel === "private" ? `<aside class="card conversation-list"><h2>Direct messages</h2><p class="muted">Choose a nation to view your conversation.</p>${others.map((other) => `<button class="conversation ${privateRecipient === other.id ? "active" : ""}" data-recipient="${other.id}" aria-pressed="${privateRecipient === other.id}"><strong>${esc(other.name)}</strong><small>${esc(other.leader)}</small></button>`).join("") || empty("Other nations will appear here when they join.")}</aside>` : ""}<section class="card chat-panel"><div class="row spread"><h2>${messageChannel === "private" ? (privateRecipient ? esc(nationName(privateRecipient)) : "Direct messages") : messageChannel === "alliance" ? "Alliance dispatches" : "World channel"}</h2>${badge(messageChannel === "private" ? "Private conversation" : messageChannel === "alliance" ? "Members only" : "Public")}</div>${messageChannel === "alliance" && !n.allianceId ? empty("Join an alliance to use its private channel.") : `<div class="chat-log" role="log" aria-label="${esc(human(messageChannel))} messages" tabindex="0">${messages.map((m) => `<div class="chat-bubble ${m.author === n.id ? "mine" : ""}"><small>${renderEliteName(nationName(m.author), m.author, state.nations)} ? ${date(m.createdAt)}</small><p>${esc(m.body)}</p></div>`).join("") || empty("No messages yet. Start the conversation below.")}</div><div class="section">${form("message-form", "message", `<input type="hidden" name="channel" value="${messageChannel}">${messageChannel === "private" ? `<input type="hidden" name="target" value="${esc(privateRecipient)}">` : ""}${textarea("Message", "body", "", 'required maxlength="2000" placeholder="Write your dispatch?"')}`, "Send message", messageChannel !== "private" || !!others.find((n) => n.id === privateRecipient)?.acceptsMessages)}<small>Up to 2,000 characters. ${messageChannel === "world" ? "Visible to every nation." : "Only participants can read this channel. Recipients can disable private messages in Settings."}</small></div>`}</section></div>`;
   }
   function mapPage() {
-var n = state.nation,
-      [sx, sy] = selectedTile,
-      owner = state.territories[`${sx},${sy}`],
-      nation = state.nations.find((other) => other.id === owner);
-
-    // Map toggle views
+    // Map toggle views (preserved for MapModals compatibility)
     if (mapToggleType === "nation" && mapToggleTarget) {
-var t = state.nations.find((x) => x.id === mapToggleTarget);
+      const t = state.nations.find((x) => x.id === mapToggleTarget);
       if (t) {
         return `<header class="page-heading"><div><div class="eyebrow">Nation Profile</div><h1>${esc(t.name)}</h1><p>Map interaction for ${esc(t.name)}</p></div><button data-map-toggle-close class="section">Back to Map</button></header>${window.MapModals ? window.MapModals.nationToggleContent(state, t, catalog) : '<div class="empty">Map modals loading.</div>'}`;
       }
     }
     if (mapToggleType === "alliance" && mapToggleTarget) {
-var a = state.alliances?.find((x) => x.id === mapToggleTarget);
+      const a = state.alliances?.find((x) => x.id === mapToggleTarget);
       if (a) {
         return `<header class="page-heading"><div><div class="eyebrow">Alliance Profile</div><h1>${esc(a.name)}</h1><p>Map interaction for ${esc(a.name)}</p></div><button data-map-toggle-close class="section">Back to Map</button></header>${window.MapModals ? window.MapModals.allianceToggleContent(state, a, catalog) : '<div class="empty">Map modals loading.</div>'}`;
       }
@@ -3031,27 +3031,69 @@ var a = state.alliances?.find((x) => x.id === mapToggleTarget);
       return worldTabPage(state);
     }
 
-    return `${heading("World atlas", "All territories are visible to all nations. Claim adjacent unclaimed tiles using your land blocks (1 block per 100 land).", "Territory & influence")}<div class="map-layout"><section class="card"><div class="map-toolbar"><h2>World territories</h2><div class="row"><button data-map-zoom="-4" aria-label="Zoom out" ${mapZoom <= 16 ? "disabled" : ""}>-</button><span>${Math.round((mapZoom / 24) * 100)}%</span><button data-map-zoom="4" aria-label="Zoom in" ${mapZoom >= 40 ? "disabled" : ""}>+</button><button data-map-home>My nation</button></div></div><p class="help">The entire 51�51 world grid is visible to everyone. Select an unclaimed tile adjacent to your existing territory to claim it. Each land block (earned from 100 land) allows one territory claim. New claims must share an edge with your nation.</p><div class="map-shell" tabindex="0" aria-label="Scrollable world map"><div class="world-grid" role="group" aria-label="Territory grid" style="--tile-size:${mapZoom}px">${Array.from(
-      { length: 51 * 51 },
-      (_, index) => {
-var x = (index % 51) - 25,
-          y = Math.floor(index / 51) - 25,
-          key = `${x},${y}`,
-          id = state.territories[key],
-          other = state.nations.find((v) => v.id === id),
-          selected = x === sx && y === sy;
-        return `<button class="map-tile ${id ? "owned" : ""} ${id === n.id ? "my-territory" : ""} ${selected ? "selected" : ""}" style="${other ? `--tile-color:${catalog.colors[other.factionKey].hex}` : ""}" data-map-tile="${x},${y}" data-map-toggle-nation="${id || ""}" tabindex="${selected ? 0 : -1}" aria-pressed="${selected}" aria-label="${x}, ${y}: ${esc(other?.name || "Unclaimed")}" title="${x}, ${y} ? ${esc(other?.name || "Unclaimed")}">${id === n.id ? "?" : other ? esc(other.name.slice(0, 1)) : ""}</button>`;
-      },
-    ).join("")}</div></div><div class="pill-row section">${Object.values(
-      catalog.colors,
-    )
-      .map(
-        (c) =>
-          `<span class="map-legend"><i style="--faction:${c.hex}"></i>${esc(c.name)}</span>`,
-      )
-      .join(
-        "",
-      )}</div></section><aside class="stack"><section class="card"><div class="eyebrow">Selected territory</div><h2 class="section">${sx}, ${sy}</h2>${list({ Owner: nation?.name || "Unclaimed", Faction: nation ? catalog.colors[nation.factionKey].name : "None", Area: "100 square miles" })}<p class="help">${esc(UI.claimReason(state, sx, sy))}</p>${owner && owner !== n.id ? `<div class="map-actions">${button("View Nation", "openNationToggle", { target: owner })}${button("Message", "openMessage", { target: owner })}${!n.motionModifiers?.peace && !nation?.motionModifiers?.peace ? button("Declare War", "declareWar", { target: owner }, true, "danger") : ""}${button("Treaty", "proposeTreaty", { target: owner })}</div>` : `${button("Claim territory", "claim", { x: sx, y: sy }, UI.canClaim(state, sx, sy))}`}</section><section class="card"><h3>Your borders</h3>${list({ "Placed land blocks": number(n.territories.length), "Unplaced land blocks": number(n.mapBlocks - n.territories.length), "World nations": state.nations.length })}<button class="section" data-jump-tab="nation">Buy more land ?</button></section><section class="card"><h3>Find a square</h3><form id="map-coordinate" data-local="map"><div class="form-grid">${input("X coordinate", "x", sx, "number", 'min="-25" max="25" required')}${input("Y coordinate", "y", sy, "number", 'min="-25" max="25" required')}</div><button class="section">Locate</button></form></section></aside></div>`;
+    // Canvas-based map renderer mount point
+    if (!window._mapRenderer) {
+      window._mapRenderer = new window.MapRenderer();
+    }
+    // Defer mount until after render returns (next tick)
+    setTimeout(() => {
+      const mount = document.getElementById('map-canvas-mount');
+      if (mount && !mount._mounted) {
+        mount._mounted = true;
+        window._mapRenderer.mount(mount, state);
+        window._mapRenderer.onTileClick((tileKey, terr) => {
+          const [x, y] = tileKey.split(',').map(Number);
+          selectedTile = [x, y];
+          // If own territory, show zone picker; if foreign, open nation toggle
+          if (terr.ownerId === state.nation.id) {
+            // Zone picker will be handled by map-renderer's click
+            // For now, we can trigger a UI update
+            render();
+          } else {
+            mapToggleType = 'nation';
+            mapToggleTarget = terr.ownerId;
+            render();
+          }
+        });
+        window._mapRenderer.onLootClick((lootId, tileKey) => {
+          command('map:claimLoot', { lootId });
+        });
+        window._mapRenderer.onNationClick((nation) => {
+          mapToggleType = 'nation';
+          mapToggleTarget = nation.id;
+          render();
+        });
+        window._mapRenderer.setLevel(window._mapRenderer.level);
+      }
+      if (window._mapRenderer) {
+        window._mapRenderer.syncState(state);
+      }
+    }, 0);
+
+    return `${heading("World atlas", "All territories are visible to all nations. Claim adjacent unclaimed tiles using your land blocks (1 block per 100 land).", "Territory & influence")}
+<div class="map-layout">
+  <div class="map-toolbar">
+    <h2>World Map</h2>
+    <div class="row">
+      <button data-map-level="nation" class="${window._mapRenderer?.level === 'nation' ? 'active' : ''}">Nation</button>
+      <button data-map-level="surrounding" class="${window._mapRenderer?.level === 'surrounding' ? 'active' : ''}">Surrounding</button>
+      <button data-map-level="world" class="${window._mapRenderer?.level === 'world' ? 'active' : ''}">World</button>
+      <button data-map-home>My Nation</button>
+    </div>
+  </div>
+  <div id="map-canvas-mount" class="map-canvas-mount" tabindex="0" aria-label="World map canvas"></div>
+  <aside class="stack">
+    <section class="card">
+      <div class="eyebrow">Zone Queue</div>
+      <div id="zone-queue-display" class="zone-queue-display"></div>
+    </section>
+    <section class="card">
+      <h3>Your Borders</h3>
+      ${list({ "Placed land blocks": number(state.nation.territories.length), "Unplaced land blocks": number(state.nation.mapBlocks - state.nation.territories.length), "World nations": state.nations.length })}
+      <button class="section" data-jump-tab="nation">Buy more land ?</button>
+    </section>
+  </aside>
+</div>`;
   }
   function leaderboardPage() {
 var definitions = catalog.rankings.metrics;
@@ -4053,8 +4095,15 @@ var _actionPayload = target.dataset.payload ? JSON.parse(target.dataset.payload)
       return;
     }
     if (target.hasAttribute("data-map-home")) {
-var key = state.nation.territories[0] || "0,0";
+      var key = state.nation.territories[0] || "0,0";
       selectMapTile(...key.split(",").map(Number), true);
+      return;
+    }
+    if (target.dataset.mapLevel) {
+      if (window._mapRenderer) {
+        window._mapRenderer.setLevel(target.dataset.mapLevel);
+      }
+      render();
       return;
     }
     if (target.dataset.tab) {
