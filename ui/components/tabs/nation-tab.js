@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 /**
  * Nation Tab - Sovereignty Epochs
  * Renders the full Nation tab content.
@@ -6,9 +6,9 @@
  * Exports: renderNationTab(state) -> HTML string
  */
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═══════════════════════════════════════════════════════════════════════════
    LOCAL UI HELPERS
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 var esc = (value) =>
   String(value ?? "").replace(
@@ -87,9 +87,9 @@ var icon = (group, key, style = "") => {
   return `<img class="game-icon ${style}" src="${esc(src)}" alt="${esc(key)}" width="40" height="40" loading="lazy" decoding="async">`;
 };
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═══════════════════════════════════════════════════════════════════════════
    FLAG HELPERS
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 function flagImageSrc(n, faction) {
   if (n.flag) {
@@ -119,28 +119,28 @@ var dir = orientation === "horizontal" ? "row" : "column";
   return `<div class="designed-flag" style="display:flex;flex-direction:${dir};width:100%;height:100%;border:1px solid var(--border);border-radius:4px;overflow:hidden">${items}</div>`;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   HAPPINESS EMOJI (0-100) â€” red cussing rage face â†’ heart eyes kissing face
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ═══════════════════════════════════════════════════════════════════════════
+   HAPPINESS EMOJI (0-100) — red cussing rage face → heart eyes kissing face
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 function happinessEmoji(h) {
   h = Number(h || 50);
-  if (h <= 0) return "ðŸ˜µ";
-  if (h <= 10) return "ðŸ¤¬";
-  if (h <= 20) return "ðŸ˜¡";
-  if (h <= 30) return "ðŸ˜¤";
-  if (h <= 40) return "ðŸ¤¨";
-  if (h <= 50) return "ðŸ˜";
-  if (h <= 60) return "ðŸ™‚";
-  if (h <= 70) return "ðŸ˜Ž";
-  if (h <= 80) return "ðŸ˜";
-  if (h <= 90) return "ðŸ¥°";
-  return "ðŸ¥³";
+  if (h <= 0) return "😵";
+  if (h <= 10) return "🤬";
+  if (h <= 20) return "😡";
+  if (h <= 30) return "😤";
+  if (h <= 40) return "🤨";
+  if (h <= 50) return "😐";
+  if (h <= 60) return "🙂";
+  if (h <= 70) return "😎";
+  if (h <= 80) return "😁";
+  if (h <= 90) return "🥰";
+  return "🥳";
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═══════════════════════════════════════════════════════════════════════════
    RENDER
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 function combineBuildingEffects(n) {
 var improvementEffects = n.improvementEffects || {};
@@ -195,9 +195,9 @@ var cls = f.good ? "effect-good" : "effect-bad";
   return `<div class="combined-effects"><h3>Combined Building Effects</h3>${items}</div>`;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═════════════════════════════════════════════════════════════════════════
    AWARDS HELPER
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═════════════════════════════════════════════════════════════════════════ */
 
 function renderNationAwards(n, catalog) {
 var awardIds = Array.isArray(n.achievements) ? n.achievements : [];
@@ -207,11 +207,11 @@ var awardIds = Array.isArray(n.achievements) ? n.achievements : [];
 var items = awardIds.map((aid) => {
 var award = window.AwardSystem.getAward(aid);
     if (!award) return '';
-var iconSrc = award.icon ? esc(award.icon) : 'ðŸ…';
+var iconSrc = award.icon ? esc(award.icon) : '🏅';
 var isImg = iconSrc.match(/\.(png|jpg|jpeg|gif|webp)$/i);
 var iconHtml = isImg
-      ? `<img src="${iconSrc}" class="award-icon-img" alt="${esc(award.name)}" title="${esc(award.name)} â€” ${esc(award.description)}" loading="lazy" decoding="async">`
-      : `<span class="award-icon-emoji" title="${esc(award.name)} â€” ${esc(award.description)}">${iconSrc}</span>`;
+      ? `<img src="${iconSrc}" class="award-icon-img" alt="${esc(award.name)}" title="${esc(award.name)} — ${esc(award.description)}" loading="lazy" decoding="async">`
+      : `<span class="award-icon-emoji" title="${esc(award.name)} — ${esc(award.description)}">${iconSrc}</span>`;
     return `<div class="award-item">
       ${iconHtml}
     </div>`;
@@ -220,9 +220,9 @@ var iconHtml = isImg
   return `<div class="award-items-grid">${items || '<span class="award-none">No awards unlocked yet.</span>'}</div>`;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═════════════════════════════════════════════════════════════════════════
    BUILT LIST HELPER
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═════════════════════════════════════════════════════════════════════════ */
 
 function renderBuiltList(n, catalog) {
 var sections = [];
@@ -238,7 +238,7 @@ var impEntries = Object.entries(improvements).filter(([, v]) => v > 0);
 var def = catalog?.buildings?.improvements?.[key] || {};
           return `<div class="built-item-row">
             <span class="built-name">${esc(def.name || human(key))}</span>
-            <span class="built-count">Ã—${number(count)}</span>
+            <span class="built-count">×${number(count)}</span>
             ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
           </div>`;
         }).join('')}
@@ -257,7 +257,7 @@ var projEntries = Object.entries(projects).filter(([, v]) => v > 0);
 var def = catalog?.buildings?.projects?.[key] || {};
           return `<div class="built-item-row">
             <span class="built-name">${esc(def.name || human(key))}</span>
-            <span class="built-count">Ã—${number(count)}</span>
+            <span class="built-count">×${number(count)}</span>
             ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
           </div>`;
         }).join('')}
@@ -276,7 +276,7 @@ var wonEntries = Object.entries(wonders).filter(([, v]) => v > 0);
 var def = catalog?.buildings?.wonders?.[key] || {};
           return `<div class="built-item-row">
             <span class="built-name">${esc(def.name || human(key))}</span>
-            <span class="built-count">Ã—${number(count)}</span>
+            <span class="built-count">×${number(count)}</span>
             ${def.effect ? `<span class="built-effect">${esc(def.effect)}</span>` : ''}
           </div>`;
         }).join('')}
@@ -291,9 +291,9 @@ var def = catalog?.buildings?.wonders?.[key] || {};
   return sections.join('');
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═════════════════════════════════════════════════════════════════════════
    CITIZEN PREVIEW HELPER
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═════════════════════════════════════════════════════════════════════════ */
 
 function renderCitizenPreview(n, state) {
 var popSys = window.PopulationSystem;
@@ -311,11 +311,11 @@ var loyCls = c.loyalty >= 70 ? 'good' : c.loyalty >= 40 ? 'warn' : 'bad';
       return `<div class="citizen-preview-card" data-action="openCitizenDialog" data-citizen-id="${esc(c.id)}" style="cursor: pointer;">
         <div class="citizen-preview-info">
           <div class="citizen-preview-name">${esc(c.name)}</div>
-          <div class="citizen-preview-meta">Age ${c.age} Â· ${esc(c.job?.title || c.occupation || 'No job')}</div>
+          <div class="citizen-preview-meta">Age ${c.age} · ${esc(c.job?.title || c.occupation || 'No job')}</div>
           <div class="citizen-preview-stats">
-            <span class="citizen-status ${healthCls}">â¤${Math.round(c.health || 100)}</span>
-            <span class="citizen-status ${happyCls}">â˜º${Math.round(c.happiness || 50)}</span>
-            <span class="citizen-status ${loyCls}">ðŸ¤${Math.round(c.loyalty || 0)}</span>
+            <span class="citizen-status ${healthCls}">❤${Math.round(c.health || 100)}</span>
+            <span class="citizen-status ${happyCls}">☺${Math.round(c.happiness || 50)}</span>
+            <span class="citizen-status ${loyCls}">🤝${Math.round(c.loyalty || 0)}</span>
           </div>
         </div>
       </div>`;
@@ -349,10 +349,10 @@ function renderBuiltIconGrid(n, catalog) {
       var count = Number(cat.data[key] || 0);
       var built = count > 0;
       var imgSrc = window.EmpiresAssets ? (window.EmpiresAssets.icon('Buildings', key) || '') : '';
-      var tooltip = esc((def.name || key) + (def.effect ? ' â€” ' + def.effect : ''));
+      var tooltip = esc((def.name || key) + (def.effect ? ' — ' + def.effect : ''));
       var imgHtml = imgSrc
         ? '<img src="' + esc(imgSrc) + '" alt="' + esc(def.name || key) + '" width="36" height="36" loading="lazy" decoding="async">'
-        : '<span style="font-size:22px">ðŸ›</span>';
+        : '<span style="font-size:22px">🏛</span>';
       items.push(
         '<div class="icon-grid-item' + (built ? '' : ' unbuilt') + '" title="' + tooltip + '">' +
         imgHtml +
@@ -433,6 +433,131 @@ function renderDevSection(state) {
   '</section>';
 }
 
+function renderTaxBillSection(state) {
+  var n = state.nation;
+  var upkeep = state.upkeep || {};
+  var militaryUnits = n.militaryUnits || {};
+
+  // Per-unit rates (must match Nation.js calculateDailyMaintenanceCosts)
+  var UNIT_RATES = {
+    soldiers:  { label: 'Soldiers',  rate: 2.5 },
+    tanks:     { label: 'Tanks',     rate: 50 },
+    aircraft:  { label: 'Aircraft',  rate: 100 },
+    ships:     { label: 'Ships',     rate: 250 },
+    spies:     { label: 'Spies',     rate: 500 },
+    missiles:  { label: 'Missiles',  rate: 2500 },
+    nukes:     { label: 'Nukes',     rate: 7500 },
+  };
+
+  var improvementsCount = Object.values(n.improvements || {}).reduce(function(a, b) { return a + b; }, 0);
+  var projectsCount = Object.values(n.projects || {}).reduce(function(a, b) { return a + b; }, 0);
+  var wondersCount = Object.values(n.wonders || {}).reduce(function(a, b) { return a + b; }, 0);
+
+  var stackedTaxes = upkeep.stackedTaxes || 0;
+  var stackedTaxesTurns = upkeep.stackedTaxesTurns || 0;
+  var stackedBills = upkeep.stackedBills || 0;
+  var stackedBillsTurns = upkeep.stackedBillsTurns || 0;
+  var deficit = upkeep.militaryMaintenanceDeficit || false;
+  var taxRate = (upkeep.taxRate || 0).toFixed(2);
+  var taxEffPct = Math.round((upkeep.taxEfficiency || 1.0) * 100);
+  var lastTaxRate = ((upkeep.lastTaxInterestRate || 0) * 100).toFixed(2);
+  var lastBillRate = ((upkeep.lastBillInterestRate || 0) * 100).toFixed(2);
+
+  var balance = (upkeep.taxRevenue || 0) + (upkeep.researchIncome || 0) - (upkeep.totalBills || 0);
+  var collectDisabled = stackedTaxes <= 0 ? ' disabled' : '';
+  var payDisabled = (stackedBills <= 0 && !deficit) ? ' disabled' : '';
+  var insufficientFunds = (stackedBills > 0 && n.money < stackedBills) ? ' insufficient-funds' : '';
+
+  // -- Military upkeep rows --
+  var militaryRows = '';
+  Object.entries(UNIT_RATES).forEach(function(entry) {
+    var type = entry[0];
+    var info = entry[1];
+    var count = militaryUnits[type] || 0;
+    if (count > 0) {
+      var subtotal = count * info.rate;
+      militaryRows += '<div class="finance-row finance-unit-breakdown">' +
+        '<span>' + esc(info.label) + ': ' + number(count) + ' &times; $' + info.rate.toLocaleString() + '</span>' +
+        '<span>' + money(subtotal) + '</span>' +
+      '</div>';
+    }
+  });
+
+  // -- Building upkeep rows --
+  var buildingRows = '';
+  if ((upkeep.buildingUpkeep && upkeep.buildingUpkeep.improvements || 0) > 0) {
+    buildingRows += '<div class="finance-row finance-unit-breakdown">' +
+      '<span>Improvements (' + improvementsCount + ' &times; $25,000)</span>' +
+      '<span>' + money(upkeep.buildingUpkeep.improvements) + '</span>' +
+    '</div>';
+  }
+  if ((upkeep.buildingUpkeep && upkeep.buildingUpkeep.projects || 0) > 0) {
+    buildingRows += '<div class="finance-row finance-unit-breakdown">' +
+      '<span>Projects (' + projectsCount + ' &times; $125,000)</span>' +
+      '<span>' + money(upkeep.buildingUpkeep.projects) + '</span>' +
+    '</div>';
+  }
+  if ((upkeep.buildingUpkeep && upkeep.buildingUpkeep.wonders || 0) > 0) {
+    buildingRows += '<div class="finance-row finance-unit-breakdown">' +
+      '<span>Wonders (' + wondersCount + ' &times; $625,000)</span>' +
+      '<span>' + money(upkeep.buildingUpkeep.wonders) + '</span>' +
+    '</div>';
+  }
+
+  // -- Taxes panel --
+  var taxesPanel = '<div class="finance-panel">' +
+    '<div class="finance-panel-header">&#x1F4B0; Taxes</div>' +
+    '<div class="finance-row"><span>Citizens\' total taxable wages</span><span>' + money(upkeep.taxableIncome || 0) + '</span></div>' +
+    '<div class="finance-row"><span>Base tax rate</span><span>2.5%</span></div>' +
+    '<div class="finance-row"><span>Effective tax rate</span><span>' + taxRate + '%</span></div>' +
+    '<div class="finance-row"><span>Tax efficiency</span><span>' + taxEffPct + '%</span></div>' +
+    '<div class="finance-row muted"><span>(happiness &amp; crime affect this)</span></div>' +
+    '<div class="finance-row"><span>Revenue this turn</span><span>' + money(upkeep.taxRevenue || 0) + '</span></div>' +
+    ((upkeep.researchIncome || 0) > 0 ? '<div class="finance-row"><span>Research income</span><span>' + money(upkeep.researchIncome) + '</span></div>' : '') +
+    '<div class="finance-row"><span>Credited this turn</span><span>' + money(upkeep.projectedTaxCredit || 0) + '</span></div>' +
+    '<div class="finance-row muted"><span>(30% of revenue + research per turn)</span></div>' +
+    '<div class="finance-row' + (stackedTaxes > 0 ? ' positive' : '') + '">' +
+      '<span>&#x23F3; Stacked taxes</span>' +
+      '<span>' + money(stackedTaxes) + ' (' + stackedTaxesTurns + ' turns)</span>' +
+    '</div>' +
+    (stackedTaxesTurns >= 12 ? '<div class="finance-row warning"><span>&#x26A0; Interest accruing at ' + lastTaxRate + '% &mdash; collect soon to maximise gains</span></div>' : '') +
+    '<div class="finance-actions">' +
+      '<button class="primary" data-action="collectTaxes" data-payload="{}"' + collectDisabled + '>Collect Taxes</button>' +
+    '</div>' +
+  '</div>';
+
+  // -- Bills panel --
+  var billsPanel = '<div class="finance-panel">' +
+    '<div class="finance-panel-header">&#x1F4CB; Bills</div>' +
+    '<div class="finance-row"><strong>Military Upkeep</strong></div>' +
+    militaryRows +
+    '<div class="finance-row"><span>Military subtotal</span><span>' + money(upkeep.money || 0) + '</span></div>' +
+    '<div class="finance-row muted"><span>(gov &amp; edict modifiers applied)</span></div>' +
+    (improvementsCount + projectsCount + wondersCount > 0 ? '<div class="finance-row"><strong>Building Upkeep</strong></div>' : '') +
+    buildingRows +
+    '<div class="finance-row"><span><strong>Total bills due</strong></span><span><strong>' + money(upkeep.totalBills || 0) + '</strong></span></div>' +
+    (deficit ? '<div class="finance-row warning">&#x26A0; Maintenance Deficit &mdash; military strength halved until bills are paid</div>' : '') +
+    (stackedBills > 0 ? '<div class="finance-row warning"><span>&#x23F3; Stacked bills</span><span>' + money(stackedBills) + ' (' + stackedBillsTurns + ' turns)</span></div>' : '') +
+    (stackedBillsTurns >= 24 ? '<div class="finance-row warning"><span>&#x26A0; Bills compounding at ' + lastBillRate + '% &mdash; pay now to stop growth</span></div>' : '') +
+    '<div class="finance-actions">' +
+      '<button class="primary' + insufficientFunds + '" data-action="payBills" data-payload="{}"' + payDisabled + '>Pay Bills</button>' +
+    '</div>' +
+  '</div>';
+
+  // -- Budget summary bar --
+  var balanceClass = balance >= 0 ? 'positive' : 'negative';
+  var budgetBar = '<div class="budget-summary-bar">' +
+    '<div class="budget-col"><div class="budget-label">Income / Turn</div><div class="budget-val">' + money((upkeep.taxRevenue || 0) + (upkeep.researchIncome || 0)) + '</div></div>' +
+    '<div class="budget-col"><div class="budget-label">Expenses / Turn</div><div class="budget-val">' + money(upkeep.totalBills || 0) + '</div></div>' +
+    '<div class="budget-col"><div class="budget-label">Balance</div><div class="budget-val budget-balance ' + balanceClass + '">' + money(balance) + '</div></div>' +
+  '</div>';
+
+  return '<section class="nation-section" id="nation-taxbill-section">' +
+    '<div class="section-title"><h2>Taxes &amp; Bills</h2></div>' +
+    '<div class="tax-bill-grid">' + taxesPanel + billsPanel + '</div>' +
+    budgetBar +
+  '</section>';
+}
 function renderNationTab(state) {
 var n = state.nation,
     catalog = state.catalog,
@@ -569,7 +694,7 @@ var dependents = totalPop - workforce;
             <span class="nation-ruler-label">Ruler:</span>
             <span class="nation-ruler-value" id="nation-ruler-display">${esc(n.leader)}</span>
           </div>
-          <p class="locked-notice">🔒 Nation and ruler names are locked. Use a Token from the Market tab to change them.</p>
+          <p class="locked-notice">?? Nation and ruler names are locked. Use a Token from the Market tab to change them.</p>
           <div class="nation-pet-score-row">
             <span class="nation-pet-display">
               <span class="nation-pet-icon">${(function(){ var pm={'Cat':'\u{1f431}','cat':'\u{1f431}','Dog':'\u{1f436}','dog':'\u{1f436}','Eagle':'\u{1f985}','eagle':'\u{1f985}','Lion':'\u{1f981}','lion':'\u{1f981}','Wolf':'\u{1f43a}','wolf':'\u{1f43a}','Dragon':'\u{1f409}','dragon':'\u{1f409}'}; return n.nationalPet && pm[n.nationalPet] ? pm[n.nationalPet] : (n.nationalPet && n.nationalPet !== 'None' && n.nationalPet !== 'none' ? n.nationalPet : '\u{1f43e}'); })()}</span>
@@ -593,7 +718,7 @@ var dependents = totalPop - workforce;
         <!-- Government Card -->
         <div class="govrel-big-card ${govLocked ? 'locked' : ''} ${!govChangeable ? 'cooldown' : ''} ${govDemanding ? 'demanding' : ''}">
           <div class="govrel-big-header">
-            <div class="govrel-big-icon">${icon("Government", n.government) || esc(govDef?.icon || '🏛️')}</div>
+            <div class="govrel-big-icon">${icon("Government", n.government) || esc(govDef?.icon || '???')}</div>
             <div class="govrel-big-label">Government</div>
           </div>
           <div class="govrel-big-name">${esc(govDef?.name || n.government)}</div>
@@ -622,7 +747,7 @@ var dependents = totalPop - workforce;
         <!-- Religion Card -->
         <div class="govrel-big-card ${relLocked ? 'locked' : ''} ${!relChangeable ? 'cooldown' : ''} ${relDemanding ? 'demanding' : ''}">
           <div class="govrel-big-header">
-            <div class="govrel-big-icon">${icon("Religion", n.religion) || esc(relDef?.icon || '🕌')}</div>
+            <div class="govrel-big-icon">${icon("Religion", n.religion) || esc(relDef?.icon || '??')}</div>
             <div class="govrel-big-label">Religion</div>
           </div>
           <div class="govrel-big-name">${esc(relDef?.name || n.religion)}</div>
@@ -652,6 +777,7 @@ var dependents = totalPop - workforce;
 
     <div id="economy" style="scroll-margin-top:52px"></div>
     ${renderDevSection(state)}
+    ${renderTaxBillSection(state)}
 
     <section class="nation-section" id="nation-build-section">
       <div class="section-title toggle-section">
@@ -691,7 +817,7 @@ var dependents = totalPop - workforce;
           </div>
         </div>
         <div class="stat-card crime">
-          <div class="stat-icon">ðŸš”</div>
+          <div class="stat-icon">🚔</div>
           <div class="stat-info">
             <div class="stat-name">Crime</div>
             <div class="stat-value">${Math.round(crime)}%</div>
@@ -699,7 +825,7 @@ var dependents = totalPop - workforce;
           </div>
         </div>
         <div class="stat-card disease">
-          <div class="stat-icon">ðŸ¦ </div>
+          <div class="stat-icon">🦠</div>
           <div class="stat-info">
             <div class="stat-name">Disease</div>
             <div class="stat-value">${Math.round(diseaseRate)}%</div>
@@ -707,7 +833,7 @@ var dependents = totalPop - workforce;
           </div>
         </div>
         <div class="stat-card pollution">
-          <div class="stat-icon">ðŸ­</div>
+          <div class="stat-icon">🏭</div>
           <div class="stat-info">
             <div class="stat-name">Pollution</div>
             <div class="stat-value">${Math.round(pollution)}</div>
@@ -715,7 +841,7 @@ var dependents = totalPop - workforce;
           </div>
         </div>
         <div class="stat-card environment">
-          <div class="stat-icon">ðŸŒ³</div>
+          <div class="stat-icon">🌳</div>
           <div class="stat-info">
             <div class="stat-name">Environment</div>
             <div class="stat-value">${Math.round(environment)}</div>
@@ -723,7 +849,7 @@ var dependents = totalPop - workforce;
           </div>
         </div>
         <div class="stat-card literacy">
-          <div class="stat-icon">ðŸ“š</div>
+          <div class="stat-icon">📚</div>
           <div class="stat-info">
             <div class="stat-name">Literacy</div>
             <div class="stat-value">${Math.round(literacy)}%</div>
@@ -735,7 +861,7 @@ var dependents = totalPop - workforce;
       <div class="coverage-section">
         <div class="coverage-card">
           <div class="coverage-header">
-            <span class="coverage-icon">${icon("Food", n.nationalFood) || 'ðŸ½ï¸'}</span>
+            <span class="coverage-icon">${icon("Food", n.nationalFood) || '🍽️'}</span>
             <span class="coverage-name">Food Coverage</span>
             <span class="coverage-type-label">${esc(human(n.nationalFood || 'None'))}</span>
           </div>
@@ -746,7 +872,7 @@ var dependents = totalPop - workforce;
 </div>
         <div class="coverage-card">
           <div class="coverage-header">
-            <span class="coverage-icon">${icon("Water", n.nationalWater) || 'ðŸ’§'}</span>
+            <span class="coverage-icon">${icon("Water", n.nationalWater) || '💧'}</span>
             <span class="coverage-name">Water Coverage</span>
             <span class="coverage-type-label">${esc(human(n.nationalWater || 'None'))}</span>
           </div>
@@ -800,10 +926,10 @@ var ePct = Math.round(effVal * 100);
         ${button("Manage", "openDiplomacyModal", {})}
       </div>
       <div class="diplomacy-summary">
-        <div class="diplo-chip friends"><span class="diplo-icon">ðŸ¤</span><span>${friends.length} / ${maxFriends} Friends</span></div>
-        <div class="diplo-chip foes"><span class="diplo-icon">ðŸ‘Š</span><span>${foes.length} / ${maxFoes} Foes</span></div>
-        <div class="diplo-chip bestfriend"><span class="diplo-icon">â¤ï¸</span><span>Best Friend: ${bestFriend ? (state.nations?.find(x => x.id === bestFriend)?.name || 'Unknown') : 'None'}</span></div>
-        <div class="diplo-chip nemesis"><span class="diplo-icon">ðŸ’€</span><span>Nemesis: ${nemesis ? (state.nations?.find(x => x.id === nemesis)?.name || 'Unknown') : 'None'}</span></div>
+        <div class="diplo-chip friends"><span class="diplo-icon">🤝</span><span>${friends.length} / ${maxFriends} Friends</span></div>
+        <div class="diplo-chip foes"><span class="diplo-icon">👊</span><span>${foes.length} / ${maxFoes} Foes</span></div>
+        <div class="diplo-chip bestfriend"><span class="diplo-icon">❤️</span><span>Best Friend: ${bestFriend ? (state.nations?.find(x => x.id === bestFriend)?.name || 'Unknown') : 'None'}</span></div>
+        <div class="diplo-chip nemesis"><span class="diplo-icon">💀</span><span>Nemesis: ${nemesis ? (state.nations?.find(x => x.id === nemesis)?.name || 'Unknown') : 'None'}</span></div>
       </div>
       <div class="treaty-section">
         <h3>Treaties</h3>
@@ -827,9 +953,9 @@ var count = treatyCounts[key] || 0;
             <span class="pop-teaser-label">Total Population</span>
             <span class="pop-teaser-value">${number(n.population || 0)}</span>
           </div>
-          ${n.population === 0 ? '<p class="muted" style="margin:0.5rem 0 0;">No population yet â€” build land and infrastructure to attract settlers.</p>' : ''}
+          ${n.population === 0 ? '<p class="muted" style="margin:0.5rem 0 0;">No population yet — build land and infrastructure to attract settlers.</p>' : ''}
         </div>
-        <button class="primary" data-tab-switch="population" style="margin-top:0.75rem;">View Full Population â†’</button>
+        <button class="primary" data-tab-switch="population" style="margin-top:0.75rem;">View Full Population →</button>
       </div>
     </section>
 
@@ -837,12 +963,12 @@ var count = treatyCounts[key] || 0;
       <div class="section-title toggle-section">
         <h2>Resources &amp; Manufacturing</h2>
         ${button("Manage Resources", "openResourcesModal", {})}
-        <button class="section-toggle" data-toggle="resources" title="Toggle resources view">âŒ„</button>
+        <button class="section-toggle" data-toggle="resources" title="Toggle resources view">⌄</button>
       </div>
       <div class="section-content toggleable" id="toggle-resources">
         <div class="resources-grid">
           <div class="resource-card">
-            <div class="resource-icon">${icon("Resources", n.primaryResource + "-1") || 'ðŸ“¦'}</div>
+            <div class="resource-icon">${icon("Resources", n.primaryResource + "-1") || '📦'}</div>
             <div class="resource-info">
               <div class="resource-name">Primary Resource</div>
               <div class="resource-value">${esc(human(n.primaryResource || 'None'))}</div>
@@ -851,7 +977,7 @@ var count = treatyCounts[key] || 0;
           </div>
           ${Object.entries(n.resources || {}).filter(([key]) => key !== n.primaryResource).map(([key, amount]) => `
             <div class="resource-card">
-              <div class="resource-icon">${icon("Resources", key + "-1") || 'ðŸ“¦'}</div>
+              <div class="resource-icon">${icon("Resources", key + "-1") || '📦'}</div>
               <div class="resource-info">
                 <div class="resource-name">${esc(human(key))}</div>
                 <div class="resource-amount">${number(amount)}</div>

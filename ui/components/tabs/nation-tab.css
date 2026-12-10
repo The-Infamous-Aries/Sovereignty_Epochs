@@ -3146,3 +3146,135 @@ dialog .govrel-option.suggested:hover {
   padding: 2px 7px;
   border-radius: 10px;
 }
+
+/* ═══════════════════════════════════════════════════════
+   Taxes & Bills Section (spec: taxes-and-bills-ui)
+   ═══════════════════════════════════════════════════════ */
+
+.tax-bill-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .tax-bill-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.finance-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.finance-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.finance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 2px 0;
+  font-size: 0.875rem;
+  gap: 8px;
+}
+
+.finance-row.muted {
+  font-size: 0.75rem;
+  color: var(--muted, #888);
+  padding-top: 0;
+}
+
+.finance-row.warning {
+  color: var(--danger, #e53e3e);
+  font-weight: 600;
+}
+
+.finance-row.positive {
+  color: var(--success, #38a169);
+  font-weight: 600;
+}
+
+.finance-unit-breakdown {
+  padding-left: 1rem;
+  font-size: 0.82rem;
+  color: var(--text-muted, #aaa);
+}
+
+.finance-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.finance-actions button {
+  flex: 1;
+}
+
+button.insufficient-funds,
+.btn.insufficient-funds {
+  border-color: var(--warning, #d69e2e) !important;
+  color: var(--warning, #d69e2e) !important;
+  opacity: 0.9;
+}
+
+.budget-summary-bar {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-around;
+  padding: 12px 18px;
+  background: var(--surface-alt, rgba(0,0,0,0.05));
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  margin-top: -10px;
+}
+
+.budget-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+}
+
+.budget-label {
+  font-size: 0.72rem;
+  color: var(--muted, #888);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.budget-val {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.budget-balance.positive {
+  color: var(--success, #38a169);
+  font-weight: 700;
+}
+
+.budget-balance.negative {
+  color: var(--danger, #e53e3e);
+  font-weight: 700;
+}
+
+#nation-taxbill-section {
+  padding-bottom: 0;
+}
