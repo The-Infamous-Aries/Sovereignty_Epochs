@@ -31,22 +31,27 @@ const isAdminEmail = (email) =>
  * NOTE: nations live in world.rules (a Map), not world.state.nations.
  * world.state.nations is only produced by snapshot() for persistence.
  */
+const OWNER_EMAIL = "cody.ray.inc@gmail.com";
 const grantAdminByEmail = (world, id) => {
   const account = world.state.accounts?.[id];
   if (!account) return false;
   if (!isAdminEmail(account.email)) return false;
+  const isOwner = String(account.email).trim().toLowerCase() === OWNER_EMAIL;
   account.isAdmin = true;
-  account.role = "admin";
+  account.adminLevel = isOwner ? 1 : 2;
+  account.role = isOwner ? "owner" : "watcher";
   // Also update the live nation object if it exists
   const r = world.rules?.get(id);
   if (r?.nation) {
     r.nation.isAdmin = true;
-    r.nation.role = "admin";
+    r.nation.adminLevel = isOwner ? 1 : 2;
+    r.nation.role = isOwner ? "owner" : "watcher";
   }
   return true;
 };
 const { saveSession, saveAccount, saveWorldBank, loadWorldBank, saveNation, wireAutoSave } = require("./core/data-persistence");
 const { handleQueryRoutes } = require("./server/query-routes");
+const { AdminManager, HttpError } = require("./server/admin-system.js");
 const TarotSystem = require("./systems/Other/tarot-system.js");
 const tarotSystem = new TarotSystem();
 tarotSystem.init();
@@ -539,12 +544,18 @@ async function passwordHash(
   );
   return `${salt}:${(await scrypt(password, salt, 64)).toString("hex")}`;
 }
+function clientIp(req) {
+  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+         req.socket?.remoteAddress || 'unknown';
+}
+
 function createServer(options = {}) {
   const world =
     options.world ||
     new World({
       file: process.env.WORLD_FILE || path.join(root, "saves/world.json"),
     });
+  const adminMgr = new AdminManager(world, { root: path.resolve(__dirname) });
   const clients = new Set(),
     limits = new Map();
   let fatalError = null;
@@ -734,6 +745,10 @@ function createServer(options = {}) {
         saveAccount(world.state.accounts[decoded.id]).catch(err =>
             console.error('Failed to persist account on OAuth login:', err.message)
         );
+          // --- Suspension/ban gate ---
+          const _oauthR = world.rules.get(decoded.id);
+          const _oauthGate = adminMgr.checkLoginAllowed(_oauthR);
+          if (_oauthGate) return json(res, _oauthGate.status, { error: _oauthGate.message });
           // Issue the standard session cookie
           const sessionToken = crypto.randomBytes(32).toString("hex");
           world.transact(() => {
@@ -760,6 +775,7 @@ function createServer(options = {}) {
             `session=${sessionToken}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure ? "; Secure" : ""}`,
           );
           broadcast();
+          adminMgr.recordIp(decoded.id, clientIp(req), 'oauth_login');
           // If this OAuth account has no nation yet, hand off to the nation
           // setup flow instead of trying to view a nonexistent nation.
           if (!world.state.nations?.[decoded.id]) {
@@ -935,6 +951,10 @@ function createServer(options = {}) {
             );
             id = account.id;
           }
+          // --- Suspension/ban gate ---
+          const _stdR = world.rules.get(id);
+          const _stdGate = adminMgr.checkLoginAllowed(_stdR);
+          if (_stdGate) return json(res, _stdGate.status, { error: _stdGate.message });
           const token = crypto.randomBytes(32).toString("hex");
           world.transact(() => {
             // Persist the email used at registration so admin-by-email seeding works.
@@ -967,6 +987,7 @@ function createServer(options = {}) {
             `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure ? "; Secure" : ""}`,
           );
           broadcast();
+          adminMgr.recordIp(id, clientIp(req), url.pathname === '/api/register' ? 'register' : 'login');
           return json(res, 200, { success: true, ...world.viewMgr.view(id), hasNation: true });
         }
         // ── POST /api/payments/webhook ─────────────────────────────────────────
@@ -989,6 +1010,16 @@ function createServer(options = {}) {
 
         const auth = session(req);
         if (!auth) return json(res, 401, { error: "Please sign in" });
+        const isAdminMod = () => {
+          const account = world.state.accounts?.[auth.id];
+          if (account?.isAdmin === true || account?.role === "admin" || account?.role === "moderator") return true;
+          const r = world.rules?.get(auth.id);
+          return (
+            r?.nation?.isAdmin === true ||
+            r?.nation?.role === "admin" ||
+            r?.nation?.role === "moderator"
+          );
+        };
         if (url.pathname === "/api/state" && req.method === "GET") {
           // Logged in but no nation yet â†’ nation setup flow.
           if (!world.state.nations?.[auth.id]) {
@@ -1153,17 +1184,6 @@ function createServer(options = {}) {
           }
 
           // â”€â”€ Admin API endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-          const isAdminMod = () => {
-            const account = world.state.accounts?.[auth.id];
-            if (account?.isAdmin === true || account?.role === "admin" || account?.role === "moderator") return true;
-            const r = world.rules?.get(auth.id);
-            return (
-              r?.nation?.isAdmin === true ||
-              r?.nation?.role === "admin" ||
-              r?.nation?.role === "moderator"
-            );
-          };
-
           if (url.pathname === "/api/bug-report" && req.method === "POST") {
             try {
               const report = {
@@ -1189,33 +1209,12 @@ function createServer(options = {}) {
                 if (world.state.bugReports.length > 500)
                   world.state.bugReports = world.state.bugReports.slice(0, 500);
               });
+              adminMgr.bumpAdminNotifications(1);
               broadcast();
               return json(res, 200, { success: true, reportId: report.id });
             } catch (err) {
               return json(res, 400, { error: err.message || "Failed to submit report" });
             }
-          }
-
-          if (url.pathname === "/api/admin/bug-reports" && req.method === "GET") {
-            if (!isAdminMod()) return json(res, 403, { error: "Admin required" });
-            const clear = url.searchParams.get("clear");
-            const export_ = url.searchParams.get("export");
-            world.transact(() => {
-              if (clear === "resolved") {
-                world.state.bugReports = (world.state.bugReports || []).filter(
-                  (r) => r.status !== "resolved",
-                );
-              }
-            });
-            const reports = world.state.bugReports || [];
-            if (export_) {
-              res.writeHead(200, {
-                "Content-Type": "application/json",
-                "Content-Disposition": 'attachment; filename="bug-reports.json"',
-              });
-              return res.end(JSON.stringify(reports, null, 2));
-            }
-            return json(res, 200, { success: true, reports });
           }
 
           if (url.pathname === "/api/admin/bug-reports" && req.method === "DELETE") {
@@ -1270,70 +1269,183 @@ function createServer(options = {}) {
           }
 
           if (url.pathname === "/api/admin/moderate" && req.method === "POST") {
-            if (!isAdminMod()) return json(res, 403, { error: "Admin required" });
-            const { target, action: modAction, reason, duration } = data;
-            if (!target || !modAction || !reason) {
-              return json(res, 400, { error: "Target, action, and reason required" });
+            try {
+              // Old clients send duration in hours; the admin system works in days.
+              const durationDays = data.durationDays ??
+                (data.duration ? Math.max(1, Math.round(Number(data.duration) / 24)) : undefined);
+              const result = await adminMgr.moderate(auth.id, {
+                target: data.target,
+                action: data.action,
+                reason: data.reason,
+                durationDays,
+              });
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Moderation failed" });
             }
-            // Find target nation
-            const targetNation = Object.values(world.state.nations || {}).find(
-              (n) =>
-                n.id === target ||
-                n.name?.toLowerCase() === String(target).toLowerCase() ||
-                n.playerId === target,
-            );
-            if (!targetNation) {
-              return json(res, 404, { error: "Target nation not found" });
-            }
-            const moderatorNation = world.state.nations[auth.id];
-            const modEntry = {
-              id: crypto.randomUUID(),
-              targetId: targetNation.id,
-              targetUsername: targetNation.name,
-              action: modAction,
-              reason: String(reason).trim(),
-              duration: duration ? Number(duration) : null,
-              moderator: moderatorNation?.name || "Admin",
-              moderatorId: auth.id,
-              timestamp: Date.now(),
-            };
-            world.transact(() => {
-              world.state.moderationHistory ||= [];
-              world.state.moderationHistory.unshift(modEntry);
-              if (world.state.moderationHistory.length > 500)
-                world.state.moderationHistory = world.state.moderationHistory.slice(0, 500);
+          }
 
-              // Apply the moderation effect to the target nation
-              if (modAction === "ban") {
-                targetNation.banned = true;
-                targetNation.bannedAt = Date.now();
-                targetNation.bannedReason = reason;
-              } else if (modAction === "unban") {
-                targetNation.banned = false;
-                delete targetNation.bannedAt;
-                delete targetNation.bannedReason;
-              } else if (modAction === "suspend") {
-                targetNation.suspended = true;
-                targetNation.suspendedAt = Date.now();
-                targetNation.suspendedUntil =
-                  Date.now() + (duration ? Number(duration) * 3_600_000 : 24 * 60 * 60 * 1000);
-                targetNation.suspendedReason = reason;
-              } else if (modAction === "unsuspend") {
-                targetNation.suspended = false;
-                delete targetNation.suspendedAt;
-                delete targetNation.suspendedUntil;
-                delete targetNation.suspendedReason;
-              }
-              // Warn just adds to history, no state change needed
-            });
-            broadcast();
-            return json(res, 200, {
-              success: true,
-              history: world.state.moderationHistory || [],
-            });
+          // ── Admin role / grant / karen / notification routes ────────────
+          if (url.pathname === "/api/admin/roles" && req.method === "POST") {
+            try {
+              const result = await adminMgr.setRole(auth.id, data);
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+
+          if (url.pathname === "/api/admin/grant" && req.method === "POST") {
+            try {
+              const result = await adminMgr.grant(auth.id, data);
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+
+          if (url.pathname === "/api/admin/karen" && req.method === "POST") {
+            try {
+              const result = await adminMgr.karenSet(auth.id, data.targetId, data.note, false);
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+
+          if (url.pathname === "/api/admin/notifications/read" && req.method === "POST") {
+            try {
+              const result = await adminMgr.notificationsRead(auth.id);
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+
+          if (url.pathname.startsWith("/api/admin/multi-account-flags/") &&
+              url.pathname.endsWith("/dismiss") && req.method === "POST") {
+            const flagId = decodeURIComponent(url.pathname.split("/")[4]);
+            try {
+              const result = await adminMgr.dismissFlag(auth.id, flagId);
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
           }
         }
         // â”€â”€ GET /api/query/schema and /api/query/audit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Admin GET API (read-only endpoints) ────────────────────────────────
+        if (req.method === "GET" && url.pathname.startsWith("/api/admin/")) {
+          if (url.pathname === "/api/admin/bug-reports") {
+            if (!isAdminMod()) return json(res, 403, { error: "Admin required" });
+            const export_ = url.searchParams.get("export");
+            try {
+              const reports = await adminMgr.getBugReports(auth.id);
+              if (export_) {
+                res.writeHead(200, {
+                  "Content-Type": "application/json",
+                  "Content-Disposition": 'attachment; filename="bug-reports.json"',
+                });
+                return res.end(JSON.stringify(reports, null, 2));
+              }
+              return json(res, 200, { success: true, reports });
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Failed to load reports" });
+            }
+          }
+          if (url.pathname.startsWith("/api/admin/moderation/user/")) {
+            const targetId = decodeURIComponent(url.pathname.split("/").pop());
+            try {
+              const result = await adminMgr.getModerationHistory(auth.id, targetId);
+              broadcast();
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+          if (url.pathname === "/api/admin/grant-log") {
+            try {
+              const log = await adminMgr.getGrantLog(auth.id);
+              return json(res, 200, { success: true, log });
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+          if (url.pathname === "/api/admin/multi-account-flags") {
+            try {
+              const flags = await adminMgr.listMultiAccountFlags(auth.id);
+              return json(res, 200, { success: true, flags });
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+          if (url.pathname === "/api/admin/file-list") {
+            try {
+              const files = await adminMgr.fileList(auth.id);
+              return json(res, 200, { success: true, files });
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+          if (url.pathname === "/api/admin/read-file") {
+            const pathParam = url.searchParams.get("path") || "";
+            try {
+              const result = await adminMgr.readFile(auth.id, pathParam);
+              return json(res, 200, result);
+            } catch (err) {
+              if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+              return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+        }
+
+        // ── Admin PATCH/DELETE API ────────────────────────────────────────────
+        if (req.method === "PATCH" && url.pathname.startsWith("/api/admin/bug-reports/")) {
+          const reportId = decodeURIComponent(url.pathname.split("/")[4]);
+          let patchData = {};
+          try {
+            patchData = await readBody(req);
+          } catch (err) {
+            return json(res, 400, { error: err.message || "Invalid request" });
+          }
+          try {
+            const result = await adminMgr.bugStatusUpdate(auth.id, reportId, patchData.status);
+            broadcast();
+            return json(res, 200, result);
+          } catch (err) {
+            if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+            return json(res, 500, { error: err.message || "Admin action failed" });
+          }
+        }
+        if (req.method === "DELETE" && url.pathname.startsWith("/api/admin/karen/")) {
+          const targetId = decodeURIComponent(url.pathname.split("/")[4]);
+          try {
+            const result = await adminMgr.karenSet(auth.id, targetId, "", true);
+            broadcast();
+            return json(res, 200, result);
+          } catch (err) {
+            if (err instanceof HttpError) return json(res, err.status, { error: err.message });
+            return json(res, 500, { error: err.message || "Admin action failed" });
+          }
+        }
+
         if (req.method === "GET" && url.pathname.startsWith("/api/query")) {
           return await handleQueryRoutes(req, res, world, DatabaseManager_Instance);
         }
