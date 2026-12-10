@@ -1813,7 +1813,6 @@ function createServer(options = {}) {
           relative.startsWith("ui/styles/") ||
           relative.startsWith("assets/") ||
           relative.startsWith("core/") ||
-          relative.startsWith("map/") ||
           relative.startsWith("systems/") ||
           relative.startsWith("entities/"),
         "File not public",

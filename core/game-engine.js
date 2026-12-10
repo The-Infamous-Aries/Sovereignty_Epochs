@@ -345,7 +345,7 @@ class GameEngineClass {
             this.systems.territory = new TerritorySystem();
             await this.systems.territory.initialize();
             window.TerritorySystem  = this.systems.territory;
-            window.TerritoryManager = this.systems.territory; // keep both names in sync
+            // LEGACY REMOVED - replaced in task 10: window.TerritoryManager alias removed
         }
 
         // ── Global System (entity + system) ──
@@ -364,10 +364,8 @@ class GameEngineClass {
         window.GameEngine = this;
         window.gameEngine = this;
 
-        // Map rendering is handled by MapIntegration / EnhancedMapRenderer
-        // which auto-initializes via DOMContentLoaded in map-integration.js.
-        // We keep window.MapRenderer null here; render() uses window.MapRenderer
-        // or window.MapIntegration?.enhancedRenderer once it's ready.
+        // Map rendering is deferred to the canvas renderer in task 10.
+        // LEGACY REMOVED - replaced in task 10: MapIntegration / EnhancedMapRenderer / MapRenderer removed.
 
         // Initialize AI Nations — must run after all other systems so territory
         // claims and faction colors can be assigned correctly.
@@ -375,7 +373,7 @@ class GameEngineClass {
             window.aiNations = new AINationsSystem();
         }
 
-        console.log('All systems initialized (map renderer deferred to MapIntegration)');
+        console.log('All systems initialized (map renderer deferred to task 10 canvas renderer)');
     }
 
     /**
@@ -421,27 +419,27 @@ var aidBtn = document.getElementById('aid-btn');
             aidBtn.addEventListener('click', () => this.showAidMenu());
         }
 
-        // Map controls — use whichever renderer is active
-var getRenderer = () => window.MapIntegration?.enhancedRenderer ?? window.MapRenderer;
+        // Map controls — placeholder for task 10 canvas renderer
+        // LEGACY REMOVED - replaced in task 10: MapIntegration/MapRenderer zoom/center/grid controls
 var zoomInBtn = document.getElementById('zoom-in');
         if (zoomInBtn) {
-            zoomInBtn.addEventListener('click', () => getRenderer()?.zoomIn());
+            zoomInBtn.addEventListener('click', () => window.MapRenderer?.zoomIn()); // LEGACY REMOVED - replaced in task 10
         }
 var zoomOutBtn = document.getElementById('zoom-out');
         if (zoomOutBtn) {
-            zoomOutBtn.addEventListener('click', () => getRenderer()?.zoomOut());
+            zoomOutBtn.addEventListener('click', () => window.MapRenderer?.zoomOut()); // LEGACY REMOVED - replaced in task 10
         }
 var centerMapBtn = document.getElementById('center-map');
         if (centerMapBtn) {
-            centerMapBtn.addEventListener('click', () => getRenderer()?.centerView());
+            centerMapBtn.addEventListener('click', () => window.MapRenderer?.centerView()); // LEGACY REMOVED - replaced in task 10
         }
 var toggleGridBtn = document.getElementById('toggle-grid');
         if (toggleGridBtn) {
-            toggleGridBtn.addEventListener('click', () => getRenderer()?.toggleGrid());
+            toggleGridBtn.addEventListener('click', () => window.MapRenderer?.toggleGrid()); // LEGACY REMOVED - replaced in task 10
         }
 var toggleResourcesBtn = document.getElementById('toggle-resources');
         if (toggleResourcesBtn) {
-            toggleResourcesBtn.addEventListener('click', () => getRenderer()?.toggleResources());
+            toggleResourcesBtn.addEventListener('click', () => window.MapRenderer?.toggleResources()); // LEGACY REMOVED - replaced in task 10
         }
 
         // Keyboard shortcuts (remove pause/speed controls)
@@ -540,15 +538,10 @@ var currentTime = performance.now();
         // Update UI
         this.updateUI();
 
-        // Render map — use EnhancedMapRenderer if available, fall back to GridMapRenderer
-var activeRenderer = (window.MapIntegration && window.MapIntegration.enhancedRenderer)
-            ? window.MapIntegration.enhancedRenderer
-            : window.MapRenderer;
-        if (activeRenderer && typeof activeRenderer.render === 'function') {
-            // EnhancedMapRenderer runs its own RAF loop; only call render() on GridMapRenderer
-            if (!(window.MapIntegration && window.MapIntegration.enhancedRenderer)) {
-                activeRenderer.render();
-            }
+        // Render map — placeholder until task 10 canvas renderer lands
+        // LEGACY REMOVED - replaced in task 10: MapIntegration/EnhancedMapRenderer/MapRenderer render call removed
+        if (window.MapRenderer && typeof window.MapRenderer.render === 'function') {
+            window.MapRenderer.render();
         }
 
         // Show debug info if enabled
@@ -922,11 +915,10 @@ var gameState = await DataManager_Instance.loadGame('quicksave');
         }
         // The map canvas was sized while game-container was display:none (0×0).
         // Give the browser one frame to reflow, then force the renderer to
-        // re-measure regardless of whether MapIntegration is already ready.
+        // re-measure — placeholder until task 10 canvas renderer lands.
+        // LEGACY REMOVED - replaced in task 10: MapIntegration/MapRenderer resize removed
         setTimeout(() => {
-            if (window.MapIntegration?.enhancedRenderer) {
-                window.MapIntegration.enhancedRenderer.resizeCanvas();
-            } else if (window.MapRenderer?.resizeCanvas) {
+            if (window.MapRenderer?.resizeCanvas) {
                 window.MapRenderer.resizeCanvas();
             }
         }, 0);
@@ -1192,7 +1184,7 @@ var nationData = await res.json();
     _hydrateNation(nationData) {
         if (!nationData || !nationData.name) return;
 
-        // Attach the authenticated player's id so MapIntegration can identify us
+        // Attach the authenticated player's id so other systems can identify us
         if (!nationData.playerId && window.Player && window.Player.playerId) {
             nationData.playerId = window.Player.playerId;
         }
@@ -1249,16 +1241,7 @@ var pop = window.Nation.population || 0;
             }
         }
 
-        // Claim starting map tiles if none exist yet
-        if (window.GridMap && window.Nation) {
-var existing = GridMap.getNationTerritories(window.Nation.playerId || 'player');
-            if (existing.length === 0) {
-                try {
-                    GridMap.claimTerritory(0, 0, window.Nation.playerId || 'player', window.Nation.factionColor);
-                } catch (_) {}
-            }
-            GridMap.updateFactionData();
-        }
+        // LEGACY REMOVED - replaced in task 10: GridMap.claimTerritory / GridMap.updateFactionData removed
 
         this._onNationReady();
     }
@@ -1286,8 +1269,9 @@ var overviewGov = document.getElementById('overview-government');
         this.updateUI();
 
         // ── Re-render map so faction colors appear ───────────────────────────
-        if (window.MapIntegration && window.MapIntegration.enhancedRenderer) {
-            window.MapIntegration.enhancedRenderer.scheduleRender();
+        // LEGACY REMOVED - replaced in task 10: MapIntegration.enhancedRenderer.scheduleRender() removed
+        if (window.MapRenderer?.scheduleRender) {
+            window.MapRenderer.scheduleRender();
         }
 
         // ── Notify other systems that Nation is ready ────────────────────────

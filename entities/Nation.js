@@ -575,6 +575,12 @@ var nation = new NationClass();
                 chests: this.equipment.chests ? { ...this.equipment.chests } : null,
                 equipped: this.equipment.equipped ? { ...this.equipment.equipped } : null,
             } : null,
+
+            // Zone system (Task 3.2 / 11.1)
+            zoneQueue:      this.zoneQueue ? [...this.zoneQueue] : null,
+            zonePending:    this.zonePending ? { ...this.zonePending } : null,
+            zoneShares:     this.zoneShares ? { ...this.zoneShares } : null,
+            freeRelocation: this.freeRelocation,
         };
     }
 
@@ -670,6 +676,12 @@ var waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', '
                 nukes: 1.0
             };
         }
+
+        // Zone system defaults (Task 3.2 / 11.1)
+        if (!this.zoneQueue) this.zoneQueue = ['Conservation', 'Conservation', 'Conservation', 'Conservation', 'Conservation'];
+        if (!this.zonePending) this.zonePending = {};
+        if (!this.zoneShares) this.zoneShares = { Industrial: 0, Residential: 0, Commercial: 0, Military: 0, Conservation: 0 };
+        if (this.freeRelocation === undefined) this.freeRelocation = 0;
 
         this.isInitialized = true;
         

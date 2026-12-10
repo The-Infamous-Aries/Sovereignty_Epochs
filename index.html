@@ -129,21 +129,7 @@
     <script defer src="core/game-engine.js"></script>
     <script defer src="core/data-manager.js"></script>
 
-    <!-- ─── Map System (territory grid, rendering, interaction) ─── -->
-    <script defer src="map/map-data.js"></script>
-    <script defer src="map/territory-manager.js"></script>
-    <script defer src="map/Filters/base-filter.js"></script>
-    <script defer src="map/Filters/nation-filter.js"></script>
-    <script defer src="map/Filters/alliance-filter.js"></script>
-    <script defer src="map/Filters/treaty-filter.js"></script>
-    <script defer src="map/Filters/war-filter.js"></script>
-    <script defer src="map/Filters/currency-filter.js"></script>
-    <script defer src="map/map-renderer.js"></script>
-    <script defer src="map/enhanced-map-renderer.js"></script>
-    <script defer src="map/map-interaction.js"></script>
-    <script defer src="map/map-integration.js"></script>
-    <script defer src="map/map-ui-collapsible.js"></script>
-    <link rel="stylesheet" href="map/map-ui-styles.css" />
+    <!-- Map system scripts removed in task 1.5 (dynamic-map-world-rework) — replaced by canvas renderer in task 10 -->
     <link rel="stylesheet" href="ui/components/tabs/nation-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/buildings-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/units-tab.css" />
@@ -223,6 +209,9 @@
 <script defer src="ui/components/modals/blackjack-modal.js"></script>
 <script defer src="ui/components/modals/gambler-dice-modal.js"></script>
 <script defer src="ui/components/modals/tarot-modal.js"></script>
+    <!-- ─── Admin pure modules (files created in tasks 8.1 and 9.1) ─── -->
+    <script defer src="ui/admin/gating.js"></script>
+    <script defer src="ui/admin/diff.js"></script>
 <script defer src="ui/live/game.js"></script>
     <script defer src="ui/components/FlagDisplay.js"></script>
     <script defer src="ui/components/MessagingBubble.js"></script>
@@ -317,6 +306,9 @@
           <div class="ub-dropdown" id="ub-chests-drop"></div>
         </div>
 
+        <div class="ub-div"></div>
+        <button class="ub-slot ub-bug-btn" id="ub-bug-btn" data-action="openBugReport" aria-label="Report a bug" title="Report a bug or issue">🐛</button>
+
       </div>
     </header>
     <!-- Left Sidebar: Icon navigation tabs (Task 2 of UI overhaul) -->
@@ -365,6 +357,7 @@
 <div class="tab-panel hidden" id="panel-fortune"></div>
 <div class="tab-panel hidden" id="panel-population"></div>
 <div class="tab-panel hidden" id="panel-buildings"></div>
+<div class="tab-panel hidden" id="panel-admin"></div>
     </div>
 
     <!-- ─── Auth shell (shown only when not logged in) ─── -->
