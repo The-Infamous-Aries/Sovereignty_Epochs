@@ -120,9 +120,17 @@ class ActionDispatcher {
       case "elect":
         world.electionMgr.elect(r, data);
         break;
-      case "claim":
-        world.claimMgr.claim(r, data);
+      case "claim": {
+        const result = world._mapSys.claim(world, r, data.x, data.y);
+        if (!result.ok) throw new Error(result.reason);
+        r.player._onTerritoryClaimed?.();
         break;
+      }
+      case "moveNation": {
+        const moveResult = world._moveSys.relocate(world, r, data.x, data.y);
+        if (!moveResult.ok) throw new Error(moveResult.reason);
+        break;
+      }
       case "identity":
         world.nationMgr.setIdentity(r, data);
         break;
@@ -645,6 +653,16 @@ class ActionDispatcher {
         n.stackedBillsTurns = 0;
         n.lastBillInterestRate = 0;
         n.militaryMaintenanceDeficit = false;
+        break;
+      }
+      case "map:claimLoot": {
+        check(
+          typeof data.lootId === "string" && data.lootId.length > 0,
+          "Loot id required",
+        );
+        const lootSys = world._lootSys || new (require("./world-map-loot").LootSystem)();
+        const result = lootSys.claim(world.state, r, data.lootId);
+        check(result.ok, result.reason || "Loot claim failed");
         break;
       }
       default:

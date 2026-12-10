@@ -313,6 +313,182 @@ class CurrencyManager {
     bank.spending[currencyKey] = (bank.spending[currencyKey] || 0) + value;
     return bank.spending[currencyKey];
   }
+
+  // ── Stacked tax/bill interest calculations (server-side) ──────────────────
+  // These mirror the client WorldBankSystem methods but run on the server
+  // with full access to world state.
+
+  /**
+   * Calculate tax interest rate for a nation's currency.
+   * Uses the server's currency rates and world state.
+   * Returns a decimal rate (e.g., 0.025 = 2.5%)
+   */
+  calculateTaxInterestRate(nation, world) {
+    if (!nation || !nation.currency) return 0;
+    const currencyKey = nation.currency;
+    if (!CURRENCIES[currencyKey]) return 0;
+
+    const { bank } = this._bank(world);
+    const baseRate = 0.005; // 0.5% base interest rate
+
+    // Factor 1: Currency usage - more nations on currency = more stable = lower rate
+    const nationsOnCurrency = this._countNationsOnCurrency(world, currencyKey);
+    const totalNations = Math.max(this._countTotalNations(world), 1);
+    const usageFactor = nationsOnCurrency / totalNations; // 0 to 1
+
+    // Factor 2: Stacked taxes - more nations stacking taxes = higher demand = higher rate
+    const nationsWithStackedTaxes = this._countNationsWithStackedTaxes(world, currencyKey);
+    const stackedFactor = nationsOnCurrency > 0 ? nationsWithStackedTaxes / nationsOnCurrency : 0;
+
+    // Factor 3: Other currencies rising/falling = uncertainty = higher rate
+    const volatilityFactor = this._getOtherCurrencyVolatility(world, currencyKey);
+
+    // Combined rate calculation
+    let rate = baseRate * (1 + usageFactor * 0.5) * (1 + stackedFactor * 1.0) * (1 + volatilityFactor * 0.5);
+
+    // Apply global tax influence (opposite of bills/loans: when global rates rise, taxes fall)
+    rate = rate * this._getGlobalTaxMultiplier(world);
+
+    // Apply World Lottery rate impact (inverse for taxes: bank payouts lower tax rates)
+    const lottery = world.state.lottery;
+    if (lottery && lottery.pool && lottery.pool > 0) {
+      // Simplified: higher lottery pool = lower tax rates
+      rate = rate / (1 + Math.min(lottery.pool / 50_000_000, 0.5));
+    }
+
+    // Cap at reasonable maximum
+    return Math.min(Math.max(rate, 0), 0.15); // 0% to 15%
+  }
+
+  /**
+   * Calculate bill interest rate for a nation's currency.
+   * Always higher than tax interest rate to discourage bill stacking.
+   * Returns a decimal rate (e.g., 0.050 = 5.0%)
+   */
+  calculateBillInterestRate(nation, world) {
+    const taxRate = this.calculateTaxInterestRate(nation, world);
+    // Bills must always be higher than taxes: at least 1.5x tax rate + 1% minimum gap
+    let billRate = taxRate * 1.5 + 0.01;
+
+    // Apply global rise influence (bills rise with global instability)
+    billRate = billRate * this._getGlobalRiseMultiplier(world);
+
+    // Apply World Lottery rate impact (bank payouts raise bill rates)
+    const lottery = world.state.lottery;
+    if (lottery && lottery.pool && lottery.pool > 0) {
+      // Simplified: higher lottery pool = higher bill rates
+      billRate = billRate * (1 + Math.min(lottery.pool / 50_000_000, 0.5));
+    }
+
+    // Cap at reasonable maximum
+    return Math.min(Math.max(billRate, 0), 0.30); // 0% to 30%
+  }
+
+  /**
+   * Calculate compound interest for stacked taxes.
+   * Interest starts applying when stackedTaxesTurns >= TAX_STACK_THRESHOLD (12).
+   * Compounds every TAX_COMPOUND_INTERVAL (6) turns after threshold.
+   */
+  calculateTaxInterest(stackedAmount, stackedTurns, rate) {
+    const TAX_STACK_THRESHOLD = 12;
+    const TAX_COMPOUND_INTERVAL = 6;
+    if (stackedTurns < TAX_STACK_THRESHOLD || rate <= 0 || stackedAmount <= 0) return 0;
+
+    const turnsPastThreshold = stackedTurns - TAX_STACK_THRESHOLD;
+    const compoundingPeriods = Math.floor(turnsPastThreshold / TAX_COMPOUND_INTERVAL) + 1;
+
+    // Compound interest formula: A = P(1 + r)^n, interest = A - P
+    const interest = stackedAmount * (Math.pow(1 + rate, compoundingPeriods) - 1);
+    return Math.floor(interest);
+  }
+
+  /**
+   * Calculate compound interest for stacked bills.
+   * Interest starts applying when stackedBillsTurns >= BILL_STACK_THRESHOLD (24).
+   * Compounds every BILL_COMPOUND_INTERVAL (12) turns after threshold.
+   */
+  calculateBillInterest(stackedAmount, stackedTurns, rate) {
+    const BILL_STACK_THRESHOLD = 24;
+    const BILL_COMPOUND_INTERVAL = 12;
+    if (stackedTurns < BILL_STACK_THRESHOLD || rate <= 0 || stackedAmount <= 0) return 0;
+
+    const turnsPastThreshold = stackedTurns - BILL_STACK_THRESHOLD;
+    const compoundingPeriods = Math.floor(turnsPastThreshold / BILL_COMPOUND_INTERVAL) + 1;
+
+    // Compound interest formula: A = P(1 + r)^n, interest = A - P
+    const interest = stackedAmount * (Math.pow(1 + rate, compoundingPeriods) - 1);
+    return Math.floor(interest);
+  }
+
+  // ── Helper methods for interest calculations ──────────────────────────────
+
+  _countNationsOnCurrency(world, currencyKey) {
+    let count = 0;
+    if (world && world.state && world.state.nations) {
+      for (const n of Object.values(world.state.nations)) {
+        if (n.currency === currencyKey) count++;
+      }
+    }
+    return count;
+  }
+
+  _countTotalNations(world) {
+    return world && world.state && world.state.nations ? Object.keys(world.state.nations).length : 1;
+  }
+
+  _countNationsWithStackedTaxes(world, currencyKey) {
+    let count = 0;
+    if (world && world.state && world.state.nations) {
+      for (const n of Object.values(world.state.nations)) {
+        if (n.currency === currencyKey && (n.stackedTaxes || 0) > 0) count++;
+      }
+    }
+    return count;
+  }
+
+  _getOtherCurrencyVolatility(world, currencyKey) {
+    if (!world || !world.state || !world.state.worldBank || !world.state.worldBank.currencyHistory) {
+      return 0;
+    }
+    let volatility = 0;
+    let count = 0;
+    for (const [key, history] of Object.entries(world.state.worldBank.currencyHistory)) {
+      if (key === currencyKey || !CURRENCIES[key]) continue;
+      if (!history || history.length < 2) continue;
+      // Calculate standard deviation of recent rates
+      const recent = history.slice(-10);
+      const rates = recent.map(h => h.rate);
+      const mean = rates.reduce((a, b) => a + b, 0) / rates.length;
+      const variance = rates.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / rates.length;
+      volatility += Math.sqrt(variance) / Math.max(mean, 1);
+      count++;
+    }
+    return count > 0 ? volatility / count : 0;
+  }
+
+  _getGlobalTaxMultiplier(world) {
+    // When global rates are rising, tax rates fall (inverse relationship)
+    if (!world || !world.state || !world.state.worldBank || !world.state.worldBank.currencyRates) {
+      return 1;
+    }
+    const rates = Object.values(world.state.worldBank.currencyRates);
+    if (rates.length === 0) return 1;
+    const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+    // Base 100 -> multiplier 1.0. Higher avg rate -> lower multiplier
+    return Math.max(0.5, 1.5 - avgRate / 200);
+  }
+
+  _getGlobalRiseMultiplier(world) {
+    // When global rates are rising, bill rates rise (direct relationship)
+    if (!world || !world.state || !world.state.worldBank || !world.state.worldBank.currencyRates) {
+      return 1;
+    }
+    const rates = Object.values(world.state.worldBank.currencyRates);
+    if (rates.length === 0) return 1;
+    const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+    // Base 100 -> multiplier 1.0. Higher avg rate -> higher multiplier
+    return Math.max(0.5, 0.5 + avgRate / 200);
+  }
 }
 
 module.exports = { CurrencyManager, CURRENCIES, worldBankRecord, BASE_RATE };

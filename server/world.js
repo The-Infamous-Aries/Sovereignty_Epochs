@@ -18,7 +18,12 @@ const { LoginManager } = require("./world-login");
 const { ResearchManager } = require("./world-research");
 const { CasinoManager } = require("./world-casino");
 const { ElectionManager } = require("./world-elect");
-const { TerritoryManager } = require("./world-claim");
+const { MapSystem } = require("./world-map");
+const _mapSys = new MapSystem();
+const { MoveSystem } = require("./world-move");
+const _moveSys = new MoveSystem();
+const { LootSystem } = require("./world-map-loot");
+const _lootSys = new LootSystem();
 const { NationManager } = require("./world-nation");
 const { MarketManager } = require("./world-market");
 const { CurrencyManager, worldBankRecord } = require("./world-currency");
@@ -187,7 +192,9 @@ class World {
     this.loginMgr = new LoginManager(this);
     this.researchMgr = new ResearchManager(this);
     this.electionMgr = new ElectionManager(this);
-    this.claimMgr = new TerritoryManager(this);
+    this._mapSys = _mapSys;
+    this._moveSys = _moveSys;
+    this._lootSys = _lootSys;
     this.nationMgr = new NationManager(this);
     // Currency rate engine (spec world-bank-fix): owns
     // world.state.worldBank.{currencyRates, currencyHistory, spending}.
@@ -271,6 +278,15 @@ class World {
     check(state.version === 1, "Unsupported world save version");
     this.state = state;
     this.state.territories ||= {};
+    // ── Map system boot: migrate legacy 51×51 saves or initialise a fresh world ──
+    if (!this.state.mapExtent) {
+      // Legacy save (no mapExtent at all): run full migration.
+      _mapSys.migrateLegacySave(this, this.state, this.state);
+    } else if (this.state.mapExtent.generatedCount === 0) {
+      // State has a mapExtent shell but it's empty (fresh world): seed floor.
+      _mapSys.initWorld(this.state);
+    }
+    // ─────────────────────────────────────────────────────────────────────────
     this.state.electionVotes ||= {};
     this.state.aid ||= {};
     this.state.citizens ||= {};
@@ -1146,6 +1162,24 @@ class World {
             for (const r of this.rules.values()) {
               r.setDay(this.state.day);
               this.processTurn(r);
+              // Map loot key/chest spawn rolls (Task 6.2) — after each
+              // nation's turn calculations, per design integration points.
+              try {
+                try {
+                  r.nation.equipmentLuckBonus =
+                    equipmentSystem.getNationBonuses(r.nation).luck || 0;
+                } catch (e) {}
+                _lootSys.runSpawnTurn(this.state, r, this.state.day);
+              } catch (e) {
+                console.error("Map loot spawn error:", e.message);
+              }
+            }
+            // Map loot expiry sweep (Task 8.2) — end of Game_Turn, after all
+            // nations have spawned/claimed for this turn.
+            try {
+              _lootSys.expireLoot(this.state, this.state.day);
+            } catch (e) {
+              console.error("Map loot expiry error:", e.message);
             }
             // Check UTC period resets for each account's goal system
             const goalNow = this.processingAt ?? this.clock();
@@ -1273,10 +1307,10 @@ class World {
       n.stackedBillsTurns = (n.stackedBillsTurns || 0) + 1;
     }
     // Apply compound interest on stacked bills once past BILL_STACK_THRESHOLD (24 turns)
-    if ((n.stackedBills || 0) > 0 && window.WorldBankSystem && (n.stackedBillsTurns || 0) >= 24) {
-      const billRate = window.WorldBankSystem.calculateBillInterestRate(n);
+    if ((n.stackedBills || 0) > 0 && (n.stackedBillsTurns || 0) >= 24) {
+      const billRate = this.currencyMgr.calculateBillInterestRate(n, this);
       n.lastBillInterestRate = billRate;
-      const billInterest = window.WorldBankSystem.calculateBillInterest(n.stackedBills, n.stackedBillsTurns, billRate);
+      const billInterest = this.currencyMgr.calculateBillInterest(n.stackedBills, n.stackedBillsTurns, billRate);
       if (billInterest > 0) {
         n.stackedBills += Math.floor(billInterest);
         if (this.state.lottery) this.state.lottery.pool = (this.state.lottery.pool || 0) + Math.floor(billInterest);
@@ -1292,10 +1326,10 @@ class World {
     n.stackedTaxes = (n.stackedTaxes || 0) + thisTurnTax;
     n.stackedTaxesTurns = (n.stackedTaxesTurns || 0) + 1;
     // Apply compound interest on stacked taxes once past TAX_STACK_THRESHOLD (12 turns)
-    if (window.WorldBankSystem && (n.stackedTaxesTurns || 0) >= 12) {
-      const taxRate = window.WorldBankSystem.calculateTaxInterestRate(n);
+    if ((n.stackedTaxesTurns || 0) >= 12) {
+      const taxRate = this.currencyMgr.calculateTaxInterestRate(n, this);
       n.lastTaxInterestRate = taxRate;
-      const taxInterest = window.WorldBankSystem.calculateTaxInterest(n.stackedTaxes, n.stackedTaxesTurns, taxRate);
+      const taxInterest = this.currencyMgr.calculateTaxInterest(n.stackedTaxes, n.stackedTaxesTurns, taxRate);
       if (taxInterest > 0) {
         n.stackedTaxes += Math.floor(taxInterest);
         if (this.state.lottery) this.state.lottery.pool = (this.state.lottery.pool || 0) + Math.floor(taxInterest);
@@ -1357,6 +1391,17 @@ class World {
     // Situations are stored on n.events.active and displayed to the player via the view.
     if (this.state.day > 0 && this.state.day % 6 === 0) {
       this._spawnSituations(r);
+    }
+
+    // Zone modifiers — dedicated final stage, after all other stat
+    // calculations in processTurn (Task 4.2). Flushes staged zone changes,
+    // then multiplies the already-computed stats per zone share thresholds.
+    try {
+      const { ZoneSystem } = require('./world-zones.js');
+      new ZoneSystem().applyStagedModifiers(this.state, n);
+    } catch(e) {
+      // Zone system not critical — log but don't crash turn processing
+      console.error('Zone modifier error:', e.message);
     }
   }
   // -- Convenience router: award XP through a nation's per-account goal system -

@@ -223,6 +223,13 @@ class ViewManager {
     }
     // Activity log (last 10 entries for UI feed)
     snapshot.nation.activityLog = Array.isArray(n.activityLog) ? n.activityLog.slice(0, 10) : [];
+
+    // Zone system data for current nation (Task 11.2)
+    snapshot.nation.zoneQueue = n.zoneQueue || ['Conservation', 'Conservation', 'Conservation', 'Conservation', 'Conservation'];
+    snapshot.nation.zonePending = n.zonePending || {};
+    snapshot.nation.zoneShares = n.zoneShares || { Industrial: 0, Residential: 0, Commercial: 0, Military: 0, Conservation: 0 };
+    snapshot.nation.freeRelocation = n.freeRelocation || 0;
+
     return {
       revision: world.state.revision,
       serverTime: world.clock(),
@@ -300,6 +307,8 @@ class ViewManager {
       },
       buildings,
       territories: world.state.territories,
+      mapExtent: world.state.mapExtent,
+      mapLoot: world.state.mapLoot,
       electionVote: world.state.electionVotes[id],
       election: world.state.election,
       units: Object.fromEntries(

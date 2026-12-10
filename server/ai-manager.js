@@ -20,6 +20,14 @@ const TRAIT_KEYS = new Set([
   'Greed', 'Pride', 'Paranoia', 'Populism', 'Prestige',
 ]);
 
+// ── Map systems (Task 9.2: same-rules AI map behaviour) ──────────────────────
+const { MapSystem } = require('./world-map.js');
+const { LootSystem } = require('./world-map-loot.js');
+const _mapSys = new MapSystem();
+const _lootSys = new LootSystem();
+
+const AI_ZONE_TYPES = ['Industrial', 'Residential', 'Commercial', 'Military', 'Conservation'];
+
 // ── Nation templates ─────────────────────────────────────────────────────────
 // Each template seeds one AI nation on first boot.
 // government / religion / factionKey must be valid keys from GovernmentSystem,
@@ -200,6 +208,10 @@ class AIManager {
         account.aiRelationships = account.aiRelationships || {};
       }
 
+      // Backfill the 1-tile AI seed (Req 9.4) for any AI that owns nothing
+      // yet; migrated nations with preserved territory are untouched.
+      for (const id of this.aiIds) this._seedAiTerritory(world, id);
+
       return;
     }
 
@@ -237,6 +249,9 @@ class AIManager {
         }
 
         this.aiIds.add(id);
+        // Seed exactly 1 initial territory through the normal claim path
+        // (Req 9.4) — also grants the single free relocation (Req 8.1).
+        this._seedAiTerritory(world, id);
         console.log(`[AI] Registered ${tmpl.name} (${id})`);
       } catch (err) {
         console.error(`[AI] Failed to register ${tmpl.name}:`, err.message);
@@ -256,6 +271,13 @@ class AIManager {
       const r = world.rules.get(id);
       if (!r) continue;
       try {
+        // Map behaviour first (Task 9.2): land buy → adjacent claim → loot,
+        // under the same rules as players, every AI turn.
+        this.mapTick(world, id);
+      } catch (err) {
+        console.error(`[AI] Map error for ${r.nation.name}:`, err.message);
+      }
+      try {
         this._decide(world, id, r);
       } catch (err) {
         // Never let one AI error kill the world tick
@@ -265,6 +287,165 @@ class AIManager {
 
     // Slowly mutate personalities so AI nations learn over time
     this._evolvePersonalities(world);
+  }
+
+  // ── Map behaviour (Requirements 9.1–9.8, Property 12) ──────────────────────
+  /**
+   * One AI map turn, under exactly the player rules:
+   *   1. Buy land (100 miles = 1 block) via the develop quote path, only when
+   *      unplaced blocks are 0 and the AI's own balance covers the price.
+   *   2. Claim at most 1 adjacent unclaimed generated territory through
+   *      MapSystem.claim (zone drawn from the front of its Zone_Queue).
+   *   3. Claim all loot on its own territories through LootSystem.claim.
+   *
+   * @returns {{ boughtLand: boolean, claimed: string|null, lootClaimed: number }}
+   */
+  mapTick(world, id) {
+    const result = { boughtLand: false, claimed: null, lootClaimed: 0 };
+    const r = (typeof world.nation === 'function' && world.nation(id))
+      || world.rules?.get?.(id);
+    if (!r?.nation || !world.state?.territories) return result;
+    const n = r.nation;
+    const day = world.state.day || 0;
+
+    // 1. Land purchase — own balance only, via the develop quote path.
+    const unplaced = () => (n.mapBlocks || 0) - (n.territories?.length || 0);
+    if (unplaced() <= 0) {
+      const quote = this._safeQuote(world, id, 'develop', { kind: 'land', amount: 100 });
+      const price = quote?.cost?.money;
+      if (quote?.canAct && typeof price === 'number' && (n.money || 0) >= price) {
+        try {
+          world.command(id, 'develop', { kind: 'land', amount: 100 }, `ai_${id}_${day}_mapLand`);
+          result.boughtLand = true;
+        } catch (err) {
+          // Validation rejected the purchase — no block, no claim below.
+        }
+      }
+    }
+
+    // 2. At most 1 adjacent unclaimed claim.
+    if (unplaced() > 0) {
+      const target = this._adjacentUnclaimedTile(world, n);
+      if (target) {
+        const claimResult = _mapSys.claim(world, r, target[0], target[1]);
+        if (claimResult.ok) result.claimed = `${target[0]},${target[1]}`;
+      }
+    }
+
+    // 3. All loot on own territories, via the identical claim code path.
+    const lootSys = world._lootSys || _lootSys;
+    for (const entry of Object.values(world.state.mapLoot || {})) {
+      const tile = entry.territoryKey ? world.state.territories[entry.territoryKey] : null;
+      if (!tile || tile.ownerId !== n.id) continue;
+      const claimResult = lootSys.claim(world.state, r, entry.lootId);
+      if (claimResult.ok) result.lootClaimed += 1;
+    }
+
+    return result;
+  }
+
+  /** First generated, unclaimed tile adjacent to one of the nation's tiles. */
+  _adjacentUnclaimedTile(world, n) {
+    const state = world.state;
+    const owned = Array.isArray(n.territories) ? n.territories : [];
+    if (owned.length === 0) return this._findUnclaimedGenerated(world, 0, 0);
+    for (const key of owned) {
+      const [x, y] = String(key).split(',').map(Number);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      for (const [nx, ny] of [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]]) {
+        if (!_mapSys.isGenerated(state, nx, ny)) continue;
+        if (state.territories[`${nx},${ny}`] === undefined) return [nx, ny];
+      }
+    }
+    return null;
+  }
+
+  /** Nearest unclaimed generated tile to (cx, cy), expanding Chebyshev rings. */
+  _findUnclaimedGenerated(world, cx, cy) {
+    const state = world.state;
+    if (!state.mapExtent) return null;
+    const e = state.mapExtent;
+    const maxRing = Math.max(
+      Math.abs(e.minX - cx), Math.abs(e.maxX - cx),
+      Math.abs(e.minY - cy), Math.abs(e.maxY - cy),
+    ) + 1;
+    for (let ring = 0; ring <= maxRing; ring++) {
+      for (let dx = -ring; dx <= ring; dx++) {
+        for (let dy = -ring; dy <= ring; dy++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+          const x = cx + dx, y = cy + dy;
+          if (_mapSys.isGenerated(state, x, y) && state.territories[`${x},${y}`] === undefined) {
+            return [x, y];
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Fill a nation's Zone_Queue (exactly 5 slots) by personality-weighted
+   * draws over the five zone types. Weights: Industrial=expansion,
+   * Residential=cooperation, Commercial=economy,
+   * Military=(aggressiveness+military)/2, Conservation=diplomacy.
+   * All-zero personality falls back to uniform weights.
+   *
+   * @returns {string[]} the assigned queue
+   */
+  fillQueueFromPersonality(n, personality = null, rng = Math.random) {
+    const p = personality || n.aiPersonality || {
+      aggressiveness: 0.4, diplomacy: 0.5, expansion: 0.5,
+      military: 0.4, cooperation: 0.5, economy: 0.6,
+    };
+    let weights = [
+      Math.max(0, p.expansion || 0),
+      Math.max(0, p.cooperation || 0),
+      Math.max(0, p.economy || 0),
+      Math.max(0, ((p.aggressiveness || 0) + (p.military || 0)) / 2),
+      Math.max(0, p.diplomacy || 0),
+    ];
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (!(total > 0)) weights = [1, 1, 1, 1, 1];
+    const sum = weights.reduce((a, b) => a + b, 0);
+
+    const queue = [];
+    for (let i = 0; i < 5; i++) {
+      let roll = rng() * sum;
+      let picked = AI_ZONE_TYPES[AI_ZONE_TYPES.length - 1];
+      for (let j = 0; j < weights.length; j++) {
+        if (roll < weights[j]) { picked = AI_ZONE_TYPES[j]; break; }
+        roll -= weights[j];
+      }
+      queue.push(picked);
+    }
+    n.zoneQueue = queue;
+    return queue;
+  }
+
+  /**
+   * Seed an AI nation with exactly 1 initial territory (Requirement 9.4)
+   * through the normal claim path — which grants its single free relocation
+   * (Requirement 8.1). No-op when the nation already owns territory
+   * (migrated nations keep their preserved footprint and 0 free relocations).
+   */
+  _seedAiTerritory(world, id) {
+    const r = world.rules?.get?.(id);
+    if (!r?.nation) return;
+    const n = r.nation;
+    n.territories ||= [];
+    if (!Array.isArray(n.zoneQueue) || n.zoneQueue.length !== 5) {
+      const account = world.state.accounts?.[id];
+      this.fillQueueFromPersonality(n, account?.aiPersonality || null);
+    }
+    if (n.territories.length > 0) return;
+
+    const ids = [...this.aiIds];
+    const idx = Math.max(0, ids.indexOf(id));
+    const anchorX = (idx % 4) * 32 - 48;
+    const anchorY = Math.floor(idx / 4) * 32 - 32;
+    const tile = this._findUnclaimedGenerated(world, anchorX, anchorY);
+    if (!tile) return;
+    _mapSys.claim(world, r, tile[0], tile[1]);
   }
 
   // ── Core decision engine ───────────────────────────────────────────────────
@@ -393,10 +574,15 @@ class AIManager {
     }
 
     // ── Economic ─────────────────────────────────────────────────────────────
-    // Buy land — foundation of everything
-    const devQuote = this._safeQuote(world, id, 'develop', { amount: 100 });
-    if (devQuote && n.money >= (devQuote.cost?.money || Infinity)) {
-      push('develop', { amount: 100 }, 0.5 * p.expansion * this._needsLand(n) * this._t(world, id, 'Ambition'));
+    // Buy land only when no unplaced blocks remain and the balance covers the
+    // develop quote price (Task 9.2; mapTick handles the guaranteed daily
+    // buy+claim, this scored path covers scored turns). 100 miles = 1 block.
+    const unplacedBlocks = (n.mapBlocks || 0) - (n.territories?.length || 0);
+    if (unplacedBlocks <= 0) {
+      const devQuote = this._safeQuote(world, id, 'develop', { kind: 'land', amount: 100 });
+      if (devQuote?.canAct && n.money >= (devQuote.cost?.money ?? Infinity)) {
+        push('develop', { kind: 'land', amount: 100 }, 0.5 * p.expansion * this._needsLand(n) * this._t(world, id, 'Ambition'));
+      }
     }
 
     // Build improvements early — drives population and income
@@ -604,15 +790,11 @@ class AIManager {
       }
     }
 
-    // ── Territory claim (Ambition >= 55, unclaimed territory exists) ──────────
-    if ((traits.Ambition || 0) >= 55) {
-      const unclaimedTile = Object.entries(world.state.territories || {})
-        .find(([, t]) => !t.ownerId || t.ownerId === null);
-      if (unclaimedTile) {
-        push('claim', { tileId: unclaimedTile[0] },
-          0.55 * p.expansion * this._t(world, id, 'Ambition'));
-      }
-    }
+    // ── Territory claim ──────────────────────────────────────────────────────
+    // Handled deterministically by mapTick() every tick (Task 9.2): at most
+    // 1 adjacent unclaimed claim through MapSystem.claim. The former scored
+    // 'claim' candidate was dead code against the sparse map (no such
+    // action exists in the dispatcher) and has been removed.
 
     // ── Research ─────────────────────────────────────────────────────────────
     // Start a research if no active research running
