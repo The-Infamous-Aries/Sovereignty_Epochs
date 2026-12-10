@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 const {
   intelligence,
   relationshipTypes,
@@ -10,7 +10,7 @@ const {
 const { view: warView } = require("./world-war");
 const rankings = require("./rankings");
 const { eliteEntry, marketSlice } = require("./elite-view");
-// lifetimeSpend: intentionally omitted from all non-self paths — see marketSlice (Req 10.2/10.3)
+// lifetimeSpend: intentionally omitted from all non-self paths � see marketSlice (Req 10.2/10.3)
 const { RELICS } = require("../systems/Resource/relics-system.js");
 const { getNextResetInstant } = require("../systems/XP/xp-goals-system.js");
 const HOUR = 3_600_000;
@@ -27,7 +27,7 @@ function text(value, name, max = 100, min = 1) {
     typeof value === "string" &&
       value.trim().length >= min &&
       value.trim().length <= max,
-    `${name} must contain ${min}–${max} characters`,
+    `${name} must contain ${min}�${max} characters`,
   );
   return value.trim();
 }
@@ -108,10 +108,10 @@ class ViewManager {
         ),
       ]),
     );
-    // ─── Elite cosmetics map (Task 9.1, Req 7.3/7.4/7.7) ───────────────
+    // --- Elite cosmetics map (Task 9.1, Req 7.3/7.4/7.7) ---------------
     // Built ONCE per view. Entry per nation id (account id == nation id):
     // served cosmetics only while Elite active or in grace, plus the
-    // public tenure label. Cosmetic fields ONLY — token, spend, and
+    // public tenure label. Cosmetic fields ONLY � token, spend, and
     // counter data are never present here (Req 10.2).
     const now = world.clock();
     const eliteCosmetics = {};
@@ -124,8 +124,8 @@ class ViewManager {
 
     const nations = [...world.rules.values()].map((other) => ({
       id: other.nation.id,
-      // Per-nation elite slice (design §View payload additions): the same
-      // computed entry object as eliteCosmetics[id] — no extra work.
+      // Per-nation elite slice (design �View payload additions): the same
+      // computed entry object as eliteCosmetics[id] � no extra work.
       elite: eliteCosmetics[other.nation.id],
       name: other.nation.name,
       leader: other.nation.leader,
@@ -193,6 +193,7 @@ class ViewManager {
         if (!entry?.events?.length) return [];
         return [...entry.events].slice(-5).reverse().map(({ type, at, actor, target, isHuman }) => ({ type, at, actor, target, isHuman }));
       })(),
+      karenBadge: world.state.accounts?.[other.nation.id]?.karenBadge === true,
     }));
     const alliances = Object.values(world.state.alliances).map((a) => ({
       ...a,
@@ -215,6 +216,11 @@ class ViewManager {
       .slice(-200);
     const snapshot = r.snapshot();
     snapshot.nation.intelligence = intelligence(world, n);
+    // Admin level backfill (admin-moderation-system, Req 3.10)
+    const _selfAcc = world.state.accounts?.[id];
+    if (_selfAcc && !snapshot.nation.adminLevel) {
+      snapshot.nation.adminLevel = _selfAcc.adminLevel || 0;
+    }
     // Activity log (last 10 entries for UI feed)
     snapshot.nation.activityLog = Array.isArray(n.activityLog) ? n.activityLog.slice(0, 10) : [];
     return {
@@ -324,6 +330,31 @@ class ViewManager {
             ([k, v]) => [k, v * n.motionModifiers.upkeep],
           ),
         ),
+        // Taxes & Bills UI � extended fields (spec: taxes-and-bills-ui)
+        stackedTaxes: n.stackedTaxes || 0,
+        stackedTaxesTurns: n.stackedTaxesTurns || 0,
+        lastTaxInterestRate: n.lastTaxInterestRate || 0,
+        stackedBills: n.stackedBills || 0,
+        stackedBillsTurns: n.stackedBillsTurns || 0,
+        lastBillInterestRate: n.lastBillInterestRate || 0,
+        militaryMaintenanceDeficit: n.militaryMaintenanceDeficit || false,
+        taxableIncome: n.taxableIncome || 0,
+        taxRate: n.taxRate || 0,
+        taxRevenue: n.taxRevenue || 0,
+        taxEfficiency: n.nationStats?.taxEfficiency || 1.0,
+        projectedTaxCredit: Math.floor((n.taxRevenue + (n.researchIncome || 0)) * 0.3),
+        researchIncome: n.researchIncome || 0,
+        buildingUpkeep: {
+          improvements: n.buildingUpkeep?.improvements || 0,
+          projects: n.buildingUpkeep?.projects || 0,
+          wonders: n.buildingUpkeep?.wonders || 0,
+        },
+        totalBills: Math.floor(
+          (n.calculateDailyMaintenanceCosts().money * (n.motionModifiers?.upkeep || 1))
+          + (n.buildingUpkeep?.improvements || 0)
+          + (n.buildingUpkeep?.projects || 0)
+          + (n.buildingUpkeep?.wonders || 0)
+        ),
       },
       alliances,
       canFoundAlliance: world.canFound(n),
@@ -374,8 +405,8 @@ class ViewManager {
         spending: world.state.worldBank.spending || {},
         dominance: world.state.worldBank.dominance || {},
         // Server-authoritative loan limit (spec world-bank-fix, Requirement 4.3):
-        // max(90 × taxRevenue, 250_000) minus active-loan owed total, min 0.
-        // The client modal renders this number verbatim — no client recomputation.
+        // max(90 � taxRevenue, 250_000) minus active-loan owed total, min 0.
+        // The client modal renders this number verbatim � no client recomputation.
         loanLimit: world.loanLimitFor ? world.loanLimitFor(n) : 0,
                 avgCurrencyRate: world.worldAvgCurrencyRate ? world.worldAvgCurrencyRate(n.currency || 'aurel') : 100_000,
                 costModifier: world.currencyCostModifier ? world.currencyCostModifier(n) : 1.0,
@@ -414,6 +445,7 @@ class ViewManager {
       },
       globalWorld:         world.diseaseMgr.computeGlobalWorld(),
       notifications: this.getNotifications(id),
+      adminNotificationCount: world.state.accounts?.[id]?.pendingAdminNotifs || 0,
       goals: goalsSlice(world.goalSystems.get(id)),
       // Market/Elite self-only slice (Task 9.1, Req 9.2, 10.2, 10.3).
       // lifetimeSpendUsdCents is ONLY present in this owner payload;
@@ -428,7 +460,7 @@ class ViewManager {
     const n = world.nation(nationId).nation;
     const notifications = [];
 
-    // Active situations from nation rule state — read from both legacy flat arrays
+    // Active situations from nation rule state � read from both legacy flat arrays
     // and the new n.events.active structure populated by server-side spawning
     const nationSituations = [
       ...(n.nationSituations || []),

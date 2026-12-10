@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -71,7 +71,7 @@ function text(value, name, max = 100, min = 1) {
     typeof value === "string" &&
       value.trim().length >= min &&
       value.trim().length <= max,
-    `${name} must contain ${min}â€“${max} characters`,
+    `${name} must contain ${min}–${max} characters`,
   );
   return value.trim();
 }
@@ -98,16 +98,16 @@ const unitUpkeep = {
   nukes: { group: 1, money: 5000 },
 };
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═════════════════════════════════════════════════════════════════════════════
 // CURRENCY & LOTTERY CONSTANTS
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═════════════════════════════════════════════════════════════════════════════
 const CURRENCIES = {
-  aurel: { key: 'aurel', name: 'Aurel', abbrev: 'AUR', symbol: 'â‚³', baseRate: 100 },
-  velt: { key: 'velt', name: 'Velt', abbrev: 'VLT', symbol: 'âœ¦', baseRate: 100 },
-  krona: { key: 'krona', name: 'Krona', abbrev: 'KRN', symbol: 'â‚­', baseRate: 100 },
-  drachma: { key: 'drachma', name: 'Drachma', abbrev: 'DRM', symbol: 'Ã°', baseRate: 100 },
-  sovereign: { key: 'sovereign', name: 'Sovereign', abbrev: 'SOV', symbol: 'êœ±', baseRate: 100 },
-  talon: { key: 'talon', name: 'Talon', abbrev: 'TLN', symbol: 'â‚®', baseRate: 100 },
+  aurel: { key: 'aurel', name: 'Aurel', abbrev: 'AUR', symbol: '₳', baseRate: 100 },
+  velt: { key: 'velt', name: 'Velt', abbrev: 'VLT', symbol: '✦', baseRate: 100 },
+  krona: { key: 'krona', name: 'Krona', abbrev: 'KRN', symbol: '₭', baseRate: 100 },
+  drachma: { key: 'drachma', name: 'Drachma', abbrev: 'DRM', symbol: 'ð', baseRate: 100 },
+  sovereign: { key: 'sovereign', name: 'Sovereign', abbrev: 'SOV', symbol: 'ꜱ', baseRate: 100 },
+  talon: { key: 'talon', name: 'Talon', abbrev: 'TLN', symbol: '₮', baseRate: 100 },
 };
 
 var PET_ICONS = [
@@ -239,11 +239,13 @@ class World {
         debugErrors: [],
         moderationHistory: [],
         citizens: {},
+        grantLog: [],
+        multiAccountFlags: [],
       },
     );
-    // â”€â”€ One-time population seed migration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── One-time population seed migration ─────────────────────────────────────
     // Runs once to seed nations that were created before the new formula
-    // (land Ã— infra Ã— age based, tech as multiplier) was introduced.
+    // (land × infra × age based, tech as multiplier) was introduced.
     // The popSeed flag in world.state.migrations prevents re-running.
     if (!this.state.migrations?.popSeed) {
         let seeded = 0;
@@ -262,7 +264,7 @@ class World {
         this.save();
         if (seeded > 0) console.log(`popSeed migration: seeded population for ${seeded} nations`);
     }
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ───────────────────────────────────────────────────────────────────────────
     this.advance(now());
   }
   restore(state) {
@@ -272,6 +274,11 @@ class World {
     this.state.electionVotes ||= {};
     this.state.aid ||= {};
     this.state.citizens ||= {};
+    this.state.bugReports ||= [];
+    this.state.debugErrors ||= [];
+    this.state.moderationHistory ||= [];
+    this.state.grantLog ||= [];
+    this.state.multiAccountFlags ||= [];
     this.state.lottery ||= { pool: 0, tickets: {}, nextTicketId: 1, drawings: [], currentDrawing: null, lastDrawing: null };
     if (!this.state.lottery.seeded10M) {
       this.state.lottery.pool = Math.max(this.state.lottery.pool || 0, 10_000_000);
@@ -383,7 +390,7 @@ class World {
         if (!session || session.expires <= now) continue;
         const accountId = session.id;
         if (accountId && this.state.accounts[accountId] && !this.state.nations?.[accountId]) {
-          // Account exists but has no nation ï¿½ expire this session so the
+          // Account exists but has no nation � expire this session so the
           // user is routed to nation setup on their next visit.
           session.expires = 0;
         }
@@ -637,9 +644,9 @@ class World {
     }
     return factions;
   }
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ═════════════════════════════════════════════════════════════════════════════
   // CURRENCY RATES
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ════════════════════════════════════════════════════════════════════════════
   getCurrencyRate(currencyKey) {
     const rates = (this.state.worldBank && this.state.worldBank.currencyRates) || {};
     const cfg = CURRENCIES[currencyKey];
@@ -654,11 +661,11 @@ class World {
     }
     return out;
   }
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ═════════════════════════════════════════════════════════════════════════════
   // MULTI-CURRENCY PAYMENT CORE (world-bank-fix, Task 1.2)
   // One foreign-currency point is worth its live rate in aurel.
   // currencyBalances.aurel counts 1:1 with money.
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ═════════════════════════════════════════════════════════════════════════════
   balanceFor(n) {
     let value = Math.max(0, n.money || 0);
     const balances = n.currencyBalances;
@@ -740,11 +747,11 @@ class World {
       (n.currencyBalances[primary] || 0) + Math.floor(amount / rate);
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ═════════════════════════════════════════════════════════════════════════════
   // LOAN LIMIT (world-bank-fix, Task 4.2)
   // Returns the remaining credit available to a nation:
-  //   max(90 Ã— floor(taxRevenue), 250_000) âˆ’ total owed on active loans, min 0
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  //   max(90 × floor(taxRevenue), 250_000) − total owed on active loans, min 0
+  // ═════════════════════════════════════════════════════════════════════════════
   loanLimitFor(n) {
     const cap = Math.max(90 * Math.floor(n.taxRevenue || 0), 250_000);
     const activeOwed = (n.loans || [])
@@ -753,14 +760,14 @@ class World {
     return Math.max(0, cap - activeOwed);
   }
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ═════════════════════════════════════════════════════════════════════════════
   // AUTO REPAYMENTS (world-bank-fix, Task 5.2)
-  // Per-turn, per-nation: pay floor(taxRevenue Ã— 0.15) split across active loans
-  // proportionally by owed amount; interest (payment Ã— loan.rate) routes into
+  // Per-turn, per-nation: pay floor(taxRevenue × 0.15) split across active loans
+  // proportionally by owed amount; interest (payment × loan.rate) routes into
   // world.state.lottery.pool; payments clamped to available multi-currency funds.
   //
   // Algorithm 4 from design.md.
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ═════════════════════════════════════════════════════════════════════════════
   processAutoRepayments(n) {
     const active = (n.loans || []).filter((l) => l.status === 'active' && l.owed > 0);
     if (active.length === 0) return;
@@ -800,7 +807,7 @@ class World {
   }
 
 
-  // ── Currency cost modifier (spec: currency-investment, Tasks 8/9/10) ────────
+  // -- Currency cost modifier (spec: currency-investment, Tasks 8/9/10) --------
   // Returns the arithmetic mean of the 5 currencies OTHER than excludeKey.
   // The player's own currency is excluded so it doesn't contaminate the benchmark.
   worldAvgCurrencyRate(excludeKey) {
@@ -1099,7 +1106,7 @@ class World {
           }
           if (this.state.startedAt + (this.state.day + 1) * HOUR <= at) {
             this.state.day++;
-            // Currency rates update once per game-day (not per nation) â€”
+            // Currency rates update once per game-day (not per nation) —
             // runs before the per-nation processTurn loop below so every
             // nation's turn sees this day's live rates.
             try {
@@ -1193,7 +1200,7 @@ class World {
       this.refresh(r);
     }
     // Staged resource system: mineral production, stage aging, 2:1 transitions,
-    // and food/water production (plan Â§10.5)
+    // and food/water production (plan §10.5)
     r.resourceSystem.processTurn(n);
     r.resourceSystem.processFoodWater(n);
     this.refresh(r);
@@ -1205,7 +1212,7 @@ class World {
     // Track login streak - treat processTurn as daily login activity
     this.loginMgr.updateLoginDate(n);
     this.loginMgr.grantLoginChest(n);
-    // Elite day processing (market-elite-tokens, Req 7.5/7.7) — tenure + grace eval
+    // Elite day processing (market-elite-tokens, Req 7.5/7.7) � tenure + grace eval
     if (this.marketMgr) this.marketMgr.processEliteDay(this.processingAt ?? this.clock());
     // Award XP for resource production (raw and manufactured per mineral)
     try {
@@ -1248,19 +1255,52 @@ class World {
     let costs = { money: upkeep.money };
     for (const key of Object.keys(costs))
       costs[key] *= n.motionModifiers.upkeep;
-    // Add building upkeep ï¿½ apply gov/religion landUpkeepModifier and infraUpkeepModifier
+    // Add building upkeep � apply gov/religion landUpkeepModifier and infraUpkeepModifier
     let buildingUpkeepTotal = 0;
     // Improvements: small upkeep (reduced by landUpkeepModifier from gov/religion)
     buildingUpkeepTotal += ((n.improvements ? Object.values(n.improvements).reduce((a,b)=>a+b,0) : 0) * 25000) * (n.landUpkeepModifier || 1);
     // Projects: medium upkeep (reduced by infraUpkeepModifier from gov/religion)
     buildingUpkeepTotal += ((n.projects ? Object.values(n.projects).reduce((a,b)=>a+b,0) : 0) * 125000) * (n.infraUpkeepModifier || 1);
-    // Wonders: high upkeep (no modifier ï¿½ wonders are always full cost)
+    // Wonders: high upkeep (no modifier � wonders are always full cost)
     buildingUpkeepTotal += (n.wonders ? Object.values(n.wonders).reduce((a,b)=>a+b,0) : 0) * 625000;
     costs.money += buildingUpkeepTotal * (n.motionModifiers.upkeep || 1);
+    // Bill stacking: pay if affordable, otherwise accumulate with growing penalty
     n.militaryMaintenanceDeficit = this.affordability(n, costs).length > 0;
-    if (!n.militaryMaintenanceDeficit) this.pay(n, costs);
-    n.money += Math.floor((n.taxRevenue + n.researchIncome) * 0.3);
-    n.totalTaxEarned += Math.floor(n.taxRevenue * 0.3);
+    if (!n.militaryMaintenanceDeficit) {
+      this.pay(n, costs);
+    } else {
+      n.stackedBills = (n.stackedBills || 0) + Math.floor(costs.money);
+      n.stackedBillsTurns = (n.stackedBillsTurns || 0) + 1;
+    }
+    // Apply compound interest on stacked bills once past BILL_STACK_THRESHOLD (24 turns)
+    if ((n.stackedBills || 0) > 0 && window.WorldBankSystem && (n.stackedBillsTurns || 0) >= 24) {
+      const billRate = window.WorldBankSystem.calculateBillInterestRate(n);
+      n.lastBillInterestRate = billRate;
+      const billInterest = window.WorldBankSystem.calculateBillInterest(n.stackedBills, n.stackedBillsTurns, billRate);
+      if (billInterest > 0) {
+        n.stackedBills += Math.floor(billInterest);
+        if (this.state.lottery) this.state.lottery.pool = (this.state.lottery.pool || 0) + Math.floor(billInterest);
+      }
+    }
+    // Clear deficit flag and counter when bills are fully paid off
+    if ((n.stackedBills || 0) === 0) {
+      n.militaryMaintenanceDeficit = false;
+      n.stackedBillsTurns = 0;
+    }
+    // Tax stacking: accumulate instead of auto-crediting � player must collect via collectTaxes action
+    const thisTurnTax = Math.floor((n.taxRevenue + (n.researchIncome || 0)) * 0.3);
+    n.stackedTaxes = (n.stackedTaxes || 0) + thisTurnTax;
+    n.stackedTaxesTurns = (n.stackedTaxesTurns || 0) + 1;
+    // Apply compound interest on stacked taxes once past TAX_STACK_THRESHOLD (12 turns)
+    if (window.WorldBankSystem && (n.stackedTaxesTurns || 0) >= 12) {
+      const taxRate = window.WorldBankSystem.calculateTaxInterestRate(n);
+      n.lastTaxInterestRate = taxRate;
+      const taxInterest = window.WorldBankSystem.calculateTaxInterest(n.stackedTaxes, n.stackedTaxesTurns, taxRate);
+      if (taxInterest > 0) {
+        n.stackedTaxes += Math.floor(taxInterest);
+        if (this.state.lottery) this.state.lottery.pool = (this.state.lottery.pool || 0) + Math.floor(taxInterest);
+      }
+    }
     const limits = this.buildingMgr.limits(r);
     const production = {
       missiles:

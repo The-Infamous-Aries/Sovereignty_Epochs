@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 const { clone } = require("./rules");
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
@@ -493,7 +493,7 @@ class ActionDispatcher {
           if (key === 'musicVolume') {
             check(
               Number.isInteger(value) && value >= 0 && value <= 100,
-              'musicVolume must be an integer 0â€“100'
+              'musicVolume must be an integer 0–100'
             );
           }
         } else if (group === 'customImages') {
@@ -624,6 +624,27 @@ class ActionDispatcher {
         const goalSys = world.goalSystems.get(r.nation.id);
         check(goalSys, 'Goal system not found for this account');
         goalSys.refreshGoals(period);
+        break;
+      }
+      case "collectTaxes": {
+        const stacked = Math.floor(n.stackedTaxes || 0);
+        check(stacked > 0, "No taxes to collect");
+        n.money += stacked;
+        n.totalTaxEarned = (n.totalTaxEarned || 0) + stacked;
+        n.stackedTaxes = 0;
+        n.stackedTaxesTurns = 0;
+        n.lastTaxInterestRate = 0;
+        break;
+      }
+      case "payBills": {
+        const stackedDue = Math.floor(n.stackedBills || 0);
+        check(stackedDue > 0 || n.militaryMaintenanceDeficit, "No bills due");
+        check(n.money >= stackedDue, "Insufficient funds to pay bills");
+        n.money -= stackedDue;
+        n.stackedBills = 0;
+        n.stackedBillsTurns = 0;
+        n.lastBillInterestRate = 0;
+        n.militaryMaintenanceDeficit = false;
         break;
       }
       default:

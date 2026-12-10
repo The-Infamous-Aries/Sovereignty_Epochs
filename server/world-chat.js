@@ -28,6 +28,12 @@ class ChatManager {
     const n = r.nation,
       id = n.id,
       now = world.clock();
+    // Chat-mute enforcement (admin-moderation-system)
+    if (n.mutedChat && n.mutedChat > now) {
+      world.check(false, `You are muted from chat until ${new Date(n.mutedChat).toUTCString()}.`);
+    }
+    // Lazy expiry
+    if (n.mutedChat && n.mutedChat <= now) { n.mutedChat = 0; }
     world.check(
       ["world", "alliance", "private"].includes(data.channel),
       "Invalid channel",
@@ -78,6 +84,11 @@ class ChatManager {
     const n = r.nation,
       id = n.id,
       now = world.clock();
+    // Forum-mute enforcement (admin-moderation-system)
+    if (n.mutedForum && n.mutedForum > now) {
+      world.check(false, `You are muted from posting until ${new Date(n.mutedForum).toUTCString()}.`);
+    }
+    if (n.mutedForum && n.mutedForum <= now) { n.mutedForum = 0; }
     world.check(
       Object.values(world.state.articles).filter(
         (a) => a.author === id && a.createdAt > now - HOUR,
@@ -136,6 +147,11 @@ class ChatManager {
     const n = r.nation,
       id = n.id,
       now = world.clock();
+    // Forum-mute enforcement (admin-moderation-system)
+    if (n.mutedForum && n.mutedForum > now) {
+      world.check(false, `You are muted from posting until ${new Date(n.mutedForum).toUTCString()}.`);
+    }
+    if (n.mutedForum && n.mutedForum <= now) { n.mutedForum = 0; }
     const a = world.state.articles[data.id];
     world.check(a, "Article not found");
     world.check(a.comments.length < 500, "Comment limit reached");
