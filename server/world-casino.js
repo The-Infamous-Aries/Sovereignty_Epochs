@@ -351,6 +351,7 @@ class CasinoManager {
     if (result.ok) {
       world.refresh(r);
       casino.games.blackjack.spent = (casino.games.blackjack.spent || 0) + betBeforeDouble;
+      casino.games.blackjack.doubleDowns = (casino.games.blackjack.doubleDowns || 0) + 1;
     }
     return result;
   }
@@ -379,6 +380,7 @@ class CasinoManager {
     if (result.ok) {
       world.refresh(r);
       casino.games.blackjack.spent = (casino.games.blackjack.spent || 0) + betBeforeSplit;
+      casino.games.blackjack.splits = (casino.games.blackjack.splits || 0) + 1;
     }
     return result;
   }
