@@ -1135,6 +1135,7 @@ function createServer(options = {}) {
                   } else {
                     world.awardXP(r, 'getTarotReading', 1);
                   }
+                  world.tutorialTaskProgress(r, 'getTarotReading', 1);
                 }
               } catch (xpErr) {
                 console.error('XP award after tarot read failed:', xpErr.message);
@@ -1167,6 +1168,21 @@ function createServer(options = {}) {
                   } else if (game === "gamblerDice" && (action === "joinTable" || action === "placeBet" || action === "rollDice" || action === "passDice")) {
                     world.awardXP(r, 'playGamblersDice', 1);
                   }
+                  // Track distinct casino games played for tutorial task
+                  try {
+                    const r = world.rules?.get(auth.id);
+                    if (r) {
+                      const ts = world.state.tutorialState || (world.state.tutorialState = {});
+                      const ns = ts[auth.id] || (ts[auth.id] = { seen: {}, claimed: {}, taskProgress: {} });
+                      ns.casinoGamesPlayed = ns.casinoGamesPlayed || [];
+                      if (!ns.casinoGamesPlayed.includes(game)) {
+                        ns.casinoGamesPlayed.push(game);
+                      }
+                      if (ns.casinoGamesPlayed.length >= 5) {
+                        ns.taskProgress.playCasinoGames = 1;
+                      }
+                    }
+                  } catch (cgErr) { console.error('Tutorial casino tracking failed:', cgErr.message); }
                 }
               } catch (xpErr) {
                 console.error('XP award after fortune action failed:', xpErr.message);
