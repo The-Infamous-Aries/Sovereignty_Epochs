@@ -208,6 +208,14 @@ class BlackjackSystem {
             casinoSystem.addToPool(amount, 'blackjack');
         }
 
+        // Track bankruptcy if money goes to 0 after bet
+        if (casino && casino.games) {
+            if ((nation.money || 0) === 0) {
+                casino.games.blackjack.bankruptcies = (casino.games.blackjack.bankruptcies || 0) + 1;
+                nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+            }
+        }
+
         // Transition table to betting if waiting
         if (table.status === 'waiting') {
             table.status = 'betting';
@@ -471,6 +479,16 @@ class BlackjackSystem {
             casinoSystem.addToPool(activeBet, 'blackjack_double');
         }
 
+        // Track double down stat
+        const casino = nation.casino;
+        if (casino && casino.games) {
+            casino.games.blackjack.doubleDowns = (casino.games.blackjack.doubleDowns || 0) + 1;
+            if ((nation.money || 0) === 0) {
+                casino.games.blackjack.bankruptcies = (casino.games.blackjack.bankruptcies || 0) + 1;
+                nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+            }
+        }
+
         if (seat.activeHand === 'split' && seat.splitHand) {
             seat.splitHand.bet = seat.splitHand.bet * 2;
             seat.splitHand.hasDoubled = true;
@@ -527,6 +545,16 @@ class BlackjackSystem {
         nation.money = money - splitBet;
         if (casinoSystem) {
             casinoSystem.addToPool(splitBet, 'blackjack_split');
+        }
+
+        // Track split stat
+        const casino = nation.casino;
+        if (casino && casino.games) {
+            casino.games.blackjack.splits = (casino.games.blackjack.splits || 0) + 1;
+            if ((nation.money || 0) === 0) {
+                casino.games.blackjack.bankruptcies = (casino.games.blackjack.bankruptcies || 0) + 1;
+                nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+            }
         }
 
         const secondCard = seat.hand.pop(); // Remove second card from original hand

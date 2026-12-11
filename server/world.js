@@ -916,6 +916,15 @@ class World {
           if (election.status === "scheduled" && election.opensAt <= at)
             election.status = "voting";
           if (election.status === "voting" && election.endsAt <= at) {
+            // Track votes cast
+            for (const [voterId, targets] of Object.entries(this.state.electionVotes)) {
+              const voterRule = this.rules.get(voterId);
+              if (voterRule) {
+                const voterNation = voterRule.nation;
+                voterNation.statistics.votesCasted = (voterNation.statistics.votesCasted || 0) + (targets?.length || 0);
+              }
+            }
+            
             for (const [faction, c] of Object.entries(this.congress(at))) {
               const ballots = Object.entries(this.state.electionVotes)
                 .filter(([id]) => {
@@ -939,6 +948,9 @@ class World {
                 election.representatives[faction].forEach((repId) => {
                   const repR = this.rules.get(repId);
                   if (repR) {
+                    // Track times elected to congress
+                    repR.nation.statistics.timesElectedCongress = (repR.nation.statistics.timesElectedCongress || 0) + 1;
+                    
                     const sys = this.goalSystems.get(repId);
                     if (sys) sys.awardXP('electedCongress', 1, { faction, electedAt: now });
                   }

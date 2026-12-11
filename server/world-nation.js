@@ -437,6 +437,27 @@ class NationManager {
       world.edictSystem.applyEdictEffects(n);
     }
   }
+
+  setPrivacyAction(r, data) {
+    const n = r.nation;
+    const { showWarStats, showPoliticsStats, showCasinoStats, showSportsStats, showWrestlingStats, showOnLeaderboards } = data;
+    n.privacy = n.privacy || {
+      showWarStats: true,
+      showPoliticsStats: true,
+      showCasinoStats: true,
+      showSportsStats: true,
+      showWrestlingStats: true,
+      showOnLeaderboards: true,
+    };
+    if (typeof showWarStats === 'boolean') n.privacy.showWarStats = showWarStats;
+    if (typeof showPoliticsStats === 'boolean') n.privacy.showPoliticsStats = showPoliticsStats;
+    if (typeof showCasinoStats === 'boolean') n.privacy.showCasinoStats = showCasinoStats;
+    if (typeof showSportsStats === 'boolean') n.privacy.showSportsStats = showSportsStats;
+    if (typeof showWrestlingStats === 'boolean') n.privacy.showWrestlingStats = showWrestlingStats;
+    if (typeof showOnLeaderboards === 'boolean') n.privacy.showOnLeaderboards = showOnLeaderboards;
+    world.refresh(r);
+    return { ok: true, privacy: n.privacy };
+  }
 }
 
 module.exports = { NationManager };

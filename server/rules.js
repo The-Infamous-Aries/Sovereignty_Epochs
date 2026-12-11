@@ -200,6 +200,7 @@ function createRules(day = 0, saved) {
       titles: [...rules.player.titles],
       activeEffects: [...rules.player.activeEffects],
     }),
+    casino: clone(rules.casino),
   });
   return rules;
 }

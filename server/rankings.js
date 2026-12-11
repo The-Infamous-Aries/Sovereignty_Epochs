@@ -78,6 +78,161 @@ const metrics = {
     kind: "counter",
     unit: "misses",
   },
+  // War stats
+  totalOutgoingWarDamage: {
+    name: "Most Outgoing War Damage",
+    set: 6,
+    kind: "peak",
+    unit: "damage",
+  },
+  totalIncomingWarDamage: {
+    name: "Most Incoming War Damage",
+    set: 6,
+    kind: "peak",
+    unit: "damage",
+  },
+  soldiersUsedInWars: {
+    name: "Most Soldiers Used in Wars",
+    set: 6,
+    kind: "counter",
+    unit: "soldiers",
+  },
+  tanksUsedInWars: {
+    name: "Most Tanks Used in Wars",
+    set: 6,
+    kind: "counter",
+    unit: "tanks",
+  },
+  aircraftUsedInWars: {
+    name: "Most Aircraft Used in Wars",
+    set: 6,
+    kind: "counter",
+    unit: "aircraft",
+  },
+  shipsUsedInWars: {
+    name: "Most Ships Used in Wars",
+    set: 6,
+    kind: "counter",
+    unit: "ships",
+  },
+  totalMissilesSent: {
+    name: "Most Missiles Sent",
+    set: 6,
+    kind: "counter",
+    unit: "missiles",
+  },
+  totalNukesSent: {
+    name: "Most Nukes Sent",
+    set: 6,
+    kind: "counter",
+    unit: "nukes",
+  },
+  missilesBlocked: {
+    name: "Most Missiles Blocked",
+    set: 6,
+    kind: "counter",
+    unit: "interceptions",
+  },
+  nukesBlocked: {
+    name: "Most Nukes Blocked",
+    set: 6,
+    kind: "counter",
+    unit: "interceptions",
+  },
+  // Politics stats
+  timesElectedCongress: {
+    name: "Most Times Elected to Congress",
+    set: 7,
+    kind: "counter",
+    unit: "elections",
+  },
+  votesCasted: {
+    name: "Most Votes Cast",
+    set: 7,
+    kind: "counter",
+    unit: "votes",
+  },
+  newsPostings: {
+    name: "Most News Postings",
+    set: 7,
+    kind: "counter",
+    unit: "articles",
+  },
+  // Casino stats
+  casinoTotalWinnings: {
+    name: "Highest Casino Winnings",
+    set: 8,
+    kind: "peak",
+    unit: "money",
+  },
+  casinoTotalLosings: {
+    name: "Highest Casino Losses",
+    set: 8,
+    kind: "peak",
+    unit: "money",
+  },
+  casinoBankruptcies: {
+    name: "Most Casino Bankruptcies",
+    set: 8,
+    kind: "counter",
+    unit: "bankruptcies",
+  },
+  casinoBlackjacks: {
+    name: "Most Blackjacks",
+    set: 8,
+    kind: "counter",
+    unit: "blackjacks",
+  },
+  casinoBlackjackDoubleDowns: {
+    name: "Most Blackjack Double Downs",
+    set: 8,
+    kind: "counter",
+    unit: "double downs",
+  },
+  casinoBlackjackSplits: {
+    name: "Most Blackjack Splits",
+    set: 8,
+    kind: "counter",
+    unit: "splits",
+  },
+  // Sports stats
+  sportsTotalFans: {
+    name: "Most Sports Fans",
+    set: 9,
+    kind: "peak",
+    unit: "fans",
+  },
+  sportsPlayersDrafted: {
+    name: "Most Players Drafted",
+    set: 9,
+    kind: "counter",
+    unit: "players",
+  },
+  sportsTournamentWins: {
+    name: "Most Sports Tournaments Won",
+    set: 9,
+    kind: "counter",
+    unit: "tournaments",
+  },
+  sportsWorldTournamentWins: {
+    name: "Most World Sports Tournaments Won",
+    set: 9,
+    kind: "counter",
+    unit: "world tournaments",
+  },
+  // Wrestling stats
+  wrestlersDrafted: {
+    name: "Most Wrestlers Drafted",
+    set: 10,
+    kind: "counter",
+    unit: "wrestlers",
+  },
+  fiveStarMatches: {
+    name: "Most Five-Star Matches",
+    set: 10,
+    kind: "counter",
+    unit: "matches",
+  },
 };
 const periods = { week: "Weekly", month: "Monthly", year: "Yearly" };
 const DAY = 86400000;
@@ -114,6 +269,36 @@ const values = (r) => ({
   missileMisses: r.nation.statistics.missileMisses || 0,
   nukeHits: r.nation.statistics.nukeHits || 0,
   nukeMisses: r.nation.statistics.nukeMisses || 0,
+  // War stats
+  totalOutgoingWarDamage: r.nation.statistics.totalOutgoingWarDamage || 0,
+  totalIncomingWarDamage: r.nation.statistics.totalIncomingWarDamage || 0,
+  soldiersUsedInWars: r.nation.statistics.soldiersUsedInWars || 0,
+  tanksUsedInWars: r.nation.statistics.tanksUsedInWars || 0,
+  aircraftUsedInWars: r.nation.statistics.aircraftUsedInWars || 0,
+  shipsUsedInWars: r.nation.statistics.shipsUsedInWars || 0,
+  totalMissilesSent: r.nation.statistics.totalMissilesSent || 0,
+  totalNukesSent: r.nation.statistics.totalNukesSent || 0,
+  missilesBlocked: r.nation.statistics.missilesBlocked || 0,
+  nukesBlocked: r.nation.statistics.nukesBlocked || 0,
+  // Politics stats
+  timesElectedCongress: r.nation.statistics.timesElectedCongress || 0,
+  votesCasted: r.nation.statistics.votesCasted || 0,
+  newsPostings: r.nation.statistics.newsPostings || 0,
+  // Casino stats
+  casinoTotalWinnings: r.nation.statistics.casinoTotalWinnings || 0,
+  casinoTotalLosings: r.nation.statistics.casinoTotalLosings || 0,
+  casinoBankruptcies: r.nation.statistics.casinoBankruptcies || 0,
+  casinoBlackjacks: r.nation.statistics.casinoBlackjacks || 0,
+  casinoBlackjackDoubleDowns: r.nation.statistics.casinoBlackjackDoubleDowns || 0,
+  casinoBlackjackSplits: r.nation.statistics.casinoBlackjackSplits || 0,
+  // Sports stats
+  sportsTotalFans: r.nation.statistics.sportsTotalFans || 0,
+  sportsPlayersDrafted: r.nation.statistics.sportsPlayersDrafted || 0,
+  sportsTournamentWins: r.nation.statistics.sportsTournamentWins || 0,
+  sportsWorldTournamentWins: r.nation.statistics.sportsWorldTournamentWins || 0,
+  // Wrestling stats
+  wrestlersDrafted: r.nation.statistics.wrestlersDrafted || 0,
+  fiveStarMatches: r.nation.statistics.fiveStarMatches || 0,
 });
 const finite = (value) => (Number.isFinite(value) ? Math.max(0, value) : 0);
 const map = (fn) =>
@@ -196,6 +381,8 @@ function view(world, requester) {
   for (const [id, r] of world.rules) {
     // Honor the existing public-statistics preference, including aggregate history.
     if (!r.player.settings.privacy.showStatistics) continue;
+    // Honor nation privacy settings - check if nation wants to show on leaderboards
+    if (!r.nation.privacy?.showOnLeaderboards) continue;
     const entry = JSON.parse(JSON.stringify(world.state.rankings.nations[id]));
     if (!entry) continue;
     for (const period of Object.keys(periods)) roll(entry, period, at);

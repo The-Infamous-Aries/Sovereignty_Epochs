@@ -543,7 +543,7 @@ class SovereignWheelSystem {
                 break;
 
             case 'bad':
-                payout = this._applyBadSlice(nation, sliceResult);
+                payout = this._applyBadSlice(nation, sliceResult, casino);
                 messages.push(`BAD SLICE: ${sliceResult.effect}`);
                 break;
 
@@ -611,13 +611,21 @@ class SovereignWheelSystem {
         return { result: sliceResult, payout, messages };
     }
 
-    _applyBadSlice(nation, slice) {
+    _applyBadSlice(nation, slice, casino) {
         const money = nation.money || 0;
         let loss = 0;
         if (slice.lossPct !== undefined) {
             loss = Math.floor(money * slice.lossPct);
         }
-        nation.money = Math.max(0, money - loss);
+        const newMoney = Math.max(0, money - loss);
+        
+        // Track bankruptcy specifically when BANKRUPTCY slice is hit
+        if (slice.name === 'BANKRUPTCY') {
+            casino.games.wheel.bankruptcies = (casino.games.wheel.bankruptcies || 0) + 1;
+            nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+        }
+        
+        nation.money = newMoney;
         return -loss;
     }
 

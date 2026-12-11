@@ -110,6 +110,8 @@ class ChatManager {
     saveArticle(world.state.articles[articleId]).catch(err =>
       console.error("Failed to persist article:", err.message),
     );
+    // Track news postings
+    n.statistics.newsPostings = (n.statistics.newsPostings || 0) + 1;
     world.tutorialTaskProgress(r, 'postNews', 1);
     return articleId;
   }

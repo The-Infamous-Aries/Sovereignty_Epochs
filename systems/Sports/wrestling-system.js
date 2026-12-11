@@ -726,6 +726,12 @@ var oldChampionId = title.championId;
         }
 var narrative = this.generateMatchText(match, winner, grade, titleChanged);
 
+        // Track five-star matches for nation statistics
+        const gradeNum = parseFloat(grade) || 0;
+        if (gradeNum >= 5.0) {
+            nation.statistics.fiveStarMatches = (nation.statistics.fiveStarMatches || 0) + 1;
+        }
+
         return {
             ...match,
             winnerId: winner.id,
@@ -1522,12 +1528,15 @@ var wrestler = {
             rivalries: [],
         };
 
-        nation.money -= wrestler.salary;
+nation.money -= wrestler.salary;
         promotion.roster[wrestlerId] = true;
         this.wrestlers.set(wrestlerId, wrestler);
+        
+        // Track wrestlers drafted for nation statistics
+        nation.statistics.wrestlersDrafted = (nation.statistics.wrestlersDrafted || 0) + 1;
 
         // Remove from draft board
-var board = draftSystem.draftBoards.get('wrestling');
+        var board = draftSystem.draftBoards.get('wrestling');
         if (board) board.delete(playerId);
 
         if (typeof EventBus !== 'undefined') {

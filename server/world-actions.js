@@ -628,6 +628,19 @@ class ActionDispatcher {
           r.player.settings[group] = r.player.settings[group] || {};
           r.player.settings[group][key] = value;
         }
+        
+        // Also update nation privacy settings if group is 'privacy'
+        if (group === 'privacy') {
+          r.nation.privacy = r.nation.privacy || {
+            showWarStats: true,
+            showPoliticsStats: true,
+            showCasinoStats: true,
+            showSportsStats: true,
+            showWrestlingStats: true,
+            showOnLeaderboards: true,
+          };
+          r.nation.privacy[key] = value;
+        }
         break;
       }
       case "treatyPropose":

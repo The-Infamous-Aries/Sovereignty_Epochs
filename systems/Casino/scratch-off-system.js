@@ -861,34 +861,18 @@ class ScratchOffSystem {
             return { ok: false, reason: `Insufficient funds. Need $${cost.toLocaleString()}, have $${currentMoney.toLocaleString()}` };
         }
 
-        // Deduct cost from nation and add to World Bank pool
+// Deduct cost from nation and add to World Bank pool
         nation.money = currentMoney - cost;
         if (casinoSystem) {
             casinoSystem.addToPool(cost, 'scratch_off_wager');
         }
 
-        // Create card instance (copy with revealed state reset)
-        const cardInstance = {
-            id: cardDef.id,
-            type: cardDef.type,
-            tier: cardDef.tier,
-            stage: cardDef.stage,
-            mineral: cardDef.mineral,
-            cost: cardDef.cost,
-            isWinner: cardDef.isWinner,
-            prize: cardDef.prize,
-            prizeMultiplier: cardDef.prizeMultiplier,
-            gridSize: cardDef.gridSize,
-            symbols: [...cardDef.symbols],
-            revealed: new Array(cardDef.gridSize).fill(false),
-            purchasedAt: Date.now(),
-            revealedCount: 0,
-            won: false,
-            claimed: false,
-            prizeType: null,
-        };
-
+        // Track bankruptcy if money goes to 0 after scratch-off purchase
         const casino = nation.casino;
+        if ((nation.money || 0) === 0) {
+            casino.games.scratchOff.bankruptcies = (casino.games.scratchOff.bankruptcies || 0) + 1;
+            nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+        }
         if (!casino.scratchOffCards) casino.scratchOffCards = [];
         casino.scratchOffCards.push(cardInstance);
 

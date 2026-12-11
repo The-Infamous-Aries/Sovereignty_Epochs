@@ -328,6 +328,11 @@ var poolIdx = league.draftPool.findIndex(p => p.id === playerId);
 
         // Track players drafted for award system
         nation.statistics.playersDrafted = (nation.statistics.playersDrafted || 0) + 1;
+        // Track per-team drafted players for per-sport breakdown
+        team.playersDrafted = (team.playersDrafted || 0) + 1;
+        
+        // Aggregate nation sport stats into nation statistics
+        this.aggregateNationSportStats(nationId);
 
         if (typeof EventBus !== 'undefined') {
             EventBus.emit('sports:playerDrafted', { leagueId, nationId, playerId, player, teamId: team.id });
@@ -577,17 +582,17 @@ var xp = this.teamPlayerSystem.awardGameXP(player, minutesPlayed, teamWon2, team
         }
     }
 
-    updateFansAfterGame(league, team1, team2, result) {
-var seatingLevel1 = team1.stadium.seating || 0;
-var seatingLevel2 = team2.stadium.seating || 0;
-var fanExpLevel1 = team1.stadium.fanExperience || 0;
-var fanExpLevel2 = team2.stadium.fanExperience || 0;
-var techLevel1 = team1.stadium.technologyCenter || 0;
-var techLevel2 = team2.stadium.technologyCenter || 0;
+updateFansAfterGame(league, team1, team2, result) {
+        var seatingLevel1 = team1.stadium.seating || 0;
+        var seatingLevel2 = team2.stadium.seating || 0;
+        var fanExpLevel1 = team1.stadium.fanExperience || 0;
+        var fanExpLevel2 = team2.stadium.fanExperience || 0;
+        var techLevel1 = team1.stadium.technologyCenter || 0;
+        var techLevel2 = team2.stadium.technologyCenter || 0;
 
         // Base fan gain per game
-var fanGain1 = 1000 + seatingLevel1 * 500;
-var fanGain2 = 1000 + seatingLevel2 * 500;
+        var fanGain1 = 1000 + seatingLevel1 * 500;
+        var fanGain2 = 1000 + seatingLevel2 * 500;
 
         // Fan experience bonus
         fanGain1 = Math.floor(fanGain1 * (1 + fanExpLevel1 * 0.1));
@@ -608,10 +613,14 @@ var fanGain2 = 1000 + seatingLevel2 * 500;
         team2.fans += fanGain2;
 
         // Track total sports fans for award system
-var nation1 = this.getNation(team1.nationId);
-var nation2 = this.getNation(team2.nationId);
+        var nation1 = this.getNation(team1.nationId);
+        var nation2 = this.getNation(team2.nationId);
         if (nation1) nation1.statistics.totalSportsFans = Math.max(nation1.statistics.totalSportsFans || 0, team1.fans);
         if (nation2) nation2.statistics.totalSportsFans = Math.max(nation2.statistics.totalSportsFans || 0, team2.fans);
+        
+        // Aggregate nation sport stats into nation statistics
+        this.aggregateNationSportStats(team1.nationId);
+        this.aggregateNationSportStats(team2.nationId);
     }
 
     // ═════════════════════════════════════════════════════════════════════
@@ -1875,9 +1884,9 @@ var spStats = stats[sp];
         }
     }
 
-    updateNationTournamentWin(nationId, sport, isWorld) {
+updateNationTournamentWin(nationId, sport, isWorld) {
         this.initNationSportStats(nationId);
-var stats = this.nationSportStats.get(nationId);
+        var stats = this.nationSportStats.get(nationId);
         if (isWorld) {
             stats[sport].worldTournamentsWon++;
             stats.overall.worldTournamentsWon++;
@@ -1885,12 +1894,45 @@ var stats = this.nationSportStats.get(nationId);
             stats[sport].tournamentsWon++;
             stats.overall.tournamentsWon++;
         }
+        // Aggregate nation sport stats into nation statistics
+        this.aggregateNationSportStats(nationId);
     }
 
     getNationSportStats(nationId, sport) {
         this.initNationSportStats(nationId);
         if (sport) return this.nationSportStats.get(nationId)[sport];
         return this.nationSportStats.get(nationId);
+    }
+
+    /**
+     * Aggregate all team stats into nation's statistics object
+     * @param {string} nationId - Nation ID
+     */
+    aggregateNationSportStats(nationId) {
+        const nation = this.getNation(nationId);
+        if (!nation) return;
+        
+        const nationTeams = this.teams.get(nationId);
+        if (!nationTeams) return;
+        
+        let totalFans = 0;
+        let totalPlayersDrafted = 0;
+        let tournamentWins = 0;
+        let worldTournamentWins = 0;
+        
+        for (const [sport, team] of Object.entries(nationTeams)) {
+            if (team) {
+                totalFans += team.fans || 0;
+                totalPlayersDrafted += team.playersDrafted || 0;
+                tournamentWins += team.stats.tournamentsWon || 0;
+                worldTournamentWins += team.stats.worldTournamentsWon || 0;
+            }
+        }
+        
+        nation.statistics.sportsTotalFans = totalFans;
+        nation.statistics.sportsPlayersDrafted = totalPlayersDrafted;
+        nation.statistics.sportsTournamentWins = tournamentWins;
+        nation.statistics.sportsWorldTournamentWins = worldTournamentWins;
     }
 
     getNationCoachRating(nationId, sport) {

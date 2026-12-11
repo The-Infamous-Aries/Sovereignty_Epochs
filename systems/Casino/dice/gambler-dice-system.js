@@ -476,6 +476,7 @@ class GamblerDiceSystem {
         const odds = computeBetOdds(betType, table.dieSize, table.diceCount, target);
 
         // Deduct money and add to pool
+        const money = nation.money || 0;
         nation.money = money - amount;
         if (casinoSystem) {
             casinoSystem.addToPool(amount, 'gamblerDice');
@@ -485,6 +486,15 @@ class GamblerDiceSystem {
                     table.jackpotPool += contrib;
                     casinoSystem.addToPool(contrib, 'gamblerDice_jackpot');
                 }
+            }
+        }
+
+        // Track bankruptcy if money goes to 0 after bet
+        const casino = nation.casino;
+        if (casino && casino.games) {
+            if ((nation.money || 0) === 0) {
+                casino.games.gamblerDice.bankruptcies = (casino.games.gamblerDice.bankruptcies || 0) + 1;
+                nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
             }
         }
 
@@ -563,6 +573,15 @@ class GamblerDiceSystem {
         nation.money = money - amount;
         if (casinoSystem) {
             casinoSystem.addToPool(amount, 'gamblerDice_p2p');
+        }
+
+        // Track bankruptcy if money goes to 0 after back bet
+        const casino = nation.casino;
+        if (casino && casino.games) {
+            if ((nation.money || 0) === 0) {
+                casino.games.gamblerDice.bankruptcies = (casino.games.gamblerDice.bankruptcies || 0) + 1;
+                nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+            }
         }
 
         const backerBet = new CasinoDiceBet({

@@ -913,20 +913,21 @@ var pnl = currentValue - inv.totalSpent;
 
     /**
      * Calculate the cost to purchase a new territory.
-     * Compounding cost: first territory cheap, scales upward.
+     * Linear growth: first territory cheap, scales upward steadily (18% per territory).
+     * Avoids exponential skyrocketing so mid-size nations can keep buying.
      *
      * @param {object} nation - The nation purchasing
      * @param {number} baseCost - Base cost for first territory (default 1000)
-     * @param {number} growthRate - Growth multiplier per territory (default 1.5)
+     * @param {number} growthRate - Linear growth increment per territory (default 0.18 = 18%)
      * @returns {object} { baseCost, taxAmount, totalCost, breakdown }
      */
-    calculateTerritoryPurchaseCost(nation, baseCost = 1000, growthRate = 1.5) {
+    calculateTerritoryPurchaseCost(nation, baseCost = 1000, growthRate = 0.18) {
         if (!nation) return { baseCost: 0, taxAmount: 0, totalCost: 0, breakdown: {} };
-var slotsOwned = nation.territorySlotsOwned || 0;
-var territoryIndex = slotsOwned + 1; // Next territory number
+        var slotsOwned = nation.territorySlotsOwned || 0;
+        var territoryIndex = slotsOwned + 1; // Next territory number
 
-        // Base compounding cost: first territory cheap, scales upward
-var baseTerritoryCost = Math.floor(baseCost * Math.pow(growthRate, territoryIndex - 1));
+        // Base linear cost: first territory cheap, scales upward steadily
+        var baseTerritoryCost = Math.floor(baseCost * (1 + growthRate * (territoryIndex - 1)));
 
         // Calculate tax multiplier based on multiple factors
 var taxBreakdown = this.calculateTerritoryTaxMultiplier(nation, baseTerritoryCost);

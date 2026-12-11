@@ -122,79 +122,71 @@ class ViewManager {
       );
     }
 
-    const nations = [...world.rules.values()].map((other) => ({
-      id: other.nation.id,
-      // Per-nation elite slice (design �View payload additions): the same
-      // computed entry object as eliteCosmetics[id] � no extra work.
-      elite: eliteCosmetics[other.nation.id],
-      name: other.nation.name,
-      leader: other.nation.leader,
-      factionKey: other.nation.factionKey,
-      allianceId: other.nation.allianceId,
-      acceptsMessages: other.player.settings.privacy.allowMessages,
-      lastActive: other.player.settings.privacy.showOnline
-        ? other.nation.lastActive || other.nation.founded
-        : null,
-      land: other.nation.land,
-      population: other.player.settings.privacy.showStatistics
-        ? other.nation.population
-        : null,
-      taxRevenue: other.player.settings.privacy.showStatistics
-        ? other.nation.taxRevenue
-        : null,
-      money: other.player.settings.privacy.showStatistics
-        ? other.nation.money
-        : null,
-      infra: other.player.settings.privacy.showStatistics
-        ? other.nation.infra
-        : null,
-      tech: other.player.settings.privacy.showStatistics
-        ? other.nation.tech
-        : null,
-      militaryStrength: other.player.settings.privacy.showStatistics
-        ? other.nation.militaryStrength
-        : null,
-      level: other.player.settings.privacy.showStatistics
-        ? other.player.level
-        : null,
-      legendaryLevel: other.player.settings.privacy.showStatistics
-        ? other.player.legendaryLevel
-        : null,
-      totalLegendaryLevels: other.player.settings.privacy.showStatistics
-        ? other.player.totalLegendaryLevels
-        : null,
-      relics: other.player.settings.privacy.showStatistics
-        ? (other.nation.relics || []).map(r => {
-            const def = RELICS.get(r.relicId);
-            return {
-              relicId: r.relicId,
-              name: def ? def.name : r.relicId,
-              icon: def ? def.icon : null,
-              weeksRemaining: r.weeksRemaining,
-            };
-          })
-        : null,
-      username: other.player.settings.privacy.showStatistics
-        ? other.player.username
-        : null,
-      aiPersonalityLabel: (() => {
-        const acc = world.state.accounts?.[other.nation.id];
-        if (!acc?.isAI || !acc?.aiTraits) return null;
-        const ORDER = ['Belligerence','Cunning','Diplomacy','Loyalty','Ambition','Greed','Pride','Paranoia','Populism','Prestige'];
-        let best = ORDER[0], bestVal = acc.aiTraits[ORDER[0]] || 0;
-        for (const k of ORDER) if ((acc.aiTraits[k] || 0) > bestVal) { best = k; bestVal = acc.aiTraits[k]; }
-        return best;
-      })(),
-      aiRelationshipHistory: (() => {
-        const acc = world.state.accounts?.[other.nation.id];
-        if (!acc?.isAI || !acc?.aiRelationships) return [];
-        const pairKey = [other.nation.id, id].sort().join(':');
-        const entry = acc.aiRelationships[pairKey];
-        if (!entry?.events?.length) return [];
-        return [...entry.events].slice(-5).reverse().map(({ type, at, actor, target, isHuman }) => ({ type, at, actor, target, isHuman }));
-      })(),
-      karenBadge: world.state.accounts?.[other.nation.id]?.karenBadge === true,
-    }));
+const nations = [...world.rules.values()].map((other) => {
+      const on = other.nation;
+      const op = other.player;
+      // Determine what statistics to show based on both player and nation privacy settings
+      const showStats = op.settings.privacy.showStatistics && on.privacy?.showWarStats !== false;
+      const showWar = op.settings.privacy.showStatistics && on.privacy?.showWarStats !== false;
+      const showPolitics = op.settings.privacy.showStatistics && on.privacy?.showPoliticsStats !== false;
+      const showCasino = op.settings.privacy.showStatistics && on.privacy?.showCasinoStats !== false;
+      const showSports = op.settings.privacy.showStatistics && on.privacy?.showSportsStats !== false;
+      const showWrestling = op.settings.privacy.showStatistics && on.privacy?.showWrestlingStats !== false;
+      
+      return {
+        id: on.id,
+        // Per-nation elite slice (design — View payload additions): the same
+        // computed entry object as eliteCosmetics[id] — no extra work.
+        elite: eliteCosmetics[on.id],
+        name: on.name,
+        leader: on.leader,
+        factionKey: on.factionKey,
+        allianceId: on.allianceId,
+        acceptsMessages: op.settings.privacy.allowMessages,
+        lastActive: op.settings.privacy.showOnline
+          ? on.lastActive || on.founded
+          : null,
+        land: showStats ? on.land : null,
+        population: showStats ? on.population : null,
+        taxRevenue: showStats ? on.taxRevenue : null,
+        money: showStats ? on.money : null,
+        infra: showStats ? on.infra : null,
+        tech: showStats ? on.tech : null,
+        militaryStrength: showStats ? on.militaryStrength : null,
+        level: showStats ? op.level : null,
+        legendaryLevel: showStats ? op.legendaryLevel : null,
+        totalLegendaryLevels: showStats ? op.totalLegendaryLevels : null,
+        relics: showStats
+          ? (on.relics || []).map(r => {
+              const def = RELICS.get(r.relicId);
+              return {
+                relicId: r.relicId,
+                name: def ? def.name : r.relicId,
+                icon: def ? def.icon : null,
+                weeksRemaining: r.weeksRemaining,
+              };
+            })
+          : null,
+        username: showStats ? op.username : null,
+        aiPersonalityLabel: (() => {
+          const acc = world.state.accounts?.[on.id];
+          if (!acc?.isAI || !acc?.aiTraits) return null;
+          const ORDER = ['Belligerence','Cunning','Diplomacy','Loyalty','Ambition','Greed','Pride','Paranoia','Populism','Prestige'];
+          let best = ORDER[0], bestVal = acc.aiTraits[ORDER[0]] || 0;
+          for (const k of ORDER) if ((acc.aiTraits[k] || 0) > bestVal) { best = k; bestVal = acc.aiTraits[k]; }
+          return best;
+        })(),
+        aiRelationshipHistory: (() => {
+          const acc = world.state.accounts?.[on.id];
+          if (!acc?.isAI || !acc?.aiRelationships) return [];
+          const pairKey = [on.id, id].sort().join(':');
+          const entry = acc.aiRelationships[pairKey];
+          if (!entry?.events?.length) return [];
+          return [...entry.events].slice(-5).reverse().map(({ type, at, actor, target, isHuman }) => ({ type, at, actor, target, isHuman }));
+        })(),
+        karenBadge: world.state.accounts?.[on.id]?.karenBadge === true,
+      };
+    });
     const alliances = Object.values(world.state.alliances).map((a) => ({
       ...a,
       permissions: world.permissions(a, id),

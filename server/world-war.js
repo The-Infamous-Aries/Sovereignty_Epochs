@@ -763,6 +763,14 @@ class WarManager {
         const intercepted = Math.random() < interceptionChance;
         if (intercepted) {
           n.statistics.missileMisses = (n.statistics.missileMisses || 0) + 1;
+          // Track defensive missile blocks for each defender
+          for (const defenderId of opponents) {
+            const defRule = world.nation(defenderId);
+            if (defRule) {
+              const dn = defRule.nation;
+              dn.statistics.missilesBlocked = (dn.statistics.missilesBlocked || 0) + 1;
+            }
+          }
           // Attacker happiness penalty (mirrors applyMissileInterceptionEffects)
           n.applyTemporaryHappinessReduction(5);
         } else {
@@ -791,6 +799,14 @@ class WarManager {
         const intercepted = Math.random() < (interceptionChance * 0.7);
         if (intercepted) {
           n.statistics.nukeMisses = (n.statistics.nukeMisses || 0) + 1;
+          // Track defensive nuke blocks for each defender
+          for (const defenderId of opponents) {
+            const defRule = world.nation(defenderId);
+            if (defRule) {
+              const dn = defRule.nation;
+              dn.statistics.nukesBlocked = (dn.statistics.nukesBlocked || 0) + 1;
+            }
+          }
           n.applyTemporaryHappinessReduction(15);
         } else {
           const nukeDmg = r.combat.calculateNukeDamage(n, r.player);
@@ -817,6 +833,25 @@ class WarManager {
       saveWar(w).catch((err) =>
         console.error("Failed to persist war damage:", err.message),
       );
+
+      // Track war statistics
+      // Attacker stats
+      n.statistics.totalOutgoingWarDamage = (n.statistics.totalOutgoingWarDamage || 0) + totalDamage;
+      n.statistics.soldiersUsedInWars = (n.statistics.soldiersUsedInWars || 0) + (d.units.soldiers || 0);
+      n.statistics.tanksUsedInWars = (n.statistics.tanksUsedInWars || 0) + (d.units.tanks || 0);
+      n.statistics.aircraftUsedInWars = (n.statistics.aircraftUsedInWars || 0) + (d.units.aircraft || 0);
+      n.statistics.shipsUsedInWars = (n.statistics.shipsUsedInWars || 0) + (d.units.ships || 0);
+      n.statistics.totalMissilesSent = (n.statistics.totalMissilesSent || 0) + (d.units.missiles || 0);
+      n.statistics.totalNukesSent = (n.statistics.totalNukesSent || 0) + (d.units.nukes || 0);
+
+      // Defender stats (for each defender)
+      for (const defenderId of opponents) {
+        const defRule = world.nation(defenderId);
+        if (defRule) {
+          const dn = defRule.nation;
+          dn.statistics.totalIncomingWarDamage = (dn.statistics.totalIncomingWarDamage || 0) + totalDamage;
+        }
+      }
 
       // Notify AI system of attack
       if (world.aiManager?.notifyEvent) {
@@ -879,6 +914,19 @@ class WarManager {
             ? "nukeMisses"
             : "nukeHits";
       n.statistics[statKey] = (n.statistics[statKey] || 0) + 1;
+
+      // Track sent missiles/nukes
+      if (type === "missiles") {
+        n.statistics.totalMissilesSent = (n.statistics.totalMissilesSent || 0) + 1;
+        if (intercepted) {
+          t.statistics.missilesBlocked = (t.statistics.missilesBlocked || 0) + 1;
+        }
+      } else if (type === "nukes") {
+        n.statistics.totalNukesSent = (n.statistics.totalNukesSent || 0) + 1;
+        if (intercepted) {
+          t.statistics.nukesBlocked = (t.statistics.nukesBlocked || 0) + 1;
+        }
+      }
     } else if (type === "spies") {
       world.check(
         n.militaryUnits.spies > 0 && r.player.currentIntuition >= 10,

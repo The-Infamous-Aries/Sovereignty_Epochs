@@ -5,6 +5,35 @@ function check(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+/**
+ * Aggregate per-game casino stats into nation's statistics object
+ * @param {Object} casino - CasinoClass instance
+ * @param {Object} n - Nation entity
+ */
+function aggregateCasinoStats(casino, n) {
+  const games = casino.games;
+  let totalWon = 0;
+  let totalSpent = 0;
+  
+  for (const [gameName, gameStats] of Object.entries(games)) {
+    if (gameStats && typeof gameStats === 'object') {
+      totalWon += gameStats.wonAmount || 0;
+      totalSpent += gameStats.spent || 0;
+    }
+  }
+  
+  n.statistics.casinoTotalWinnings = totalWon;
+  n.statistics.casinoTotalLosings = totalSpent - totalWon;
+  if (n.statistics.casinoTotalLosings < 0) n.statistics.casinoTotalLosings = 0;
+  
+  // Track blackjack specific stats
+  if (games.blackjack) {
+    n.statistics.casinoBlackjacks = games.blackjack.blackjacks || 0;
+    n.statistics.casinoBlackjackDoubleDowns = games.blackjack.doubleDowns || 0;
+    n.statistics.casinoBlackjackSplits = games.blackjack.splits || 0;
+  }
+}
+
 class CasinoManager {
   constructor(world) {
     this.world = world;
@@ -48,6 +77,11 @@ class CasinoManager {
     const reasons = world.affordability(n, { money: ticketCost });
     if (reasons.length) throw new Error('Insufficient funds');
     world.pay(n, { money: ticketCost });
+    // Track bankruptcy if money goes to 0 after keno ticket purchase
+    if ((n.money || 0) === 0) {
+      casino.games.keno.bankruptcies = (casino.games.keno.bankruptcies || 0) + 1;
+      n.statistics.casinoBankruptcies = (n.statistics.casinoBankruptcies || 0) + 1;
+    }
     world.casinoSystem.addToPool(ticketCost, 'keno_wager');
     const ticketPicks = petIds ? [{ pets: petIds }] : null;
     const result = world.kenoSystem.purchaseTickets(n, 1, ticketPicks);
@@ -73,6 +107,7 @@ class CasinoManager {
     const casino = world.casinoSystem.getCasino(n);
     const result = world.kenoSystem.claimPrize(ticketId, n.id, n);
     if (result.ok) {
+      aggregateCasinoStats(casino, n);
       world.refresh(r);
     }
     return result;
@@ -120,6 +155,7 @@ class CasinoManager {
     const casino = world.casinoSystem.getCasino(n);
     const result = world.scratchOffSystem.claimPrize(world.casinoSystem, n, cardId);
     if (result.ok) {
+      aggregateCasinoStats(casino, n);
       world.refresh(r);
     }
     return result;
@@ -436,10 +472,17 @@ class CasinoManager {
             } else {
               bjStats.lost = (bjStats.lost || 0) + 1;
               bjStats.wonAmount = (bjStats.wonAmount || 0) + netProfit;
+              // Track bankruptcy if loss and money is 0
+              if ((nation.money || 0) === 0) {
+                bjStats.bankruptcies = (bjStats.bankruptcies || 0) + 1;
+                nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+              }
             }
           }
         }
       }
+      // Aggregate casino stats after insurance resolution
+      aggregateCasinoStats(casino, n);
       world.refresh(r);
     }
     return result;
@@ -506,9 +549,16 @@ class CasinoManager {
           } else {
             bjStats.lost = (bjStats.lost || 0) + 1;
             bjStats.wonAmount = (bjStats.wonAmount || 0) + netProfit;
+            // Track bankruptcy if loss and money is 0
+            if ((nation.money || 0) === 0) {
+              bjStats.bankruptcies = (bjStats.bankruptcies || 0) + 1;
+              nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+            }
           }
         }
       }
+      // Aggregate casino stats after blackjack settlement
+      aggregateCasinoStats(casino, n);
       world.refresh(r);
     }
     return result;
@@ -680,6 +730,11 @@ class CasinoManager {
             gdStats.lost = (gdStats.lost || 0) + 1;
           } else {
             gdStats.lost = (gdStats.lost || 0) + 1;
+            // Track bankruptcy if loss and money is 0
+            if ((nation.money || 0) === 0) {
+              gdStats.bankruptcies = (gdStats.bankruptcies || 0) + 1;
+              nation.statistics.casinoBankruptcies = (nation.statistics.casinoBankruptcies || 0) + 1;
+            }
           }
           for (const bet of seatResult.bets) {
             if (bet.isJackpotBet && bet.won === true) {
@@ -688,6 +743,8 @@ class CasinoManager {
           }
         }
       }
+      // Aggregate casino stats after dice roll
+      aggregateCasinoStats(casino, n);
       world.refresh(r);
     }
     return result;
