@@ -2998,6 +2998,68 @@ var can = (permission) =>
   function renderFortuneTab(state) {
     return window.renderFortuneTab ? window.renderFortuneTab(state, catalog) : '<div class="empty">The fortune tab is loading.</div>';
   }
+  
+  function renderScratchOffPieChart() {
+    const canvas = document.getElementById('scratchOffPieChart');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    // Get the legend data from the DOM
+    const legendItems = document.querySelectorAll('.pie-legend div');
+    if (legendItems.length === 0) return;
+    
+    const data = [];
+    const colors = ['#3b82f6', '#22c55e', '#f97316', '#a855f7', '#ec4899', '#06b6d4'];
+    
+    legendItems.forEach((item, i) => {
+      const text = item.textContent.trim();
+      const match = text.match(/: ([\d,]+) \((\d+\.?\d*)%\)/);
+      if (match) {
+        const value = parseInt(match[1].replace(/,/g, ''), 10);
+        const pct = parseFloat(match[2]);
+        data.push({ value, pct, color: colors[i % colors.length], label: text.split(':')[0] });
+      }
+    });
+    
+    if (data.length === 0) return;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = Math.min(centerX, centerY) - 10;
+    
+    let startAngle = -Math.PI / 2; // Start at top
+    
+    data.forEach((slice, i) => {
+      const sliceAngle = (slice.pct / 100) * 2 * Math.PI;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = slice.color;
+      ctx.fill();
+      
+      // Draw label on slice if large enough
+      if (slice.pct > 5) {
+        const midAngle = startAngle + sliceAngle / 2;
+        const labelX = centerX + Math.cos(midAngle) * (radius * 0.6);
+        const labelY = centerY + Math.sin(midAngle) * (radius * 0.6);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${slice.pct}%`, labelX, labelY);
+      }
+      
+      startAngle += sliceAngle;
+    });
+  }
+  
   function newsPage() {
     return window.renderNewsTab ? window.renderNewsTab(state) : '<div class="empty">The news tab is loading.</div>';
   }
@@ -4110,9 +4172,25 @@ var _actionPayload = target.dataset.payload ? JSON.parse(target.dataset.payload)
       render();
       return;
     }
-    if (target.dataset.tab) {
+if (target.dataset.tab) {
       saveDraft();
-      switchTab(target.dataset.tab);
+      currentTab = target.dataset.tab;
+      render();
+      return;
+    }
+    // Accordion toggle for statistics tab
+    if (target.hasAttribute("data-accordion")) {
+      const accordionId = target.dataset.accordion;
+      const content = document.querySelector(`.accordion-section [data-accordion="${accordionId}"] + .accordion-content`) ||
+                       target.nextElementSibling;
+      if (content && content.classList.contains("accordion-content")) {
+        const isOpen = content.classList.toggle("open");
+        target.setAttribute("aria-expanded", isOpen);
+        // Render scratch-off pie chart when casino accordion opens
+        if (isOpen && accordionId === 'casino') {
+          setTimeout(() => renderScratchOffPieChart(), 0);
+        }
+      }
       return;
     }
     if (target.dataset.rulerSubTab) {

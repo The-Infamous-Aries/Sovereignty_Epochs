@@ -723,11 +723,22 @@ var label = key.charAt(0).toUpperCase() + key.slice(1);
 
   <section class="card promotion-card settings-section">
     <h2 style="margin:0 0 12px 0;">${icon("settings", "settings")}Privacy</h2>
-    ${["showOnline", "allowMessages", "showStatistics"].map((key) => {
-var label = key.charAt(0).toUpperCase() + key.slice(1);
+    <p class="muted" style="font-size:12px;margin-bottom:12px;">Control what statistics are visible to other nations and whether you appear on public leaderboards.</p>
+    ${[
+      { key: "showOnLeaderboards", label: "Show on Public Leaderboards", desc: "Opt out of all public leaderboard rankings" },
+      { key: "showWarStats", label: "Show War Statistics", desc: "Missile hits, war damage, units used" },
+      { key: "showPoliticsStats", label: "Show Politics Statistics", desc: "Elections, votes, forum activity" },
+      { key: "showCasinoStats", label: "Show Casino Statistics", desc: "Total winnings and losses" },
+      { key: "showSportsStats", label: "Show Sports Statistics", desc: "Fans, drafted players, tournament wins" },
+      { key: "showWrestlingStats", label: "Show Wrestling Statistics", desc: "Promotion stats, wrestlers drafted, 5-star matches" },
+      { key: "showOnline", label: "Show Online Status", desc: "Show when you were last active" },
+      { key: "allowMessages", label: "Allow Private Messages", desc: "Allow other nations to send you messages" },
+      { key: "showStatistics", label: "Show General Statistics", desc: "Population, economy, military strength (legacy)" },
+    ].map((item) => {
       return `<div class="settings-item">
-        <div class="settings-item-label">${esc(label)}</div>
-        <label class="settings-toggle"><input type="checkbox" name="privacy-${key}" ${privacy[key] ? "checked" : ""} data-action="settingsToggle" data-payload="${esc(JSON.stringify({group:"privacy", key, value:true}))}"> <span>${esc(label)}</span></label>
+        <div class="settings-item-label">${esc(item.label)}</div>
+        <div class="settings-item-desc muted" style="font-size:11px;margin-bottom:4px;">${esc(item.desc)}</div>
+        <label class="settings-toggle"><input type="checkbox" name="privacy-${item.key}" ${privacy[item.key] ? "checked" : ""} data-action="settingsToggle" data-payload="${esc(JSON.stringify({group:"privacy", key:item.key, value:true}))}"> <span>${esc(item.label)}</span></label>
       </div>`;
     }).join("")}
   </section>

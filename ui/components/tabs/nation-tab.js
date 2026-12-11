@@ -36,6 +36,32 @@ var button= (label, action, data, enabled = true, style = "primary") =>
 var sectionButton = (label, action) =>
   `<button class="section" data-action="${esc(action)}">${esc(label)}</button>`;
 
+// Tug-of-war bar helper - shows two values as opposing bars with center total
+var tugOfWarBar = (label1, value1, label2, value2, totalLabel, totalValue, color1 = '#22c55e', color2 = '#ef4444') => {
+  var v1 = Number(value1 || 0);
+  var v2 = Number(value2 || 0);
+  var total = v1 + v2;
+  if (total === 0) total = 1; // Avoid division by zero
+  var pct1 = Math.round((v1 / total) * 100);
+  var pct2 = Math.round((v2 / total) * 100);
+  // Ensure they sum to 100 for visual accuracy
+  if (pct1 + pct2 !== 100) pct2 = 100 - pct1;
+  
+  return `
+    <div class="tug-of-war-row">
+      <div class="tug-header">
+        <span class="tug-label tug-label-left">${esc(label1)} <strong>${number(v1)}</strong></span>
+        <span class="tug-label tug-label-center">${esc(totalLabel)} <strong>${number(totalValue)}</strong></span>
+        <span class="tug-label tug-label-right"><strong>${number(v2)}</strong> ${esc(label2)}</span>
+      </div>
+      <div class="tug-bar-container" title="${esc(label1)}: ${number(v1)} | ${esc(label2)}: ${number(v2)}">
+        <div class="tug-bar-left" style="width:${pct1}%;background:${color1}" data-pct="${pct1}"></div>
+        <div class="tug-bar-right" style="width:${pct2}%;background:${color2}" data-pct="${pct2}"></div>
+      </div>
+    </div>
+  `;
+};
+
 // Bonus/penalty humanizer
 var humanizeBonus = (bonus) => {
   var map = {
@@ -552,12 +578,288 @@ function renderTaxBillSection(state) {
     '<div class="budget-col"><div class="budget-label">Balance</div><div class="budget-val budget-balance ' + balanceClass + '">' + money(balance) + '</div></div>' +
   '</div>';
 
-  return '<section class="nation-section" id="nation-taxbill-section">' +
+return '<section class="nation-section" id="nation-taxbill-section">' +
     '<div class="section-title"><h2>Taxes &amp; Bills</h2></div>' +
     '<div class="tax-bill-grid">' + taxesPanel + billsPanel + '</div>' +
     budgetBar +
   '</section>';
 }
+
+function renderStatisticsAccordion(n) {
+  var stats = n.statistics || {};
+  var privacy = n.privacy || {};
+  
+  // War section
+  var warHtml = '';
+  if (privacy.showWarStats !== false) {
+    warHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="war">
+          <span class="accordion-icon">⚔️</span>
+          <span class="accordion-title">War Statistics</span>
+          <span class="accordion-toggle">▼</span>
+        </button>
+        <div class="accordion-content">
+          ${tugOfWarBar('Wars Won', stats.warsWon || 0, 'Wars Lost', stats.warsLost || 0, 'Total Wars', stats.warsFought || 0, '#22c55e', '#ef4444')}
+          ${tugOfWarBar('Outgoing Damage', stats.totalOutgoingWarDamage || 0, 'Incoming Damage', stats.totalIncomingWarDamage || 0, 'Net Damage', (stats.totalOutgoingWarDamage || 0) - (stats.totalIncomingWarDamage || 0), '#3b82f6', '#f97316')}
+          <div class="stat-row"><span>Soldiers Used in Wars</span><span class="stat-value">${number(stats.soldiersUsedInWars || 0)}</span></div>
+          <div class="stat-row"><span>Tanks Used in Wars</span><span class="stat-value">${number(stats.tanksUsedInWars || 0)}</span></div>
+          <div class="stat-row"><span>Aircraft Used in Wars</span><span class="stat-value">${number(stats.aircraftUsedInWars || 0)}</span></div>
+          <div class="stat-row"><span>Ships Used in Wars</span><span class="stat-value">${number(stats.shipsUsedInWars || 0)}</span></div>
+          ${tugOfWarBar('Missile Hits', stats.missileHits || 0, 'Missile Misses', stats.missileMisses || 0, 'Launched & Blocked', (stats.totalMissilesSent || 0) + (stats.missilesBlocked || 0), '#22c55e', '#ef4444')}
+          ${tugOfWarBar('Nuke Hits', stats.nukeHits || 0, 'Nuke Misses', stats.nukeMisses || 0, 'Launched & Blocked', (stats.totalNukesSent || 0) + (stats.nukesBlocked || 0), '#3b82f6', '#f97316')}
+          <div class="stat-row"><span>Espionage Operations</span><span class="stat-value">${number(stats.espionageOperationsTotal || 0)}</span></div>
+        </div>
+      </div>
+    `;
+  } else {
+    warHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="war" disabled>
+          <span class="accordion-icon">⚔️</span>
+          <span class="accordion-title">War Statistics</span>
+          <span class="accordion-locked">🔒 Hidden</span>
+        </button>
+      </div>
+    `;
+  }
+  
+  // Politics section
+  var politicsHtml = '';
+  if (privacy.showPoliticsStats !== false) {
+    politicsHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="politics">
+          <span class="accordion-icon">🏛️</span>
+          <span class="accordion-title">Politics Statistics</span>
+          <span class="accordion-toggle">▼</span>
+        </button>
+        <div class="accordion-content">
+          <div class="stat-row"><span>Times Elected to Congress</span><span class="stat-value">${number(stats.timesElectedCongress || 0)}</span></div>
+          <div class="stat-row"><span>Votes Cast</span><span class="stat-value">${number(stats.votesCasted || 0)}</span></div>
+          <div class="stat-row"><span>News Postings</span><span class="stat-value">${number(stats.newsPostings || 0)}</span></div>
+          <div class="stat-row"><span>World Forum Motions Proposed</span><span class="stat-value">${number(stats.worldForumMotionsProposed || 0)}</span></div>
+          <div class="stat-row"><span>World Forum Motions Passed</span><span class="stat-value">${number(stats.worldForumMotionsPassed || 0)}</span></div>
+          <div class="stat-row"><span>World Forum Motions Voted</span><span class="stat-value">${number(stats.worldForumMotionsVoted || 0)}</span></div>
+          <div class="stat-row"><span>World Forum Calendar Reforms</span><span class="stat-value">${number(stats.worldForumCalendarReforms || 0)}</span></div>
+          <div class="stat-row"><span>Forum Posts Total</span><span class="stat-value">${number(stats.forumPostsTotal || 0)}</span></div>
+          <div class="stat-row"><span>Forum Threads Created</span><span class="stat-value">${number(stats.forumThreadsCreated || 0)}</span></div>
+        </div>
+      </div>
+    `;
+  } else {
+    politicsHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="politics" disabled>
+          <span class="accordion-icon">🏛️</span>
+          <span class="accordion-title">Politics Statistics</span>
+          <span class="accordion-locked">🔒 Hidden</span>
+        </button>
+      </div>
+    `;
+  }
+  
+  // Casino section
+  var casinoHtml = '';
+  var casino = state.casino || {};
+  var casinoGames = casino.games || {};
+  if (privacy.showCasinoStats !== false) {
+    // Scratch-off card type breakdown for pie chart
+    var scratchOffTypes = ['resources', 'pets', 'bricks', 'factions', 'beliefs', 'needs'];
+    var scratchOffData = scratchOffTypes.map(type => {
+      var key = 'scratch_off_' + type;
+      var gameData = casinoGames[key];
+      return {
+        type: type,
+        played: gameData?.played || 0,
+        won: gameData?.won || 0,
+        spent: gameData?.spent || 0,
+        wonAmount: gameData?.wonAmount || 0
+      };
+    }).filter(d => d.played > 0);
+    
+    var totalScratchOffPlayed = scratchOffData.reduce((sum, d) => sum + d.played, 0);
+    
+    casinoHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="casino">
+          <span class="accordion-icon">🎰</span>
+          <span class="accordion-title">Casino Statistics</span>
+          <span class="accordion-toggle">▼</span>
+        </button>
+        <div class="accordion-content">
+          ${tugOfWarBar('Total Winnings', stats.casinoTotalWinnings || 0, 'Total Losses', stats.casinoTotalLosings || 0, 'Net Profit', (stats.casinoTotalWinnings || 0) - (stats.casinoTotalLosings || 0), '#22c55e', '#ef4444')}
+          <div class="stat-row"><span>Times Bankrupt</span><span class="stat-value">${number(stats.casinoBankruptcies || 0)}</span></div>
+          <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Per Game</h4>
+          ${tugOfWarBar('Wheel Wins', casinoGames.wheel?.wins || 0, 'Wheel Losses', casinoGames.wheel?.losses || 0, 'Wheel Spins', casinoGames.wheel?.spins || 0, '#3b82f6', '#f97316')}
+          ${tugOfWarBar('Keno Won', casinoGames.keno?.wonAmount || 0, 'Keno Lost', casinoGames.keno?.spent || 0, 'Keno Net', (casinoGames.keno?.wonAmount || 0) - (casinoGames.keno?.spent || 0), '#22c55e', '#ef4444')}
+          ${tugOfWarBar('Blackjack Profit', casinoGames.blackjack?.wonAmount || 0, 'Blackjack Loss', casinoGames.blackjack?.spent || 0, 'Blackjack Net', (casinoGames.blackjack?.wonAmount || 0) - (casinoGames.blackjack?.spent || 0), '#3b82f6', '#f97316')}
+          <div class="stat-row" style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border-color);">
+            <span>Blackjacks</span><span class="stat-value">${number(casinoGames.blackjack?.blackjacks || 0)}</span>
+          </div>
+          <div class="stat-row">
+            <span>Double Downs</span><span class="stat-value">${number(casinoGames.blackjack?.doubleDowns || 0)}</span>
+          </div>
+          <div class="stat-row">
+            <span>Splits</span><span class="stat-value">${number(casinoGames.blackjack?.splits || 0)}</span>
+          </div>
+          ${tugOfWarBar('Dice Profit', casinoGames.gamblerDice?.wonAmount || 0, 'Dice Loss', casinoGames.gamblerDice?.spent || 0, 'Dice Net', (casinoGames.gamblerDice?.wonAmount || 0) - (casinoGames.gamblerDice?.spent || 0), '#22c55e', '#ef4444')}
+          ${tugOfWarBar('Scratch Won', casinoGames.scratchOff?.wonAmount || 0, 'Scratch Lost', casinoGames.scratchOff?.spent || 0, 'Scratch Net', (casinoGames.scratchOff?.wonAmount || 0) - (casinoGames.scratchOff?.spent || 0), '#3b82f6', '#f97316')}
+          ${totalScratchOffPlayed > 0 ? `
+            <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Scratch-Off Cards by Type</h4>
+            <div class="pie-chart-container" style="display:flex;align-items:center;gap:1rem;margin:0.5rem 0;">
+              <canvas id="scratchOffPieChart" width="200" height="200" style="max-width:100%;"></canvas>
+              <div class="pie-legend" style="font-size:0.75rem;line-height:1.8;">
+                ${scratchOffData.map((d, i) => {
+                  var pct = totalScratchOffPlayed > 0 ? ((d.played / totalScratchOffPlayed) * 100).toFixed(1) : 0;
+                  var colors = ['#3b82f6', '#22c55e', '#f97316', '#a855f7', '#ec4899', '#06b6d4'];
+                  return `<div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span style="width:12px;height:12px;border-radius:2px;background:${colors[i % colors.length]};display:inline-block;"></span>
+                    <span>${d.type.charAt(0).toUpperCase() + d.type.slice(1)}: ${number(d.played)} (${pct}%)</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  } else {
+    casinoHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="casino" disabled>
+          <span class="accordion-icon">🎰</span>
+          <span class="accordion-title">Casino Statistics</span>
+          <span class="accordion-locked">🔒 Hidden</span>
+        </button>
+      </div>
+    `;
+  }
+  
+  // Sports section
+  var sportsHtml = '';
+  if (privacy.showSportsStats !== false) {
+    // Get per-sport breakdown from sports teams
+    var sportsTeams = n.sportsTeams || {};
+    var basketballTeam = sportsTeams.basketball;
+    var hockeyTeam = sportsTeams.hockey;
+    var soccerTeam = sportsTeams.soccer;
+    var footballTeam = sportsTeams.football;
+    
+    var basketballFans = basketballTeam ? (basketballTeam.fans || 0) : 0;
+    var hockeyFans = hockeyTeam ? (hockeyTeam.fans || 0) : 0;
+    var soccerFans = soccerTeam ? (soccerTeam.fans || 0) : 0;
+    var footballFans = footballTeam ? (footballTeam.fans || 0) : 0;
+    
+    var basketballDrafted = basketballTeam ? (basketballTeam.playersDrafted || 0) : 0;
+    var hockeyDrafted = hockeyTeam ? (hockeyTeam.playersDrafted || 0) : 0;
+    var soccerDrafted = soccerTeam ? (soccerTeam.playersDrafted || 0) : 0;
+    var footballDrafted = footballTeam ? (footballTeam.playersDrafted || 0) : 0;
+    
+    var basketballWins = basketballTeam ? (basketballTeam.stats?.tournamentsWon || 0) : 0;
+    var hockeyWins = hockeyTeam ? (hockeyTeam.stats?.tournamentsWon || 0) : 0;
+    var soccerWins = soccerTeam ? (soccerTeam.stats?.tournamentsWon || 0) : 0;
+    var footballWins = footballTeam ? (footballTeam.stats?.tournamentsWon || 0) : 0;
+    
+    var basketballWorldWins = basketballTeam ? (basketballTeam.stats?.worldTournamentsWon || 0) : 0;
+    var hockeyWorldWins = hockeyTeam ? (hockeyTeam.stats?.worldTournamentsWon || 0) : 0;
+    var soccerWorldWins = soccerTeam ? (soccerTeam.stats?.worldTournamentsWon || 0) : 0;
+    var footballWorldWins = footballTeam ? (footballTeam.stats?.worldTournamentsWon || 0) : 0;
+    
+    sportsHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="sports">
+          <span class="accordion-icon">🏀</span>
+          <span class="accordion-title">Sports Statistics</span>
+          <span class="accordion-toggle">▼</span>
+        </button>
+        <div class="accordion-content">
+          <div class="sports-summary">
+            <div class="stat-row"><span>Total Sports Fans</span><span class="stat-value">${number(stats.sportsTotalFans || 0)}</span></div>
+            <div class="stat-row"><span>Total Players Drafted</span><span class="stat-value">${number(stats.sportsPlayersDrafted || 0)}</span></div>
+            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(stats.sportsTournamentWins || 0)}</span></div>
+            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(stats.sportsWorldTournamentWins || 0)}</span></div>
+          </div>
+          <div class="sports-breakdown">
+            <h4>Basketball</h4>
+            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(basketballFans)}</span></div>
+            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(basketballDrafted)}</span></div>
+            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(basketballWins)}</span></div>
+            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(basketballWorldWins)}</span></div>
+            <h4>Hockey</h4>
+            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(hockeyFans)}</span></div>
+            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(hockeyDrafted)}</span></div>
+            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(hockeyWins)}</span></div>
+            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(hockeyWorldWins)}</span></div>
+            <h4>Soccer</h4>
+            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(soccerFans)}</span></div>
+            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(soccerDrafted)}</span></div>
+            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(soccerWins)}</span></div>
+            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(soccerWorldWins)}</span></div>
+            <h4>Football</h4>
+            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(footballFans)}</span></div>
+            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(footballDrafted)}</span></div>
+            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(footballWins)}</span></div>
+            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(footballWorldWins)}</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    sportsHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="sports" disabled>
+          <span class="accordion-icon">🏀</span>
+          <span class="accordion-title">Sports Statistics</span>
+          <span class="accordion-locked">🔒 Hidden</span>
+        </button>
+      </div>
+    `;
+  }
+  
+  // Wrestling section
+  var wrestlingHtml = '';
+  if (privacy.showWrestlingStats !== false) {
+    var promotion = n.wrestlingPromotion;
+    wrestlingHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="wrestling">
+          <span class="accordion-icon">🤼</span>
+          <span class="accordion-title">Wrestling Statistics</span>
+          <span class="accordion-toggle">▼</span>
+        </button>
+        <div class="accordion-content">
+          ${promotion ? `
+            <div class="stat-row"><span>Promotion Name</span><span class="stat-value">${esc(promotion.name || 'N/A')}</span></div>
+            <div class="stat-row"><span>Shows Held</span><span class="stat-value">${number(promotion.statistics?.showsHeld || 0)}</span></div>
+            <div class="stat-row"><span>Total Matches</span><span class="stat-value">${number(promotion.statistics?.totalMatches || 0)}</span></div>
+            <div class="stat-row"><span>Title Changes</span><span class="stat-value">${number(promotion.statistics?.titleChanges || 0)}</span></div>
+            <div class="stat-row"><span>Total Fans</span><span class="stat-value">${number(promotion.fans || 0)}</span></div>
+            <div class="stat-row"><span>Max Fans Ever</span><span class="stat-value">${number(promotion.maxFansEver || 0)}</span></div>
+            <div class="stat-row"><span>Total Revenue</span><span class="stat-value">${money(promotion.statistics?.totalRevenue || 0)}</span></div>
+            <div class="stat-row"><span>Mass PPV Wins</span><span class="stat-value">${number(promotion.statistics?.massPpvWins || 0)}</span></div>
+            <div class="stat-row"><span>Mass PPV Losses</span><span class="stat-value">${number(promotion.statistics?.massPpvLosses || 0)}</span></div>
+          ` : '<div class="stat-row"><span>No wrestling promotion yet</span></div>'}
+          <div class="stat-row"><span>Wrestlers Drafted</span><span class="stat-value">${number(stats.wrestlersDrafted || 0)}</span></div>
+          <div class="stat-row"><span>Five-Star Matches</span><span class="stat-value">${number(stats.fiveStarMatches || 0)}</span></div>
+        </div>
+      </div>
+    `;
+  } else {
+    wrestlingHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="wrestling" disabled>
+          <span class="accordion-icon">🤼</span>
+          <span class="accordion-title">Wrestling Statistics</span>
+          <span class="accordion-locked">🔒 Hidden</span>
+        </button>
+      </div>
+    `;
+  }
+  
+  return warHtml + politicsHtml + casinoHtml + sportsHtml + wrestlingHtml;
+}
+
 function renderNationTab(state) {
 var n = state.nation,
     catalog = state.catalog,
@@ -672,6 +974,7 @@ var dependents = totalPop - workforce;
       <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"military"}'>Military</button>
       <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"economy"}'>Economy</button>
       <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"people"}'>People</button>
+      <button class="sub-nav-btn" data-action="scrollToSection" data-payload='{"section":"statistics"}'>Statistics</button>
     </nav>
     <div id="overview" style="scroll-margin-top:52px"></div>
     <section class="nation-section" id="nation-header-section">
@@ -998,6 +1301,16 @@ var count = treatyCounts[key] || 0;
             </div>
           </div>
         ` : ''}
+      </div>
+    </section>
+
+    <div id="statistics" style="scroll-margin-top:52px"></div>
+    <section class="nation-section" id="nation-statistics-section">
+      <div class="section-title">
+        <h2>Nation Statistics</h2>
+      </div>
+      <div class="statistics-accordion">
+        ${renderStatisticsAccordion(n)}
       </div>
     </section>
     `;
