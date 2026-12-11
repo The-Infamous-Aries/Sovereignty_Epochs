@@ -73,6 +73,8 @@ class CasinoClass {
                 lost: 0,
                 pushed: 0,
                 blackjacks: 0,
+                doubleDowns: 0,
+                splits: 0,
                 spent: 0,      // Total wagered
                 wonAmount: 0,  // Total profit (wins - losses)
                 bankruptcies: 0,
