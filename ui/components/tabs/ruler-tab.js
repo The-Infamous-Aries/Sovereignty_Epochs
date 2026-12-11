@@ -731,6 +731,7 @@ var label = key.charAt(0).toUpperCase() + key.slice(1);
       { key: "showCasinoStats", label: "Show Casino Statistics", desc: "Total winnings and losses" },
       { key: "showSportsStats", label: "Show Sports Statistics", desc: "Fans, drafted players, tournament wins" },
       { key: "showWrestlingStats", label: "Show Wrestling Statistics", desc: "Promotion stats, wrestlers drafted, 5-star matches" },
+      { key: "showSocialStats", label: "Show Social Statistics", desc: "Messages, news comments, reactions" },
       { key: "showOnline", label: "Show Online Status", desc: "Show when you were last active" },
       { key: "allowMessages", label: "Allow Private Messages", desc: "Allow other nations to send you messages" },
       { key: "showStatistics", label: "Show General Statistics", desc: "Population, economy, military strength (legacy)" },

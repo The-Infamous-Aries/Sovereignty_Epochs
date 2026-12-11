@@ -1407,21 +1407,21 @@ var map = document.querySelector(".map-shell");
 var nav = document.querySelector(".sidebar");
     if (nav && saved.navScroll !== undefined) nav.scrollLeft = saved.navScroll;
   }
-  function render(preserve = true) {
+function render(preserve = true) {
     if (!state) {
       app.style.display = "grid";
       auth();
       return;
     }
     app.style.display = "none";
-var saved = preserve ? capture() : draftsByRoute.get(routeKey()),
+    var saved = preserve ? capture() : draftsByRoute.get(routeKey()),
       n = state.nation;
 
     // Visibility rules for the bottom tabs.
-var hasTeam = catalog?.sports?.types?.some((s) => !!n.wonders[`${s}Stadium`]);
-var hasWrestling = !!(n.wonders?.wrestlingArena > 0 || state.wrestling?.promotion);
-var canFound = state.canFoundAlliance === true;
-var visibleTabs = {
+    var hasTeam = catalog?.sports?.types?.some((s) => !!n.wonders[`${s}Stadium`]);
+    var hasWrestling = !!(n.wonders?.wrestlingArena > 0 || state.wrestling?.promotion);
+    var canFound = state.canFoundAlliance === true;
+    var visibleTabs = {
       nation: true,
       alliance: !!n.allianceId || canFound,
       news: true,
@@ -1449,7 +1449,7 @@ var visibleTabs = {
     updateUserBar();
 
     // Render current tab content into its panel.
-var panel = document.getElementById(`panel-${currentTab}`);
+    var panel = document.getElementById(`panel-${currentTab}`);
     if (panel) {
       // The enhanced canvas map (created by map-integration.js) lives inside
       // #panel-map. It must survive every re-render, so the panel is rebuilt
@@ -1477,6 +1477,11 @@ var panel = document.getElementById(`panel-${currentTab}`);
     }
     // Update bottom tab buttons.
     updateTabButtons(visibleTabs);
+
+    // Initialize sports header cycling icon
+    if (currentTab === 'nation') {
+      initSportsCyclingIcon();
+    }
 
     if (saved) restore(saved);
     motionFields();
@@ -2016,18 +2021,51 @@ var completed = goal.completed;
      WORLD BANK PAGE
      ------------------------------------------------------------------- */
 
-  function updateTitle() {
-var tabName = tabs.find(([k]) => k === currentTab)?.[2] || "Nation";
-var datePart = "";
+function updateTitle() {
+  var tabName = tabs.find(([k]) => k === currentTab)?.[2] || "Nation";
+  var datePart = "";
     if (window.TimeSystem) {
-var t = window.TimeSystem.getTime();
-var monthName = window.TimeSystem.getMonthName(t.month);
-      datePart = ` � ${monthName} ${t.day}, Year ${t.year}`;
-    }
-    document.title = `Sovereignty Epochs � ${tabName}${datePart}`;
+  var t = window.TimeSystem.getTime();
+  var monthName = window.TimeSystem.getMonthName(t.month);
+    datePart = ` � ${monthName} ${t.day}, Year ${t.year}`;
   }
+  document.title = `Sovereignty Epochs � ${tabName}${datePart}`;
+}
 
-  function updateClock() {
+function initSportsCyclingIcon() {
+  var icons = ['basketball.png', 'hockey.png', 'soccer.png', 'football.png'];
+  var idx = 0;
+  var iconSpan = document.getElementById('sports-cycling-icon');
+  if (!iconSpan) return;
+  var img = iconSpan.querySelector('img');
+  if (!img) return;
+  
+  // Clear any existing interval
+  if (window._sportsCyclingInterval) {
+    clearInterval(window._sportsCyclingInterval);
+  }
+  
+  window._sportsCyclingInterval = setInterval(function() {
+    if (!img || !document.body.contains(img)) {
+      if (window._sportsCyclingInterval) {
+        clearInterval(window._sportsCyclingInterval);
+        window._sportsCyclingInterval = null;
+      }
+      return;
+    }
+    idx = (idx + 1) % icons.length;
+    img.style.opacity = '0';
+    img.style.transition = 'opacity 0.3s ease';
+    setTimeout(function() {
+      if (img && document.body.contains(img)) {
+        img.src = 'assets/images/Sports/' + icons[idx];
+        img.style.opacity = '1';
+      }
+    }, 300);
+  }, 4000);
+}
+
+function updateClock() {
     updateTitle();
     if (!state) return;
 var remaining = Math.max(0, state.nextTurnAt - Date.now() - clockOffset),
@@ -3127,6 +3165,95 @@ var can = (permission) =>
       
       startAngle += sliceAngle;
     });
+  }
+  
+  function renderVotePieChart(canvasId, legendSelector, colors) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    const legendItems = document.querySelectorAll(legendSelector);
+    if (legendItems.length === 0) return;
+    
+    const data = [];
+    
+    legendItems.forEach((item, i) => {
+      const text = item.textContent.trim();
+      const match = text.match(/: ([\d,]+) \((\d+\.?\d*)%\)/);
+      if (match) {
+        const value = parseInt(match[1].replace(/,/g, ''), 10);
+        const pct = parseFloat(match[2]);
+        data.push({ value, pct, color: colors[i % colors.length], label: text.split(':')[0] });
+      }
+    });
+    
+    if (data.length === 0) return;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = Math.min(centerX, centerY) - 10;
+    
+    let startAngle = -Math.PI / 2;
+    
+    data.forEach((slice, i) => {
+      const sliceAngle = (slice.pct / 100) * 2 * Math.PI;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = slice.color;
+      ctx.fill();
+      
+      if (slice.pct > 5) {
+        const midAngle = startAngle + sliceAngle / 2;
+        const labelX = centerX + Math.cos(midAngle) * (radius * 0.6);
+        const labelY = centerY + Math.sin(midAngle) * (radius * 0.6);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${slice.pct}%`, labelX, labelY);
+      }
+      
+      startAngle += sliceAngle;
+    });
+  }
+  
+  function renderWorldForumVotePieChart() {
+    renderVotePieChart(
+      'worldForumVotePieChart',
+      '#worldForumVotePieChart + .pie-legend div',
+      ['#22c55e', '#ef4444', '#f59e0b']
+    );
+  }
+  
+  function renderColorForumVotePieChart() {
+    renderVotePieChart(
+      'colorForumVotePieChart',
+      '#colorForumVotePieChart + .pie-legend div',
+      ['#22c55e', '#ef4444', '#f59e0b']
+    );
+  }
+  
+  function renderReactionsGivenPieChart() {
+    renderVotePieChart(
+      'reactionsGivenPieChart',
+      '#reactionsGivenPieChart + .pie-legend div',
+      ['#a855f7', '#f59e0b', '#ef4444', '#22c55e']
+    );
+  }
+  
+  function renderReactionsReceivedPieChart() {
+    renderVotePieChart(
+      'reactionsReceivedPieChart',
+      '#reactionsReceivedPieChart + .pie-legend div',
+      ['#a855f7', '#f59e0b', '#ef4444', '#22c55e']
+    );
   }
   
   function newsPage() {
@@ -4262,6 +4389,16 @@ if (target.dataset.tab) {
         // Render war units pie chart when war accordion opens
         if (isOpen && accordionId === 'war') {
           setTimeout(() => renderWarUnitsPieChart(), 0);
+        }
+        // Render forum vote pie charts when politics accordion opens
+        if (isOpen && accordionId === 'politics') {
+          setTimeout(() => renderWorldForumVotePieChart(), 0);
+          setTimeout(() => renderColorForumVotePieChart(), 0);
+        }
+        // Render reaction pie charts when social accordion opens
+        if (isOpen && accordionId === 'social') {
+          setTimeout(() => renderReactionsGivenPieChart(), 0);
+          setTimeout(() => renderReactionsReceivedPieChart(), 0);
         }
       }
       return;

@@ -656,11 +656,49 @@ function renderStatisticsAccordion(n) {
   // Politics section
   var politicsHtml = '';
   if (privacy.showPoliticsStats !== false) {
-    var motionsProposed = stats.worldForumMotionsProposed || 0;
-    var motionsPassed = stats.worldForumMotionsPassed || 0;
-    var motionsFailed = motionsProposed - motionsPassed;
-    if (motionsFailed < 0) motionsFailed = 0;
-    var motionsVoted = stats.worldForumMotionsVoted || 0;
+    // World Forum stats
+    var wfProposed = stats.worldForumMotionsProposed || 0;
+    var wfPassed = stats.worldForumMotionsPassed || 0;
+    var wfFailed = stats.worldForumMotionsFailed || 0;
+    var wfVoted = stats.worldForumMotionsVoted || 0;
+    var wfVotesFor = stats.worldForumVotesFor || 0;
+    var wfVotesAgainst = stats.worldForumVotesAgainst || 0;
+    var wfVotesAbstain = stats.worldForumVotesAbstain || 0;
+    var wfTotalVotes = wfVotesFor + wfVotesAgainst + wfVotesAbstain;
+    
+    // Color Forum stats
+    var cfProposed = stats.colorForumMotionsProposed || 0;
+    var cfPassed = stats.colorForumMotionsPassed || 0;
+    var cfFailed = stats.colorForumMotionsFailed || 0;
+    var cfVoted = stats.colorForumMotionsVoted || 0;
+    var cfVotesFor = stats.colorForumVotesFor || 0;
+    var cfVotesAgainst = stats.colorForumVotesAgainst || 0;
+    var cfVotesAbstain = stats.colorForumVotesAbstain || 0;
+    var cfTotalVotes = cfVotesFor + cfVotesAgainst + cfVotesAbstain;
+    
+    var wfVotePieHtml = wfTotalVotes > 0 ? `
+      <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">World Forum Vote Preference</h4>
+      <div class="pie-chart-container" style="display:flex;align-items:center;gap:1rem;margin:0.5rem 0;">
+        <canvas id="worldForumVotePieChart" width="150" height="150" style="max-width:100%;"></canvas>
+        <div class="pie-legend" style="font-size:0.7rem;line-height:1.8;">
+          ${wfVotesFor > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block;"></span><span>For: ${number(wfVotesFor)} (${((wfVotesFor/wfTotalVotes)*100).toFixed(1)}%)</span></div>` : ''}
+          ${wfVotesAgainst > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block;"></span><span>Against: ${number(wfVotesAgainst)} (${((wfVotesAgainst/wfTotalVotes)*100).toFixed(1)}%)</span></div>` : ''}
+          ${wfVotesAbstain > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#f59e0b;display:inline-block;"></span><span>Abstain: ${number(wfVotesAbstain)} (${((wfVotesAbstain/wfTotalVotes)*100).toFixed(1)}%)</span></div>` : ''}
+        </div>
+      </div>
+    ` : '';
+    
+    var cfVotePieHtml = cfTotalVotes > 0 ? `
+      <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Color Forum Vote Preference</h4>
+      <div class="pie-chart-container" style="display:flex;align-items:center;gap:1rem;margin:0.5rem 0;">
+        <canvas id="colorForumVotePieChart" width="150" height="150" style="max-width:100%;"></canvas>
+        <div class="pie-legend" style="font-size:0.7rem;line-height:1.8;">
+          ${cfVotesFor > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block;"></span><span>For: ${number(cfVotesFor)} (${((cfVotesFor/cfTotalVotes)*100).toFixed(1)}%)</span></div>` : ''}
+          ${cfVotesAgainst > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block;"></span><span>Against: ${number(cfVotesAgainst)} (${((cfVotesAgainst/cfTotalVotes)*100).toFixed(1)}%)</span></div>` : ''}
+          ${cfVotesAbstain > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#f59e0b;display:inline-block;"></span><span>Abstain: ${number(cfVotesAbstain)} (${((cfVotesAbstain/cfTotalVotes)*100).toFixed(1)}%)</span></div>` : ''}
+        </div>
+      </div>
+    ` : '';
     
     politicsHtml = `
       <div class="accordion-section">
@@ -673,10 +711,16 @@ function renderStatisticsAccordion(n) {
           <div class="stat-row"><span>Times Elected to Congress</span><span class="stat-value">${number(stats.timesElectedCongress || 0)}</span></div>
           <div class="stat-row"><span>Votes Cast</span><span class="stat-value">${number(stats.votesCasted || 0)}</span></div>
           <div class="stat-row"><span>News Postings</span><span class="stat-value">${number(stats.newsPostings || 0)}</span></div>
-          ${tugOfWarBar('Motions Passed', motionsPassed, 'Motions Failed', motionsFailed, 'Motions Proposed', motionsProposed, '#22c55e', '#ef4444')}
-          <div class="stat-row"><span>Motions Voted On</span><span class="stat-value">${number(motionsVoted)}</span></div>
-          <div class="stat-row"><span>Forum Posts Total</span><span class="stat-value">${number(stats.forumPostsTotal || 0)}</span></div>
-          <div class="stat-row"><span>Forum Threads Created</span><span class="stat-value">${number(stats.forumThreadsCreated || 0)}</span></div>
+          
+          <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">World Forum (Global)</h4>
+          ${tugOfWarBar('Motions Passed', wfPassed, 'Motions Failed', wfFailed, 'Motions Proposed', wfProposed, '#22c55e', '#ef4444')}
+          <div class="stat-row"><span>Motions Voted On</span><span class="stat-value">${number(wfVoted)}</span></div>
+          ${wfVotePieHtml}
+          
+          <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Color Forum (Faction)</h4>
+          ${tugOfWarBar('Motions Passed', cfPassed, 'Motions Failed', cfFailed, 'Motions Proposed', cfProposed, '#3b82f6', '#f97316')}
+          <div class="stat-row"><span>Motions Voted On</span><span class="stat-value">${number(cfVoted)}</span></div>
+          ${cfVotePieHtml}
         </div>
       </div>
     `;
@@ -686,6 +730,96 @@ function renderStatisticsAccordion(n) {
         <button class="accordion-header" data-accordion="politics" disabled>
           <span class="accordion-icon">🏛️</span>
           <span class="accordion-title">Politics Statistics</span>
+          <span class="accordion-locked">🔒 Hidden</span>
+        </button>
+      </div>
+    `;
+  }
+  
+  // Social section
+  var socialHtml = '';
+  if (privacy.showSocialStats !== false) {
+    // Reaction breakdown for pie charts (no emoji slice)
+    var givenLike = stats.newsReactionsGivenLike || 0;
+    var givenDislike = stats.newsReactionsGivenDislike || 0;
+    var givenLol = stats.newsReactionsGivenLol || 0;
+    var givenWtf = stats.newsReactionsGivenWtf || 0;
+    var givenTotal = givenLike + givenDislike + givenLol + givenWtf;
+    
+    var receivedLike = stats.newsReactionsReceivedLike || 0;
+    var receivedDislike = stats.newsReactionsReceivedDislike || 0;
+    var receivedLol = stats.newsReactionsReceivedLol || 0;
+    var receivedWtf = stats.newsReactionsReceivedWtf || 0;
+    var receivedTotal = receivedLike + receivedDislike + receivedLol + receivedWtf;
+    
+    var givenPieHtml = givenTotal > 0 ? `
+      <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Reactions Given (Weighted)</h4>
+      <div class="pie-chart-container" style="display:flex;align-items:center;gap:1rem;margin:0.5rem 0;">
+        <canvas id="reactionsGivenPieChart" width="150" height="150" style="max-width:100%;"></canvas>
+        <div class="pie-legend" style="font-size:0.7rem;line-height:1.8;">
+          ${givenWtf > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#a855f7;display:inline-block;"></span><span>Wtf: ${number(givenWtf)} (${((givenWtf/givenTotal)*100).toFixed(1)}%)</span></div>` : ''}
+          ${givenLol > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#f59e0b;display:inline-block;"></span><span>Lol: ${number(givenLol)} (${((givenLol/givenTotal)*100).toFixed(1)}%)</span></div>` : ''}
+          ${givenDislike > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block;"></span><span>Dislike: ${number(givenDislike)} (${((givenDislike/givenTotal)*100).toFixed(1)}%)</span></div>` : ''}
+          ${givenLike > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block;"></span><span>Like: ${number(givenLike)} (${((givenLike/givenTotal)*100).toFixed(1)}%)</span></div>` : ''}
+        </div>
+      </div>
+      <div class="stat-row"><span>Total Weight</span><span class="stat-value">${number(stats.newsReactionsGivenWeight || 0)}</span></div>
+    ` : '';
+    
+    var receivedPieHtml = receivedTotal > 0 ? `
+      <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Reactions Received (Weighted)</h4>
+      <div class="pie-chart-container" style="display:flex;align-items:center;gap:1rem;margin:0.5rem 0;">
+        <canvas id="reactionsReceivedPieChart" width="150" height="150" style="max-width:100%;"></canvas>
+        <div class="pie-legend" style="font-size:0.7rem;line-height:1.8;">
+          ${receivedWtf > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#a855f7;display:inline-block;"></span><span>Wtf: ${number(receivedWtf)} (${((receivedWtf/receivedTotal)*100).toFixed(1)}%)</span></div>` : ''}
+          ${receivedLol > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#f59e0b;display:inline-block;"></span><span>Lol: ${number(receivedLol)} (${((receivedLol/receivedTotal)*100).toFixed(1)}%)</span></div>` : ''}
+          ${receivedDislike > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block;"></span><span>Dislike: ${number(receivedDislike)} (${((receivedDislike/receivedTotal)*100).toFixed(1)}%)</span></div>` : ''}
+          ${receivedLike > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block;"></span><span>Like: ${number(receivedLike)} (${((receivedLike/receivedTotal)*100).toFixed(1)}%)</span></div>` : ''}
+        </div>
+      </div>
+      <div class="stat-row"><span>Total Weight</span><span class="stat-value">${number(stats.newsReactionsReceivedWeight || 0)}</span></div>
+    ` : '';
+    
+    // Messages tug-of-war
+    var messagesSent = stats.messagesSentTotal || 0;
+    var pmReceived = stats.privateMessagesReceived || 0;
+    var chatReactionsGiven = stats.chatReactionsGiven || 0;
+    var chatReactionsReceived = stats.chatReactionsReceived || 0;
+    var messagesCenter = `Sent: ${number(messagesSent)} | PMs Recv: ${number(pmReceived)}`;
+    var messagesTugHtml = tugOfWarBar('Chat Reactions Given', chatReactionsGiven, 'Chat Reactions Received', chatReactionsReceived, messagesCenter, '#3b82f6', '#f97316');
+    
+    // News Board tug-of-war
+    var commentsMade = stats.newsCommentsMade || 0;
+    var commentsReceived = stats.newsCommentsReceived || 0;
+    var articlesPosted = stats.newsPostings || 0;
+    var newsCenter = `Articles: ${number(articlesPosted)} | Comments Made: ${number(commentsMade)} | Comments Recv: ${number(commentsReceived)}`;
+    var newsTugHtml = tugOfWarBar('Comments Made', commentsMade, 'Comments Received', commentsReceived, newsCenter, '#22c55e', '#ef4444');
+    
+    socialHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="social">
+          <span class="accordion-icon">💬</span>
+          <span class="accordion-title">Social Statistics</span>
+          <span class="accordion-toggle">▼</span>
+        </button>
+        <div class="accordion-content">
+          <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Messages</h4>
+          ${messagesTugHtml}
+          
+          <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">News Board</h4>
+          ${newsTugHtml}
+          
+          ${givenPieHtml}
+          ${receivedPieHtml}
+        </div>
+      </div>
+    `;
+  } else {
+    socialHtml = `
+      <div class="accordion-section">
+        <button class="accordion-header" data-accordion="social" disabled>
+          <span class="accordion-icon">💬</span>
+          <span class="accordion-title">Social Statistics</span>
           <span class="accordion-locked">🔒 Hidden</span>
         </button>
       </div>
@@ -789,51 +923,153 @@ function renderStatisticsAccordion(n) {
     var soccerDrafted = soccerTeam ? (soccerTeam.playersDrafted || 0) : 0;
     var footballDrafted = footballTeam ? (footballTeam.playersDrafted || 0) : 0;
     
-    var basketballWins = basketballTeam ? (basketballTeam.stats?.tournamentsWon || 0) : 0;
-    var hockeyWins = hockeyTeam ? (hockeyTeam.stats?.tournamentsWon || 0) : 0;
-    var soccerWins = soccerTeam ? (soccerTeam.stats?.tournamentsWon || 0) : 0;
-    var footballWins = footballTeam ? (footballTeam.stats?.tournamentsWon || 0) : 0;
+    var basketballStats = basketballTeam ? (basketballTeam.stats || {}) : {};
+    var hockeyStats = hockeyTeam ? (hockeyTeam.stats || {}) : {};
+    var soccerStats = soccerTeam ? (soccerTeam.stats || {}) : {};
+    var footballStats = footballTeam ? (footballTeam.stats || {}) : {};
     
-    var basketballWorldWins = basketballTeam ? (basketballTeam.stats?.worldTournamentsWon || 0) : 0;
-    var hockeyWorldWins = hockeyTeam ? (hockeyTeam.stats?.worldTournamentsWon || 0) : 0;
-    var soccerWorldWins = soccerTeam ? (soccerTeam.stats?.worldTournamentsWon || 0) : 0;
-    var footballWorldWins = footballTeam ? (footballTeam.stats?.worldTournamentsWon || 0) : 0;
+    // Helper to compute coach rating from team stats
+    function computeCoachRating(stats) {
+      var total = (stats.wins || 0) + (stats.losses || 0);
+      if (total === 0) return 0;
+      var winComponent = (stats.wins / total) * 60;
+      var tournamentComponent = Math.min(((stats.tournamentsWon || 0) + (stats.worldTournamentsWon || 0)) * 10, 40);
+      return Math.round(winComponent + tournamentComponent);
+    }
+    
+    var basketballCoachRating = computeCoachRating(basketballStats);
+    var hockeyCoachRating = computeCoachRating(hockeyStats);
+    var soccerCoachRating = computeCoachRating(soccerStats);
+    var footballCoachRating = computeCoachRating(footballStats);
+    var overallCoachRating = Math.round((basketballCoachRating + hockeyCoachRating + soccerCoachRating + footballCoachRating) / 4);
+    
+    // Compute summary totals from teams
+    var totalDrafted = basketballDrafted + hockeyDrafted + soccerDrafted + footballDrafted;
+    var totalInjuries = (basketballStats.totalInjuries || 0) + (hockeyStats.totalInjuries || 0) + (soccerStats.totalInjuries || 0) + (footballStats.totalInjuries || 0);
+    var totalSeasonEntered = (basketballStats.tournamentsEntered || 0) + (hockeyStats.tournamentsEntered || 0) + (soccerStats.tournamentsEntered || 0) + (footballStats.tournamentsEntered || 0);
+    var totalSeasonWon = (basketballStats.tournamentsWon || 0) + (hockeyStats.tournamentsWon || 0) + (soccerStats.tournamentsWon || 0) + (footballStats.tournamentsWon || 0);
+    var totalWorldEntered = (basketballStats.worldTournamentsEntered || 0) + (hockeyStats.worldTournamentsEntered || 0) + (soccerStats.worldTournamentsEntered || 0) + (footballStats.worldTournamentsEntered || 0);
+    var totalWorldWon = (basketballStats.worldTournamentsWon || 0) + (hockeyStats.worldTournamentsWon || 0) + (soccerStats.worldTournamentsWon || 0) + (footballStats.worldTournamentsWon || 0);
+    
+    // Helper to build sport section with tug-of-war bars
+    function buildSportSection(sportKey, team, icon, trophyIcon, worldIcon, color1, color2) {
+      if (!team) return '';
+      var stats = team.stats || {};
+      var fans = team.fans || 0;
+      var drafted = team.playersDrafted || 0;
+      var wins = stats.wins || 0;
+      var losses = stats.losses || 0;
+      var draws = stats.draws || 0;
+      var gamesPlayed = wins + losses + draws;
+      var tournamentsEntered = stats.tournamentsEntered || 0;
+      var tournamentsWon = stats.tournamentsWon || 0;
+      var worldTournamentsEntered = stats.worldTournamentsEntered || 0;
+      var worldTournamentsWon = stats.worldTournamentsWon || 0;
+      var coachRating = computeCoachRating(stats);
+      var injuries = stats.totalInjuries || 0;
+      
+      // Sport-specific stats
+      var sportSpecific = '';
+      if (sportKey === 'basketball') {
+        sportSpecific = `
+          <h5 style="margin:0.5rem 0 0.25rem;font-size:0.8rem;color:var(--text-accent);">Scoring & Playmaking</h5>
+          <div class="stat-row"><span>Points Scored</span><span class="stat-value">${number(stats.basketballPoints || 0)}</span></div>
+          <div class="stat-row"><span>Shots Taken</span><span class="stat-value">${number(stats.basketballShots || 0)}</span></div>
+          <div class="stat-row"><span>Steals</span><span class="stat-value">${number(stats.basketballSteals || 0)}</span></div>
+          <div class="stat-row"><span>Rebounds</span><span class="stat-value">${number(stats.rebounds || 0)}</span></div>
+          <div class="stat-row"><span>Blocks</span><span class="stat-value">${number(stats.basketballBlocks || 0)}</span></div>
+        `;
+      } else if (sportKey === 'hockey') {
+        sportSpecific = `
+          <h5 style="margin:0.5rem 0 0.25rem;font-size:0.8rem;color:var(--text-accent);">Scoring & Defense</h5>
+          <div class="stat-row"><span>Goals</span><span class="stat-value">${number(stats.hockeyPoints || 0)}</span></div>
+          <div class="stat-row"><span>Shots</span><span class="stat-value">${number(stats.hockeyShots || 0)}</span></div>
+          <div class="stat-row"><span>Blocks</span><span class="stat-value">${number(stats.hockeyBlocks || 0)}</span></div>
+          <div class="stat-row"><span>Fights</span><span class="stat-value">${number(stats.fights || 0)}</span></div>
+        `;
+      } else if (sportKey === 'soccer') {
+        sportSpecific = `
+          <h5 style="margin:0.5rem 0 0.25rem;font-size:0.8rem;color:var(--text-accent);">Scoring & Defense</h5>
+          <div class="stat-row"><span>Goals</span><span class="stat-value">${number(stats.soccerPoints || 0)}</span></div>
+          <div class="stat-row"><span>Steals</span><span class="stat-value">${number(stats.soccerSteals || 0)}</span></div>
+        `;
+      } else if (sportKey === 'football') {
+        sportSpecific = `
+          <h5 style="margin:0.5rem 0 0.25rem;font-size:0.8rem;color:var(--text-accent);">Scoring & Playmaking</h5>
+          <div class="stat-row"><span>Touchdowns</span><span class="stat-value">${number(stats.touchdowns || 0)}</span></div>
+          <div class="stat-row"><span>Field Goals</span><span class="stat-value">${number(stats.fieldGoals || 0)}</span></div>
+          <div class="stat-row"><span>Extra Points</span><span class="stat-value">${number(stats.extraPoints || 0)}</span></div>
+          <div class="stat-row"><span>2pt Conversions</span><span class="stat-value">${number(stats.conversions2pt || 0)}</span></div>
+          <div class="stat-row"><span>Interceptions</span><span class="stat-value">${number(stats.interceptions || 0)}</span></div>
+          <div class="stat-row"><span>Passes</span><span class="stat-value">${number(stats.passes || 0)}</span></div>
+        `;
+      }
+      
+      return `
+        <div class="accordion-section sport-subsection" style="margin-top:0.5rem;border-left:3px solid ${color1};padding-left:1rem;">
+          <button class="accordion-header" data-accordion="sport-${sportKey}" style="font-size:0.9rem;">
+            <img src="assets/images/Sports/${icon}" alt="${sportKey}" style="width:20px;height:20px;margin-right:0.5rem;vertical-align:middle;">
+            <span class="accordion-title">${sportKey.charAt(0).toUpperCase() + sportKey.slice(1)}</span>
+            <span class="accordion-toggle">▼</span>
+          </button>
+          <div class="accordion-content">
+            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(fans)}</span></div>
+            ${tugOfWarBar('Drafted', drafted, 'Retired/Released', 0, 'Total: ' + drafted, color1, color2)}
+            <div class="stat-row"><span>Coach Rating</span><span class="stat-value">${coachRating}/100</span></div>
+            ${tugOfWarBar('Injuries', injuries, 'Healthy Games', gamesPlayed - injuries, 'Total Injuries: ' + injuries, '#ef4444', '#22c55e')}
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">Match Record</h5>
+            ${tugOfWarBar('Wins', wins, 'Losses', losses, 'Games: ' + gamesPlayed + ' (W:' + wins + ' L:' + losses + ' D:' + draws + ')', color1, color2)}
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">Season Tournaments</h5>
+            <img src="assets/images/Sports/${trophyIcon}" alt="Trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:0.25rem;">
+            ${tugOfWarBar('Won', tournamentsWon, 'Lost', tournamentsEntered - tournamentsWon, 'Entered: ' + tournamentsEntered + ' | Won: ' + tournamentsWon, '#22c55e', '#ef4444')}
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">World Tournaments</h5>
+            <img src="assets/images/Sports/${worldIcon}" alt="World Trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:0.25rem;">
+            ${tugOfWarBar('Won', worldTournamentsWon, 'Lost', worldTournamentsEntered - worldTournamentsWon, 'Entered: ' + worldTournamentsEntered + ' | Won: ' + worldTournamentsWon, '#3b82f6', '#f97316')}
+            
+            ${sportSpecific}
+          </div>
+        </div>
+      `;
+    }
+    
+    var basketballSection = buildSportSection('basketball', basketballTeam, 'basketball.png', 'basketball-trophy.png', 'world-basketball.png', '#f97316', '#ea580c');
+    var hockeySection = buildSportSection('hockey', hockeyTeam, 'hockey.png', 'hockey-trophy.png', 'world-hockey.png', '#3b82f6', '#2563eb');
+    var soccerSection = buildSportSection('soccer', soccerTeam, 'soccer.png', 'soccer-trophy.png', 'world-soccer.png', '#22c55e', '#16a34a');
+    var footballSection = buildSportSection('football', footballTeam, 'football.png', 'football-trophy.png', 'world-football.png', '#a855f7', '#9333ea');
+    
+    // Cycling emoji for sports header
+    var sportIcons = ['basketball.png', 'hockey.png', 'soccer.png', 'football.png'];
     
     sportsHtml = `
       <div class="accordion-section">
-        <button class="accordion-header" data-accordion="sports">
-          <span class="accordion-icon">🏀</span>
+        <button class="accordion-header" data-accordion="sports" id="sports-accordion-header">
+          <span class="accordion-icon" id="sports-cycling-icon"><img src="assets/images/Sports/basketball.png" alt="Sports" style="width:24px;height:24px;vertical-align:middle;"></span>
           <span class="accordion-title">Sports Statistics</span>
           <span class="accordion-toggle">▼</span>
         </button>
         <div class="accordion-content">
           <div class="sports-summary">
+            <div class="stat-row"><span>Overall Coach Rating</span><span class="stat-value">${overallCoachRating}/100</span></div>
             <div class="stat-row"><span>Total Sports Fans</span><span class="stat-value">${number(stats.sportsTotalFans || 0)}</span></div>
-            <div class="stat-row"><span>Total Players Drafted</span><span class="stat-value">${number(stats.sportsPlayersDrafted || 0)}</span></div>
-            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(stats.sportsTournamentWins || 0)}</span></div>
-            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(stats.sportsWorldTournamentWins || 0)}</span></div>
+            ${tugOfWarBar('Players Drafted', totalDrafted, 'Retired/Released', 0, 'Total Drafted: ' + totalDrafted, '#3b82f6', '#64748b')}
+            ${tugOfWarBar('Total Injuries', totalInjuries, 'Healthy Games', 0, 'Total Injuries: ' + totalInjuries, '#ef4444', '#22c55e')}
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">Season Tournaments (All Sports)</h5>
+            <img src="assets/images/Sports/leaderboard.png" alt="Trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:0.25rem;">
+            ${tugOfWarBar('Won', totalSeasonWon, 'Lost', totalSeasonEntered - totalSeasonWon, 'Entered: ' + totalSeasonEntered + ' | Won: ' + totalSeasonWon, '#22c55e', '#ef4444')}
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">World Tournaments (All Sports)</h5>
+            <img src="assets/images/Sports/world-soccer.png" alt="World Trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:0.25rem;">
+            ${tugOfWarBar('Won', totalWorldWon, 'Lost', totalWorldEntered - totalWorldWon, 'Entered: ' + totalWorldEntered + ' | Won: ' + totalWorldWon, '#3b82f6', '#f97316')}
           </div>
           <div class="sports-breakdown">
-            <h4>Basketball</h4>
-            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(basketballFans)}</span></div>
-            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(basketballDrafted)}</span></div>
-            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(basketballWins)}</span></div>
-            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(basketballWorldWins)}</span></div>
-            <h4>Hockey</h4>
-            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(hockeyFans)}</span></div>
-            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(hockeyDrafted)}</span></div>
-            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(hockeyWins)}</span></div>
-            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(hockeyWorldWins)}</span></div>
-            <h4>Soccer</h4>
-            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(soccerFans)}</span></div>
-            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(soccerDrafted)}</span></div>
-            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(soccerWins)}</span></div>
-            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(soccerWorldWins)}</span></div>
-            <h4>Football</h4>
-            <div class="stat-row"><span>Fans</span><span class="stat-value">${number(footballFans)}</span></div>
-            <div class="stat-row"><span>Players Drafted</span><span class="stat-value">${number(footballDrafted)}</span></div>
-            <div class="stat-row"><span>Season Tournaments Won</span><span class="stat-value">${number(footballWins)}</span></div>
-            <div class="stat-row"><span>World Tournaments Won</span><span class="stat-value">${number(footballWorldWins)}</span></div>
+            ${basketballSection}
+            ${hockeySection}
+            ${soccerSection}
+            ${footballSection}
           </div>
         </div>
       </div>
@@ -854,6 +1090,57 @@ function renderStatisticsAccordion(n) {
   var wrestlingHtml = '';
   if (privacy.showWrestlingStats !== false) {
     var promotion = n.wrestlingPromotion;
+    
+    // Build rating distribution from show history
+    var ratingDist = { '1.0': 0, '1.5': 0, '2.0': 0, '2.5': 0, '3.0': 0, '3.5': 0, '4.0': 0, '4.5': 0, '5.0': 0 };
+    var totalRatedMatches = 0;
+    if (promotion && promotion.showHistory) {
+      for (const show of promotion.showHistory) {
+        if (show.matches) {
+          for (const match of show.matches) {
+            var grade = parseFloat(match.matchGrade || "0.0") || 0;
+            if (grade > 0) {
+              // Round to nearest 0.5
+              var rounded = Math.round(grade * 2) / 2;
+              var key = rounded.toFixed(1);
+              if (ratingDist[key] !== undefined) {
+                ratingDist[key]++;
+                totalRatedMatches++;
+              }
+            }
+          }
+        }
+      }
+    }
+    
+    // Build rating distribution bar chart HTML
+    var ratingChartHtml = '';
+    if (totalRatedMatches > 0) {
+      var maxCount = Math.max(...Object.values(ratingDist));
+      var ratings = ['1.0', '1.5', '2.0', '2.5', '3.0', '3.5', '4.0', '4.5', '5.0'];
+      var barColors = ['#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
+      
+      ratingChartHtml = `
+        <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">Match Rating Distribution</h5>
+        <div class="rating-dist-chart" style="display:flex;flex-direction:column;gap:0.25rem;margin:0.5rem 0;">
+          ${ratings.map((r, i) => {
+            var count = ratingDist[r] || 0;
+            var pct = maxCount > 0 ? (count / maxCount) * 100 : 0;
+            return `
+              <div style="display:flex;align-items:center;gap:0.5rem;height:20px;">
+                <span style="width:35px;font-size:0.7rem;text-align:right;color:var(--text-muted);">${r}★</span>
+                <div style="flex:1;background:var(--border-color);border-radius:3px;height:100%;overflow:hidden;">
+                  <div style="width:${pct}%;height:100%;background:${barColors[i]};border-radius:3px;transition:width 0.3s ease;"></div>
+                </div>
+                <span style="width:40px;font-size:0.7rem;text-align:left;color:var(--text-accent);">${number(count)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="stat-row"><span>Total Rated Matches</span><span class="stat-value">${number(totalRatedMatches)}</span></div>
+      `;
+    }
+    
     wrestlingHtml = `
       <div class="accordion-section">
         <button class="accordion-header" data-accordion="wrestling">
@@ -870,8 +1157,14 @@ function renderStatisticsAccordion(n) {
             <div class="stat-row"><span>Total Fans</span><span class="stat-value">${number(promotion.fans || 0)}</span></div>
             <div class="stat-row"><span>Max Fans Ever</span><span class="stat-value">${number(promotion.maxFansEver || 0)}</span></div>
             <div class="stat-row"><span>Total Revenue</span><span class="stat-value">${money(promotion.statistics?.totalRevenue || 0)}</span></div>
-            <div class="stat-row"><span>Mass PPV Wins</span><span class="stat-value">${number(promotion.statistics?.massPpvWins || 0)}</span></div>
-            <div class="stat-row"><span>Mass PPV Losses</span><span class="stat-value">${number(promotion.statistics?.massPpvLosses || 0)}</span></div>
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">Wrestler Health</h5>
+            ${tugOfWarBar('Injuries', promotion.statistics?.injuriesTotal || 0, 'Healthy', (promotion.statistics?.totalMatches || 0) * 2 - (promotion.statistics?.injuriesTotal || 0), 'Total Injuries: ' + (promotion.statistics?.injuriesTotal || 0), '#ef4444', '#22c55e')}
+            
+            <h5 style="margin:0.75rem 0 0.5rem;font-size:0.8rem;color:var(--text-accent);">Mass PPV Record</h5>
+            ${tugOfWarBar('Wins', promotion.statistics?.massPpvWins || 0, 'Losses', promotion.statistics?.massPpvLosses || 0, 'Total: ' + ((promotion.statistics?.massPpvWins || 0) + (promotion.statistics?.massPpvLosses || 0)) + ' (W:' + (promotion.statistics?.massPpvWins || 0) + ' L:' + (promotion.statistics?.massPpvLosses || 0) + ')', '#3b82f6', '#f97316')}
+            
+            ${ratingChartHtml}
           ` : '<div class="stat-row"><span>No wrestling promotion yet</span></div>'}
           <div class="stat-row"><span>Wrestlers Drafted</span><span class="stat-value">${number(stats.wrestlersDrafted || 0)}</span></div>
           <div class="stat-row"><span>Five-Star Matches</span><span class="stat-value">${number(stats.fiveStarMatches || 0)}</span></div>
@@ -890,7 +1183,7 @@ function renderStatisticsAccordion(n) {
     `;
   }
   
-  return warHtml + politicsHtml + casinoHtml + sportsHtml + wrestlingHtml;
+  return warHtml + politicsHtml + socialHtml + casinoHtml + sportsHtml + wrestlingHtml;
 }
 
 function renderNationTab(state) {
