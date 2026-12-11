@@ -3060,6 +3060,75 @@ var can = (permission) =>
     });
   }
   
+  function renderWarUnitsPieChart() {
+    const canvas = document.getElementById('warUnitsPieChart');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    // Get the legend data from the DOM
+    const legendItems = document.querySelectorAll('#warUnitsPieChart + .pie-legend div') || 
+                         document.querySelectorAll('.accordion-content .pie-legend div');
+    // Filter to only war units legend (soldiers, tanks, aircraft, ships)
+    const warLegendItems = Array.from(legendItems).filter(item => {
+      const text = item.textContent.trim();
+      return text.startsWith('Soldiers:') || text.startsWith('Tanks:') || 
+             text.startsWith('Aircraft:') || text.startsWith('Ships:');
+    });
+    if (warLegendItems.length === 0) return;
+    
+    const data = [];
+    // Colors matching nation-tab.js: Soldiers=green, Tanks=blue, Aircraft=orange, Ships=purple
+    const colors = ['#22c55e', '#3b82f6', '#f97316', '#a855f7'];
+    
+    warLegendItems.forEach((item, i) => {
+      const text = item.textContent.trim();
+      const match = text.match(/: ([\d,]+) \((\d+\.?\d*)%\)/);
+      if (match) {
+        const value = parseInt(match[1].replace(/,/g, ''), 10);
+        const pct = parseFloat(match[2]);
+        data.push({ value, pct, color: colors[i % colors.length], label: text.split(':')[0] });
+      }
+    });
+    
+    if (data.length === 0) return;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = Math.min(centerX, centerY) - 10;
+    
+    let startAngle = -Math.PI / 2; // Start at top
+    
+    data.forEach((slice, i) => {
+      const sliceAngle = (slice.pct / 100) * 2 * Math.PI;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = slice.color;
+      ctx.fill();
+      
+      // Draw label on slice if large enough
+      if (slice.pct > 5) {
+        const midAngle = startAngle + sliceAngle / 2;
+        const labelX = centerX + Math.cos(midAngle) * (radius * 0.6);
+        const labelY = centerY + Math.sin(midAngle) * (radius * 0.6);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${slice.pct}%`, labelX, labelY);
+      }
+      
+      startAngle += sliceAngle;
+    });
+  }
+  
   function newsPage() {
     return window.renderNewsTab ? window.renderNewsTab(state) : '<div class="empty">The news tab is loading.</div>';
   }
@@ -4189,6 +4258,10 @@ if (target.dataset.tab) {
         // Render scratch-off pie chart when casino accordion opens
         if (isOpen && accordionId === 'casino') {
           setTimeout(() => renderScratchOffPieChart(), 0);
+        }
+        // Render war units pie chart when war accordion opens
+        if (isOpen && accordionId === 'war') {
+          setTimeout(() => renderWarUnitsPieChart(), 0);
         }
       }
       return;

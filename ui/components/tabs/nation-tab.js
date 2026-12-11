@@ -592,6 +592,34 @@ function renderStatisticsAccordion(n) {
   // War section
   var warHtml = '';
   if (privacy.showWarStats !== false) {
+    // Units used in war - weighted by cost for pie chart
+    var soldiersUsed = stats.soldiersUsedInWars || 0;
+    var tanksUsed = stats.tanksUsedInWars || 0;
+    var aircraftUsed = stats.aircraftUsedInWars || 0;
+    var shipsUsed = stats.shipsUsedInWars || 0;
+    
+    // Cost-based weights (soldier=1, tank=25, aircraft=50, ship=100)
+    var soldierWeight = soldiersUsed * 1;
+    var tankWeight = tanksUsed * 25;
+    var aircraftWeight = aircraftUsed * 50;
+    var shipWeight = shipsUsed * 100;
+    var totalWeight = soldierWeight + tankWeight + aircraftWeight + shipWeight;
+    
+    var hasWarUnits = totalWeight > 0;
+    
+    var warUnitsPieHtml = hasWarUnits ? `
+      <h4 style="margin:0.75rem 0 0.5rem;font-size:0.85rem;color:var(--text-accent);">Units Used in War (Cost-Weighted)</h4>
+      <div class="pie-chart-container" style="display:flex;align-items:center;gap:1rem;margin:0.5rem 0;">
+        <canvas id="warUnitsPieChart" width="200" height="200" style="max-width:100%;"></canvas>
+        <div class="pie-legend" style="font-size:0.75rem;line-height:1.8;">
+          ${soldierWeight > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:12px;height:12px;border-radius:2px;background:#22c55e;display:inline-block;"></span><span>Soldiers: ${number(soldiersUsed)} (${((soldierWeight/totalWeight)*100).toFixed(1)}%)</span></div>` : ''}
+          ${tankWeight > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:12px;height:12px;border-radius:2px;background:#3b82f6;display:inline-block;"></span><span>Tanks: ${number(tanksUsed)} (${((tankWeight/totalWeight)*100).toFixed(1)}%)</span></div>` : ''}
+          ${aircraftWeight > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:12px;height:12px;border-radius:2px;background:#f97316;display:inline-block;"></span><span>Aircraft: ${number(aircraftUsed)} (${((aircraftWeight/totalWeight)*100).toFixed(1)}%)</span></div>` : ''}
+          ${shipWeight > 0 ? `<div style="display:flex;align-items:center;gap:0.5rem;"><span style="width:12px;height:12px;border-radius:2px;background:#a855f7;display:inline-block;"></span><span>Ships: ${number(shipsUsed)} (${((shipWeight/totalWeight)*100).toFixed(1)}%)</span></div>` : ''}
+        </div>
+      </div>
+    ` : '';
+    
     warHtml = `
       <div class="accordion-section">
         <button class="accordion-header" data-accordion="war">
@@ -602,10 +630,11 @@ function renderStatisticsAccordion(n) {
         <div class="accordion-content">
           ${tugOfWarBar('Wars Won', stats.warsWon || 0, 'Wars Lost', stats.warsLost || 0, 'Total Wars', stats.warsFought || 0, '#22c55e', '#ef4444')}
           ${tugOfWarBar('Outgoing Damage', stats.totalOutgoingWarDamage || 0, 'Incoming Damage', stats.totalIncomingWarDamage || 0, 'Net Damage', (stats.totalOutgoingWarDamage || 0) - (stats.totalIncomingWarDamage || 0), '#3b82f6', '#f97316')}
-          <div class="stat-row"><span>Soldiers Used in Wars</span><span class="stat-value">${number(stats.soldiersUsedInWars || 0)}</span></div>
-          <div class="stat-row"><span>Tanks Used in Wars</span><span class="stat-value">${number(stats.tanksUsedInWars || 0)}</span></div>
-          <div class="stat-row"><span>Aircraft Used in Wars</span><span class="stat-value">${number(stats.aircraftUsedInWars || 0)}</span></div>
-          <div class="stat-row"><span>Ships Used in Wars</span><span class="stat-value">${number(stats.shipsUsedInWars || 0)}</span></div>
+          <div class="stat-row"><span>Soldiers Used in Wars</span><span class="stat-value">${number(soldiersUsed)}</span></div>
+          <div class="stat-row"><span>Tanks Used in Wars</span><span class="stat-value">${number(tanksUsed)}</span></div>
+          <div class="stat-row"><span>Aircraft Used in Wars</span><span class="stat-value">${number(aircraftUsed)}</span></div>
+          <div class="stat-row"><span>Ships Used in Wars</span><span class="stat-value">${number(shipsUsed)}</span></div>
+          ${warUnitsPieHtml}
           ${tugOfWarBar('Missile Hits', stats.missileHits || 0, 'Missile Misses', stats.missileMisses || 0, 'Launched & Blocked', (stats.totalMissilesSent || 0) + (stats.missilesBlocked || 0), '#22c55e', '#ef4444')}
           ${tugOfWarBar('Nuke Hits', stats.nukeHits || 0, 'Nuke Misses', stats.nukeMisses || 0, 'Launched & Blocked', (stats.totalNukesSent || 0) + (stats.nukesBlocked || 0), '#3b82f6', '#f97316')}
           <div class="stat-row"><span>Espionage Operations</span><span class="stat-value">${number(stats.espionageOperationsTotal || 0)}</span></div>
@@ -627,6 +656,12 @@ function renderStatisticsAccordion(n) {
   // Politics section
   var politicsHtml = '';
   if (privacy.showPoliticsStats !== false) {
+    var motionsProposed = stats.worldForumMotionsProposed || 0;
+    var motionsPassed = stats.worldForumMotionsPassed || 0;
+    var motionsFailed = motionsProposed - motionsPassed;
+    if (motionsFailed < 0) motionsFailed = 0;
+    var motionsVoted = stats.worldForumMotionsVoted || 0;
+    
     politicsHtml = `
       <div class="accordion-section">
         <button class="accordion-header" data-accordion="politics">
@@ -638,10 +673,8 @@ function renderStatisticsAccordion(n) {
           <div class="stat-row"><span>Times Elected to Congress</span><span class="stat-value">${number(stats.timesElectedCongress || 0)}</span></div>
           <div class="stat-row"><span>Votes Cast</span><span class="stat-value">${number(stats.votesCasted || 0)}</span></div>
           <div class="stat-row"><span>News Postings</span><span class="stat-value">${number(stats.newsPostings || 0)}</span></div>
-          <div class="stat-row"><span>World Forum Motions Proposed</span><span class="stat-value">${number(stats.worldForumMotionsProposed || 0)}</span></div>
-          <div class="stat-row"><span>World Forum Motions Passed</span><span class="stat-value">${number(stats.worldForumMotionsPassed || 0)}</span></div>
-          <div class="stat-row"><span>World Forum Motions Voted</span><span class="stat-value">${number(stats.worldForumMotionsVoted || 0)}</span></div>
-          <div class="stat-row"><span>World Forum Calendar Reforms</span><span class="stat-value">${number(stats.worldForumCalendarReforms || 0)}</span></div>
+          ${tugOfWarBar('Motions Passed', motionsPassed, 'Motions Failed', motionsFailed, 'Motions Proposed', motionsProposed, '#22c55e', '#ef4444')}
+          <div class="stat-row"><span>Motions Voted On</span><span class="stat-value">${number(motionsVoted)}</span></div>
           <div class="stat-row"><span>Forum Posts Total</span><span class="stat-value">${number(stats.forumPostsTotal || 0)}</span></div>
           <div class="stat-row"><span>Forum Threads Created</span><span class="stat-value">${number(stats.forumThreadsCreated || 0)}</span></div>
         </div>
