@@ -71,6 +71,12 @@ class ForumManager {
         threshold: def.minSupport,
         effectEndsAt: null,
       };
+      // Track proposed motions
+      if (def.scope === "world") {
+        n.statistics.worldForumMotionsProposed = (n.statistics.worldForumMotionsProposed || 0) + 1;
+      } else if (def.scope === "color") {
+        n.statistics.colorForumMotionsProposed = (n.statistics.colorForumMotionsProposed || 0) + 1;
+      }
       try {
         if (def.scope === "world") {
           world.awardXP(r, 'proposeWorldMotion', 1);
@@ -101,6 +107,18 @@ class ForumManager {
       world.check(["for", "against", "abstain"].includes(d.vote), "Invalid vote");
       world.check(!own(m.votes, n.id), "You already voted");
       m.votes[n.id] = { vote: d.vote, faction: n.factionKey, at: now };
+      // Track vote type and voted count
+      if (m.scope === "world") {
+        n.statistics.worldForumMotionsVoted = (n.statistics.worldForumMotionsVoted || 0) + 1;
+        if (d.vote === "for") n.statistics.worldForumVotesFor = (n.statistics.worldForumVotesFor || 0) + 1;
+        else if (d.vote === "against") n.statistics.worldForumVotesAgainst = (n.statistics.worldForumVotesAgainst || 0) + 1;
+        else if (d.vote === "abstain") n.statistics.worldForumVotesAbstain = (n.statistics.worldForumVotesAbstain || 0) + 1;
+      } else if (m.scope === "color") {
+        n.statistics.colorForumMotionsVoted = (n.statistics.colorForumMotionsVoted || 0) + 1;
+        if (d.vote === "for") n.statistics.colorForumVotesFor = (n.statistics.colorForumVotesFor || 0) + 1;
+        else if (d.vote === "against") n.statistics.colorForumVotesAgainst = (n.statistics.colorForumVotesAgainst || 0) + 1;
+        else if (d.vote === "abstain") n.statistics.colorForumVotesAbstain = (n.statistics.colorForumVotesAbstain || 0) + 1;
+      }
       try {
         if (m.scope === "world") {
           world.awardXP(r, 'voteWorldMotion', 1);

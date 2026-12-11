@@ -570,6 +570,9 @@ class ActionDispatcher {
       case "react":
         world.chatMgr.addReaction(r, data);
         break;
+      case "chatReact":
+        world.chatMgr.addChatReaction(r, data);
+        break;
       case "newsCommentEdit":
         world.chatMgr.editComment(r, data);
         break;

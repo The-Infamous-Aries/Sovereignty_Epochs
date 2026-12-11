@@ -65,6 +65,15 @@ class ChatManager {
             : null,
       createdAt: now,
     });
+    // Track messages sent
+    n.statistics.messagesSentTotal = (n.statistics.messagesSentTotal || 0) + 1;
+    // Track private messages received
+    if (data.channel === "private") {
+      const targetNation = world.nation(data.target);
+      if (targetNation) {
+        targetNation.statistics.privateMessagesReceived = (targetNation.statistics.privateMessagesReceived || 0) + 1;
+      }
+    }
     world.tutorialTaskProgress(r, 'sendMessage', 1);
     world.state.messages = world.state.messages.slice(-2000);
 
@@ -165,6 +174,15 @@ class ChatManager {
       body: text(data.body, "Comment", 2000),
       createdAt: now,
     });
+    // Track comments made
+    n.statistics.newsCommentsMade = (n.statistics.newsCommentsMade || 0) + 1;
+    // Track comments received (on article author)
+    if (a.author !== id) {
+      const authorNation = world.nation(a.author);
+      if (authorNation) {
+        authorNation.statistics.newsCommentsReceived = (authorNation.statistics.newsCommentsReceived || 0) + 1;
+      }
+    }
     saveArticle(a).catch(err => console.error("Failed to persist comment:", err.message));
   }
 
@@ -209,6 +227,28 @@ class ChatManager {
       (reaction.sentiment ||
         reaction.reaction ||
         (reaction.emojis && Object.keys(reaction.emojis).length > 0));
+    
+    // Calculate reaction weights by type
+    let sentimentWeight = 0, sentimentType = null;
+    let reactionWeight = 0, reactionType = null;
+    let emojiWeight = 0;
+    
+    if (hasContent) {
+      if (reaction.sentiment && reaction.sentiment.rating) {
+        sentimentWeight = Number(reaction.sentiment.rating);
+        sentimentType = reaction.sentiment.type; // "like" or "dislike"
+      }
+      if (reaction.reaction && reaction.reaction.rating) {
+        reactionWeight = Number(reaction.reaction.rating);
+        reactionType = reaction.reaction.type; // "lol" or "wtf"
+      }
+      if (reaction.emojis) {
+        emojiWeight = Object.keys(reaction.emojis).length;
+      }
+    }
+    
+    const totalWeight = sentimentWeight + reactionWeight + emojiWeight;
+    
     if (data.targetType === "comment") {
       let targetArticle = null;
       let comment = null;
@@ -222,14 +262,91 @@ class ChatManager {
       }
       world.check(comment, "Comment not found");
       comment.reactions = comment.reactions || {};
-      if (hasContent) comment.reactions[id] = reaction;
-      else if (comment.reactions[id]) delete comment.reactions[id];
+      if (hasContent) {
+        comment.reactions[id] = reaction;
+        // Track reactions given (weighted total)
+        n.statistics.newsReactionsGivenWeight = (n.statistics.newsReactionsGivenWeight || 0) + totalWeight;
+        // Track reactions given by type
+        if (sentimentType === "like") n.statistics.newsReactionsGivenLike = (n.statistics.newsReactionsGivenLike || 0) + sentimentWeight;
+        else if (sentimentType === "dislike") n.statistics.newsReactionsGivenDislike = (n.statistics.newsReactionsGivenDislike || 0) + sentimentWeight;
+        if (reactionType === "lol") n.statistics.newsReactionsGivenLol = (n.statistics.newsReactionsGivenLol || 0) + reactionWeight;
+        else if (reactionType === "wtf") n.statistics.newsReactionsGivenWtf = (n.statistics.newsReactionsGivenWtf || 0) + reactionWeight;
+        if (emojiWeight > 0) n.statistics.newsReactionsGivenEmoji = (n.statistics.newsReactionsGivenEmoji || 0) + emojiWeight;
+        
+        // Track reactions received (weighted total) - on comment author
+        if (comment.author !== id) {
+          const authorNation = world.nation(comment.author);
+          if (authorNation) {
+            authorNation.statistics.newsReactionsReceivedWeight = (authorNation.statistics.newsReactionsReceivedWeight || 0) + totalWeight;
+            if (sentimentType === "like") authorNation.statistics.newsReactionsReceivedLike = (authorNation.statistics.newsReactionsReceivedLike || 0) + sentimentWeight;
+            else if (sentimentType === "dislike") authorNation.statistics.newsReactionsReceivedDislike = (authorNation.statistics.newsReactionsReceivedDislike || 0) + sentimentWeight;
+            if (reactionType === "lol") authorNation.statistics.newsReactionsReceivedLol = (authorNation.statistics.newsReactionsReceivedLol || 0) + reactionWeight;
+            else if (reactionType === "wtf") authorNation.statistics.newsReactionsReceivedWtf = (authorNation.statistics.newsReactionsReceivedWtf || 0) + reactionWeight;
+            if (emojiWeight > 0) authorNation.statistics.newsReactionsReceivedEmoji = (authorNation.statistics.newsReactionsReceivedEmoji || 0) + emojiWeight;
+          }
+        }
+      } else if (comment.reactions[id]) {
+        delete comment.reactions[id];
+      }
       saveArticle(targetArticle).catch(err => console.error("Failed to persist reaction:", err.message));
     } else {
-      if (hasContent) a.reactions[id] = reaction;
-      else if (a.reactions[id]) delete a.reactions[id];
+      if (hasContent) {
+        a.reactions[id] = reaction;
+        // Track reactions given (weighted total)
+        n.statistics.newsReactionsGivenWeight = (n.statistics.newsReactionsGivenWeight || 0) + totalWeight;
+        // Track reactions given by type
+        if (sentimentType === "like") n.statistics.newsReactionsGivenLike = (n.statistics.newsReactionsGivenLike || 0) + sentimentWeight;
+        else if (sentimentType === "dislike") n.statistics.newsReactionsGivenDislike = (n.statistics.newsReactionsGivenDislike || 0) + sentimentWeight;
+        if (reactionType === "lol") n.statistics.newsReactionsGivenLol = (n.statistics.newsReactionsGivenLol || 0) + reactionWeight;
+        else if (reactionType === "wtf") n.statistics.newsReactionsGivenWtf = (n.statistics.newsReactionsGivenWtf || 0) + reactionWeight;
+        if (emojiWeight > 0) n.statistics.newsReactionsGivenEmoji = (n.statistics.newsReactionsGivenEmoji || 0) + emojiWeight;
+        
+        // Track reactions received (weighted total) - on article author
+        if (a.author !== id) {
+          const authorNation = world.nation(a.author);
+          if (authorNation) {
+            authorNation.statistics.newsReactionsReceivedWeight = (authorNation.statistics.newsReactionsReceivedWeight || 0) + totalWeight;
+            if (sentimentType === "like") authorNation.statistics.newsReactionsReceivedLike = (authorNation.statistics.newsReactionsReceivedLike || 0) + sentimentWeight;
+            else if (sentimentType === "dislike") authorNation.statistics.newsReactionsReceivedDislike = (authorNation.statistics.newsReactionsReceivedDislike || 0) + sentimentWeight;
+            if (reactionType === "lol") authorNation.statistics.newsReactionsReceivedLol = (authorNation.statistics.newsReactionsReceivedLol || 0) + reactionWeight;
+            else if (reactionType === "wtf") authorNation.statistics.newsReactionsReceivedWtf = (authorNation.statistics.newsReactionsReceivedWtf || 0) + reactionWeight;
+            if (emojiWeight > 0) authorNation.statistics.newsReactionsReceivedEmoji = (authorNation.statistics.newsReactionsReceivedEmoji || 0) + emojiWeight;
+          }
+        }
+      } else if (a.reactions[id]) {
+        delete a.reactions[id];
+      }
       saveArticle(a).catch(err => console.error("Failed to persist reaction:", err.message));
     }
+  }
+
+  addChatReaction(r, data) {
+    const world = this.world;
+    const n = r.nation,
+      id = n.id;
+    const messageId = data.messageId;
+    const reaction = data.reaction; // { emoji: "👍" } or similar
+    
+    // Find the message
+    const msg = world.state.messages.find(m => m.id === messageId);
+    if (!msg) return;
+    
+    msg.reactions = msg.reactions || {};
+    msg.reactions[id] = reaction;
+    
+    // Track chat reactions given
+    n.statistics.chatReactionsGiven = (n.statistics.chatReactionsGiven || 0) + 1;
+    
+    // Track chat reactions received (on message author)
+    if (msg.author !== id) {
+      const authorNation = world.nation(msg.author);
+      if (authorNation) {
+        authorNation.statistics.chatReactionsReceived = (authorNation.statistics.chatReactionsReceived || 0) + 1;
+      }
+    }
+    
+    // Persist (messages are already persisted via the saveMessage mechanism)
+    // We could add a save for reactions but for now just track stats
   }
 }
 

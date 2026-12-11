@@ -306,7 +306,7 @@ class PlayerClass {
                              diceSet: 'red',
                              diceColor: 'red',
                              diceStyle: 'numbers' },
-            privacy:       { showOnline: true, allowMessages: true, showStatistics: true, showWarStats: true, showPoliticsStats: true, showCasinoStats: true, showSportsStats: true, showWrestlingStats: true, showOnLeaderboards: true },
+            privacy:       { showOnline: true, allowMessages: true, showStatistics: true, showWarStats: true, showPoliticsStats: true, showCasinoStats: true, showSportsStats: true, showWrestlingStats: true, showSocialStats: true, showOnLeaderboards: true },
             customImages:  { flagImage: null,
                              militaryUnits: { soldier: null, tank: null, aircraft: null, ships: null, spies: null, missiles: null, nukes: null },
                              nationalFood: { type: 'pizza', text: '' },

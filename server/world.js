@@ -1062,6 +1062,31 @@ class World {
             }
             const def = this.base.motionTypes[m.type];
             m.effectEndsAt = def?.neutral ? null : at + (m.parameters.duration || 7) * DAY;
+            
+            // Track passed/failed motions for proposer
+            const proposerNation = m.author ? this.nation(m.author)?.nation : null;
+            if (proposerNation) {
+              if (m.scope === "world") {
+                if (m.status === "passed") {
+                  proposerNation.statistics.worldForumMotionsPassed = (proposerNation.statistics.worldForumMotionsPassed || 0) + 1;
+                  if (m.type === "CALENDAR_REFORM" || m.type === "WORLD_CALENDAR_REFORM") {
+                    proposerNation.statistics.worldForumCalendarReforms = (proposerNation.statistics.worldForumCalendarReforms || 0) + 1;
+                  }
+                } else {
+                  proposerNation.statistics.worldForumMotionsFailed = (proposerNation.statistics.worldForumMotionsFailed || 0) + 1;
+                }
+              } else if (m.scope === "color") {
+                if (m.status === "passed") {
+                  proposerNation.statistics.colorForumMotionsPassed = (proposerNation.statistics.colorForumMotionsPassed || 0) + 1;
+                  if (m.type === "COLOR_CALENDAR_REFORM" || m.type === "CALENDAR_REFORM") {
+                    proposerNation.statistics.colorForumCalendarReforms = (proposerNation.statistics.colorForumCalendarReforms || 0) + 1;
+                  }
+                } else {
+                  proposerNation.statistics.colorForumMotionsFailed = (proposerNation.statistics.colorForumMotionsFailed || 0) + 1;
+                }
+              }
+            }
+            
             if (m.status === "passed") {
               if (m.type === "WORLD_NAME_CHANGE")
                 this.state.worldName = m.parameters.newWorldName;
