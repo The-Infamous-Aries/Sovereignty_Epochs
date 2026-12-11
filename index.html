@@ -54,16 +54,16 @@
     <script defer src="systems/data-integration-system.js"></script>
 
     <!-- ─── Entities (data models) ─── -->
-<script defer src="entities/Player.js"></script>
-<script defer src="assets/data/awards/military-war.js"></script>
-<script defer src="assets/data/awards/population-citizen.js"></script>
-<script defer src="assets/data/awards/research-tech.js"></script>
-<script defer src="assets/data/awards/nation-player.js"></script>
-<script defer src="assets/data/awards/sports-tournament.js"></script>
-<script defer src="assets/data/awards/forum-message.js"></script>
-<script defer src="assets/data/awards/diplomacy-ties.js"></script>
-<script defer src="entities/AwardSystem.js"></script>
-<script defer src="entities/Citizen.js"></script>
+    <script defer src="entities/Player.js"></script>
+    <script defer src="assets/data/awards/military-war.js"></script>
+    <script defer src="assets/data/awards/population-citizen.js"></script>
+    <script defer src="assets/data/awards/research-tech.js"></script>
+    <script defer src="assets/data/awards/nation-player.js"></script>
+    <script defer src="assets/data/awards/sports-tournament.js"></script>
+    <script defer src="assets/data/awards/forum-message.js"></script>
+    <script defer src="assets/data/awards/diplomacy-ties.js"></script>
+    <script defer src="entities/AwardSystem.js"></script>
+    <script defer src="entities/Citizen.js"></script>
     <script defer src="entities/Nation.js"></script>
     <script defer src="entities/MilitaryUnit.js"></script>
     <script defer src="entities/Building.js"></script>
@@ -137,13 +137,13 @@
     <link rel="stylesheet" href="ui/components/tabs/news-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/world-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/war-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/team-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/promotion-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/ruler-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/admin-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/fortune-tab.css" />
-<link rel="stylesheet" href="ui/components/tabs/population-tab.css">
-<link rel="stylesheet" href="ui/components/tabs/market-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/team-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/promotion-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/ruler-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/admin-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/fortune-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/population-tab.css">
+    <link rel="stylesheet" href="ui/components/tabs/market-tab.css" />
     <link rel="stylesheet" href="ui/styles/player-skill-modal.css" />
 
     <!-- ─── Theme system (variables → base components → theme overrides) ─── -->
@@ -170,7 +170,9 @@
     <script defer src="ui/live/assets.js"></script>
     <script defer src="ui/live/music.js"></script>
     <script defer src="ui/live/presentation.js"></script>
-    <script defer src="ui/live/help.js"></script>
+    <script defer src="systems/Tutorial/tutorial-content.js"></script>
+    <script defer src="systems/Tutorial/tutorial-tasks.js"></script>
+    <script defer src="ui/live/tutorial.js"></script>
     <script defer src="systems/Population/citizen-dialog-system.js"></script>
     <script defer src="ui/components/modals/nation-modals.js"></script>
     <script defer src="ui/components/modals/alliance-modals.js"></script>
@@ -182,13 +184,13 @@
     <script defer src="ui/components/tabs/news-tab.js"></script>
     <script defer src="ui/components/tabs/world-tab.js"></script>
     <script defer src="ui/components/tabs/wars-tab.js"></script>
-<script defer src="ui/components/tabs/units-tab.js"></script>
-<script defer src="ui/components/tabs/team-tab.js"></script>
-<script defer src="ui/components/tabs/promotion-tab.js"></script>
-<script defer src="ui/components/tabs/ruler-tab.js"></script>
-<script defer src="ui/components/modals/promotion-modals.js"></script>
-<script defer src="ui/components/modals/user-modals.js"></script>
-<script defer src="ui/components/modals/world-modals.js"></script>
+    <script defer src="ui/components/tabs/units-tab.js"></script>
+    <script defer src="ui/components/tabs/team-tab.js"></script>
+    <script defer src="ui/components/tabs/promotion-tab.js"></script>
+    <script defer src="ui/components/tabs/ruler-tab.js"></script>
+    <script defer src="ui/components/modals/promotion-modals.js"></script>
+    <script defer src="ui/components/modals/user-modals.js"></script>
+    <script defer src="ui/components/modals/world-modals.js"></script>
     <script defer src="ui/components/modals/war-modals.js"></script>
     <script defer src="ui/components/modals/team-modals.js"></script>
     <script defer src="ui/components/modals/bugreport-modal.js"></script>
@@ -198,21 +200,21 @@
     <script defer src="ui/components/player-skill-modal.js"></script>
     <script defer src="ui/components/modals/settings-modal.js"></script>
     <script defer src="ui/components/FlagDesigner.js"></script>
-<script defer src="ui/components/tabs/admin-tab.js"></script>
-<script defer src="ui/components/tabs/fortune-tab.js"></script>
-<script defer src="ui/components/modals/fortune-modals.js"></script>
-<script defer src="ui/components/tabs/market-tab.js"></script>
-<script defer src="ui/components/modals/market-modals.js"></script>
-<script defer src="ui/components/modals/scratch-off-modal.js"></script>
-<script defer src="ui/components/modals/wheel-modal.js"></script>
-<script defer src="ui/components/modals/keno-modal.js"></script>
-<script defer src="ui/components/modals/blackjack-modal.js"></script>
-<script defer src="ui/components/modals/gambler-dice-modal.js"></script>
-<script defer src="ui/components/modals/tarot-modal.js"></script>
+    <script defer src="ui/components/tabs/admin-tab.js"></script>
+    <script defer src="ui/components/tabs/fortune-tab.js"></script>
+    <script defer src="ui/components/modals/fortune-modals.js"></script>
+    <script defer src="ui/components/tabs/market-tab.js"></script>
+    <script defer src="ui/components/modals/market-modals.js"></script>
+    <script defer src="ui/components/modals/scratch-off-modal.js"></script>
+    <script defer src="ui/components/modals/wheel-modal.js"></script>
+    <script defer src="ui/components/modals/keno-modal.js"></script>
+    <script defer src="ui/components/modals/blackjack-modal.js"></script>
+    <script defer src="ui/components/modals/gambler-dice-modal.js"></script>
+    <script defer src="ui/components/modals/tarot-modal.js"></script>
     <!-- ─── Admin pure modules (files created in tasks 8.1 and 9.1) ─── -->
     <script defer src="ui/admin/gating.js"></script>
     <script defer src="ui/admin/diff.js"></script>
-<script defer src="ui/live/game.js"></script>
+    <script defer src="ui/live/game.js"></script>
     <script defer src="ui/components/FlagDisplay.js"></script>
     <script defer src="ui/components/MessagingBubble.js"></script>
   </head>
@@ -320,13 +322,13 @@
         <button class="tab-btn" data-tab="news" data-icon="&#128240;">News</button>
         <button class="tab-btn" data-tab="map" data-icon="&#128506;">Map</button>
         <button class="tab-btn" data-tab="world" data-icon="&#127757;">World</button>
-                <button class="tab-btn" data-tab="units" data-icon="&#9876;">Units</button>
-<button class="tab-btn" data-tab="wars" data-icon="&#9876;">Wars</button>
+        <button class="tab-btn" data-tab="units" data-icon="&#9876;">Units</button>
+        <button class="tab-btn" data-tab="wars" data-icon="&#9876;">Wars</button>
         <button class="tab-btn" data-tab="team" data-icon="&#127942;">Team</button>
         <button class="tab-btn" data-tab="promotion" data-icon="&#129340;" style="display:none;">Promotion</button>
         <button class="tab-btn" data-tab="fortune" data-icon="&#127920;">Fortune</button>
         <button class="tab-btn" data-tab="population" data-icon="&#128101;">Population</button>
-                <button class="tab-btn" data-tab="buildings" data-icon="&#127959;">Buildings</button>
+        <button class="tab-btn" data-tab="buildings" data-icon="&#127959;">Buildings</button>
         <button class="tab-btn" data-tab="admin" data-icon="&#128295;" style="display:none;">Admin</button>
       </nav>
       <button class="sidebar-expand-btn" id="sidebar-expand-btn" aria-label="Toggle sidebar labels">
@@ -353,11 +355,11 @@
       <div class="tab-panel hidden" id="panel-units"></div>
       <div class="tab-panel hidden" id="panel-worldbank"></div>
       <div class="tab-panel hidden" id="panel-team"></div>
-<div class="tab-panel hidden" id="panel-promotion"></div>
-<div class="tab-panel hidden" id="panel-fortune"></div>
-<div class="tab-panel hidden" id="panel-population"></div>
-<div class="tab-panel hidden" id="panel-buildings"></div>
-<div class="tab-panel hidden" id="panel-admin"></div>
+      <div class="tab-panel hidden" id="panel-promotion"></div>
+      <div class="tab-panel hidden" id="panel-fortune"></div>
+      <div class="tab-panel hidden" id="panel-population"></div>
+      <div class="tab-panel hidden" id="panel-buildings"></div>
+      <div class="tab-panel hidden" id="panel-admin"></div>
     </div>
 
     <!-- ─── Auth shell (shown only when not logged in) ─── -->
