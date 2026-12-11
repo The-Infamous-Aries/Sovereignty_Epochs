@@ -408,8 +408,8 @@ var resValidation = this._validateAidResources(resources);
         }
 
         // Check sender affordability
-var fromCurrency = fromNation.currency || 'usd';
-var toCurrency = toNation.currency || 'usd';
+var fromCurrency = fromNation.currency || 'epoch';
+var toCurrency = toNation.currency || 'epoch';
 var convertedMoney = money;
         if (fromCurrency !== toCurrency) {
             convertedMoney = this._convertCurrency(money, fromCurrency, toCurrency, world);
@@ -630,8 +630,8 @@ var recvValidation = this._validateTradeResources(recvRes);
         // Validate currency
 var sendMoney = Number(sending.money) || 0;
 var recvMoney = Number(receiving.money) || 0;
-var fromCurrency = fromNation.currency || 'usd';
-var toCurrency = toNation.currency || 'usd';
+var fromCurrency = fromNation.currency || 'epoch';
+var toCurrency = toNation.currency || 'epoch';
 
         // Check sender affordability for what they're sending
         if (sendMoney > 0 && fromNation.money < sendMoney) {

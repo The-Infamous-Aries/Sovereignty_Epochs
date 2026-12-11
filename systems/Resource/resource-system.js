@@ -41,10 +41,10 @@ class ResourceSystem {
         this.conversionRatio = 2; // 2 units of stage N → 1 unit of stage N+1
 
         // ── Production settings ──────────────────────────────────────────
-        this.baseProductionRate = 0.1; // raw per improvement per turn
-        this.stackBonuses = [0, 0.075, 0.25, 0.375, 0.5]; // index = Math.min(count,5)-1
-        this.transitionCapacityPerImprovement = 2; // input units per improvement per cycle
-        this.timerGateTurns = 4; // turns a batch must wait before transitioning
+        this.baseProductionRate = 1.0; // raw per improvement per turn
+        this.stackBonuses = [0, 0, 0.33, 0.75, 1.25]; // index = Math.min(count,5)-1
+        // Transition: 1 slot per improvement per turn, priority to higher stages
+        // Stacking bonus: count 1-3: +0, count 4: +1, count 5: +2 (precisionCasting doubles, supremeAssembly triples)
 
         // ── Food/water settings ──────────────────────────────────────────
         this.foodWaterProductionRate = 0.25; // per turn per project
@@ -179,21 +179,9 @@ var foodTypes = ['burger', 'cake', 'cookie', 'donut', 'hotdog', 'pizza', 'ramen'
 var waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', 'milkshake', 'smoothie', 'soda', 'water', 'wine'];
         foodTypes.forEach(t => { resources.foodTypes[t] = 0; });
         waterTypes.forEach(t => { resources.waterTypes[t] = 0; });
-        resources.resourceStageTurn = this.getDefaultResourceStageTurn();
         resources.tempMilitaryCost = {};
         resources.tempMilitaryUpkeep = {};
         return resources;
-    }
-
-    /**
-     * Returns the default resourceStageTurn object (no `manufactured` — terminal stage).
-     */
-    getDefaultResourceStageTurn() {
-var turn = {};
-        for (const mineral of this.minerals) {
-            turn[mineral] = { raw: 0, stage1: 0, stage2: 0, stage3: 0 };
-        }
-        return turn;
     }
 
     /**
@@ -202,7 +190,11 @@ var turn = {};
     getDefaultResourceWonderEffects() {
         return {
             supremeMining:  { active: false, stackBonus: 0 },
-            supremeAssembly: { active: false, timerReduction: 0 },
+            supremeAssembly: { active: false, bonusSlots: 0 },
+            planetaryCoreTap: { active: false },
+            cleanExtraction: { active: false },
+            automatedFoundryNetwork: { active: false },
+            quantumAssemblyMatrix: { active: false },
         };
     }
 
@@ -272,9 +264,9 @@ var amt = nation.resources && nation.resources[fw] !== undefined ? nation.resour
 
     /**
      * Calculate raw production for a mineral resource.
-     * base = 0.1 × count; stackBonus from stackBonuses array; supremeMining wonder
-     * doubles stackBonus for stacks >= 3 (count 3: 0.25→0.50, count 4: 0.375→0.75,
-     * count 5: 0.50→1.00).
+     * base = 1.0 × count; stackBonus from stackBonuses array; supremeMining wonder
+     * doubles stackBonus for stacks >= 3; advancedExtraction project doubles base rate;
+     * extractionSynergy project increases max stack bonus to +250%; planetaryCoreTap wonder ×3.
      */
     calculateRawProduction(nation, resourceKey) {
 var prodKey = this._productionImprovementKey(resourceKey);
@@ -284,13 +276,33 @@ var base = this.baseProductionRate * count;
 var stackIndex = Math.min(count, 5) - 1;
 var stackBonus = this.stackBonuses[stackIndex] || 0;
 
+        // Advanced Extraction project: doubles base rate (1.0 → 2.0 per improvement)
+        if (nation.projectEffects?.advancedExtraction) {
+            base *= 2;
+        }
+
         // Supreme Mining wonder: doubles stack bonus for stacks >= 3
 var wonderEffects = nation.wonderEffects;
         if (wonderEffects && wonderEffects.supremeMineEfficiency && count >= 3) {
-            stackBonus = Math.min(stackBonus * 2, 1.0);
+            stackBonus = Math.min(stackBonus * 2, 2.5); // cap at +250% (3.5x total)
         }
 
-        return base * (1 + stackBonus) * (1 + (nation.equipmentProductionBonus || 0)) * (1 + (globalThis.EquipmentLootSystemInstance.getResourceBonus(nation)[resourceKey] || 0) / 100) * (nation.relicBoosts?.rawProductionMult || 1);
+        // Extraction Synergy project: ensures max stack bonus of +250% at count 5
+        if (nation.projectEffects?.extractionSynergy && count >= 5) {
+            stackBonus = Math.max(stackBonus, 2.5);
+        }
+
+        // Base production with stack bonus
+        var production = base * (1 + stackBonus) * (1 + (nation.equipmentProductionBonus || 0)) * (1 + (globalThis.EquipmentLootSystemInstance.getResourceBonus(nation)[resourceKey] || 0) / 100) * (nation.relicBoosts?.rawProductionMult || 1);
+
+        // Planetary Core Tap wonder: ×3 multiplier after all other multipliers
+        if (wonderEffects && wonderEffects.planetaryCoreTap) {
+            production *= 3;
+        }
+
+        // Industrial zone boost is applied in world-zone-modifiers.js to resourceProduction.rawProduced
+
+        return production;
     }
 
     /**
@@ -345,101 +357,102 @@ var map = {
             }
 var res = nation.resources[mineral];
 
-            // Ensure resourceStageTurn entry exists and is persisted
-            if (!nation.resourceStageTurn) nation.resourceStageTurn = {};
-            if (!nation.resourceStageTurn[mineral]) {
-                nation.resourceStageTurn[mineral] = { raw: 0, stage1: 0, stage2: 0, stage3: 0 };
-            }
-var stageTurn = nation.resourceStageTurn[mineral];
-
             // 1. Add raw production to raw stage
 var rawProd = this.calculateRawProduction(nation, mineral);
             if (rawProd > 0) {
                 res.raw += rawProd;
-                stageTurn.raw = 0; // newly produced raw resets timer
                 // Track raw production
                 nation.resourceProduction.rawProduced[mineral] = (nation.resourceProduction.rawProduced[mineral] || 0) + rawProd;
             }
 
-            // 2. Increment timers for stages with amount > 0 (exclude manufactured — terminal)
-            for (const stage of ['raw', 'stage1', 'stage2', 'stage3']) {
-                if (res[stage] > 0) {
-                    stageTurn[stage] = (stageTurn[stage] || 0) + 1;
-                }
-            }
-
-            // 3. Transition eligible stages to next stage
+            // 2. Calculate transition slots with all modifiers
+            //    Base: 1 slot per improvement (Automated Foundry Network doubles to 2)
+            //    Stacking: count 1-3: +0, count 4: +1, count 5: +2
+            //    Precision Casting project: doubles stacking bonus
+            //    Supreme Assembly wonder: triples stacking bonus (after project)
+            //    Quantum Assembly Matrix wonder: doubles ALL slots at count 5
 var transKey = this._transitionImprovementKey(mineral);
 var transCount = nation.improvements && nation.improvements[transKey]
                 ? nation.improvements[transKey]
                 : 0;
-var stackingBonus = this._getTransitionStackingBonus(transCount, nation);
-var totalTransitions = transCount + stackingBonus;
-var timerGate = this._getTimerGate(nation);
-var transitionsRemaining = totalTransitions;
+var wonderEffects = nation.wonderEffects;
 
-            // Process all stages in order. Each stage can transition multiple
-            // times if resources allow and pool remains. All stages can run in
-            // same turn (raw→stage1→stage2→stage3→manufactured).
-            for (const stage of ['raw', 'stage1', 'stage2', 'stage3']) {
+            // Base slots (1 per improvement, doubled by Automated Foundry Network)
+var baseSlots = transCount * (wonderEffects?.automatedFoundryNetwork ? 2 : 1);
+
+            // Stacking bonus
+var stackingBonus = this._getTransitionStackingBonus(transCount, nation);
+
+            // Total before Quantum Assembly Matrix
+var totalSlots = baseSlots + stackingBonus;
+
+            // Quantum Assembly Matrix: doubles ALL slots at count 5
+            if (wonderEffects?.quantumAssemblyMatrix && transCount === 5) {
+                totalSlots *= 2;
+            }
+
+var slotsRemaining = totalSlots;
+
+            // 3. Process stages in PRIORITY ORDER: highest value first (manufactured ← stage3 ← stage2 ← stage1 ← raw)
+            //    Each slot converts 2 units → 1 unit of next stage
+            //    Can touch any/all stages each turn, higher stages first
+            const stages = ['stage3', 'stage2', 'stage1', 'raw'];
+
+            for (const stage of stages) {
 var nextStage = this.transitionChain[stage];
                 if (!nextStage) continue;
 
-                while (transitionsRemaining > 0) {
-var amount = res[stage] || 0;
-var waited = stageTurn[stage] || 0;
+                // How many 2-unit pairs available at this stage
+var available = Math.floor((res[stage] || 0) / 2);
+                if (available === 0) continue;
 
-                    if (waited < timerGate || amount < 2) break;
+                // Use slots for this stage (up to available pairs and remaining slots)
+var transitions = Math.min(available, slotsRemaining);
+                if (transitions === 0) continue;
 
-                    // One transition: consume 2 units, produce 1 at next stage
-                    res[stage] -= 2;
-                    // Relic: Transition Bell — produces 2 Manufactured when transitioning 2 Stage3 → Manufactured
+                // Consume input, produce output
+                res[stage] -= transitions * 2;
+                // Relic: Transition Bell — produces +1 extra Manufactured per transition (2→3 total)
 var manufacturedBonus = (nextStage === 'manufactured' && nation.relicBoosts?.transitionBell) ? 2 : 1;
-                    res[nextStage] = (res[nextStage] || 0) + manufacturedBonus;
-                    transitionsRemaining -= 1;
+                res[nextStage] = (res[nextStage] || 0) + transitions * manufacturedBonus;
+                slotsRemaining -= transitions;
 
-                    // Track manufactured production when stage3 → manufactured
-                    if (nextStage === 'manufactured') {
-                        nation.resourceProduction.manufacturedProduced[mineral] = (nation.resourceProduction.manufacturedProduced[mineral] || 0) + manufacturedBonus;
-                    }
-
-                    // Reset timers for converted batch and newly arrived units
-                    stageTurn[stage] = 0;
-                    stageTurn[nextStage] = 0;
+                // Track manufactured production when stage3 → manufactured
+                if (nextStage === 'manufactured') {
+                    nation.resourceProduction.manufacturedProduced[mineral] = (nation.resourceProduction.manufacturedProduced[mineral] || 0) + transitions * manufacturedBonus;
                 }
+
+                if (slotsRemaining === 0) break;
             }
         }
     }
 
     /**
-     * Get the effective timer gate turns for a nation (supremeAssembly reduces by 1).
-     */
-    _getTimerGate(nation) {
-var gate = this.timerGateTurns;
-var wonderEffects = nation.wonderEffects;
-        if (wonderEffects && wonderEffects.supremeAssemblyEfficiency) {
-            gate -= 1; // supremeAssembly reduces timer gate by 1
-        }
-        return Math.max(1, gate);
-    }
-
-    /**
-     * Get stacking bonus transitions per turn for transition improvements.
-     * count 1-2: +0, count 3-4: +1, count 5: +2
-     * Total transitions at count 5 = 5 + 2 = 7.
-     * When supremeAssembly wonder is active: count 3-4: +2, count 5: +5
-     * (max stack bonus from 2 to 5).
+     * Get stacking bonus transition slots for transition improvements.
+     * Transparent formula:
+     *   count 1-3: +0 bonus slots
+     *   count 4: +1 bonus slot
+     *   count 5: +2 bonus slots
+     *   Precision Casting project: doubles the bonus
+     *   Supreme Assembly wonder: triples the bonus (after project)
+     *   Max total slots at 5 improvements: 5 base + 2 bonus = 7 (or 5 + 12 = 17 with project+wonder).
      */
     _getTransitionStackingBonus(count, nation) {
-var wonderEffects = nation.wonderEffects;
-        if (wonderEffects && wonderEffects.supremeAssemblyEfficiency) {
-            if (count >= 5) return 5;
-            if (count >= 3) return 2;
-            return 0;
+        if (count <= 3) return 0;
+        var bonus = (count === 4) ? 1 : 2; // count 4: +1, count 5: +2
+
+        // Precision Casting project: doubles the stacking bonus
+        if (nation.projectEffects?.precisionCasting) {
+            bonus *= 2; // count 4: +2, count 5: +4
         }
-        if (count >= 5) return 2;
-        if (count >= 3) return 1;
-        return 0;
+
+        // Supreme Assembly wonder: triples the bonus (after project)
+        var wonderEffects = nation.wonderEffects;
+        if (wonderEffects?.supremeAssemblyEfficiency) {
+            bonus *= 3; // count 4: +6, count 5: +12 (or +3/+6 without project)
+        }
+
+        return bonus;
     }
 
     /**
@@ -909,7 +922,15 @@ var prop = parts[parts.length - 1];
             nation.wonderEffects.supremeMineStackBonus = isBuilding ? 0.50 : 0;
         } else if (wonderKey === 'supremeAssembly') {
             nation.wonderEffects.supremeAssemblyEfficiency = isBuilding;
-            nation.wonderEffects.supremeAssemblyTimerReduction = isBuilding ? 1 : 0;
+            nation.wonderEffects.supremeAssemblyBonusSlots = isBuilding ? 1 : 0;
+        } else if (wonderKey === 'planetaryCoreTap') {
+            nation.wonderEffects.planetaryCoreTap = isBuilding;
+        } else if (wonderKey === 'cleanExtraction') {
+            nation.wonderEffects.cleanExtraction = isBuilding;
+        } else if (wonderKey === 'automatedFoundryNetwork') {
+            nation.wonderEffects.automatedFoundryNetwork = isBuilding;
+        } else if (wonderKey === 'quantumAssemblyMatrix') {
+            nation.wonderEffects.quantumAssemblyMatrix = isBuilding;
         }
         // cleanMining / cleanAssembly effects are wired in nation-system.js
         // calculatePollution() / calculateCrime() — not handled here.

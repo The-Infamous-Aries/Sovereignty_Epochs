@@ -305,7 +305,7 @@ class TradeManager {
           n,
           world.state.worldBank,
         );
-        const liveRate = world.getCurrencyRate(n.currency || 'aurel');
+        const liveRate = world.getCurrencyRate(n.currency || 'epoch');
         const currencyFactor = Math.max(0.5, Math.min(2.0, 100_000 / liveRate));
         const inventory = wb.inventory[resourceKey] || 0;
         world.check(inventory >= amount, "World Bank does not have enough stock");
@@ -404,7 +404,7 @@ class TradeManager {
           n,
           world.state.worldBank,
         );
-        const liveRate = world.getCurrencyRate(n.currency || 'aurel');
+        const liveRate = world.getCurrencyRate(n.currency || 'epoch');
         const currencyFactor = Math.max(0.5, Math.min(2.0, 100_000 / liveRate));
         const revenue = Math.floor(sellPrice * currencyFactor * amount);
         // Deduct from nation equipment

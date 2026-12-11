@@ -108,12 +108,12 @@ const unitUpkeep = {
 // CURRENCY & LOTTERY CONSTANTS
 // ═════════════════════════════════════════════════════════════════════════════
 const CURRENCIES = {
-  aurel: { key: 'aurel', name: 'Aurel', abbrev: 'AUR', symbol: '₳', baseRate: 100 },
-  velt: { key: 'velt', name: 'Velt', abbrev: 'VLT', symbol: '✦', baseRate: 100 },
-  krona: { key: 'krona', name: 'Krona', abbrev: 'KRN', symbol: '₭', baseRate: 100 },
-  drachma: { key: 'drachma', name: 'Drachma', abbrev: 'DRM', symbol: 'ð', baseRate: 100 },
-  sovereign: { key: 'sovereign', name: 'Sovereign', abbrev: 'SOV', symbol: 'ꜱ', baseRate: 100 },
-  talon: { key: 'talon', name: 'Talon', abbrev: 'TLN', symbol: '₮', baseRate: 100 },
+  epoch: { key: 'epoch', name: 'Epoch', abbrev: 'EPC', symbol: '⏳', baseRate: 100 },
+  imperium: { key: 'imperium', name: 'Imperium', abbrev: 'IMP', symbol: '⚜', baseRate: 100 },
+  accord: { key: 'accord', name: 'Accord', abbrev: 'ACC', symbol: '🤝', baseRate: 100 },
+  tally: { key: 'tally', name: 'Tally', abbrev: 'TLY', symbol: '📝', baseRate: 100 },
+  aegis: { key: 'aegis', name: 'Aegis', abbrev: 'AGS', symbol: '🛡️', baseRate: 100 },
+  demesne: { key: 'demesne', name: 'Demesne', abbrev: 'DEM', symbol: '🏰', baseRate: 100 },
 };
 
 var PET_ICONS = [
@@ -504,7 +504,7 @@ class World {
     const pet = nationData.nationalPet || "none";
     const food = nationData.nationalFood || null;
     const water = nationData.nationalWater || null;
-    const currency = nationData.currency || "usd";
+    const currency = nationData.currency || "epoch";
     return this.transact(() => {
       const id = existingId || randomUUID();
       const r = createRules(this.state.day);
@@ -691,7 +691,7 @@ class World {
     if (!balances) return value;
     for (const [key, bal] of Object.entries(balances)) {
       if (!bal || bal <= 0) continue;
-      value += key === 'aurel' ? bal : bal * this.getCurrencyRate(key);
+      value += key === 'epoch' ? bal : bal * this.getCurrencyRate(key);
     }
     return value;
   }
@@ -721,18 +721,18 @@ class World {
     if (remaining > 0 && n.currencyBalances) {
       const balances = n.currencyBalances;
 
-      // Aurel balance is money-equivalent 1:1.
-      const aurelBal = Math.max(0, balances.aurel || 0);
-      if (aurelBal > 0) {
-        const fromAurel = Math.min(aurelBal, remaining);
-        balances.aurel = aurelBal - fromAurel;
-        remaining -= fromAurel;
+      // Epoch balance is money-equivalent 1:1.
+      const epochBal = Math.max(0, balances.epoch || 0);
+      if (epochBal > 0) {
+        const fromEpoch = Math.min(epochBal, remaining);
+        balances.epoch = epochBal - fromEpoch;
+        remaining -= fromEpoch;
       }
 
       if (remaining > 0) {
         // Foreign balances in descending live-rate order, floored conversions.
         const foreign = Object.entries(balances)
-          .filter(([key, bal]) => key !== 'aurel' && bal > 0)
+          .filter(([key, bal]) => key !== 'epoch' && bal > 0)
           .sort(
             (a, b) =>
               this.getCurrencyRate(b[0]) - this.getCurrencyRate(a[0]),
@@ -752,13 +752,13 @@ class World {
   }
 
   creditMulti(n, amount) {
-    const primary = n.currency || 'aurel';
+    const primary = n.currency || 'epoch';
     if (!n.currencyBalances) {
       n.money = (n.money || 0) + amount;
       return;
     }
-    if (primary === 'aurel') {
-      n.currencyBalances.aurel = (n.currencyBalances.aurel || 0) + amount;
+    if (primary === 'epoch') {
+      n.currencyBalances.epoch = (n.currencyBalances.epoch || 0) + amount;
       return;
     }
     const rate = this.getCurrencyRate(primary) || 100;

@@ -291,20 +291,20 @@ class WondersSystem {
             special: 'Environmentally clean mining - affects raw goods production only'
         };
         
-        this.wonderTypes.supremeAssembly = {
+this.wonderTypes.supremeAssembly = {
             name: 'Supreme Manufacturing Complex',
-            description: 'Increases max stack transition bonus from 2 to 5 per transition improvement (7 improvements that convert raw resources into staged goods) and reduces assembly timer gate from 4 to 3 turns. Adds +75 pollution per transition plant.',
+            description: 'Doubles the transition stacking bonus for all 7 transition improvements (that convert staged resources). Base: 1-3 improvements = no bonus, 4th = +1 slot, 5th = +2 slots. With wonder: 4th = +2 slots, 5th = +4 slots. Adds +75 pollution per transition plant.',
             maxCount: 1,
             cost: { money: 85000000 },
             techRequired: 1800,
             resources: { 'bronze-manufactured': 2000, 'lead-manufactured': 750, 'copper-manufactured': 750, 'steel-manufactured': 750, 'aluminum-manufactured': 750, 'gasoline-manufactured': 750, 'uranium-manufactured': 750 },
-            effect: 'Max stack bonus: 2→5 transitions per turn; count 3-4 bonus: 1→2; timer gate: 4→3 turns - affects transition improvements only. +75 pollution per transition plant.',
+            effect: 'Doubles transition stacking bonus slots (count 4: +1→+2, count 5: +2→+4). Priority-based transitions favor manufactured output. +75 pollution per transition plant.',
             category: 'production',
             special: 'Revolutionary manufacturing technology - affects transition improvements only',
             pollutionProduction: 75
         };
         
-        this.wonderTypes.cleanAssembly = {
+this.wonderTypes.cleanAssembly = {
             name: 'Clean Manufacturing Operations Wonder',
             description: 'Reduces pollution from the 7 transition improvements (that convert raw resources into staged goods) by 50% - affects transition improvements only',
             maxCount: 1,
@@ -314,6 +314,83 @@ class WondersSystem {
             effect: '-50% pollution from transition improvements only',
             category: 'production',
             special: 'Environmentally clean manufacturing - affects transition improvements only'
+        };
+        
+        // ─── Ultimate Raw Production Wonders ───
+        this.wonderTypes.planetaryCoreTap = {
+            name: 'Planetary Core Tap',
+            description: 'Deep-earth extraction arrays triple raw output. Requires maximum extraction infrastructure.',
+            maxCount: 1,
+            cost: { money: 500000000 }, // $500M
+            techRequired: 3000,
+            resources: { 
+                'bronze-manufactured': 5000, 'lead-manufactured': 2000, 
+                'copper-manufactured': 2000, 'steel-manufactured': 2000,
+                'aluminum-manufactured': 2000, 'gasoline-manufactured': 2000, 
+                'uranium-manufactured': 2000 
+            },
+            effect: 'Triples raw production rate (×3 after all other multipliers). Requires: Advanced Extraction Techniques + Extraction Synergy + 5/5 on 3+ mineral production improvements.',
+            category: 'production',
+            special: 'Ultimate raw production wonder. +150 pollution per mine.',
+            pollutionProduction: 150,
+            requires: 'extractionSynergy'
+        };
+        
+        this.wonderTypes.cleanExtraction = {
+            name: 'Clean Extraction Operations',
+            description: 'Zero-emission mining technology eliminates pollution from raw production.',
+            maxCount: 1,
+            cost: { money: 300000000 }, // $300M
+            techRequired: 2500,
+            resources: { 
+                'bronze-manufactured': 3000, 'lead-manufactured': 1000, 
+                'copper-manufactured': 1000, 'steel-manufactured': 1000,
+                'aluminum-manufactured': 1000, 'gasoline-manufactured': 1000, 
+                'uranium-manufactured': 1000 
+            },
+            effect: '-100% pollution from all 7 mineral production improvements (raw stage only). Stacks with Clean Mining (-50%) for zero pollution.',
+            category: 'production',
+            special: 'Complete pollution elimination for raw production.',
+            pollutionReduction: 0
+        };
+        
+        // ─── Ultimate Transition Wonders ───
+        this.wonderTypes.automatedFoundryNetwork = {
+            name: 'Automated Foundry Network',
+            description: 'AI-driven foundries double the base transition capacity per improvement.',
+            maxCount: 1,
+            cost: { money: 200000000 }, // $200M
+            techRequired: 2200,
+            resources: { 
+                'bronze-manufactured': 3000, 'lead-manufactured': 1500, 
+                'copper-manufactured': 1500, 'steel-manufactured': 1500,
+                'aluminum-manufactured': 1500, 'gasoline-manufactured': 1500, 
+                'uranium-manufactured': 1500 
+            },
+            effect: 'Doubles base transition slots per improvement (1 → 2). 5 foundries = 10 base slots + stacking bonus. Requires Precision Casting + 5/5 on 3+ transition improvements.',
+            category: 'production',
+            special: 'Base slot doubler. +100 pollution per transition plant.',
+            pollutionProduction: 100,
+            requires: 'precisionCasting'
+        };
+        
+        this.wonderTypes.quantumAssemblyMatrix = {
+            name: 'Quantum Assembly Matrix',
+            description: 'Quantum-entangled manufacturing doubles ALL transition slots at maximum improvement stacks.',
+            maxCount: 1,
+            cost: { money: 1000000000 }, // $1B
+            techRequired: 3500,
+            resources: { 
+                'bronze-manufactured': 10000, 'lead-manufactured': 5000, 
+                'copper-manufactured': 5000, 'steel-manufactured': 5000,
+                'aluminum-manufactured': 5000, 'gasoline-manufactured': 5000, 
+                'uranium-manufactured': 5000 
+            },
+            effect: 'Doubles TOTAL transition slots (base + stacking bonus) at count 5. Only activates at 5/5 improvements. Requires: Automated Foundry Network + Supreme Assembly + 5/5 on 4+ transition types.',
+            category: 'production',
+            special: 'Ultimate transition wonder. Only works at max stack (5). +200 pollution per transition plant.',
+            pollutionProduction: 200,
+            requires: 'automatedFoundryNetwork'
         };
         
         this.wonderTypes.supremeRecycling = {
@@ -779,12 +856,28 @@ var universityCount = nation.projects?.university || 0;
                 nation.wonderEffects.cleanMineOperations = true;
                 break;
                 
-            case 'supremeAssembly':
+case 'supremeAssembly':
                 nation.wonderEffects.supremeAssemblyEfficiency = true;
                 break;
                 
             case 'cleanAssembly':
                 nation.wonderEffects.cleanAssemblyOperations = true;
+                break;
+                
+            case 'planetaryCoreTap':
+                nation.wonderEffects.planetaryCoreTap = true;
+                break;
+                
+            case 'cleanExtraction':
+                nation.wonderEffects.cleanExtraction = true;
+                break;
+                
+            case 'automatedFoundryNetwork':
+                nation.wonderEffects.automatedFoundryNetwork = true;
+                break;
+                
+            case 'quantumAssemblyMatrix':
+                nation.wonderEffects.quantumAssemblyMatrix = true;
                 break;
                 
             case 'supremeRecycling':
@@ -1197,12 +1290,28 @@ var recoveredAmount = Math.floor(amount * recoveryRate);
                 delete nation.wonderEffects.cleanMineOperations;
                 break;
                 
-            case 'supremeAssembly':
+case 'supremeAssembly':
                 delete nation.wonderEffects.supremeAssemblyEfficiency;
                 break;
                 
             case 'cleanAssembly':
                 delete nation.wonderEffects.cleanAssemblyOperations;
+                break;
+                
+            case 'planetaryCoreTap':
+                delete nation.wonderEffects.planetaryCoreTap;
+                break;
+                
+            case 'cleanExtraction':
+                delete nation.wonderEffects.cleanExtraction;
+                break;
+                
+            case 'automatedFoundryNetwork':
+                delete nation.wonderEffects.automatedFoundryNetwork;
+                break;
+                
+            case 'quantumAssemblyMatrix':
+                delete nation.wonderEffects.quantumAssemblyMatrix;
                 break;
                 
             case 'supremeRecycling':

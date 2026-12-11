@@ -420,7 +420,7 @@ const nations = [...world.rules.values()].map((other) => {
         // max(90 � taxRevenue, 250_000) minus active-loan owed total, min 0.
         // The client modal renders this number verbatim � no client recomputation.
         loanLimit: world.loanLimitFor ? world.loanLimitFor(n) : 0,
-                avgCurrencyRate: world.worldAvgCurrencyRate ? world.worldAvgCurrencyRate(n.currency || 'aurel') : 100_000,
+                avgCurrencyRate: world.worldAvgCurrencyRate ? world.worldAvgCurrencyRate(n.currency || 'epoch') : 100_000,
                 costModifier: world.currencyCostModifier ? world.currencyCostModifier(n) : 1.0,
                 investPressure: Object.fromEntries(
                   Object.keys(world.CURRENCIES || {}).map((k) => {

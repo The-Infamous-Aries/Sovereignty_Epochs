@@ -22,12 +22,12 @@
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 const CURRENCIES = {
-  aurel: { key: "aurel", name: "Aurel", baseRate: 100 },
-  velt: { key: "velt", name: "Velt", baseRate: 100 },
-  krona: { key: "krona", name: "Krona", baseRate: 100 },
-  drachma: { key: "drachma", name: "Drachma", baseRate: 100 },
-  sovereign: { key: "sovereign", name: "Sovereign", baseRate: 100 },
-  talon: { key: "talon", name: "Talon", baseRate: 100 },
+  epoch: { key: "epoch", name: "Epoch", baseRate: 100 },
+  imperium: { key: "imperium", name: "Imperium", baseRate: 100 },
+  accord: { key: "accord", name: "Accord", baseRate: 100 },
+  tally: { key: "tally", name: "Tally", baseRate: 100 },
+  aegis: { key: "aegis", name: "Aegis", baseRate: 100 },
+  demesne: { key: "demesne", name: "Demesne", baseRate: 100 },
 };
 
 // Full world-bank DB mirror record (saves/db/worldbank.json). Includes the
@@ -119,10 +119,9 @@ class CurrencyManager {
     let totalCirculation = 0;
     for (const n of this._nations(world)) {
       if (!n) continue;
-      // Client: aurel balance falls back to n.money.
       const bal =
         (n.currencyBalances && n.currencyBalances[key]) ||
-        (key === "aurel" ? n.money || 0 : 0);
+        (key === "epoch" ? n.money || 0 : 0);
       totalCirculation += Number.isFinite(bal) ? bal : 0;
     }
     return totalCirculation;
@@ -243,7 +242,7 @@ class CurrencyManager {
 
   getRate(currency, world) {
     const { bank } = this._bank(world);
-    const key = CURRENCIES[currency] ? currency : "aurel";
+    const key = CURRENCIES[currency] ? currency : "epoch";
     return bank.currencyRates[key] ?? CURRENCIES[key].baseRate;
   }
 

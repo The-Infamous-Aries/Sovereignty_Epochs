@@ -727,7 +727,6 @@ var oldChampionId = title.championId;
 var narrative = this.generateMatchText(match, winner, grade, titleChanged);
 
         // Track five-star matches for nation statistics
-        const gradeNum = parseFloat(grade) || 0;
         if (gradeNum >= 5.0) {
             nation.statistics.fiveStarMatches = (nation.statistics.fiveStarMatches || 0) + 1;
         }

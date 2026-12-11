@@ -5,8 +5,8 @@
  */
 
 // 6 Currency types (defined in world-bank-system.js)
-// aurel (₳, 100), velt (✦, 90), krona (₭, 110), drachma (ð, 95), sovereign (ꜱ, 105), talon (₮, 85)
-var CURRENCY_KEYS = ['aurel', 'velt', 'krona', 'drachma', 'sovereign', 'talon'];
+// epoch (⏳, 100), imperium (⚜, 100), accord (🤝, 100), tally (📝, 100), aegis (🛡️, 100), demesne (🏰, 100)
+var CURRENCY_KEYS = ['epoch', 'imperium', 'accord', 'tally', 'aegis', 'demesne'];
 
 class EconomySystem {
     constructor() {
@@ -100,29 +100,29 @@ class EconomySystem {
      * Initialize currency system with 6 currencies
      */
     initializeCurrencies() {
-var baseRates = {
-            aurel: 100,
-            velt: 100,
-            krona: 100,
-            drachma: 100,
-            sovereign: 100,
-            talon: 100
+    var baseRates = {
+            epoch: 100,
+            imperium: 100,
+            accord: 100,
+            tally: 100,
+            aegis: 100,
+            demesne: 100
         };
-var currencySymbols = {
-            aurel: 'assets/images/Currency/aurel.png',
-            velt: 'assets/images/Currency/velt.png',
-            krona: 'assets/images/Currency/krona.png',
-            drachma: 'assets/images/Currency/drachma.png',
-            sovereign: 'assets/images/Currency/sovereign.png',
-            talon: 'assets/images/Currency/talon.png'
+    var currencySymbols = {
+            epoch: 'assets/images/Currency/Epoch.png',
+            imperium: 'assets/images/Currency/Imperium.png',
+            accord: 'assets/images/Currency/Accord.png',
+            tally: 'assets/images/Currency/Tally.png',
+            aegis: 'assets/images/Currency/Aegis.png',
+            demesne: 'assets/images/Currency/Demesne.png'
         };
-var currencyAbbrevs = {
-            aurel: 'AUR',
-            velt: 'VLT',
-            krona: 'KRN',
-            drachma: 'DRM',
-            sovereign: 'SOV',
-            talon: 'TLN'
+    var currencyAbbrevs = {
+            epoch: 'EPC',
+            imperium: 'IMP',
+            accord: 'ACC',
+            tally: 'TLY',
+            aegis: 'AGS',
+            demesne: 'DEM'
         };
 
         CURRENCY_KEYS.forEach(key => {
@@ -151,10 +151,10 @@ var currencyAbbrevs = {
             CURRENCY_KEYS.forEach(key => {
                 window.Nation.currencyBalances[key] = 0;
             });
-            // Start with some aurel (base currency)
-            window.Nation.currencyBalances.aurel = 10000;
+            // Start with some epoch (base currency)
+            window.Nation.currencyBalances.epoch = 10000;
             if (!window.Nation.currency) {
-                window.Nation.currency = 'aurel';
+                window.Nation.currency = 'epoch';
             }
         }
     }
@@ -279,7 +279,7 @@ var ps = window.PopulationSystem;
 var totalCost = Math.floor(costResult.totalCost);
         // Deduct from primary currency/money
         if (nation.currencyBalances) {
-var currency = nation.currency || 'aurel';
+var currency = nation.currency || 'epoch';
             nation.currencyBalances[currency] = Math.max(0, (nation.currencyBalances[currency] || 0) - totalCost);
         } else {
             nation.money = Math.max(0, (nation.money || 0) - totalCost);
@@ -287,7 +287,7 @@ var currency = nation.currency || 'aurel';
         nation.edictCosts = costResult.breakdown || {};
         nation.edictTotalCost = totalCost;
         if (window.EconomySystem && typeof window.EconomySystem.recordCurrencySpending === 'function') {
-var currency = nation.currency || 'aurel';
+var currency = nation.currency || 'epoch';
             window.EconomySystem.recordCurrencySpending(currency, totalCost);
         }
     }
@@ -311,11 +311,11 @@ var currency = nation.currency || 'aurel';
         for (const [offerId, cancellation] of this.pendingCancellations.entries()) {
             if (currentDay >= cancellation.returnDate) {
                 if (window.Nation && window.Player && cancellation.playerId === window.Player.playerId) {
-var currencyKey = cancellation.currencyKey || 'aurel';
+var currencyKey = cancellation.currencyKey || 'epoch';
 var amount = cancellation.amount || 0;
                     if (window.Nation.currencyBalances) {
                         window.Nation.currencyBalances[currencyKey] = (window.Nation.currencyBalances[currencyKey] || 0) + amount;
-                    } else if (currencyKey === 'aurel') {
+                    } else if (currencyKey === 'epoch') {
                         window.Nation.money = (window.Nation.money || 0) + amount;
                     }
 
@@ -332,7 +332,7 @@ var amount = cancellation.amount || 0;
     /**
      * Create a buy offer (currency-based)
      * currencyKey = the currency being bought (traded asset)
-     * Payment is always made in aurel (the base/payment currency)
+     * Payment is always made in epoch (the base/payment currency)
      */
     createBuyOffer(playerId, currencyKey, amount, pricePerUnit) {
         if (!window.Nation || !window.Player || window.Player.playerId !== playerId) {
@@ -343,7 +343,7 @@ var amount = cancellation.amount || 0;
             throw new Error('Invalid currency');
         }
 var totalCost = amount * pricePerUnit;
-var paymentCurrency = 'aurel';
+var paymentCurrency = 'epoch';
 var balances = window.Nation.currencyBalances || {};
 var currentBalance = balances[paymentCurrency] || (window.Nation.money || 0);
 
@@ -363,7 +363,7 @@ var offer = {
             timestamp: Date.now()
         };
 
-        // Put payment currency (aurel) in escrow
+        // Put payment currency (epoch) in escrow
         if (window.Nation.currencyBalances) {
             window.Nation.currencyBalances[paymentCurrency] -= totalCost;
         } else {
@@ -396,7 +396,7 @@ var escrowData = this.marketOffers.escrow.get(playerId);
             throw new Error('Invalid currency');
         }
 var balances = window.Nation.currencyBalances || {};
-var currentAmount = balances[currencyKey] || (currencyKey === 'aurel' ? (window.Nation.money || 0) : 0);
+var currentAmount = balances[currencyKey] || (currencyKey === 'epoch' ? (window.Nation.money || 0) : 0);
         if (currentAmount < amount) {
             throw new Error('Insufficient currency for sell offer');
         }
@@ -414,7 +414,7 @@ var offer = {
 
         if (window.Nation.currencyBalances) {
             window.Nation.currencyBalances[currencyKey] -= amount;
-        } else if (currencyKey === 'aurel') {
+        } else if (currencyKey === 'epoch') {
             window.Nation.money -= amount;
         }
 
@@ -439,18 +439,18 @@ var escrowData = this.marketOffers.escrow.get(playerId);
         if (!window.Nation || !window.Player || window.Player.playerId !== sellerId) {
             throw new Error('Invalid seller');
         }
-var offer = this.marketOffers.buyOffers.get(offerId);
+    var offer = this.marketOffers.buyOffers.get(offerId);
         if (!offer) {
             throw new Error('Buy offer not found');
         }
-var paymentCurrency = offer.paymentCurrency || 'aurel';
+    var paymentCurrency = offer.paymentCurrency || 'epoch';
 var balances = window.Nation.currencyBalances || {};
-var currentAmount = balances[offer.currencyKey] || (offer.currencyKey === 'aurel' ? (window.Nation.money || 0) : 0);
+var currentAmount = balances[offer.currencyKey] || (offer.currencyKey === 'epoch' ? (window.Nation.money || 0) : 0);
         if (currentAmount < offer.amount) {
             throw new Error('Insufficient currency to fulfill buy offer');
         }
 
-        // Execute trade: seller gives traded currency, receives payment currency (aurel)
+        // Execute trade: seller gives traded currency, receives payment currency (epoch)
         if (window.Nation.currencyBalances) {
             window.Nation.currencyBalances[offer.currencyKey] -= offer.amount;
             window.Nation.currencyBalances[paymentCurrency] = (window.Nation.currencyBalances[paymentCurrency] || 0) + offer.totalValue;
@@ -476,12 +476,12 @@ var currentAmount = balances[offer.currencyKey] || (offer.currencyKey === 'aurel
         if (!window.Nation || !window.Player || window.Player.playerId !== buyerId) {
             throw new Error('Invalid buyer');
         }
-var offer = this.marketOffers.sellOffers.get(offerId);
+    var offer = this.marketOffers.sellOffers.get(offerId);
         if (!offer) {
             throw new Error('Sell offer not found');
         }
-var buyerBalances = window.Nation.currencyBalances || {};
-var paymentCurrency = offer.paymentCurrency || 'aurel';
+    var buyerBalances = window.Nation.currencyBalances || {};
+    var paymentCurrency = offer.paymentCurrency || 'epoch';
 var buyerBalance = buyerBalances[paymentCurrency] || (window.Nation.money || 0);
         if (buyerBalance < offer.totalValue) {
             throw new Error('Insufficient currency to accept sell offer');
@@ -523,7 +523,7 @@ var offer = this.marketOffers.buyOffers.get(offerId) ||
         this.marketOffers.sellOffers.delete(offerId);
 var currentDay = window.TimeSystem ? window.TimeSystem.currentDay : 1;
 var returnDate = currentDay + 12;
-var currencyKey = offer.currencyKey || 'aurel';
+var currencyKey = offer.currencyKey || 'epoch';
 var amount = offer.type === 'buy' ? offer.totalValue : offer.amount;
 
         this.pendingCancellations.set(offerId, { playerId, currencyKey, amount, returnDate });
@@ -611,12 +611,12 @@ var rates = {};
      */
     getCurrencyBalance(currencyKey) {
         if (!window.Nation) return 0;
-var balances = window.Nation.currencyBalances || {};
+    var balances = window.Nation.currencyBalances || {};
         if (balances[currencyKey] !== undefined) {
             return balances[currencyKey];
         }
-        // Legacy fallback: aurel maps to money
-        if (currencyKey === 'aurel') {
+        // Legacy fallback: epoch maps to money
+        if (currencyKey === 'epoch') {
             return window.Nation.money || 0;
         }
         return 0;
@@ -627,7 +627,7 @@ var balances = window.Nation.currencyBalances || {};
      */
     getAllCurrencyBalances() {
         if (!window.Nation) return {};
-        return { ...(window.Nation.currencyBalances || {}), aurel: (window.Nation.currencyBalances && window.Nation.currencyBalances.aurel !== undefined ? window.Nation.currencyBalances.aurel : window.Nation.money ?? 0) };
+        return { ...(window.Nation.currencyBalances || {}), epoch: (window.Nation.currencyBalances && window.Nation.currencyBalances.epoch !== undefined ? window.Nation.currencyBalances.epoch : window.Nation.money ?? 0) };
     }
 
     /**
@@ -660,8 +660,8 @@ var transferFee = converted * (from.transferRate / 100);
         if (!CURRENCY_KEYS.includes(fromCurrency) || !CURRENCY_KEYS.includes(toCurrency)) {
             return { ok: false, reason: 'Invalid currency' };
         }
-var fromBalances = fromNation.currencyBalances || {};
-var fromBalance = fromBalances[fromCurrency] || (fromCurrency === 'aurel' ? (fromNation.money || 0) : 0);
+    var fromBalances = fromNation.currencyBalances || {};
+    var fromBalance = fromBalances[fromCurrency] || (fromCurrency === 'epoch' ? (fromNation.money || 0) : 0);
         if (fromBalance < amount) {
             return { ok: false, reason: 'Insufficient currency' };
         }
@@ -669,12 +669,12 @@ var fromBalance = fromBalances[fromCurrency] || (fromCurrency === 'aurel' ? (fro
         // Deduct from sender
         if (fromNation.currencyBalances) {
             fromNation.currencyBalances[fromCurrency] -= amount;
-        } else if (fromCurrency === 'aurel') {
+        } else if (fromCurrency === 'epoch') {
             fromNation.money -= amount;
         }
 
         // Convert to receiver's currency
-var receivedAmount;
+    var receivedAmount;
         if (fromCurrency === toCurrency) {
             receivedAmount = amount;
         } else {
@@ -684,7 +684,7 @@ var receivedAmount;
         // Add to receiver
         if (toNation.currencyBalances) {
             toNation.currencyBalances[toCurrency] = (toNation.currencyBalances[toCurrency] || 0) + receivedAmount;
-        } else if (toCurrency === 'aurel') {
+        } else if (toCurrency === 'epoch') {
             toNation.money = (toNation.money || 0) + receivedAmount;
         }
 
@@ -745,8 +745,8 @@ var currency = this.currencies.get(fromCurrency);
         if (applied) {
             this.hasServerRates = true;
             // Keep the exchange-rate indicator reading the server value.
-            const aurel = this.currencies.get('aurel');
-            this.indicators.exchangeRate = aurel ? aurel.rate / aurel.baseRate : 1.0;
+            const epoch = this.currencies.get('epoch');
+            this.indicators.exchangeRate = epoch ? epoch.rate / epoch.baseRate : 1.0;
         }
         return applied;
     }
@@ -790,7 +790,7 @@ var usageCount = 0;
 var totalCirculation = 0;
             for (const n of nationList) {
                 if (n.currency === key) usageCount++;
-var bal = (n.currencyBalances && n.currencyBalances[key]) || (key === 'aurel' ? (n.money || 0) : 0);
+var bal = (n.currencyBalances && n.currencyBalances[key]) || (key === 'epoch' ? (n.money || 0) : 0);
                 totalCirculation += bal;
             }
 
@@ -835,8 +835,8 @@ var interestVolatility = 0.9 + Math.random() * 0.2; // ±10%
         }
 
         // Update the primary exchange rate indicator
-var aurel = this.currencies.get('aurel');
-        this.indicators.exchangeRate = aurel ? aurel.rate / aurel.baseRate : 1.0;
+        var epoch = this.currencies.get('epoch');
+        this.indicators.exchangeRate = epoch ? epoch.rate / epoch.baseRate : 1.0;
     }
 
     /**

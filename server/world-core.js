@@ -51,7 +51,7 @@ class WorldCore {
     const pet = nationData.nationalPet || "none";
     const food = nationData.nationalFood || null;
     const water = nationData.nationalWater || null;
-    const currency = nationData.currency || "usd";
+    const currency = nationData.currency || "epoch";
     return world.transact(() => {
       const id = existingId || randomUUID();
       const r = createRules(world.state.day);

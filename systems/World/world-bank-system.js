@@ -8,12 +8,12 @@
 
 // 6 Currency types (canonical config, mirrored in economy-system.js)
 var CURRENCIES = {
-  aurel:   { key: 'aurel',   name: 'Aurel',   abbrev: 'AUR', symbol: '₳', baseRate: 100 },
-  velt:    { key: 'velt',    name: 'Velt',    abbrev: 'VLT', symbol: '✦', baseRate: 100 },
-  krona:   { key: 'krona',   name: 'Krona',   abbrev: 'KRN', symbol: '₭', baseRate: 100 },
-  drachma: { key: 'drachma', name: 'Drachma', abbrev: 'DRM', symbol: 'ð', baseRate: 100 },
-  sovereign: { key: 'sovereign', name: 'Sovereign', abbrev: 'SOV', symbol: 'ꜱ', baseRate: 100 },
-  talon:   { key: 'talon',   name: 'Talon',   abbrev: 'TLN', symbol: '₮', baseRate: 100 },
+  epoch:   { key: 'epoch',   name: 'Epoch',   abbrev: 'EPC', symbol: '⏳', baseRate: 100 },
+  imperium: { key: 'imperium', name: 'Imperium', abbrev: 'IMP', symbol: '⚜', baseRate: 100 },
+  accord: { key: 'accord', name: 'Accord', abbrev: 'ACC', symbol: '🤝', baseRate: 100 },
+  tally: { key: 'tally', name: 'Tally', abbrev: 'TLY', symbol: '📝', baseRate: 100 },
+  aegis: { key: 'aegis', name: 'Aegis', abbrev: 'AGS', symbol: '🛡️', baseRate: 100 },
+  demesne: { key: 'demesne', name: 'Demesne', abbrev: 'DEM', symbol: '🏰', baseRate: 100 },
 };
 
 // Thresholds for interest compounding
@@ -645,7 +645,7 @@ var interest = stackedAmount * rate * compoundCount;
     getInterestRateInfo(nation) {
         if (!nation || !nation.currency) {
             return {
-                currencyKey: 'aurel',
+                currencyKey: 'epoch',
                 taxRate: 0,
                 billRate: 0,
                 taxRatePercent: '0.00',
@@ -718,7 +718,7 @@ var multiplier = Math.min(this.maxLoanMultiplier, 1 + playDays * 0.1);
     takeLoan(nation, amount) {
 var limit = this.getLoanLimit(nation);
         if (amount > limit) return { ok: false, reason: 'Exceeds loan limit' };
-var primaryKey = nation.currency || 'aurel';
+var primaryKey = nation.currency || 'epoch';
         if (nation.currencyBalances) {
             nation.currencyBalances[primaryKey] = (nation.currencyBalances[primaryKey] || 0) + amount;
         } else {
@@ -774,7 +774,7 @@ var first = n.loans[0];
             }
 
             // Deduct total repayment from nation balance
-var primaryKey = n.currency || 'aurel';
+            var primaryKey = n.currency || 'epoch';
             if (n.currencyBalances) {
                 n.currencyBalances[primaryKey] = Math.max(0, (n.currencyBalances[primaryKey] || 0) - repayment);
             } else {
@@ -817,7 +817,7 @@ var cost = Math.ceil(points * currencyRate);
         // Deduct from the nation's PRIMARY currency (aurel by default), not the
         // currency being bought — otherwise buying a currency requires already
         // holding that same currency (circular).
-var primaryKey = nation.currency || 'aurel';
+var primaryKey = nation.currency || 'epoch';
 var primaryBalance = nation.currencyBalances ? (nation.currencyBalances[primaryKey] || 0) : (nation.money || 0);
         if (primaryBalance < cost) throw new Error('Insufficient money');
 
@@ -872,7 +872,7 @@ var currency = worldState && worldState.currencies && worldState.currencies[curr
 var proceeds = Math.floor(points * currencyRate);
 
         // Add proceeds to the nation's PRIMARY currency (not the currency sold)
-var primaryKey = nation.currency || 'aurel';
+var primaryKey = nation.currency || 'epoch';
         if (nation.currencyBalances) {
             nation.currencyBalances[primaryKey] = (nation.currencyBalances[primaryKey] || 0) + proceeds;
         } else {
@@ -975,7 +975,7 @@ var taxInfo = this.getInterestRateInfo(nation);
      * @returns {object} { totalMultiplier, breakdown }
      */
     calculateTerritoryTaxMultiplier(nation, baseCost) {
-var currencyKey = nation.currency || 'aurel';
+    var currencyKey = nation.currency || 'epoch';
 var config = this.getCurrencyConfig();
 var currencyConfig = config[currencyKey] || { baseRate: 100, rate: 100 };
         // Use live rate from EconomySystem if available, fall back to baseRate

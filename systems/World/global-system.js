@@ -1292,12 +1292,12 @@ var gw = this.globalWorld;
         // Ensure currencyStats exists (null-safe for old saves)
         if (!gw.currencyStats) {
             gw.currencyStats = {
-                aurel: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
-                velt: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
-                krona: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
-                drachma: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
-                sovereign: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
-                talon: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
+                epoch: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
+                imperium: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
+                accord: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
+                tally: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
+                aegis: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
+                demesne: { nationCount: 0, totalBalance: 0, avgBalance: 0, pctOfNations: 0 },
                 totalNations: 0
             };
         }
@@ -1313,8 +1313,8 @@ var currencyKeys = Object.keys(gw.currencyStats).filter(k => k !== 'totalNations
         gw.currencyStats.totalNations = nations.length;
 
         for (const nation of nations) {
-var primaryCurrency = nation.currency || 'aurel';
-var balances = nation.currencyBalances || {};
+    var primaryCurrency = nation.currency || 'epoch';
+    var balances = nation.currencyBalances || {};
 
             // Count which currency this nation primarily uses
             if (gw.currencyStats[primaryCurrency]) {

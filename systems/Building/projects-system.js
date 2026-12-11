@@ -367,6 +367,49 @@ class ProjectsSystem {
                 pollutionProduction: 0
             },
             
+            // ─── Mineral Production Enhancement Projects ───
+            advancedExtraction: {
+                name: 'Advanced Extraction Techniques',
+                description: 'Modern mining methods double the output of all raw resource production improvements.',
+                maxCount: 1,
+                cost: { money: 25000000 }, // $25M
+                techRequired: 1000,
+                resources: { 'steel-manufactured': 500, 'gasoline-manufactured': 500, 'bronze-manufactured': 250 },
+                effect: 'Doubles raw production rate from all 7 mineral production improvements (1.0 → 2.0 base per improvement).',
+                category: 'production',
+                special: 'Requires 5+ total mineral production improvements (steelMill, bronzeSmelter, etc.)',
+                requires: 'steelMill',
+                pollutionProduction: 0
+            },
+            
+            extractionSynergy: {
+                name: 'Extraction Synergy',
+                description: 'Maximized extraction infrastructure increases stack bonus from +125% to +250% at 5 improvements.',
+                maxCount: 1,
+                cost: { money: 50000000 }, // $50M
+                techRequired: 1500,
+                resources: { 'uranium-manufactured': 1000, 'aluminum-manufactured': 500, 'lead-manufactured': 500 },
+                effect: 'At 5 mineral production improvements, stack bonus increases from +125% to +250% (3.5x base vs 2.25x).',
+                category: 'production',
+                special: 'Requires Advanced Extraction Techniques + 5 production improvements',
+                requires: 'advancedExtraction',
+                pollutionProduction: 0
+            },
+            
+            precisionCasting: {
+                name: 'Precision Casting Methods',
+                description: 'Advanced metallurgy doubles the transition stacking bonus for all 7 transition improvements.',
+                maxCount: 1,
+                cost: { money: 30000000 }, // $30M
+                techRequired: 1200,
+                resources: { 'steel-manufactured': 500, 'bronze-manufactured': 500, 'lead-manufactured': 250, 'copper-manufactured': 250 },
+                effect: 'Doubles transition stacking bonus: count 4 +1→+2, count 5 +2→+4. Requires 4+ transition improvements.',
+                category: 'production',
+                special: 'Requires 4+ transition improvements (steelFoundry, bronzeCasting, etc.)',
+                requires: 'steelFoundry',
+                pollutionProduction: 0
+            },
+            
             // ─── Food & Water Production Projects (produce consumable food/water) ───
             foodProduction: {
                 name: 'Food Production Facility',
@@ -843,6 +886,22 @@ var universityCount = nation.projects?.university || 0;
                 
             case 'wellSynergy':
                 nation.projectEffects.wellMaxStackBonus100 = count > 0;
+                nation.projectEffects.pollutionProduction = (nation.projectEffects.pollutionProduction || 0) + count * 0;
+                break;
+
+            // ─── Mineral Production Enhancement Projects ───
+            case 'advancedExtraction':
+                nation.projectEffects.advancedExtraction = count > 0;
+                nation.projectEffects.pollutionProduction = (nation.projectEffects.pollutionProduction || 0) + count * 0;
+                break;
+
+            case 'extractionSynergy':
+                nation.projectEffects.extractionSynergy = count > 0;
+                nation.projectEffects.pollutionProduction = (nation.projectEffects.pollutionProduction || 0) + count * 0;
+                break;
+
+            case 'precisionCasting':
+                nation.projectEffects.precisionCasting = count > 0;
                 nation.projectEffects.pollutionProduction = (nation.projectEffects.pollutionProduction || 0) + count * 0;
                 break;
 
