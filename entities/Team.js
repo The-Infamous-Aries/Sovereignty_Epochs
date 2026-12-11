@@ -95,11 +95,12 @@ class Team {
         this.fans = 0;           // start with no fans
         this.fanLoyalty = 50;    // 0-100
 
-        // ── Season tracking ────────────────────────────────────────────
+// ── Season tracking ────────────────────────────────────────────
         this.currentSeason = 1;
         this.currentWeek = 1;
         this.leagueId = null;    // which league the team belongs to
         this.injuries = new Map(); // playerId -> { type, daysLeft }
+        this.playersDrafted = 0;  // Total players drafted by this team
 
         // ── Contract expiry tracking ───────────────────────────────────
         // Players whose contracts expire at end of current season
@@ -163,7 +164,7 @@ var tournamentComponent = Math.min(
     /**
      * Serialize team data for saving (converts Maps to plain objects for JSON)
      */
-    serialize() {
+serialize() {
         return {
             id: this.id,
             nationId: this.nationId,
@@ -191,6 +192,7 @@ var tournamentComponent = Math.min(
             leagueId: this.leagueId,
             injuries: Object.fromEntries(this.injuries),
             contractExpiryWarnings: [...this.contractExpiryWarnings],
+            playersDrafted: this.playersDrafted,
         };
     }
 
@@ -198,7 +200,7 @@ var tournamentComponent = Math.min(
      * Deserialize team data from save (restores Maps from plain objects)
      * @param {Object} data - Serialized team data
      */
-    deserialize(data) {
+deserialize(data) {
         this.id = data.id;
         this.nationId = data.nationId;
         this.sport = data.sport;
@@ -225,6 +227,7 @@ var tournamentComponent = Math.min(
         this.leagueId = data.leagueId;
         this.injuries = new Map(Object.entries(data.injuries || {}));
         this.contractExpiryWarnings = [...(data.contractExpiryWarnings || [])];
+        this.playersDrafted = data.playersDrafted || 0;
     }
 }
 

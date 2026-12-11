@@ -58,12 +58,14 @@ class CasinoClass {
                 losses: 0,
                 totalWon: 0,      // Total currency won from wheel
                 totalSpent: 0,    // Total currency spent on wheel (always 0 - free daily spin)
+                bankruptcies: 0,  // Times went bankrupt from wheel losses
             },
             keno: {
                 played: 0,
                 won: 0,
                 spent: 0,
                 wonAmount: 0,
+                bankruptcies: 0,
             },
             blackjack: {
                 played: 0,
@@ -73,6 +75,7 @@ class CasinoClass {
                 blackjacks: 0,
                 spent: 0,      // Total wagered
                 wonAmount: 0,  // Total profit (wins - losses)
+                bankruptcies: 0,
             },
             gamblerDice: {
                 played: 0,
@@ -82,12 +85,14 @@ class CasinoClass {
                 jackpotsWon: 0,
                 spent: 0,      // Total wagered
                 wonAmount: 0,  // Total profit (wins - losses)
+                bankruptcies: 0,
             },
             scratchOff: {
                 played: 0,
                 won: 0,
                 spent: 0,
                 wonAmount: 0,
+                bankruptcies: 0,
             },
             // Per-card-type scratch-off stats
             scratch_off_resources: { played: 0, won: 0, spent: 0, wonAmount: 0 },
