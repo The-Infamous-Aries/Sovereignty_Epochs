@@ -107,8 +107,8 @@ var diploRaw = 1 - econRaw - milRaw;
     decisionCount: 0,
     successfulDecisions: 0,
     lastEvolution: Date.now(),
-    dominantStyle: null // 'econ' | 'mil' | 'diplo' â€” set after first few decisions
-    traits10: {
+    dominantStyle: null, // 'econ' | 'mil' | 'diplo' â€” set after first few decisions
+    "traits10": {
       Belligerence: Math.floor(Math.random() * 100) + 1,
       Cunning:      Math.floor(Math.random() * 100) + 1,
       Diplomacy:    Math.floor(Math.random() * 100) + 1,

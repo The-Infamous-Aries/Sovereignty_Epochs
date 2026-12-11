@@ -70,6 +70,9 @@ class MilitaryManager {
     } else {
       r.player._awardExperience(amount * 8, 'Military training');
     }
+    if (type === 'soldiers') {
+      this.world.tutorialTaskProgress(r, 'buySoldiers', amount);
+    }
   }
 
   sellUnit(r, type, amount) {
@@ -174,8 +177,13 @@ class MilitaryManager {
       // Award XP for declaring war (attacker) and being attacked (defender)
       try {
         world.awardXP(r, 'warAttack', 1, { warId: id, target: target.id });
+        world.tutorialTaskProgress(r, 'declareWar', 1);
+        world.tutorialTaskProgress(r, 'warParticipate', 1);
         const targetR = world.rules.get(target.id);
-        if (targetR) world.awardXP(targetR, 'warDefend', 1, { warId: id, target: target.id });
+        if (targetR) {
+          world.awardXP(targetR, 'warDefend', 1, { warId: id, target: target.id });
+          world.tutorialTaskProgress(targetR, 'warParticipate', 1);
+        }
       } catch(e) {}
       invite(world, world.state.wars[id]);
 

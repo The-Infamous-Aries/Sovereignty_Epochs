@@ -107,6 +107,7 @@ class ForumManager {
         } else if (m.scope === "color") {
           world.awardXP(r, 'voteColorMotion', 1);
         }
+        world.tutorialTaskProgress(r, 'voteMotion', 1);
       } catch(e) {
         console.error(`Forum: XP award failed for vote on motion ${m.id}:`, e.message);
       }

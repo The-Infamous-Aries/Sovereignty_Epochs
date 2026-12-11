@@ -331,6 +331,8 @@ class BuildingManager {
         taxAmount = breakdown.taxAmount || 0;
       }
       world.check(n[buy](), "Purchase failed");
+      if (buy === "buyInfra") world.tutorialTaskProgress(r, 'buyInfra', 1);
+      if (buy === "buyTech") world.tutorialTaskProgress(r, 'buyTech', 1);
       total += before - n.money;
       // Route the land/infra purchase tax directly into the server lottery pool.
       if (taxAmount > 0) {

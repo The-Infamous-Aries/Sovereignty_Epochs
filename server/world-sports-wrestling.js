@@ -83,6 +83,13 @@ class Sports {
         if (winnerId) world.aiManager.notifyEvent(world, 'sportMatchWon', { nationId: winnerId });
         if (loserId) world.aiManager.notifyEvent(world, 'sportMatchLost', { nationId: loserId });
       }
+      // Track sports game played for tutorial task
+      for (const nid of [winnerId, loserId].filter(Boolean)) {
+        const n = world.nation(nid)?.nation;
+        if (n) {
+          world.tutorialTaskProgress({ nation: n, player: {} }, 'playSportsGame', 1);
+        }
+      }
     };
     this.engine.notifySeasonWon = (nationId) => {
       if (world.aiManager?.notifyEvent) {
@@ -132,6 +139,7 @@ class Sports {
       check(n.money >= 10_000_000, "Team creation costs $10,000,000");
       n.money -= 10_000_000;
       e.createTeam({ nationId: id, sport: d.sport, teamName: d.name.trim() });
+      world.tutorialTaskProgress({ nation: n, player: {} }, 'ownSportsTeam', 1);
       return;
     }
     if (action === "teamBet") {

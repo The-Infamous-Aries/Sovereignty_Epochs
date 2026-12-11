@@ -65,6 +65,7 @@ class ChatManager {
             : null,
       createdAt: now,
     });
+    world.tutorialTaskProgress(r, 'sendMessage', 1);
     world.state.messages = world.state.messages.slice(-2000);
 
     // Persist message to database
@@ -109,6 +110,7 @@ class ChatManager {
     saveArticle(world.state.articles[articleId]).catch(err =>
       console.error("Failed to persist article:", err.message),
     );
+    world.tutorialTaskProgress(r, 'postNews', 1);
     return articleId;
   }
 

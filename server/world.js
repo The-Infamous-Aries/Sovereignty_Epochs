@@ -8,6 +8,7 @@ const { WorldCore } = require("./world-core");
 const { BuildingManager } = require("./world-building");
 const { MilitaryManager } = require("./world-military");
 const { TradeManager } = require("./world-trade");
+const { tutorialTaskProgress } = require("./world-actions");
 const { DiplomacyManager } = require("./world-diplomacy");
 const { ForumManager } = require("./world-forum");
 const { ChatManager } = require("./world-chat");
@@ -307,6 +308,7 @@ class World {
     }
     this.state.globalResources ||= {};
     this.state.tradeAidSlots ||= {};
+    this.state.tutorialState ||= {};
     this.state.relics ||= { activeRelics: [], lastSpawnAt: 0, lastSpawnedRelicId: null, nextSpawn1At: 0, nextSpawn2At: 0, cycleStartedAt: 0, spawn1Fired: false, spawn2Fired: false };
     this.resourceSystem = new ResourceSystem();
     this.resourceSystem.initialize();
@@ -436,6 +438,7 @@ class World {
       goalSystemsState: Object.fromEntries(
         [...this.goalSystems.entries()].map(([id, sys]) => [id, sys.serialize()])
       ),
+      tutorialState: this.state.tutorialState || {},
       nations: Object.fromEntries(
         [...this.rules].map(([id, r]) => [id, r.snapshot()]),
       ),
@@ -1409,6 +1412,11 @@ class World {
     const sys = this.goalSystems.get(r.nation.id);
     if (!sys) return 0;
     return sys.awardXP(source, multiplier, ctx);
+  }
+
+  // -- Tutorial task progress tracking -----------------------------------------
+  tutorialTaskProgress(r, trigger, multiplier = 1) {
+    tutorialTaskProgress(this, r.nation.id, trigger, multiplier);
   }
 
   // -- Server-side situation spawning ----------------------------------------

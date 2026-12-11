@@ -249,6 +249,17 @@ class ViewManager {
       rankings: rankings.view(world, id),
       nation: snapshot.nation,
       player: snapshot.player,
+      tutorialTasks: (() => {
+        const ts = world.state.tutorialState?.[id];
+        if (!ts) return null;
+        return {
+          seen: ts.seen || {},
+          claimed: ts.claimed || {},
+          taskProgress: ts.taskProgress || {},
+          casinoGamesPlayed: ts.casinoGamesPlayed || [],
+          completionRewardGranted: !!ts._completionRewardGranted,
+        };
+      })(),
       citizens: world.state.citizens?.[id] || [],
       nations,
       diplomacy: {

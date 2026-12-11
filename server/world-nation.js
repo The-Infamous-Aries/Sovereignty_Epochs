@@ -199,8 +199,10 @@ class NationManager {
     try {
       if (action === "government") {
         world.awardXP(r, 'changeGovernment', 1);
+        world.tutorialTaskProgress(r, 'changeGovernment', 1);
       } else {
         world.awardXP(r, 'changeReligion', 1);
+        world.tutorialTaskProgress(r, 'changeReligion', 1);
       }
     } catch(e) {}
   }

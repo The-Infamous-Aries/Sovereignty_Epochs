@@ -304,6 +304,7 @@ class NationClass {
             easterEggAlliances: 0,
             exactly300SoldiersDays: 0,
             buildingsConstructed: 0,
+            tutorialComplete:     0,
         };
 
         this.eventHistory = [];

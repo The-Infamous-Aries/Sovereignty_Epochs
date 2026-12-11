@@ -187,7 +187,7 @@ class ZoneSystem {
     nation.zoneModifiers = zoneModifiers;
 
     const { applyZoneModifiers } = require('./world-zone-modifiers.js');
-    applyZoneModifiers(nation, zoneModifiers);
+    applyZoneModifiers(state, nation, zoneModifiers);
     return zoneModifiers;
   }
 
@@ -241,10 +241,53 @@ class ZoneSystem {
   }
 
   /**
+   * Cap (baseline) territories per zone type before per-territory effects scale.
+   *   cap = floor(totalTerritories * 0.20)
+   * The first `cap` territories of each zone type are baseline (no bonus/penalty);
+   * every territory past cap scales that zone's effects.
+   *
+   * @param {number} totalTerritories
+   * @returns {number}
+   */
+  capPerZone(totalTerritories) {
+    return Math.floor(totalTerritories * 0.20);
+  }
+
+  /**
+   * Count territories per zone type for a nation.
+   * @param {object} state
+   * @param {string} nationId
+   * @returns {{ Industrial: number, Residential: number, Commercial: number, Military: number, Conservation: number, total: number }}
+   */
+  computeCounts(state, nationId) {
+    const nation = this._resolveNation(state, nationId);
+    const result = { total: 0 };
+    for (const type of ALL_ZONE_TYPES) result[type] = 0;
+
+    if (!nation || !Array.isArray(nation.territories)) return result;
+
+    const ownedKeys = nation.territories;
+    let total = 0;
+    for (const key of ownedKeys) {
+      const tile = state.territories && state.territories[key];
+      if (tile && ALL_ZONE_TYPES.includes(tile.zone)) {
+        result[tile.zone] = (result[tile.zone] || 0) + 1;
+        total++;
+      }
+    }
+    result.total = total;
+    return result;
+  }
+
+  /**
    * Map each zone type to 'boost', 'neutral', or 'penalty' based on its share.
-   *   share > 33  → 'boost'
+   *   share > 30  → 'boost'
    *   share < 10  → 'penalty'
-   *   [10, 33]    → 'neutral'
+   *   [10, 30]    → 'neutral'
+   *
+   * With shares summing to 100%, a share > 30% can hold for at most 3 zones
+   * simultaneously (4 × 31% = 124% > 100%), so boosts naturally cap at 3 zones.
+   * Boundaries: exactly 30% and exactly 10% are neutral.
    *
    * A 0-territory nation returns all 'neutral'.
    *
@@ -265,7 +308,7 @@ class ZoneSystem {
 
     for (const type of ALL_ZONE_TYPES) {
       const share = shares[type];
-      if (share > 33) {
+      if (share > 30) {
         result[type] = 'boost';
       } else if (share < 10) {
         result[type] = 'penalty';

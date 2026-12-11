@@ -191,6 +191,8 @@ class DiplomacyManager {
         const xpSource = relXPMap[d.relationship];
         if (xpSource) {
           world.awardXP(r, xpSource, 1);
+          if (xpSource === 'addFriend') world.tutorialTaskProgress(r, 'addFriend', 1);
+          if (xpSource === 'addFoe') world.tutorialTaskProgress(r, 'addFoe', 1);
         }
       } catch(e) {
         console.error('Diplomacy: Relationship XP award failed:', e.message);
@@ -260,7 +262,7 @@ class DiplomacyManager {
         expiresAt: world.clock() + 7 * DAY,
       };
       // Award XP for proposing a treaty
-      try { world.awardXP(r, 'proposeTreaty', 1); } catch(e) { console.error('Diplomacy: Propose treaty XP failed:', e.message); }
+      try { world.awardXP(r, 'proposeTreaty', 1); world.tutorialTaskProgress(r, 'proposeTreaty', 1); } catch(e) { console.error('Diplomacy: Propose treaty XP failed:', e.message); }
     }
   }
 
@@ -355,6 +357,7 @@ class DiplomacyManager {
           );
           a.members[other.id] = roles.at(-1).id;
           other.allianceId = a.id;
+          this.world.tutorialTaskProgress({ nation: other, player: { _awardExperience: () => {} } }, 'joinAlliance', 1);
           if (world.aiManager?.notifyEvent && a.founder) {
             world.aiManager.notifyEvent(world, "allianceMemberJoined", { nationId: a.founder });
           }

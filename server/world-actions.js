@@ -1,5 +1,7 @@
 "use strict";
 const { clone } = require("./rules");
+const tutorialContent = require("../systems/Tutorial/tutorial-content.js");
+const tutorialTasks = require("../systems/Tutorial/tutorial-tasks.js");
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
 function check(condition, message) {
@@ -11,6 +13,98 @@ function quantity(value, max = 1_000_000) {
     `Quantity must be a whole number from 1 to ${max}`,
   );
   return value;
+}
+function tutorialFindTask(taskId) {
+  for (const t of tutorialTasks) {
+    if (t.id === taskId) return t;
+  }
+  return null;
+}
+function tutorialStateFor(world, nationId) {
+  const st = world.state.tutorialState || (world.state.tutorialState = {});
+  return st[nationId] || (st[nationId] = { seen: {}, claimed: {}, taskProgress: {} });
+}
+function tutorialGetRandomReward() {
+  const pool = tutorialTasks.randomRewardPool;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function tutorialGrantTaskReward(r, task) {
+  const nation = r.nation;
+  nation.money = (nation.money || 0) + 0; // no currency per task
+  const rewardKey = tutorialGetRandomReward();
+  if (rewardKey === "key1") {
+    nation.equipment = nation.equipment || {};
+    nation.equipment.keys = nation.equipment.keys || {};
+    nation.equipment.keys.key1 = (nation.equipment.keys.key1 || 0) + 1;
+  } else if (rewardKey === "chest1") {
+    nation.equipment.chests = nation.equipment.chests || {};
+    nation.equipment.chests.chest1 = (nation.equipment.chests.chest1 || 0) + 1;
+  }
+  if (r.player && typeof r.player._awardExperience === "function") {
+    r.player._awardExperience(task.xp || 100, "Tutorial task: " + task.title);
+  }
+  return rewardKey;
+}
+function tutorialGrantCompletionReward(r) {
+  const cr = tutorialTasks.completionReward;
+  const nation = r.nation;
+  if (cr.currency) nation.money = (nation.money || 0) + cr.currency;
+  if (cr.xp && r.player && typeof r.player._awardExperience === "function") {
+    r.player._awardExperience(cr.xp, "Tutorial Complete");
+  }
+  if (cr.resources) {
+    nation.resources = nation.resources || {};
+    for (const [key, amount] of Object.entries(cr.resources)) {
+      nation.resources[key] = (nation.resources[key] || 0) + amount;
+    }
+  }
+}
+function tutorialTaskProgress(world, nationId, trigger, multiplier = 1) {
+  const ts = tutorialStateFor(world, nationId);
+  ts.taskProgress[trigger] = (ts.taskProgress[trigger] || 0) + multiplier;
+}
+function tutorialAllTasksClaimed(world, nationId) {
+  const ts = tutorialStateFor(world, nationId);
+  return tutorialTasks.every((t) => !!ts.claimed[t.id]);
+}
+function quantity(value, max = 1_000_000) {
+  check(
+    Number.isSafeInteger(value) && value > 0 && value <= max,
+    `Quantity must be a whole number from 1 to ${max}`,
+  );
+  return value;
+}
+
+function tutorialFindGoal(goalId) {
+  for (const entry of tutorialContent) {
+    if (entry.goal && entry.goal.id === goalId) return entry;
+  }
+  return null;
+}
+function tutorialStateFor(world, nationId) {
+  const st = world.state.tutorialState || (world.state.tutorialState = {});
+  return st[nationId] || (st[nationId] = { seen: {}, claimed: {} });
+}
+function tutorialGrantReward(r, rewards) {
+  const nation = r.nation;
+  if (rewards.currency) {
+    nation.money = (nation.money || 0) + rewards.currency;
+  }
+  if (rewards.keys) {
+    nation.equipment = nation.equipment || {};
+    nation.equipment.keys = nation.equipment.keys || {};
+    nation.equipment.keys.key1 = (nation.equipment.keys.key1 || 0) + rewards.keys;
+  }
+  if (rewards.chests) {
+    nation.equipment.chests = nation.equipment.chests || {};
+    nation.equipment.chests.chest1 = (nation.equipment.chests.chest1 || 0) + rewards.chests;
+  }
+  if (rewards.resources) {
+    nation.resources = nation.resources || {};
+    for (const [key, amount] of Object.entries(rewards.resources)) {
+      nation.resources[key] = (nation.resources[key] || 0) + amount;
+    }
+  }
 }
 
 class ActionDispatcher {
@@ -86,6 +180,7 @@ class ActionDispatcher {
             n.buildTimers.wonders = world.state.day;
           }
           r.player._onBuildingConstructed();
+          tutorialTaskProgress(world, r.nation.id, category === "improvements" ? "buildImprovement" : category === "projects" ? "buildProject" : "buildWonder", 1);
         } else {
           const rate = n.projects.salvageYard
             ? { improvements: 0.33, projects: 0.25, wonders: 0.17 }[category] *
@@ -124,6 +219,7 @@ class ActionDispatcher {
         const result = world._mapSys.claim(world, r, data.x, data.y);
         if (!result.ok) throw new Error(result.reason);
         r.player._onTerritoryClaimed?.();
+        tutorialTaskProgress(world, r.nation.id, "buyLand", 1);
         break;
       }
       case "moveNation": {
@@ -228,6 +324,16 @@ class ActionDispatcher {
       case "wrestlingDissolveTagTeam":
       case "wrestlingVacateTitle":
       case "wrestlingMassPpvRegisterWrestler":
+        if (action === "wrestlingCreatePromotion") {
+          world.tutorialTaskProgress(r, 'ownWrestlingPromotion', 1);
+        }
+        if (action === "wrestlingDraftWrestler") {
+          world.tutorialTaskProgress(r, 'draftPlayer', 1);
+          world.tutorialTaskProgress(r, 'signWrestler', 1);
+        }
+        if (action === "wrestlingBookMatch" || action === "wrestlingSetWeeklyCard") {
+          world.tutorialTaskProgress(r, 'doShow', 1);
+        }
         world.sportsMgr.wrestlingAction(r, action, data);
         break;
       case "tradePropose":
@@ -612,6 +718,48 @@ class ActionDispatcher {
         goalSys.claimGoal(goalId, period);
         break;
       }
+      case "tutorialRead": {
+        const { entryId } = data;
+        check(typeof entryId === 'string' && entryId.length > 0, 'Invalid entryId');
+        const ts = tutorialStateFor(world, r.nation.id);
+        ts.seen[entryId] = true;
+        break;
+      }
+      case "tutorialClaimTask": {
+        const { taskId } = data;
+        check(typeof taskId === 'string' && taskId.length > 0, 'Invalid taskId');
+        const task = tutorialFindTask(taskId);
+        check(task, 'Tutorial task not found');
+        const ts = tutorialStateFor(world, r.nation.id);
+        check(!ts.claimed[taskId], 'Tutorial task already claimed');
+
+        // Validate task completion
+        let complete = false;
+        if (task.trigger === "readTab") {
+          const secs = tutorialContent.filter((e) => e.tab === task.tab && e.section);
+          complete = secs.length > 0 && secs.every((s) => !!ts.seen[s.id]);
+        } else if (task.trigger === "playCasinoGames") {
+          complete = Array.isArray(ts.casinoGamesPlayed) && ts.casinoGamesPlayed.length >= 5;
+        } else {
+          complete = (ts.taskProgress[task.trigger] || 0) >= task.target;
+        }
+        check(complete, 'Tutorial task not yet complete');
+
+        // Grant reward
+        const rewardKey = tutorialGrantTaskReward(r, task);
+        ts.claimed[taskId] = true;
+
+        // Check if all tasks are now claimed -> grant completion reward
+        if (tutorialAllTasksClaimed(world, r.nation.id)) {
+          tutorialGrantCompletionReward(r);
+          ts._completionRewardGranted = true;
+          // Mark tutorial complete for award system
+          n.statistics = n.statistics || {};
+          n.statistics.tutorialComplete = 1;
+        }
+
+        break;
+      }
       case "claimPeriodBonus": {
         const { period } = data;
         check(
@@ -642,6 +790,7 @@ class ActionDispatcher {
         n.stackedTaxes = 0;
         n.stackedTaxesTurns = 0;
         n.lastTaxInterestRate = 0;
+        tutorialTaskProgress(world, r.nation.id, "collectTaxes", 1);
         break;
       }
       case "payBills": {
@@ -653,6 +802,7 @@ class ActionDispatcher {
         n.stackedBillsTurns = 0;
         n.lastBillInterestRate = 0;
         n.militaryMaintenanceDeficit = false;
+        tutorialTaskProgress(world, r.nation.id, "payBills", 1);
         break;
       }
       case "map:claimLoot": {
