@@ -392,16 +392,21 @@ window.PET_ICONS_UNIQUE = PET_ICONS_UNIQUE;
 /* Task 9: Rankings sub-tab addition */
 (function() {
   var _origWorldTab = window.renderWorldTab;
-  function renderRankingsContent(state, catalog, metric) {
+  function renderRankingsContent(state, catalog, metric, pageSize) {
     metric = metric || 'militaryStrength';
+    pageSize = pageSize || 10;
     var labels = { militaryStrength:'Military Strength', population:'Population', money:'GDP (Money)', tech:'Technology' };
-    var nations = (state.nations || []).filter(function(n) {
+    var allNations = (state.nations || []).filter(function(n) {
       return n[metric] !== null && n[metric] !== undefined && Number(n[metric]) >= 0;
     }).sort(function(a,b) {
       return (Number(b[metric])||0) - (Number(a[metric])||0);
-    }).slice(0, 50);
+    });
+    var nations = pageSize === 'ALL' ? allNations : allNations.slice(0, Number(pageSize));
     var selOpts = Object.entries(labels).map(function(e) {
       return '<option value="' + e[0] + '"' + (e[0]===metric?' selected':'') + '>' + e[1] + '</option>';
+    }).join('');
+    var sizeOpts = [10,50,100,'ALL'].map(function(s) {
+      return '<option value="' + s + '"' + (String(s)===String(pageSize)?' selected':'') + '>' + s + '</option>';
     }).join('');
     var rows = nations.map(function(nat, i) {
       var isMine = nat.id === state.nation.id;
@@ -421,6 +426,7 @@ window.PET_ICONS_UNIQUE = PET_ICONS_UNIQUE;
     }).join('');
     return '<div class="rank-controls">'
       + '<select class="rank-select" name="rankingMetric">' + selOpts + '</select>'
+      + '<select class="rank-select" name="rankingPageSize">' + sizeOpts + '</select>'
       + '</div>'
       + '<table class="rankings-table-v2">'
       + '<thead><tr><th>#</th><th>Nation</th><th>Alliance</th><th>' + (labels[metric]||metric) + '</th></tr></thead>'
@@ -430,15 +436,16 @@ window.PET_ICONS_UNIQUE = PET_ICONS_UNIQUE;
   if (_origWorldTab) {
     window.renderWorldTab = function(state, catalog) {
       var worldView = state.worldView || 'global';
-      if (worldView === 'rankings') {
-        var metric = (typeof rankingMetric !== 'undefined') ? rankingMetric : 'militaryStrength';
-        var subnav = '<div class="subnav" role="group">'
-          + '<button data-view="worldView" data-value="global" class="' + (worldView==='global'?'active':'') + '">Global</button>'
-          + '<button data-view="worldView" data-value="bank" class="' + (worldView==='bank'?'active':'') + '">Bank</button>'
-          + '<button data-view="worldView" data-value="rankings" class="active">Rankings</button>'
-          + '</div>';
-        return subnav + renderRankingsContent(state, catalog, metric);
-      }
+       if (worldView === 'rankings') {
+         var metric = (typeof rankingMetric !== 'undefined') ? rankingMetric : 'militaryStrength';
+         var pageSize = (typeof rankingPageSize !== 'undefined') ? rankingPageSize : 10;
+         var subnav = '<div class="subnav" role="group">'
+           + '<button data-view="worldView" data-value="global" class="' + (worldView==='global'?'active':'') + '">Global</button>'
+           + '<button data-view="worldView" data-value="bank" class="' + (worldView==='bank'?'active':'') + '">Bank</button>'
+           + '<button data-view="worldView" data-value="rankings" class="active">Rankings</button>'
+           + '</div>';
+         return subnav + renderRankingsContent(state, catalog, metric, pageSize);
+       }
       var orig = _origWorldTab(state, catalog);
       if (typeof orig === 'string') {
         orig = orig.replace(

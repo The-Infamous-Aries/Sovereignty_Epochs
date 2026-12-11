@@ -933,3 +933,132 @@
 
 .ps-stat-key { opacity: 0.65; text-transform: capitalize; }
 .ps-stat-val { font-weight: 600; }
+
+/* Tutorial popups */
+.tutorial-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  animation: tutorialFadeIn 0.22s ease both;
+}
+.tutorial-popup {
+  position: relative;
+  max-width: 520px;
+  width: 92%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: tutorialSlideIn 0.28s ease both;
+  color: var(--text-primary);
+}
+.tutorial-popup .tutorial-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--border-color);
+  font-size: 1.3rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  border-radius: var(--radius-full);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  z-index: 1;
+}
+.tutorial-popup .tutorial-close:hover {
+  background: var(--error-light);
+  border-color: var(--error-color);
+  color: var(--error-color);
+}
+.tutorial-popup .tutorial-title {
+  margin: 0;
+  padding: 1.1rem 1.4rem 0.6rem 1.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-accent);
+  flex-shrink: 0;
+}
+.tutorial-popup .tutorial-bullets {
+  padding: 0 1.4rem 1rem 1.4rem;
+  margin: 0;
+  margin-left: 1.1rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+.tutorial-popup .tutorial-bullets li {
+  margin-bottom: 0.5rem;
+}
+.tutorial-popup .tutorial-try {
+  padding: 0 1.4rem 0.8rem 1.4rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 0.8rem;
+  flex-shrink: 0;
+}
+.tutorial-popup .tutorial-reward {
+  padding: 0 1.4rem 1rem 1.4rem;
+  font-size: 0.85rem;
+  color: var(--text-accent);
+  margin-bottom: 0.8rem;
+  flex-shrink: 0;
+}
+.tutorial-popup .tutorial-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  padding: 0.85rem 1.4rem;
+  border-top: 1px solid var(--border-color);
+  background: rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+.tutorial-popup .tutorial-claim {
+  background: var(--success-color);
+  border: 1px solid var(--success-color);
+  color: #fff;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tutorial-popup .tutorial-claim:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.tutorial-popup .tutorial-claim:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.tutorial-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1060;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 0.7rem 1.2rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  font-size: 0.85rem;
+  animation: toastSlideUp 0.28s ease both;
+}
+
+@keyframes tutorialFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tutorialSlideIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toastSlideUp { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }

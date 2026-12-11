@@ -115,6 +115,7 @@ var SUBTABS = [
   { key: "inventory", label: "Inventory", iconKey: "inventory" },
   { key: "stats", label: "Stats", iconKey: "stats" },
   { key: "settings", label: "Settings", iconKey: "settings" },
+  { key: "tutorial", label: "Tutorial Tasks", iconKey: "tutorial" },
 ];
 var ITEM_CATEGORY_ORDER = ["Head", "Body", "Hands", "Legs", "Feet", "Guns", "Melee", "Tools", "Other"];
 var TIER_ORDER = ["Sovereign", "Epochal", "Reinforced", "Polished", "Seasoned", "Weathered", "Derelict"];
@@ -797,17 +798,93 @@ var label = key.charAt(0).toUpperCase() + key.slice(1);
   </section>`;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   MAIN RENDER
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   SUB-TAB: TUTORIAL TASKS
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
+function renderTutorialTasks(state) {
+  var tut = window.EmpiresTutorial;
+  var taskDefs = window.EmpiresTutorialTasks || [];
+  if (!tut || !taskDefs) {
+    return '<section class="card"><p class="muted">Tutorial tasks are loading&hellip;</p></section>';
+  }
+
+  var allComplete = tut.allTasksComplete();
+  var allFinished = tut.allTasksFinished();
+
+  if (allComplete) {
+    return '<section class="card success"><h3>Tutorial Complete</h3><p>You have completed all tutorial tasks and claimed all rewards.</p></section>';
+  }
+
+  // Group tasks by category
+  var categories = {};
+  taskDefs.forEach(function (task) {
+    var cat = task.category || 'other';
+    if (!categories[cat]) categories[cat] = [];
+    categories[cat].push(task);
+  });
+
+  var catOrder = ['building', 'economy', 'military', 'sports', 'promotion', 'war', 'diplomacy', 'nation', 'alliance', 'world', 'social', 'news', 'fortune', 'reading', 'other'];
+  var html = '<section class="tutorial-tasks">';
+  html += '<p class="muted">Complete each task to earn 100 XP and a random Key or Chest. Complete all tasks for the grand completion reward.</p>';
+
+  catOrder.forEach(function (cat) {
+    var catTasks = categories[cat];
+    if (!catTasks || catTasks.length === 0) return;
+    var catLabel = cat.charAt(0).toUpperCase() + cat.slice(1);
+    html += '<div class="tutorial-category"><h4>' + esc(catLabel) + '</h4>';
+    catTasks.forEach(function (task) {
+      var current = tut.taskCurrentProgress(task);
+      var isComplete = current >= task.target;
+      var isClaimed = tut.taskIsClaimed(task.id);
+      var pct = Math.min(100, Math.floor((current / task.target) * 100));
+      var btnDisabled = !isComplete || isClaimed;
+      var btnLabel = isClaimed ? 'Claimed' : (isComplete ? 'Claim Reward' : 'In Progress');
+      var btnClass = isClaimed ? 'disabled' : (isComplete ? 'success' : 'disabled');
+      html += '<div class="tutorial-task">' +
+        '<div class="tutorial-task-info">' +
+        '<strong>' + esc(task.title) + '</strong>' +
+        '<p class="tutorial-task-desc">' + esc(task.description) + '</p>' +
+        '</div>' +
+        '<div class="tutorial-task-progress">' +
+        '<div class="tutorial-progress-bar"><div class="tutorial-progress-fill" style="width:' + pct + '%"></div></div>' +
+        '<span class="tutorial-progress-text">' + current + '/' + task.target + '</span>' +
+        '</div>' +
+        '<button class="tutorial-claim ' + btnClass + '" data-action="tutorialClaimTask" data-payload=\'{"taskId":"' + esc(task.id) + '"}\' ' + (btnDisabled ? 'disabled' : '') + '>' + esc(btnLabel) + '</button>' +
+        '</div>';
+    });
+    html += '</div>';
+  });
+
+  html += '</section>';
+  return html;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   MAIN RENDER
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
 function renderUserTab(state, catalog, activeSubTab) {
-  if (!activeSubTab || !SUBTABS.find((s) => s.key === activeSubTab)) {
+  var tut = window.EmpiresTutorial;
+  var tutorialDone = tut && tut.allTasksComplete();
+
+  // Hide tutorial sub-tab when all tasks are complete
+  var visibleSubTabs = tutorialDone
+    ? SUBTABS.filter((s) => s.key !== "tutorial")
+    : SUBTABS;
+
+  if (!activeSubTab || !visibleSubTabs.find((s) => s.key === activeSubTab)) {
+    activeSubTab = visibleSubTabs.length > 0 ? visibleSubTabs[0].key : "inventory";
+  }
+
+  // Redirect away from tutorial if complete
+  if (activeSubTab === "tutorial" && tutorialDone) {
     activeSubTab = "inventory";
   }
+
 var n = state.nation || {};
 var p = state.player || {};
-var subTabsHtml = SUBTABS.map(
+var subTabsHtml = visibleSubTabs.map(
     (s) => `<button class="ruler-subtabs ${s.key === activeSubTab ? "active" : ""}" data-ruler-sub-tab="${esc(s.key)}">${icon("user", s.iconKey)}${esc(s.label)}</button>`,
   ).join("");
 var content = "";
@@ -826,6 +903,9 @@ var content = "";
       break;
     case "settings":
       content = renderSettings(state, catalog);
+      break;
+    case "tutorial":
+      content = renderTutorialTasks(state);
       break;
     default:
       content = renderGoals(state, catalog);

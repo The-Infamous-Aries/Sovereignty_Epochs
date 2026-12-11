@@ -709,6 +709,10 @@ var preferences = next.player.settings.notifications;
         notice("The trade exchange has been updated.");
     }
     state = next;
+    // Sync tutorial state from server
+    if (window.EmpiresTutorial && next.tutorialTasks) {
+      window.EmpiresTutorial.setTutorialState(next.tutorialTasks);
+    }
     // Admin notification toast (admin-moderation-system, Req 12.3)
     if (next.adminNotificationCount > 0 && next.adminNotificationCount > _prevAdminNotifCount) {
       notice('🔔 ' + next.adminNotificationCount + ' unread admin notification' + (next.adminNotificationCount === 1 ? '' : 's') + ' — check the Admin panel.');
@@ -6194,6 +6198,19 @@ var key = location.hash.slice(1);
   };
   window.ScratchOffModalRender = () => {
     if (modalMode === "fortune") renderModal();
+  };
+
+  // Expose for tutorial system (systems/Tutorial/tutorial.js)
+  window.command = command;
+  window._awardExperience = function (amount, reason) {
+    if (!state || !state.player) return;
+    state.player.totalExperience = (state.player.totalExperience || 0) + amount;
+    render();
+  };
+  window.addCurrency = function (amount) {
+    if (!state || !state.nation) return;
+    state.nation.money = (state.nation.money || 0) + amount;
+    render();
   };
 
   boot();
