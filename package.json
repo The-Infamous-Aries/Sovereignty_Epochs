@@ -21,11 +21,9 @@
     "passport": "^0.7.0",
     "passport-discord": "^0.1.4",
     "passport-google-oauth20": "^2.0.0",
-    "passport-local": "^1.0.0",
-    "skia-canvas": "^4.0.1"
+    "passport-local": "^1.0.0"
   },
   "devDependencies": {
-    "canvas": "^3.2.5",
     "fast-check": "^4.11.0",
     "jsdom": "^29.1.1"
   }
