@@ -144,9 +144,10 @@ function renderOverview(market) {
 
   var tierClass = "market-tier-none";
   var tierLabel = "No Elite Status";
-  if (tier === "gold")   { tierClass = "market-tier-gold";   tierLabel = "🥇 Gold Elite";   }
-  if (tier === "silver") { tierClass = "market-tier-silver"; tierLabel = "🥈 Silver Elite"; }
-  if (tier === "bronze") { tierClass = "market-tier-bronze"; tierLabel = "🥉 Bronze Elite"; }
+  if (tier === "admin") { tierClass = "market-tier-admin"; tierLabel = "🛡️ Admin Elite"; }
+  else if (tier === "gold")   { tierClass = "market-tier-gold";   tierLabel = "🥇 Gold Elite";   }
+  else if (tier === "silver") { tierClass = "market-tier-silver"; tierLabel = "🥈 Silver Elite"; }
+  else if (tier === "bronze") { tierClass = "market-tier-bronze"; tierLabel = "🥉 Bronze Elite"; }
 
   var quickLink = (elite.active || elite.grace)
     ? '<div style="margin-top:0.75rem">' +

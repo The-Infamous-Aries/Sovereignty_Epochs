@@ -6,6 +6,7 @@
 .market-tier-bronze { color:#cd7f32; }
 .market-tier-silver { color:#a8a9ad; }
 .market-tier-gold   { color:#ffd700; }
+.market-tier-admin  { color:#00ffff; }
 
 /* Sub-nav */
 .market-subnav { display:flex; gap:0.4rem; padding:0.5rem 1rem; flex-wrap:wrap; border-bottom:1px solid var(--border); }
