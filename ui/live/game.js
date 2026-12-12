@@ -85,16 +85,24 @@ var routeKey = () =>
     ].join(":");
 var saveDraft = () => {
     if (state) draftsByRoute.set(routeKey(), capture());
-  };  const VALID_THEMES = new Set([
-    "dark", "light", "sea", "fire", "forest",
-    "royal", "neon", "cyberpunk", "sunset", "arctic",
-  ]);
-  var ELITE_THEMES = new Set(["obsidian", "aurum"]);
+  };
+  /* Theme resolution via the shared registry (core/theme-registry.js).
+     Elite themes are usable while Elite is active or in 7-day grace;
+     otherwise display falls back to Standard (the stored preference
+     is preserved and restores automatically on renewal). */
+  function eliteThemeEligible(st) {
+    var s = st || state;
+    var e = s && s.market && s.market.elite;
+    return !!(e && (e.active || e.grace || e.inGrace));
+  }
+  function resolveDisplayTheme(stored, st) {
+    var reg = window.ThemeRegistry;
+    return reg ? reg.resolveTheme(stored, eliteThemeEligible(st)) : "standard";
+  }
+  window.resolveDisplayTheme = resolveDisplayTheme;
+  window.eliteThemeEligible = eliteThemeEligible;
   function applyPreferences() {
-var theme = preferences.theme || "dark";
-var isEliteActive = !!(state && state.market && state.market.elite && state.market.elite.active);
-    if (!VALID_THEMES.has(theme) && !(ELITE_THEMES.has(theme) && isEliteActive)) theme = "dark";
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = resolveDisplayTheme(preferences.theme);
     document.documentElement.classList.toggle(
       "comfortable",
       preferences.textSize === "large",
@@ -285,7 +293,7 @@ var ui = state ? state.player.settings.ui : null;
 var ui = st?.player?.settings?.ui;
     if (!ui) return;
 var root = document.documentElement;
-    if (ui.theme) root.dataset.theme = ui.theme;
+    if (ui.theme) root.dataset.theme = resolveDisplayTheme(ui.theme, st);
     if (ui.textSize) {
 var scale = { small: 0.875, normal: 1, large: 1.125, larger: 1.25 }[ui.textSize] || 1;
       root.style.setProperty("--text-size-base", (14 * scale) + "px");
@@ -1576,9 +1584,7 @@ var scope = activePanel() || app;
       var ctx = flagCanvas.getContext('2d');
       if (n.flag && window.FlagDisplay) {
         if (!flagCanvas._fd) {
-          flagCanvas._fd = new FlagDisplay(null, { width: 24, height: 16 });
-          flagCanvas._fd.canvas = flagCanvas;
-          flagCanvas._fd.ctx = ctx;
+          flagCanvas._fd = new FlagDisplay(null, { width: 24, height: 16, canvas: flagCanvas });
         }
         flagCanvas._fd.updateFlag(n.flag);
       } else {
@@ -2289,6 +2295,12 @@ var factionDisabled = factionCooldownLeft > 0;
   }
   // Exposed globally for admin-init.js keyboard shortcut and bug icon button
   window.openBugReport = function() { openModal("bugReport"); };
+  window.openSettings = function() { openModal("settings"); };
+  window.openEliteMarket = function() {
+    closeModal();
+    marketSubTab = "cosmetics";
+    switchTab("market");
+  };
   function closeModal() {
     modalMode = null;
     modalFortuneGame = null;
@@ -2411,6 +2423,17 @@ var close = () => closeModal();
     dialog.querySelector("#settings-close")?.addEventListener("click", close, { once: true });
     dialog.querySelector("#settings-overlay")?.addEventListener("click", close, { once: true });
     dialog.querySelector("#settings-discard")?.addEventListener("click", close, { once: true });
+    /* Restore the pre-preview theme unless the user kept changes.
+       Wired once per dialog (this fn runs on every modal render;
+       duplicate close listeners would consume the committed flag
+       and then wrongly restore the old theme after Keep). */
+    if (!dialog.dataset.themeRestoreWired) {
+      dialog.dataset.themeRestoreWired = "1";
+      dialog.addEventListener("close", () => {
+        delete dialog.dataset.themeRestoreWired;
+        if (sm.restoreThemePreview) sm.restoreThemePreview();
+      }, { once: true });
+    }
 
     /* Section tabs */
     dialog.querySelectorAll(".settings-tab").forEach(tab => {
@@ -2423,9 +2446,24 @@ var pane = dialog.getElementById("settings-pane-" + tab.dataset.section);
       });
     });
 
-    /* Theme radio */
+    /* Theme radio — live-preview the pick (Elite themes preview only
+       for eligible players; locked cards never reach this handler). */
     dialog.querySelectorAll('input[name="settings-theme"]').forEach(r => {
-      r.addEventListener("change", () => { sm.pending.theme = r.value; });
+      r.addEventListener("change", () => {
+        sm.pending.theme = r.value;
+        if (sm.applyThemeLive) sm.applyThemeLive();
+        dialog.querySelectorAll(".theme-option").forEach(el => {
+          el.classList.toggle("selected", el.dataset.themeKey === r.value);
+        });
+      });
+    });
+
+    /* Locked Elite cards — upsell instead of selecting. */
+    dialog.querySelectorAll(".theme-option.locked").forEach(el => {
+      el.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        if (sm.showEliteUpsell) sm.showEliteUpsell(el.dataset.themeKey);
+      });
     });
 
     /* Text size radio */
@@ -3419,7 +3457,7 @@ var labels = {
         "Publish national statistics and participate in public leaderboards.",
       ],
     };
-    return `${heading("Preferences", "Make your command center work for you. Preferences never pause the world.", "Your account")}<div class="grid settings-grid"><section class="card"><h2>Background music</h2><p class="muted">Peace songs play outside war. War songs play during preparation and active wars. This preference is saved in this browser.</p><form id="music-form" data-local="music"><label class="checkbox"><input name="musicEnabled" type="checkbox" ${preferences.musicEnabled ? "checked" : ""}>Enable background music</label><label class="section">Volume <output id="music-volume-value">${Math.round((preferences.musicVolume ?? 0.35) * 100)}%</output><input type="range" name="musicVolume" min="0" max="100" step="1" value="${Math.round((preferences.musicVolume ?? 0.35) * 100)}"></label></form><p id="music-status" class="help" role="status"></p><small id="music-track"></small><button id="music-resume" class="section" hidden>Resume music</button></section><section class="card"><h2>Display & accessibility</h2><p class="muted">These display choices are saved in this browser.</p><form id="appearance-form" data-local="appearance"><div class="form-stack">${select("Color theme", "theme", { dark: "Dark (default)", light: "Light", sea: "Ocean", fire: "Fire", forest: "Forest", royal: "Royal", neon: "Neon", cyberpunk: "Cyberpunk", sunset: "Sunset", arctic: "Arctic" }, preferences.theme || "dark")}${select("Text size", "textSize", { normal: "Standard", large: "Larger text" }, preferences.textSize || "normal")}<label class="checkbox"><input type="checkbox" name="reduceMotion" ${preferences.reduceMotion ? "checked" : ""}>Reduce animations</label></div><button class="primary section">Save display preferences</button></form></section>${[
+    return `${heading("Preferences", "Make your command center work for you. Preferences never pause the world.", "Your account")}<div class="grid settings-grid"><section class="card"><h2>Background music</h2><p class="muted">Peace songs play outside war. War songs play during preparation and active wars. This preference is saved in this browser.</p><form id="music-form" data-local="music"><label class="checkbox"><input name="musicEnabled" type="checkbox" ${preferences.musicEnabled ? "checked" : ""}>Enable background music</label><label class="section">Volume <output id="music-volume-value">${Math.round((preferences.musicVolume ?? 0.35) * 100)}%</output><input type="range" name="musicVolume" min="0" max="100" step="1" value="${Math.round((preferences.musicVolume ?? 0.35) * 100)}"></label></form><p id="music-status" class="help" role="status"></p><small id="music-track"></small><button id="music-resume" class="section" hidden>Resume music</button></section><section class="card"><h2>Display & accessibility</h2><p class="muted">These display choices are saved in this browser.</p><form id="appearance-form" data-local="appearance"><div class="form-stack"><div><label>Color theme</label><div class="muted">Current: <strong>${(window.ThemeRegistry ? window.ThemeRegistry.getTheme(resolveDisplayTheme(preferences.theme)).label : "Standard")}</strong> — Standard, Light and Dark are free; 10 more themes are Elite.</div><button type="button" class="section" onclick="window.openSettings&&window.openSettings()">Change theme in Settings</button></div>${select("Text size", "textSize", { normal: "Standard", large: "Larger text" }, preferences.textSize || "normal")}<label class="checkbox"><input type="checkbox" name="reduceMotion" ${preferences.reduceMotion ? "checked" : ""}>Reduce animations</label></div><button class="primary section">Save display preferences</button></form></section>${[
       "notifications",
       "privacy",
     ]
@@ -5546,11 +5584,24 @@ var stat = target.dataset.warStat;
       return;
     }
 
+    /* Market Cosmetics theme gallery pick (card click) */
+    var themePickEl = target.closest && target.closest("[data-theme-pick]");
+    if (themePickEl && !themePickEl.disabled) {
+      document.querySelectorAll("[data-theme-pick]").forEach(function(b) {
+        b.classList.toggle("selected", b === themePickEl);
+      });
+      var pickHidden = document.querySelector('input[name="eliteThemePicked"]');
+      if (pickHidden) pickHidden.value = themePickEl.dataset.themePick;
+      return;
+    }
+
     if (target.dataset.action === "saveCosmeticTheme") {
       var themePanel = document.querySelector('.market-tab-body');
+      var pickHidden2 = themePanel && themePanel.querySelector('input[name="eliteThemePicked"]');
       var themeSel = themePanel && themePanel.querySelector('select[name="eliteTheme"]');
-      if (themeSel) {
-        await command('settings', { ui: { theme: themeSel.value } });
+      var themeKey = (pickHidden2 && pickHidden2.value) || (themeSel && themeSel.value);
+      if (themeKey) {
+        await command('setCosmetics', { theme: themeKey });
       }
       return;
     }

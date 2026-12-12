@@ -1,0 +1,187 @@
+/**
+ * royal.css — Royal (Elite theme)
+ * Sovereignty Epochs Theme System
+ *
+ * Imperial purple and gold. Ornate double-ruled gold frames,
+ * palatine serif headings, velvet-dark panels.
+ * Applied via [data-theme="royal"] (core/theme-registry.js).
+ */
+
+[data-theme="royal"] {
+  color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
+  --bg:       #0e0c22;
+  --surface:  #160e30;
+  --raised:   #1e1240;
+  --border:   #4c2a85;
+  --text:     #f5f0ff;
+  --muted:    #c4a8f0;
+  --accent:   #fbbf24;
+  --gold:     #fbbf24;
+  --danger:   #ef4444;
+  --radius:   8px;
+
+  /* ═══ components.css / theme-variables system (B) ═══ */
+  --bg-primary:     #0e0c22;
+  --bg-secondary:   #160e30;
+  --bg-tertiary:    #1e1240;
+  --bg-quaternary:  #281850;
+  --bg-overlay:     rgba(0, 0, 0, 0.82);
+  --bg-glass:       rgba(12, 8, 30, 0.92);
+  --bg-glass-hover: rgba(12, 8, 30, 0.97);
+
+  --text-primary:   #f5f0ff;
+  --text-secondary: #d8c6ff;
+  --text-tertiary:  #a88ff0;
+  --text-inverse:   #0e0c22;
+  --text-accent:    #fbbf24;
+  --text-muted:     #6a4fa3;
+
+  --primary-color:   #7c3aed;
+  --primary-hover:   #6d28d9;
+  --primary-light:   rgba(124, 58, 237, 0.16);
+  --secondary-color: #a855f7;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #fbbf24;
+  --accent-hover:    #f59e0b;
+  --success-color:   #10b981;
+  --success-light:   rgba(16, 185, 129, 0.14);
+  --warning-color:   #f59e0b;
+  --warning-light:   rgba(245, 158, 11, 0.14);
+  --error-color:     #ef4444;
+  --error-light:     rgba(239, 68, 68, 0.14);
+  --info-color:      #a78bfa;
+  --info-light:      rgba(167, 139, 250, 0.14);
+
+  --border-color:   rgba(168, 85, 247, 0.22);
+  --border-light:   rgba(168, 85, 247, 0.10);
+  --border-hover:   rgba(251, 191, 36, 0.40);
+  --border-focus:   #fbbf24;
+  --border-accent:  rgba(251, 191, 36, 0.40);
+
+  --hover-bg:   rgba(124, 58, 237, 0.10);
+  --active-bg:  rgba(124, 58, 237, 0.18);
+  --focus-ring: rgba(251, 191, 36, 0.32);
+
+  --input-bg:          rgba(124, 58, 237, 0.08);
+  --input-border:      rgba(168, 85, 247, 0.28);
+  --input-focus:       #fbbf24;
+  --input-text:        #f5f0ff;
+  --input-placeholder: #a88ff0;
+
+  --shadow-sm:   0 1px 3px  rgba(0, 0, 0, 0.55);
+  --shadow-md:   0 4px 8px  rgba(80, 0, 160, 0.25);
+  --shadow-lg:   0 10px 20px rgba(80, 0, 160, 0.30);
+  --shadow-xl:   0 20px 40px rgba(0, 0, 0, 0.70);
+  --shadow-glow: 0 0 22px rgba(251, 191, 36, 0.28);
+
+  --nav-bg:     linear-gradient(90deg, #080618 0%, #160e30 100%);
+  --nav-border: rgba(251, 191, 36, 0.30);
+  --nav-height: 56px;
+  --nav-text:   #f5f0ff;
+
+  --menu-bg:           rgba(10, 7, 22, 0.97);
+  --menu-border:       rgba(168, 85, 247, 0.20);
+  --menu-hover:        rgba(124, 58, 237, 0.12);
+  --menu-active-bg:    rgba(251, 191, 36, 0.14);
+  --menu-active-color: #fbbf24;
+  --menu-active-border:rgba(251, 191, 36, 0.45);
+  --menu-height: 72px;
+
+  --status-bg:    #070515;
+  --status-height: 22px;
+
+  --popup-bg:          rgba(10, 7, 22, 0.97);
+  --popup-border:      rgba(251, 191, 36, 0.25);
+  --popup-header-text: #fbbf24;
+  --popup-height:      360px;
+
+  /* Map shell only (canvas colours untouched) */
+  --map-bg:            #06041a;
+  --territory-stroke:  rgba(251, 191, 36, 0.45);
+  --water-color:       #1e3a8a;
+  --land-base:         #1a1438;
+  --terrain-plains:    #7a5ab0;
+  --terrain-forest:    #5a3a8a;
+  --terrain-hills:     #8a6d3b;
+  --terrain-mountain:  #5d4037;
+  --terrain-swamp:     #4a4a70;
+  --map-grid:          rgba(168, 85, 247, 0.06);
+  --map-hover:         rgba(251, 191, 36, 0.55);
+  --map-selected:      rgba(245, 158, 11, 0.65);
+  --map-control-bg:    rgba(8, 5, 20, 0.85);
+  --map-control-border:rgba(251, 191, 36, 0.30);
+
+  --scrollbar-track:       rgba(168, 85, 247, 0.05);
+  --scrollbar-thumb:       rgba(168, 85, 247, 0.28);
+  --scrollbar-thumb-hover: rgba(251, 191, 36, 0.45);
+
+  /* Typography: palatine serif headings */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                 'Helvetica Neue', Arial, sans-serif;
+  --font-head: 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --heading-transform: none;
+  --heading-letter-spacing: 0.04em;
+  --text-size-base: 1rem;
+  --text-size-sm:   0.875rem;
+  --text-size-lg:   1.125rem;
+  --text-size-xl:   1.25rem;
+  --text-size-2xl:  1.5rem;
+
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   8px;
+  --radius-xl:   12px;
+  --radius-full: 9999px;
+
+  --disabled-opacity: 0.45;
+
+  --name-font:              var(--font-family);
+  --name-color:             var(--text-primary);
+  --nation-color-primary:   #7c3aed;
+  --nation-color-secondary: #fbbf24;
+
+  /* ── Structural chrome tokens: ornate gold double rules ── */
+  --border-width: 3px;
+  --border-style: double;
+  --input-radius: 4px;
+  --scrollbar-size: 12px;
+
+  --body-bg:        radial-gradient(ellipse at 50% -10%, #2a1660 0%, #0e0c22 60%);
+  --userbar-bg:     linear-gradient(90deg, #080618 0%, #160e30 55%, #1e1240 100%);
+  --sidebar-bg:     linear-gradient(180deg, #160e30 0%, #0e0c22 100%);
+  --panel-bg:       linear-gradient(180deg, rgba(22, 14, 48, 0.96) 0%, rgba(10, 7, 22, 0.97) 100%);
+  --card-bg:        #160e30;
+  --card-border:    rgba(251, 191, 36, 0.35);
+  --card-shadow:    0 10px 22px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(168, 85, 247, 0.20);
+  --dialog-bg:      linear-gradient(180deg, #180f38 0%, #0e0a24 100%);
+  --banner-bg:      linear-gradient(110deg, #1e1240 0%, #3b0764 55%, #160e30 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(251, 191, 36, 0.55) 20%, rgba(168, 85, 247, 0.45) 80%, transparent);
+  --map-shell-bg:   radial-gradient(ellipse at 50% 40%, #1a1040 0%, #06041a 75%);
+
+  --chrome-border:  rgba(251, 191, 36, 0.45);
+  --chrome-shadow:  0 2px 18px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(251, 191, 36, 0.20);
+  --chrome-blur:    blur(12px);
+
+  --ub-slot-bg:     #1e1240;
+  --ub-slot-hover:  rgba(251, 191, 36, 0.14);
+  --ub-slot-radius: 6px;
+  --xp-bg:          linear-gradient(90deg, #b45309, #fbbf24, #f59e0b);
+
+  --tab-hover-bg:     rgba(124, 58, 237, 0.14);
+  --tab-btn-radius:   4px;
+  --tab-active-bg:    linear-gradient(90deg, rgba(251, 191, 36, 0.18) 0%, rgba(124, 58, 237, 0.14) 100%);
+  --tab-active-color: #fbbf24;
+  --tab-active-shadow: 0 0 14px rgba(251, 191, 36, 0.22), inset 0 0 10px rgba(251, 191, 36, 0.10);
+
+  --btn-primary-bg:   linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+  --btn-primary-text: #fff7e0;
+}
+
+/* Royal extras: gilded headings */
+[data-theme="royal"] h1,
+[data-theme="royal"] h2,
+[data-theme="royal"] h3 {
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+}
