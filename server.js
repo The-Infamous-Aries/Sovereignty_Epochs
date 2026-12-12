@@ -870,7 +870,7 @@ function createServer(options = {}) {
                 religion: data.religion || "monotheism",
                 factionKey: data.factionKey || "blue",
                 primaryResource: data.primaryResource || "food",
-                currency: data.currency || "usd",
+                currency: data.currency || "epoch",
                 nationalPet: data.nationalPet || "none",
                 nationalFood: data.nationalFood || null,
                 nationalWater: data.nationalWater || null,
@@ -1826,6 +1826,7 @@ function createServer(options = {}) {
         relative === "index.html" ||
           relative.startsWith("ui/live/") ||
           relative.startsWith("ui/components/") ||
+          relative.startsWith("ui/admin/") ||
           relative.startsWith("ui/styles/") ||
           relative.startsWith("assets/") ||
           relative.startsWith("core/") ||
@@ -1834,10 +1835,11 @@ function createServer(options = {}) {
         "File not public",
       );
       const filename = path.resolve(root, relative);
-      const publicRoots = [
-        path.join(root, "ui/live") + path.sep,
-        path.join(root, "ui/components") + path.sep,
-        path.join(root, "ui/styles") + path.sep,
+    const publicRoots = [
+      path.join(root, "ui/live") + path.sep,
+      path.join(root, "ui/components") + path.sep,
+      path.join(root, "ui/admin") + path.sep,
+      path.join(root, "ui/styles") + path.sep,
         path.join(root, "assets") + path.sep,
         path.join(root, "core") + path.sep,
         path.join(root, "map") + path.sep,

@@ -298,7 +298,7 @@ class PlayerClass {
         // ── Settings ─────────────────────────────────────────────────────────
         this.settings = {
             notifications: { battles: true, trade: true, diplomacy: true, research: true, general: true },
-            ui:            { theme: 'default', mapZoom: 1.0, showTutorial: true,
+            ui:            { theme: 'standard', mapZoom: 1.0, showTutorial: true,
                              textSize: 'normal', nameFont: 'system',
                              nameColor: '#e9ecec', nameColorAccent: '#a8a8a8',
                              musicEnabled: true, musicVolume: 0.35,

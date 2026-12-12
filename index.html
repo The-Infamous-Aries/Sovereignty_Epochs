@@ -10,7 +10,9 @@
 
     <!-- ─── Core foundation (loaded first — no dependencies) ─── -->
     <script defer src="core/config.js"></script>
+    <script defer src="core/theme-registry.js"></script>
     <script defer src="core/colors.js"></script>
+    <script defer src="core/diagnostics.js"></script>
     <script defer src="core/event-system.js"></script>
     <script defer src="core/error-system.js"></script>
     <script defer src="core/admin-system.js"></script>
@@ -152,19 +154,22 @@
     <link rel="stylesheet" href="ui/styles/components.css" />
     <link rel="stylesheet" href="ui/styles/account-creation.css" />
     <link rel="stylesheet" href="ui/styles/settings.css" />
-    <link rel="stylesheet" href="ui/styles/themes/dark.css" />
+    <link rel="stylesheet" href="ui/styles/themes/standard.css" />
     <link rel="stylesheet" href="ui/styles/themes/light.css" />
-    <link rel="stylesheet" href="ui/styles/themes/forest.css" />
-    <link rel="stylesheet" href="ui/styles/themes/sea.css" />
-    <link rel="stylesheet" href="ui/styles/themes/sunset.css" />
-    <link rel="stylesheet" href="ui/styles/themes/fire.css" />
-    <link rel="stylesheet" href="ui/styles/themes/arctic.css" />
+    <link rel="stylesheet" href="ui/styles/themes/dark.css" />
+    <!-- ─── Elite-only themes (gated via core/theme-registry.js) ─── -->
+    <link rel="stylesheet" href="ui/styles/themes/gothic.css" />
     <link rel="stylesheet" href="ui/styles/themes/royal.css" />
+    <link rel="stylesheet" href="ui/styles/themes/cyber.css" />
+    <link rel="stylesheet" href="ui/styles/themes/forest.css" />
+    <link rel="stylesheet" href="ui/styles/themes/fire.css" />
+    <link rel="stylesheet" href="ui/styles/themes/ocean.css" />
+    <link rel="stylesheet" href="ui/styles/themes/arctic.css" />
+    <link rel="stylesheet" href="ui/styles/themes/paper.css" />
+    <link rel="stylesheet" href="ui/styles/themes/sunset.css" />
     <link rel="stylesheet" href="ui/styles/themes/neon.css" />
-    <link rel="stylesheet" href="ui/styles/themes/cyberpunk.css" />
-    <!-- ─── Elite-only themes (gated in applyPreferences via ELITE_THEMES) ─── -->
-    <link rel="stylesheet" href="ui/styles/themes/obsidian.css" />
-    <link rel="stylesheet" href="ui/styles/themes/aurum.css" />
+    <!-- ─── Structural chrome layer (must load after theme files) ─── -->
+    <link rel="stylesheet" href="ui/styles/theme-chrome.css" />
 
     <!-- ─── UI (game.js last — depends on all systems) ─── -->
     <script defer src="ui/live/assets.js"></script>

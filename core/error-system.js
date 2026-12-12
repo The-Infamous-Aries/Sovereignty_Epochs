@@ -155,6 +155,10 @@ class ErrorSystem {
             // Extract error information
 var errorInfo = this.extractErrorInfo(error, context);
             
+            if (typeof window !== 'undefined' && window.Diagnostics) {
+                try { window.Diagnostics.error(error && (error.message || error), { errorCode: errorInfo.code, context: errorInfo.context }); } catch (e) {}
+            }
+            
             // Log the error
             this.logError(errorInfo);
             

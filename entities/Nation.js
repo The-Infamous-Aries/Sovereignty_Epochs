@@ -127,15 +127,6 @@ class NationClass {
             gasoline:{ raw: 0, stage1: 0, stage2: 0, stage3: 0, manufactured: 0 },
             food: 0,
             water: 0,
-            resourceStageTurn: {
-                steel:   { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                bronze:  { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                lead:    { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                aluminum:{ raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                copper:  { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                uranium: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                gasoline:{ raw: 0, stage1: 0, stage2: 0, stage3: 0 }
-            },
             tempMilitaryCost: {},
             tempMilitaryUpkeep: {},
         };
@@ -143,7 +134,11 @@ class NationClass {
         this.activeResourceBonuses = [];   // Active food/water consumptions
         this.resourceWonderEffects = {     // Active wonder effects on resource system
             supremeMining:  { active: false, stackBonus: 0 },
-            supremeAssembly: { active: false, timerReduction: 0 },
+            supremeAssembly: { active: false, bonusSlots: 0 },
+            planetaryCoreTap: { active: false },
+            cleanExtraction: { active: false },
+            automatedFoundryNetwork: { active: false },
+            quantumAssemblyMatrix: { active: false },
         };
         this.relics = [];
         this.activityLog = [];  // UI activity feed log                  // National relics held: [{ relicId, acquiredAtDay, weeksTotal, weeksRemaining }]
@@ -680,7 +675,6 @@ var nation = new NationClass();
 
         // Ensure resource-system fields exist on legacy saves
         if (!this.resources) this.resources = { money: GameConfig.INITIAL_RESOURCES.money };
-        if (!this.resources.resourceStageTurn) this.resources.resourceStageTurn = {};
         if (!this.resources.tempMilitaryCost) this.resources.tempMilitaryCost = {};
         if (!this.resources.tempMilitaryUpkeep) this.resources.tempMilitaryUpkeep = {};
         if (!this.resources.food) this.resources.food = 0;
@@ -695,7 +689,11 @@ var waterTypes = ['beer', 'coffee', 'energy-drink', 'juice', 'liquor', 'milk', '
         if (!this.relics) this.relics = [];
         if (!this.resourceWonderEffects) this.resourceWonderEffects = {
             supremeMining: { active: false, stackBonus: 0 },
-            supremeAssembly: { active: false, timerReduction: 0 },
+            supremeAssembly: { active: false, bonusSlots: 0 },
+            planetaryCoreTap: { active: false },
+            cleanExtraction: { active: false },
+            automatedFoundryNetwork: { active: false },
+            quantumAssemblyMatrix: { active: false },
         };
 
         if (window.EdictSystem && typeof window.EdictSystem.initializeNationEdicts === 'function' && !this.edicts) {

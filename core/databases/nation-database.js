@@ -115,7 +115,7 @@ class NationDatabase extends BaseDatabase {
             // Sports teams & wonder effects
             sportsTeams: { type: 'object', default: {} },
             wonderEffects: { type: 'object', default: {} },
-            resourceWonderEffects: { type: 'object', default: { supremeMining: { active: false, stackBonus: 0 }, supremeAssembly: { active: false, timerReduction: 0 } } },
+            resourceWonderEffects: { type: 'object', default: { supremeMining: { active: false, stackBonus: 0 }, supremeAssembly: { active: false, bonusSlots: 0 }, planetaryCoreTap: { active: false }, cleanExtraction: { active: false }, automatedFoundryNetwork: { active: false }, quantumAssemblyMatrix: { active: false } } },
 
             // Staged resource system
             resources: { type: 'object', default: {
@@ -129,15 +129,6 @@ class NationDatabase extends BaseDatabase {
                 gasoline: { raw: 0, stage1: 0, stage2: 0, stage3: 0, manufactured: 0 },
                 food: 0,
                 water: 0,
-                resourceStageTurn: {
-                    steel: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                    bronze: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                    lead: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                    aluminum: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                    copper: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                    uranium: { raw: 0, stage1: 0, stage2: 0, stage3: 0 },
-                    gasoline: { raw: 0, stage1: 0, stage2: 0, stage3: 0 }
-                },
                 tempMilitaryCost: {},
                 tempMilitaryUpkeep: {},
             } },
@@ -281,6 +272,8 @@ class NationDatabase extends BaseDatabase {
      */
     async syncFromEntity(nationEntity) {
         const serialized = nationEntity.serialize ? nationEntity.serialize() : nationEntity;
+        // Migrate legacy data (e.g., remove resourceStageTurn)
+        NationDatabase.migrateLegacyNationData(serialized);
         const id = nationEntity.id || serialized.id;
         if (!id) throw new Error('Nation has no id');
         const existing = this.findById(id, ['admin']);
@@ -328,6 +321,26 @@ class NationDatabase extends BaseDatabase {
         if (permissions.includes('admin') || permissions.includes('game_data')) return true;
         if (permissions.includes('public')) return record.isActive !== false;
         return false;
+    }
+
+    /**
+     * Migrate legacy nation data (called on load/sync)
+     * Removes obsolete resourceStageTurn field from resource system refactor
+     */
+    static migrateLegacyNationData(nation) {
+        if (!nation) return nation;
+        // Remove obsolete resourceStageTurn (replaced by priority-based transition slots)
+        if (nation.resources && nation.resources.resourceStageTurn) {
+            delete nation.resources.resourceStageTurn;
+        }
+        // Update resourceWonderEffects supremeAssembly timerReduction -> bonusSlots
+        if (nation.resourceWonderEffects && nation.resourceWonderEffects.supremeAssembly) {
+            if (nation.resourceWonderEffects.supremeAssembly.timerReduction !== undefined) {
+                nation.resourceWonderEffects.supremeAssembly.bonusSlots = nation.resourceWonderEffects.supremeAssembly.timerReduction;
+                delete nation.resourceWonderEffects.supremeAssembly.timerReduction;
+            }
+        }
+        return nation;
     }
 
     generateNationId() {

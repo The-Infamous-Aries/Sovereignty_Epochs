@@ -111,6 +111,10 @@ var index = listeners.findIndex(listener =>
     emit(eventType, data = null) {
         this.log('debug', `Emitting event '${eventType}'`, data);
 
+        if (typeof globalThis !== 'undefined' && globalThis.Diagnostics && typeof globalThis.Diagnostics.recordEvent === 'function') {
+            try { globalThis.Diagnostics.recordEvent(eventType, data); } catch (e) { /* noop */ }
+        }
+
         if (!this.listeners.has(eventType)) {
             return;
         }
