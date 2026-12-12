@@ -713,27 +713,19 @@ var privacy = settings.privacy || {};
     <h2 style="margin:0 0 12px 0;">${icon("settings", "settings")}Display & Accessibility</h2>
     <div class="settings-item">
       <div class="settings-item-label">Color theme</div>
-      <select name="theme" data-action="settingsSelect" data-payload="${esc(JSON.stringify({group:"ui", key:"theme"}))}">
-        <option value="dark" ${(ui.theme||"dark")==="dark"?"selected":""}>Dark (default)</option>
-        <option value="light" ${(ui.theme||"dark")==="light"?"selected":""}>Light</option>
-        <option value="sea" ${(ui.theme||"dark")==="sea"?"selected":""}>Ocean</option>
-        <option value="fire" ${(ui.theme||"dark")==="fire"?"selected":""}>Fire</option>
-        <option value="forest" ${(ui.theme||"dark")==="forest"?"selected":""}>Forest</option>
-        <option value="royal" ${(ui.theme||"dark")==="royal"?"selected":""}>Royal</option>
-        <option value="neon" ${(ui.theme||"dark")==="neon"?"selected":""}>Neon</option>
-        <option value="cyberpunk" ${(ui.theme||"dark")==="cyberpunk"?"selected":""}>Cyberpunk</option>
-        <option value="sunset" ${(ui.theme||"dark")==="sunset"?"selected":""}>Sunset</option>
-        <option value="arctic" ${(ui.theme||"dark")==="arctic"?"selected":""}>Arctic</option>
-        ${(state.market && state.market.elite && state.market.elite.active) ? `
-        <optgroup label="── Elite Themes ──">
-          <option value="obsidian" ${(ui.theme||"dark")==="obsidian"?"selected":""}>✦ Obsidian (Elite)</option>
-          <option value="aurum" ${(ui.theme||"dark")==="aurum"?"selected":""}>✦ Aurum (Elite)</option>
-        </optgroup>` : `
-        <optgroup label="── Elite Themes (requires Elite) ──" disabled>
-          <option value="obsidian" disabled>✦ Obsidian (Elite only)</option>
-          <option value="aurum" disabled>✦ Aurum (Elite only)</option>
-        </optgroup>`}
-      </select>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        ${(() => {
+          var R = window.ThemeRegistry;
+          var e = state.market && state.market.elite;
+          var elig = !!(e && (e.active || e.grace || e.inGrace));
+          var eff = R ? R.resolveTheme(ui.theme, elig) : "standard";
+          var t = R ? R.getTheme(eff) : null;
+          return "<strong>" + esc(t ? t.label : "Standard") + "</strong>" +
+            (t && t.elite ? ' <span class="badge good" style="font-size:10px;">Elite</span>' : "");
+        })()}
+        <button type="button" class="section" onclick="window.openSettings&&window.openSettings()">Change in Settings</button>
+      </div>
+      <div class="muted" style="font-size:12px;">Standard, Light and Dark are free. Gothic, Royal, Cyber, Forest, Fire, Ocean, Arctic, Paper, Sunset and Neon are Elite themes — pick them in Settings.</div>
     </div>
     <div class="settings-item">
       <div class="settings-item-label">Text size</div>

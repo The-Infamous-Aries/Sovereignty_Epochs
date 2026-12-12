@@ -1,16 +1,16 @@
 /**
- * dark.css — Dark Grey / Black Theme (with faction color trim)
+ * dark.css — Dark (free base theme)
  * Sovereignty Epochs Theme System
  *
- * Applied via [data-theme="dark"] on <html> (see ui/live/game.js:89).
- * Overrides both the game.css variable system (--bg, --surface, ...)
- * and the components.css system (--bg-primary, --text-primary, ...).
- * Faction color trim is supplied by inline nation-color styles.
+ * The black / dark-grey twin of Standard: identical layout, radii
+ * and plain 1px borders, sunk to near-black.
+ * Applied via [data-theme="dark"] (core/theme-registry.js).
  */
 
 [data-theme="dark"] {
-  /* ═══ game.css system ═══ */
   color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
   --bg:       #0b0d10;
   --surface:  #111317;
   --raised:   #191b20;
@@ -22,7 +22,7 @@
   --danger:   #c96a66;
   --radius:   10px;
 
-  /* ═══ components.css / theme-variables system ═══ */
+  /* ═══ components.css / theme-variables system (B) ═══ */
   --bg-primary:     #0b0d10;
   --bg-secondary:   #111317;
   --bg-tertiary:    #191b20;
@@ -38,12 +38,12 @@
   --text-accent:    #c9b17e;
   --text-muted:     #5c666e;
 
-    --primary-color:   #4a90d9;
-    --primary-hover:   #3a78c2;
-    --primary-light:   rgba(74, 144, 217, 0.14);
-    --secondary-color: #7c8a9a;
-    --faction-color:   var(--primary-color);
-    --accent-color:    #c9b17e;
+  --primary-color:   #4a90d9;
+  --primary-hover:   #3a78c2;
+  --primary-light:   rgba(74, 144, 217, 0.14);
+  --secondary-color: #7c8a9a;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #c9b17e;
   --accent-hover:    #b8a36e;
   --success-color:   #4ade80;
   --success-light:   rgba(74, 222, 128, 0.14);
@@ -96,7 +96,7 @@
   --popup-header-text: #c9b17e;
   --popup-height:      360px;
 
-  /* Map */
+  /* Map shell only (canvas colours untouched) */
   --map-bg:            #0b0d10;
   --territory-stroke:  rgba(233, 236, 236, 0.35);
   --water-color:       #1e40af;
@@ -112,14 +112,16 @@
   --map-control-bg:    rgba(6, 8, 11, 0.85);
   --map-control-border:#282c33;
 
-  /* Scrollbar */
   --scrollbar-track:       rgba(255, 255, 255, 0.04);
   --scrollbar-thumb:       rgba(255, 255, 255, 0.12);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
 
-  /* Typography / Radius / Transitions / Z-index (shared defaults) */
+  /* Typography / radius (same as Standard) */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                  'Helvetica Neue', Arial, sans-serif;
+  --font-head: var(--font-family);
+  --heading-transform: none;
+  --heading-letter-spacing: normal;
   --text-size-base: 1rem;
   --text-size-sm:   0.875rem;
   --text-size-lg:   1.125rem;
@@ -132,181 +134,46 @@
   --radius-xl:   20px;
   --radius-full: 9999px;
 
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
-
-  --z-map:      0;
-  --z-overlay:  100;
-  --z-menu:     1000;
-  --z-popup:    999;
-  --z-nav:      1002;
-  --z-status:   1001;
-  --z-modal:    1050;
-  --z-toast:    2000;
-  --z-top:      9999;
-
   --disabled-opacity: 0.45;
 
-  /* Name / Nation customisation */
   --name-font:              var(--font-family);
   --name-color:             var(--text-primary);
   --nation-color-primary:   #4a90d9;
   --nation-color-secondary: #2a5a8a;
-}
 
-/* ═══ Dark component overrides (where base files hardcode dark assumptions) ═══ */
+  /* ── Structural chrome tokens (near-black, plain, flat) ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: var(--radius-sm);
+  --scrollbar-size: 10px;
 
-/* Modal header/footer — use surface tones instead of hardcoded black */
-[data-theme="dark"] .modal-header,
-[data-theme="dark"] .panel-header,
-[data-theme="dark"] .reference-header,
-[data-theme="dark"] .popup-header,
-[data-theme="dark"] .settings-header,
-[data-theme="dark"] .settings-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-    color: var(--text-primary);
-}
+  --body-bg:        linear-gradient(180deg, #050607 0%, var(--bg) 55%, var(--bg) 100%);
+  --userbar-bg:     var(--nav-bg);
+  --sidebar-bg:     linear-gradient(180deg, #0d0f13 0%, var(--bg) 100%);
+  --panel-bg:       var(--bg-glass);
+  --card-bg:        var(--bg-secondary);
+  --card-border:    var(--border-color);
+  --card-shadow:    var(--shadow-md);
+  --dialog-bg:      var(--popup-bg);
+  --banner-bg:      linear-gradient(110deg, var(--bg-secondary), var(--bg-primary));
+  --frame-grad:     linear-gradient(180deg, transparent, var(--border-color) 20%, var(--border-color) 80%, transparent);
+  --map-shell-bg:   var(--map-bg);
 
-[data-theme="dark"] .modal-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-}
+  --chrome-border:  var(--border-color);
+  --chrome-shadow:  0 2px 16px rgba(0, 0, 0, 0.6);
+  --chrome-blur:    blur(14px);
 
-[data-theme="dark"] .modal-close,
-[data-theme="dark"] .popup-close,
-[data-theme="dark"] .settings-close {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
+  --ub-slot-bg:     var(--raised);
+  --ub-slot-hover:  var(--hover-bg);
+  --ub-slot-radius: 999px;
+  --xp-bg:          linear-gradient(90deg, var(--success-color), #22c55e);
 
-[data-theme="dark"] .modal-close:hover,
-[data-theme="dark"] .popup-close:hover,
-[data-theme="dark"] .settings-close:hover {
-    background: var(--error-light);
-    border-color: var(--error-color);
-    color: var(--error-color);
-}
+  --tab-hover-bg:     var(--hover-bg);
+  --tab-btn-radius:   0px;
+  --tab-active-bg:    var(--menu-active-bg);
+  --tab-active-color: var(--menu-active-color);
+  --tab-active-shadow: none;
 
-/* Nav buttons on dark */
-[data-theme="dark"] .nav-button {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-[data-theme="dark"] .nav-button:hover {
-    background: rgba(255, 255, 255, 0.10);
-    color: var(--text-primary);
-    border-color: var(--border-hover);
-}
-[data-theme="dark"] .nav-button.active {
-    background: var(--primary-light);
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-}
-
-/* Top nav shadow softer on dark */
-[data-theme="dark"] .top-nav {
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
-}
-
-/* Reference sidebar on dark */
-[data-theme="dark"] .reference-sidebar {
-    background: rgba(0, 0, 0, 0.25);
-}
-
-/* Panels / stat cards on dark — keep subtle raised look */
-[data-theme="dark"] .stat-card,
-[data-theme="dark"] .skill-item,
-[data-theme="dark"] .list-item {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--border-color);
-}
-[data-theme="dark"] .stat-card:hover,
-[data-theme="dark"] .skill-item:hover,
-[data-theme="dark"] .list-item:hover {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Popups / connected popup */
-[data-theme="dark"] .connected-popup {
-    background: var(--popup-bg);
-    border-color: var(--popup-border);
-    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.7);
-    color: var(--text-primary);
-}
-[data-theme="dark"] .connected-popup::before {
-    background: var(--border-hover);
-}
-
-/* Tabs */
-[data-theme="dark"] .tab-nav-item.active {
-    background: var(--primary-light);
-    border-bottom-color: var(--faction-color);
-    color: var(--primary-color);
-}
-[data-theme="dark"] .nation-tab.active,
-[data-theme="dark"] .category-btn.active {
-    background: var(--primary-light);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Menu tabs (bottom nav) — faction color as the active trim */
-[data-theme="dark"] .menu-tab.active {
-    background: var(--menu-active-bg);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Buttons (global .btn) on dark */
-[data-theme="dark"] .btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Form inputs already use vars; ensure placeholder readable */
-[data-theme="dark"] .form-group select option {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-/* Nation name in top nav (was invisible-ish on some themes) */
-[data-theme="dark"] .nation-name {
-    color: var(--text-secondary);
-}
-
-/* Scrollbars for modal/panel bodies */
-[data-theme="dark"] .modal-body::-webkit-scrollbar-thumb,
-[data-theme="dark"] .panel-body::-webkit-scrollbar-thumb,
-[data-theme="dark"] .settings-tab-content::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-}
-[data-theme="dark"] .modal-body::-webkit-scrollbar-thumb:hover,
-[data-theme="dark"] .panel-body::-webkit-scrollbar-thumb:hover,
-[data-theme="dark"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-}
-
-/* Toasts / notifications on dark */
-[data-theme="dark"] .notification {
-    border-color: rgba(255, 255, 255, 0.12);
-}
-
-/* Faction color trim — faction color applied via inline nation-color styles;
-   keep neutral so user faction color shows through as the trim. */
-[data-theme="dark"] .tab-label,
-[data-theme="dark"] .menu-tab {
-    color: var(--text-tertiary);
-}
-[data-theme="dark"] .menu-tab:hover {
-    color: var(--text-primary);
+  --btn-primary-bg:   var(--primary-color);
+  --btn-primary-text: #ffffff;
 }

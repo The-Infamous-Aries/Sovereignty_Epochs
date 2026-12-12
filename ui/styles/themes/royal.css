@@ -1,27 +1,28 @@
 /**
- * royal.css — Royal / Imperial Purple & Gold Theme (royal purple, gold & white trim, no faction trim)
+ * royal.css — Royal (Elite theme)
  * Sovereignty Epochs Theme System
  *
- * Applied via [data-theme="royal"] on <html> (see ui/live/game.js:89).
- * Overrides both the game.css variable system (--bg, --surface, ...)
- * and the components.css system (--bg-primary, --text-primary, ...).
+ * Imperial purple and gold. Ornate double-ruled gold frames,
+ * palatine serif headings, velvet-dark panels.
+ * Applied via [data-theme="royal"] (core/theme-registry.js).
  */
 
 [data-theme="royal"] {
-  /* ═══ game.css system ═══ */
   color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
   --bg:       #0e0c22;
   --surface:  #160e30;
   --raised:   #1e1240;
-  --border:   #a855f7;
+  --border:   #4c2a85;
   --text:     #f5f0ff;
   --muted:    #c4a8f0;
   --accent:   #fbbf24;
   --gold:     #fbbf24;
   --danger:   #ef4444;
-  --radius:   10px;
+  --radius:   8px;
 
-  /* ═══ components.css / theme-variables system ═══ */
+  /* ═══ components.css / theme-variables system (B) ═══ */
   --bg-primary:     #0e0c22;
   --bg-secondary:   #160e30;
   --bg-tertiary:    #1e1240;
@@ -35,12 +36,13 @@
   --text-tertiary:  #a88ff0;
   --text-inverse:   #0e0c22;
   --text-accent:    #fbbf24;
-  --text-muted:     #3a2860;
+  --text-muted:     #6a4fa3;
 
   --primary-color:   #7c3aed;
   --primary-hover:   #6d28d9;
   --primary-light:   rgba(124, 58, 237, 0.16);
   --secondary-color: #a855f7;
+  --faction-color:   var(--primary-color);
   --accent-color:    #fbbf24;
   --accent-hover:    #f59e0b;
   --success-color:   #10b981;
@@ -52,49 +54,50 @@
   --info-color:      #a78bfa;
   --info-light:      rgba(167, 139, 250, 0.14);
 
-  --border-color:   rgba(168, 85, 247, 0.18);
-  --border-light:   rgba(168, 85, 247, 0.09);
-  --border-hover:   rgba(251, 191, 36, 0.30);
+  --border-color:   rgba(168, 85, 247, 0.22);
+  --border-light:   rgba(168, 85, 247, 0.10);
+  --border-hover:   rgba(251, 191, 36, 0.40);
   --border-focus:   #fbbf24;
-  --border-accent:  rgba(251, 191, 36, 0.35);
+  --border-accent:  rgba(251, 191, 36, 0.40);
 
-  --hover-bg:   rgba(124, 58, 237, 0.08);
-  --active-bg:  rgba(124, 58, 237, 0.15);
-  --focus-ring: rgba(168, 85, 247, 0.32);
+  --hover-bg:   rgba(124, 58, 237, 0.10);
+  --active-bg:  rgba(124, 58, 237, 0.18);
+  --focus-ring: rgba(251, 191, 36, 0.32);
 
   --input-bg:          rgba(124, 58, 237, 0.08);
-  --input-border:      rgba(168, 85, 247, 0.22);
-  --input-focus:       #a855f7;
+  --input-border:      rgba(168, 85, 247, 0.28);
+  --input-focus:       #fbbf24;
   --input-text:        #f5f0ff;
   --input-placeholder: #a88ff0;
 
-  --shadow-sm: 0 1px 3px  rgba(0, 0, 0, 0.55);
-  --shadow-md: 0 4px 8px  rgba(80, 0, 160, 0.25);
-  --shadow-lg: 0 10px 20px rgba(80, 0, 160, 0.30);
-  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.70);
+  --shadow-sm:   0 1px 3px  rgba(0, 0, 0, 0.55);
+  --shadow-md:   0 4px 8px  rgba(80, 0, 160, 0.25);
+  --shadow-lg:   0 10px 20px rgba(80, 0, 160, 0.30);
+  --shadow-xl:   0 20px 40px rgba(0, 0, 0, 0.70);
+  --shadow-glow: 0 0 22px rgba(251, 191, 36, 0.28);
 
   --nav-bg:     linear-gradient(90deg, #080618 0%, #160e30 100%);
-  --nav-border: rgba(168, 85, 247, 0.18);
+  --nav-border: rgba(251, 191, 36, 0.30);
   --nav-height: 56px;
   --nav-text:   #f5f0ff;
 
   --menu-bg:           rgba(10, 7, 22, 0.97);
-  --menu-border:       rgba(168, 85, 247, 0.15);
-  --menu-hover:        rgba(124, 58, 237, 0.10);
-  --menu-active-bg:    rgba(124, 58, 237, 0.16);
+  --menu-border:       rgba(168, 85, 247, 0.20);
+  --menu-hover:        rgba(124, 58, 237, 0.12);
+  --menu-active-bg:    rgba(251, 191, 36, 0.14);
   --menu-active-color: #fbbf24;
-  --menu-active-border:rgba(251, 191, 36, 0.42);
+  --menu-active-border:rgba(251, 191, 36, 0.45);
   --menu-height: 72px;
 
   --status-bg:    #070515;
   --status-height: 22px;
 
   --popup-bg:          rgba(10, 7, 22, 0.97);
-  --popup-border:      rgba(168, 85, 247, 0.15);
+  --popup-border:      rgba(251, 191, 36, 0.25);
   --popup-header-text: #fbbf24;
   --popup-height:      360px;
 
-  /* Map */
+  /* Map shell only (canvas colours untouched) */
   --map-bg:            #06041a;
   --territory-stroke:  rgba(251, 191, 36, 0.45);
   --water-color:       #1e3a8a;
@@ -108,202 +111,77 @@
   --map-hover:         rgba(251, 191, 36, 0.55);
   --map-selected:      rgba(245, 158, 11, 0.65);
   --map-control-bg:    rgba(8, 5, 20, 0.85);
-  --map-control-border:rgba(168, 85, 247, 0.28);
+  --map-control-border:rgba(251, 191, 36, 0.30);
 
-  /* Scrollbar */
   --scrollbar-track:       rgba(168, 85, 247, 0.05);
-  --scrollbar-thumb:       rgba(168, 85, 247, 0.20);
-  --scrollbar-thumb-hover: rgba(168, 85, 247, 0.38);
+  --scrollbar-thumb:       rgba(168, 85, 247, 0.28);
+  --scrollbar-thumb-hover: rgba(251, 191, 36, 0.45);
 
-  /* Typography / Radius / Transitions / Z-index (shared defaults) */
+  /* Typography: palatine serif headings */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                  'Helvetica Neue', Arial, sans-serif;
+  --font-head: 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --heading-transform: none;
+  --heading-letter-spacing: 0.04em;
   --text-size-base: 1rem;
   --text-size-sm:   0.875rem;
   --text-size-lg:   1.125rem;
   --text-size-xl:   1.25rem;
   --text-size-2xl:  1.5rem;
 
-  --radius-sm:   6px;
-  --radius-md:   10px;
-  --radius-lg:   14px;
-  --radius-xl:   20px;
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   8px;
+  --radius-xl:   12px;
   --radius-full: 9999px;
-
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
-
-  --z-map:      0;
-  --z-overlay:  100;
-  --z-menu:     1000;
-  --z-popup:    999;
-  --z-nav:      1002;
-  --z-status:   1001;
-  --z-modal:    1050;
-  --z-toast:    2000;
-  --z-top:      9999;
 
   --disabled-opacity: 0.45;
 
-  /* Name / Nation customisation */
   --name-font:              var(--font-family);
   --name-color:             var(--text-primary);
   --nation-color-primary:   #7c3aed;
   --nation-color-secondary: #fbbf24;
+
+  /* ── Structural chrome tokens: ornate gold double rules ── */
+  --border-width: 3px;
+  --border-style: double;
+  --input-radius: 4px;
+  --scrollbar-size: 12px;
+
+  --body-bg:        radial-gradient(ellipse at 50% -10%, #2a1660 0%, #0e0c22 60%);
+  --userbar-bg:     linear-gradient(90deg, #080618 0%, #160e30 55%, #1e1240 100%);
+  --sidebar-bg:     linear-gradient(180deg, #160e30 0%, #0e0c22 100%);
+  --panel-bg:       linear-gradient(180deg, rgba(22, 14, 48, 0.96) 0%, rgba(10, 7, 22, 0.97) 100%);
+  --card-bg:        #160e30;
+  --card-border:    rgba(251, 191, 36, 0.35);
+  --card-shadow:    0 10px 22px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(168, 85, 247, 0.20);
+  --dialog-bg:      linear-gradient(180deg, #180f38 0%, #0e0a24 100%);
+  --banner-bg:      linear-gradient(110deg, #1e1240 0%, #3b0764 55%, #160e30 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(251, 191, 36, 0.55) 20%, rgba(168, 85, 247, 0.45) 80%, transparent);
+  --map-shell-bg:   radial-gradient(ellipse at 50% 40%, #1a1040 0%, #06041a 75%);
+
+  --chrome-border:  rgba(251, 191, 36, 0.45);
+  --chrome-shadow:  0 2px 18px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(251, 191, 36, 0.20);
+  --chrome-blur:    blur(12px);
+
+  --ub-slot-bg:     #1e1240;
+  --ub-slot-hover:  rgba(251, 191, 36, 0.14);
+  --ub-slot-radius: 6px;
+  --xp-bg:          linear-gradient(90deg, #b45309, #fbbf24, #f59e0b);
+
+  --tab-hover-bg:     rgba(124, 58, 237, 0.14);
+  --tab-btn-radius:   4px;
+  --tab-active-bg:    linear-gradient(90deg, rgba(251, 191, 36, 0.18) 0%, rgba(124, 58, 237, 0.14) 100%);
+  --tab-active-color: #fbbf24;
+  --tab-active-shadow: 0 0 14px rgba(251, 191, 36, 0.22), inset 0 0 10px rgba(251, 191, 36, 0.10);
+
+  --btn-primary-bg:   linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+  --btn-primary-text: #fff7e0;
 }
 
-/* ═══ Royal component overrides ═══ */
-
-[data-theme="royal"] .modal-header,
-[data-theme="royal"] .panel-header,
-[data-theme="royal"] .reference-header,
-[data-theme="royal"] .popup-header,
-[data-theme="royal"] .settings-header,
-[data-theme="royal"] .settings-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-    color: var(--text-primary);
-}
-
-[data-theme="royal"] .modal-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-}
-
-[data-theme="royal"] .modal-close,
-[data-theme="royal"] .popup-close,
-[data-theme="royal"] .settings-close {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-
-[data-theme="royal"] .modal-close:hover,
-[data-theme="royal"] .popup-close:hover,
-[data-theme="royal"] .settings-close:hover {
-    background: var(--error-light);
-    border-color: var(--error-color);
-    color: var(--error-color);
-}
-
-/* Nav buttons on royal */
-[data-theme="royal"] .nav-button {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-[data-theme="royal"] .nav-button:hover {
-    background: rgba(255, 255, 255, 0.10);
-    color: var(--text-primary);
-    border-color: var(--border-hover);
-}
-[data-theme="royal"] .nav-button.active {
-    background: var(--primary-light);
-    border-color: var(--accent-color);
-    color: var(--accent-color);
-}
-
-/* Top nav shadow on royal */
-[data-theme="royal"] .top-nav {
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
-}
-
-/* Reference sidebar on royal */
-[data-theme="royal"] .reference-sidebar {
-    background: rgba(0, 0, 0, 0.25);
-}
-
-/* Panels / stat cards on royal */
-[data-theme="royal"] .stat-card,
-[data-theme="royal"] .skill-item,
-[data-theme="royal"] .list-item {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--border-color);
-}
-[data-theme="royal"] .stat-card:hover,
-[data-theme="royal"] .skill-item:hover,
-[data-theme="royal"] .list-item:hover {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Popups / connected popup */
-[data-theme="royal"] .connected-popup {
-    background: var(--popup-bg);
-    border-color: var(--popup-border);
-    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.7);
-    color: var(--text-primary);
-}
-[data-theme="royal"] .connected-popup::before {
-    background: var(--border-hover);
-}
-
-/* Tabs */
-[data-theme="royal"] .tab-nav-item.active {
-    background: var(--primary-light);
-    border-bottom-color: var(--accent-color);
-    color: var(--accent-color);
-}
-[data-theme="royal"] .nation-tab.active,
-[data-theme="royal"] .category-btn.active {
-    background: var(--primary-light);
-    border-color: var(--accent-color);
-    color: var(--accent-color);
-}
-
-/* Menu tabs (bottom nav) — gold trim */
-[data-theme="royal"] .menu-tab.active {
-    background: var(--menu-active-bg);
-    border-color: var(--accent-color);
-    color: var(--accent-color);
-}
-
-/* Buttons (global .btn) on royal */
-[data-theme="royal"] .btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-[data-theme="royal"] .btn-secondary:hover:not(:disabled) {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Form select options on royal */
-[data-theme="royal"] .form-group select option {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-/* Nation name in top nav */
-[data-theme="royal"] .nation-name {
-    color: var(--text-secondary);
-}
-
-/* Scrollbars for modal/panel bodies */
-[data-theme="royal"] .modal-body::-webkit-scrollbar-thumb,
-[data-theme="royal"] .panel-body::-webkit-scrollbar-thumb,
-[data-theme="royal"] .settings-tab-content::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-}
-[data-theme="royal"] .modal-body::-webkit-scrollbar-thumb:hover,
-[data-theme="royal"] .panel-body::-webkit-scrollbar-thumb:hover,
-[data-theme="royal"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-}
-
-/* Toasts / notifications on royal */
-[data-theme="royal"] .notification {
-    border-color: rgba(255, 255, 255, 0.12);
-}
-
-/* Non-faction trim — royal keeps its own gold/white as trim */
-[data-theme="royal"] .tab-label,
-[data-theme="royal"] .menu-tab {
-    color: var(--text-tertiary);
-}
-[data-theme="royal"] .menu-tab:hover {
-    color: var(--text-primary);
-  --faction-color: var(--primary-color);
+/* Royal extras: gilded headings */
+[data-theme="royal"] h1,
+[data-theme="royal"] h2,
+[data-theme="royal"] h3 {
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
 }

@@ -1,16 +1,16 @@
 /**
- * forest.css — Forest Green & Brown Theme (with faction color trim)
+ * forest.css — Forest (Elite theme)
  * Sovereignty Epochs Theme System
  *
- * Applied via [data-theme="forest"] on <html> (see ui/live/game.js:89).
- * Overrides both the game.css variable system (--bg, --surface, ...)
- * and the components.css system (--bg-primary, --text-primary, ...).
- * Faction color trim is supplied by inline nation-color styles.
+ * Deep green canopy, bark brown and fresh leaf. Soft organic
+ * corners, serif headings, dappled radial light.
+ * Applied via [data-theme="forest"] (core/theme-registry.js).
  */
 
 [data-theme="forest"] {
-  /* ═══ game.css system ═══ */
   color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
   --bg:       #0e1f0e;
   --surface:  #122012;
   --raised:   #192c19;
@@ -20,9 +20,9 @@
   --accent:   #4ade80;
   --gold:     #d4a373;
   --danger:   #f87171;
-  --radius:   10px;
+  --radius:   12px;
 
-  /* ═══ components.css / theme-variables system ═══ */
+  /* ═══ components.css / theme-variables system (B) ═══ */
   --bg-primary:     #0e1f0e;
   --bg-secondary:   #122012;
   --bg-tertiary:    #192c19;
@@ -38,12 +38,12 @@
   --text-accent:    #86efac;
   --text-muted:     #4a7a4a;
 
-    --primary-color:   #22c55e;
-    --primary-hover:   #16a34a;
-    --primary-light:   rgba(34, 197, 94, 0.14);
-    --secondary-color: #a16207;
-    --faction-color:   var(--primary-color);
-    --accent-color:    #22c55e;
+  --primary-color:   #22c55e;
+  --primary-hover:   #16a34a;
+  --primary-light:   rgba(34, 197, 94, 0.14);
+  --secondary-color: #a16207;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #22c55e;
   --accent-hover:    #16a34a;
   --success-color:   #4ade80;
   --success-light:   rgba(74, 222, 128, 0.14);
@@ -56,257 +56,128 @@
 
   --border-color:   rgba(34, 197, 94, 0.28);
   --border-light:   rgba(34, 197, 94, 0.12);
-  --border-hover:   rgba(34, 197, 94, 0.45);
+  --border-hover:   rgba(212, 163, 115, 0.45);
   --border-focus:   #22c55e;
-  --border-accent:  rgba(34, 197, 94, 0.35);
+  --border-accent:  rgba(212, 163, 115, 0.40);
 
   --hover-bg:   rgba(34, 197, 94, 0.08);
   --active-bg:  rgba(34, 197, 94, 0.16);
   --focus-ring: rgba(34, 197, 94, 0.30);
 
   --input-bg:          rgba(34, 197, 94, 0.08);
-  --input-border:      rgba(34, 197, 94, 0.28);
+  --input-border:      rgba(34, 197, 94, 0.30);
   --input-focus:       #22c55e;
   --input-text:        #e8f5e8;
   --input-placeholder: #6bbf6b;
 
-  --shadow-sm: 0 1px 3px  rgba(0, 0, 0, 0.55);
-  --shadow-md: 0 4px 8px  rgba(0, 0, 0, 0.60);
-  --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.65);
-  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.72);
+  --shadow-sm:   0 1px 3px  rgba(0, 0, 0, 0.55);
+  --shadow-md:   0 4px 8px  rgba(10, 40, 10, 0.35);
+  --shadow-lg:   0 10px 20px rgba(10, 40, 10, 0.40);
+  --shadow-xl:   0 20px 40px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 0 20px rgba(34, 197, 94, 0.22);
 
   --nav-bg:     linear-gradient(90deg, #071007 0%, #102010 100%);
-  --nav-border: rgba(34, 197, 94, 0.18);
+  --nav-border: rgba(212, 163, 115, 0.30);
   --nav-height: 56px;
   --nav-text:   #e8f5e8;
 
-  --menu-bg:           rgba(8, 16, 8, 0.97);
-  --menu-border:       rgba(34, 197, 94, 0.20);
+  --menu-bg:           rgba(7, 16, 7, 0.97);
+  --menu-border:       rgba(34, 197, 94, 0.22);
   --menu-hover:        rgba(34, 197, 94, 0.10);
   --menu-active-bg:    rgba(34, 197, 94, 0.16);
-  --menu-active-color: #22c55e;
-  --menu-active-border:rgba(34, 197, 94, 0.40);
+  --menu-active-color: #86efac;
+  --menu-active-border:rgba(74, 222, 128, 0.40);
   --menu-height: 72px;
 
-  --status-bg:    #050e05;
+  --status-bg:    #050d05;
   --status-height: 22px;
 
-  --popup-bg:          rgba(8, 16, 8, 0.97);
-  --popup-border:      rgba(34, 197, 94, 0.20);
-  --popup-header-text: #22c55e;
+  --popup-bg:          rgba(8, 18, 8, 0.97);
+  --popup-border:      rgba(34, 197, 94, 0.24);
+  --popup-header-text: #86efac;
   --popup-height:      360px;
 
-  /* Map */
-  --map-bg:            #080f08;
-  --territory-stroke:  rgba(74, 222, 128, 0.45);
-  --water-color:       #1e40af;
+  /* Map shell only (canvas colours untouched) */
+  --map-bg:            #0a180a;
+  --territory-stroke:  rgba(212, 163, 115, 0.45);
+  --water-color:       #14532d;
   --land-base:         #122012;
-  --terrain-plains:    #4a7c59;
-  --terrain-forest:    #2d5a3d;
-  --terrain-hills:     #8a6d3b;
-  --terrain-mountain:  #5d4037;
-  --terrain-swamp:     #3d4a3d;
-  --map-grid:          rgba(34, 197, 94, 0.08);
-  --map-hover:         rgba(34, 197, 94, 0.55);
-  --map-selected:      rgba(74, 222, 128, 0.65);
-  --map-control-bg:    rgba(5, 14, 5, 0.85);
-  --map-control-border:rgba(34, 197, 94, 0.28);
+  --terrain-plains:    #3f7a3a;
+  --terrain-forest:    #234d2a;
+  --terrain-hills:     #6b5a3a;
+  --terrain-mountain:  #374151;
+  --terrain-swamp:     #2d4a2d;
+  --map-grid:          rgba(74, 222, 128, 0.06);
+  --map-hover:         rgba(212, 163, 115, 0.50);
+  --map-selected:      rgba(74, 222, 128, 0.55);
+  --map-control-bg:    rgba(6, 16, 6, 0.88);
+  --map-control-border:rgba(34, 197, 94, 0.30);
 
-  /* Scrollbar */
   --scrollbar-track:       rgba(34, 197, 94, 0.05);
-  --scrollbar-thumb:       rgba(34, 197, 94, 0.18);
-  --scrollbar-thumb-hover: rgba(34, 197, 94, 0.35);
+  --scrollbar-thumb:       rgba(34, 197, 94, 0.28);
+  --scrollbar-thumb-hover: rgba(212, 163, 115, 0.45);
 
-  /* Typography / Radius / Transitions / Z-index (shared defaults) */
+  /* Typography: soft serif headings, generous radii */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                  'Helvetica Neue', Arial, sans-serif;
+  --font-head: Georgia, 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --heading-transform: none;
+  --heading-letter-spacing: 0.02em;
   --text-size-base: 1rem;
   --text-size-sm:   0.875rem;
   --text-size-lg:   1.125rem;
   --text-size-xl:   1.25rem;
   --text-size-2xl:  1.5rem;
 
-  --radius-sm:   6px;
-  --radius-md:   10px;
-  --radius-lg:   14px;
-  --radius-xl:   20px;
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   22px;
   --radius-full: 9999px;
-
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
-
-  --z-map:      0;
-  --z-overlay:  100;
-  --z-menu:     1000;
-  --z-popup:    999;
-  --z-nav:      1002;
-  --z-status:   1001;
-  --z-modal:    1050;
-  --z-toast:    2000;
-  --z-top:      9999;
 
   --disabled-opacity: 0.45;
 
-  /* Name / Nation customisation */
   --name-font:              var(--font-family);
   --name-color:             var(--text-primary);
   --nation-color-primary:   #22c55e;
-  --nation-color-secondary: #16a34a;
-}
+  --nation-color-secondary: #a16207;
 
-/* ═══ Forest component overrides ═══ */
+  /* ── Structural chrome tokens: bark-and-leaf soft frames ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: 8px;
+  --scrollbar-size: 12px;
 
-/* Modal header/footer — forest surface tones instead of hardcoded black */
-[data-theme="forest"] .modal-header,
-[data-theme="forest"] .panel-header,
-[data-theme="forest"] .reference-header,
-[data-theme="forest"] .popup-header,
-[data-theme="forest"] .settings-header,
-[data-theme="forest"] .settings-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-    color: var(--text-primary);
-}
+  --body-bg:        radial-gradient(ellipse at 50% -10%, #1d3a1d 0%, #0e1f0e 60%);
+  --userbar-bg:     radial-gradient(ellipse at 15% 0%, rgba(74, 222, 128, 0.14) 0%, transparent 55%),
+                   radial-gradient(ellipse at 85% 0%, rgba(212, 163, 115, 0.10) 0%, transparent 55%),
+                   linear-gradient(90deg, #071007 0%, #102010 100%);
+  --sidebar-bg:     linear-gradient(180deg, #122012 0%, #0a180a 100%);
+  --panel-bg:       radial-gradient(ellipse at 50% -5%, rgba(74, 222, 128, 0.08) 0%, transparent 50%),
+                   linear-gradient(180deg, rgba(18, 32, 18, 0.96) 0%, rgba(8, 18, 8, 0.97) 100%);
+  --card-bg:        #122012;
+  --card-border:    rgba(74, 222, 128, 0.30);
+  --card-shadow:    0 8px 20px rgba(4, 16, 4, 0.55), inset 0 1px 0 rgba(134, 239, 172, 0.08);
+  --dialog-bg:      linear-gradient(180deg, #142614 0%, #0a180a 100%);
+  --banner-bg:      linear-gradient(110deg, #192c19 0%, #2d4a1e 55%, #122012 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(74, 222, 128, 0.5) 20%, rgba(212, 163, 115, 0.45) 80%, transparent);
+  --map-shell-bg:   radial-gradient(ellipse at 50% 40%, #14261a 0%, #0a180a 75%);
 
-[data-theme="forest"] .modal-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-}
+  --chrome-border:  rgba(212, 163, 115, 0.38);
+  --chrome-shadow:  0 2px 16px rgba(4, 16, 4, 0.6);
+  --chrome-blur:    blur(12px);
 
-[data-theme="forest"] .modal-close,
-[data-theme="forest"] .popup-close,
-[data-theme="forest"] .settings-close {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
+  --ub-slot-bg:     #192c19;
+  --ub-slot-hover:  rgba(74, 222, 128, 0.12);
+  --ub-slot-radius: 10px;
+  --xp-bg:          linear-gradient(90deg, #16a34a, #4ade80, #d4a373);
 
-[data-theme="forest"] .modal-close:hover,
-[data-theme="forest"] .popup-close:hover,
-[data-theme="forest"] .settings-close:hover {
-    background: var(--error-light);
-    border-color: var(--error-color);
-    color: var(--error-color);
-}
+  --tab-hover-bg:     rgba(34, 197, 94, 0.10);
+  --tab-btn-radius:   8px;
+  --tab-active-bg:    linear-gradient(90deg, rgba(34, 197, 94, 0.20) 0%, rgba(212, 163, 115, 0.10) 100%);
+  --tab-active-color: #86efac;
+  --tab-active-shadow: inset 0 0 12px rgba(34, 197, 94, 0.18), 0 0 12px rgba(34, 197, 94, 0.12);
 
-/* Nav buttons on forest */
-[data-theme="forest"] .nav-button {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-[data-theme="forest"] .nav-button:hover {
-    background: rgba(255, 255, 255, 0.10);
-    color: var(--text-primary);
-    border-color: var(--border-hover);
-}
-[data-theme="forest"] .nav-button.active {
-    background: var(--primary-light);
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-}
-
-/* Top nav shadow on forest */
-[data-theme="forest"] .top-nav {
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
-}
-
-/* Reference sidebar on forest */
-[data-theme="forest"] .reference-sidebar {
-    background: rgba(0, 0, 0, 0.25);
-}
-
-/* Panels / stat cards on forest */
-[data-theme="forest"] .stat-card,
-[data-theme="forest"] .skill-item,
-[data-theme="forest"] .list-item {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--border-color);
-}
-[data-theme="forest"] .stat-card:hover,
-[data-theme="forest"] .skill-item:hover,
-[data-theme="forest"] .list-item:hover {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Popups / connected popup */
-[data-theme="forest"] .connected-popup {
-    background: var(--popup-bg);
-    border-color: var(--popup-border);
-    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.7);
-    color: var(--text-primary);
-}
-[data-theme="forest"] .connected-popup::before {
-    background: var(--border-hover);
-}
-
-/* Tabs */
-[data-theme="forest"] .tab-nav-item.active {
-    background: var(--primary-light);
-    border-bottom-color: var(--faction-color);
-    color: var(--primary-color);
-}
-[data-theme="forest"] .nation-tab.active,
-[data-theme="forest"] .category-btn.active {
-    background: var(--primary-light);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Menu tabs (bottom nav) — faction color as the active trim */
-[data-theme="forest"] .menu-tab.active {
-    background: var(--menu-active-bg);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Buttons (global .btn) on forest */
-[data-theme="forest"] .btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-[data-theme="forest"] .btn-secondary:hover:not(:disabled) {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Form select options on forest */
-[data-theme="forest"] .form-group select option {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-/* Nation name in top nav */
-[data-theme="forest"] .nation-name {
-    color: var(--text-secondary);
-}
-
-/* Scrollbars for modal/panel bodies */
-[data-theme="forest"] .modal-body::-webkit-scrollbar-thumb,
-[data-theme="forest"] .panel-body::-webkit-scrollbar-thumb,
-[data-theme="forest"] .settings-tab-content::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-}
-[data-theme="forest"] .modal-body::-webkit-scrollbar-thumb:hover,
-[data-theme="forest"] .panel-body::-webkit-scrollbar-thumb:hover,
-[data-theme="forest"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-}
-
-/* Toasts / notifications on forest */
-[data-theme="forest"] .notification {
-    border-color: rgba(255, 255, 255, 0.12);
-}
-
-/* Faction color trim — faction color applied via inline nation-color styles;
-   keep neutral so user faction color shows through as the trim. */
-[data-theme="forest"] .tab-label,
-[data-theme="forest"] .menu-tab {
-    color: var(--text-tertiary);
-}
-[data-theme="forest"] .menu-tab:hover {
-    color: var(--text-primary);
+  --btn-primary-bg:   linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  --btn-primary-text: #f0fdf4;
 }

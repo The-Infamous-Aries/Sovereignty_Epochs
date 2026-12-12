@@ -1,0 +1,254 @@
+/**
+ * theme-chrome.css — Structural theme layer.
+ * Sovereignty Epochs Theme System
+ *
+ * Loaded AFTER ui/styles/themes/*.css. This file restyles the real
+ * game chrome (top resource bar, tab sidebar, tab panels, dialogs,
+ * buttons, inputs, scrollbars, chat, notices, map shell) purely from
+ * the structural tokens each theme defines ([data-theme="..."] blocks
+ * in ui/styles/themes/). Layout/DOM never change per theme — only
+ * backgrounds, border styles/widths, radii, fonts, shadows, glows
+ * and blur. Animations defined by individual themes are neutralised
+ * by the reduced-motion rules in theme-variables.css.
+ */
+
+/* ── Page + headings ─────────────────────────────────────────── */
+body {
+    background: var(--body-bg);
+}
+h1, h2, h3, .game-title {
+    font-family: var(--font-head);
+    text-transform: var(--heading-transform, none);
+    letter-spacing: var(--heading-letter-spacing, normal);
+}
+
+/* ── Top user bar (9-slot resource bar) ──────────────────────── */
+.user-bar {
+    background: var(--userbar-bg);
+    border-bottom: var(--border-width) var(--border-style) var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+    backdrop-filter: var(--chrome-blur);
+    -webkit-backdrop-filter: var(--chrome-blur);
+}
+.ub-slot {
+    background: var(--ub-slot-bg);
+    border: var(--border-width) var(--border-style) var(--chrome-border);
+    border-radius: var(--ub-slot-radius);
+}
+.ub-slot--toggle:hover,
+.ub-slot--toggle.open {
+    background: var(--ub-slot-hover);
+    border-color: var(--gold);
+}
+.ub-xp-fill {
+    background: var(--xp-bg);
+}
+.ub-dropdown {
+    background: var(--popup-bg);
+    border: var(--border-width) var(--border-style) var(--chrome-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+.ub-nation-name, .ub-ruler-name {
+    font-family: var(--font-head);
+}
+
+/* ── Shell frames + sidebars ─────────────────────────────────── */
+.shell-frame {
+    background: var(--frame-grad);
+}
+#left-sidebar, .sidebar-left {
+    background: var(--sidebar-bg);
+    border-right: var(--border-width) var(--border-style) var(--chrome-border);
+}
+.sidebar-expand-btn {
+    border-top: var(--border-width) var(--border-style) var(--chrome-border);
+    font-family: var(--font-head);
+}
+
+/* ── Tab buttons (sidebar navigation) ────────────────────────── */
+/* Faction trim is preserved: the active left edge keeps the
+   player's --faction-color (set from their faction); themes own
+   the active background, text colour, radius and glow. */
+.tab-btn {
+    border-radius: var(--tab-btn-radius);
+    font-family: var(--font-head);
+}
+.tab-btn:hover {
+    background: var(--tab-hover-bg);
+}
+.tab-btn.active,
+.tab-btn[aria-current="true"] {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-color);
+    border-left-color: var(--faction-color, var(--tab-active-color));
+    box-shadow: var(--tab-active-shadow);
+}
+.tab-btn.drag-over {
+    background: var(--tab-hover-bg);
+    border-left-color: var(--accent);
+}
+
+/* ── Tab panels + cards ──────────────────────────────────────── */
+.tab-panel {
+    background: var(--panel-bg);
+    border-right: var(--border-width) var(--border-style) var(--chrome-border);
+    backdrop-filter: var(--chrome-blur);
+    -webkit-backdrop-filter: var(--chrome-blur);
+}
+.tab-panel .card,
+.glass-panel {
+    background: var(--card-bg);
+    border: var(--border-width) var(--border-style) var(--card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--card-shadow);
+}
+.nation-banner {
+    background: var(--banner-bg);
+    border: var(--border-width) var(--border-style) var(--chrome-border);
+    border-radius: var(--radius-lg);
+}
+.building-card .effect {
+    background: var(--primary-light);
+    border-left-color: var(--primary-color);
+    color: var(--text-secondary);
+}
+.choice-card .choice-status {
+    background: var(--error-light);
+    border: var(--border-width) var(--border-style) var(--error-color);
+    color: var(--error-color);
+}
+.locked {
+    background: var(--error-light);
+    border: var(--border-width) var(--border-style) var(--error-color);
+    color: var(--error-color);
+}
+
+/* ── Dialogs / modals / popups ───────────────────────────────── */
+dialog,
+#nation-dialog,
+#action-dialog {
+    background: var(--dialog-bg);
+    border: var(--border-width) var(--border-style) var(--card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    color: var(--text-primary);
+}
+.modal-header, .panel-header, .reference-header, .popup-header,
+.settings-header, .settings-footer {
+    background: var(--bg-tertiary);
+    border-color: var(--chrome-border);
+    color: var(--text-primary);
+    font-family: var(--font-head);
+}
+.modal-footer {
+    background: var(--bg-tertiary);
+    border-color: var(--chrome-border);
+}
+.modal-close, .popup-close, .settings-close {
+    background: var(--hover-bg);
+    border: var(--border-width) var(--border-style) var(--border-color);
+    color: var(--text-secondary);
+}
+.modal-close:hover, .popup-close:hover, .settings-close:hover {
+    background: var(--error-light);
+    border-color: var(--error-color);
+    color: var(--error-color);
+}
+.settings-content {
+    background: var(--dialog-bg);
+    border: var(--border-width) var(--border-style) var(--card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+button {
+    border-radius: var(--input-radius);
+}
+.btn-primary, button.primary {
+    background: var(--btn-primary-bg);
+    border-color: var(--primary-color);
+    color: var(--btn-primary-text);
+    border-radius: var(--input-radius);
+}
+.btn-primary:hover:not(:disabled), button.primary:hover:not(:disabled) {
+    background: var(--btn-primary-bg);
+    filter: brightness(1.12);
+    border-color: var(--primary-hover);
+}
+.btn-secondary {
+    background: var(--bg-tertiary);
+    border: var(--border-width) var(--border-style) var(--border-color);
+    color: var(--text-primary);
+    border-radius: var(--input-radius);
+}
+.btn-secondary:hover:not(:disabled) {
+    background: var(--hover-bg);
+    border-color: var(--border-hover);
+}
+.tab-nav-item.active {
+    background: var(--primary-light);
+    border-bottom-color: var(--faction-color, var(--primary-color));
+    color: var(--primary-color);
+}
+.nation-tab.active, .category-btn.active {
+    background: var(--primary-light);
+    border-color: var(--faction-color, var(--primary-color));
+    color: var(--primary-color);
+    border-radius: var(--input-radius);
+}
+
+/* ── Form controls (bare elements; class rules in tab CSS win) ── */
+input, select, textarea {
+    background: var(--input-bg);
+    border: var(--border-width) var(--border-style) var(--input-border);
+    border-radius: var(--input-radius);
+    color: var(--input-text);
+}
+input:focus, select:focus, textarea:focus {
+    border-color: var(--input-focus);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.form-group select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+/* ── Scrollbars ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); border-radius: var(--radius-full); }
+::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-full);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); background-clip: padding-box; }
+
+/* ── Chat / notices / badges ─────────────────────────────────── */
+.chat-bubble.mine,
+.conversation.active {
+    background: var(--tab-active-bg);
+}
+#notice:not(:empty) {
+    background: var(--popup-bg);
+    border: var(--border-width) var(--border-style) var(--accent-color);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+}
+.badge.good {
+    color: var(--success-color);
+    background: var(--success-light);
+}
+.notification {
+    border: var(--border-width) var(--border-style) rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ── Map shell (canvas nation/terrain colours are NOT themed —
+      only the frame/shell behind the map changes) ──────────── */
+.map-container, .map-shell {
+    background: var(--map-shell-bg);
+}

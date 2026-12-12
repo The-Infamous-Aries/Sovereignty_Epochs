@@ -198,6 +198,7 @@
     overflow: hidden;
     margin-bottom: 7px;
     transition: border-color var(--transition-fast);
+    position: relative;
 }
 
 .theme-sample-bg {
@@ -219,46 +220,32 @@
     letter-spacing: 0.4px;
 }
 
-/* Theme preview swatches */
-.theme-light .theme-sample-primary   { background: #f8fafc; }
-.theme-light .theme-sample-secondary { background: #e2e8f0; }
-.theme-light .theme-sample-accent    { background: #3b82f6; }
+/* Theme preview swatches are inline-styled from core/theme-registry.js
+   (swatches per theme) — no per-theme CSS classes needed here. */
 
-.theme-dark .theme-sample-primary   { background: #1a2235; }
-.theme-dark .theme-sample-secondary { background: #263348; }
-.theme-dark .theme-sample-accent    { background: #fbbf24; }
-
-.theme-sea .theme-sample-primary   { background: #0c2a4a; }
-.theme-sea .theme-sample-secondary { background: #0e4d6e; }
-.theme-sea .theme-sample-accent    { background: #06b6d4; }
-
-.theme-fire .theme-sample-primary   { background: #2d0a00; }
-.theme-fire .theme-sample-secondary { background: #7c1d06; }
-.theme-fire .theme-sample-accent    { background: #f97316; }
-
-.theme-forest .theme-sample-primary   { background: #0e1f0e; }
-.theme-forest .theme-sample-secondary { background: #1a3b1a; }
-.theme-forest .theme-sample-accent    { background: #22c55e; }
-
-.theme-royal .theme-sample-primary   { background: #0e0c24; }
-.theme-royal .theme-sample-secondary { background: #3b0764; }
-.theme-royal .theme-sample-accent    { background: #fbbf24; }
-
-.theme-neon .theme-sample-primary   { background: #0d0d0d; }
-.theme-neon .theme-sample-secondary { background: #1a0a2e; }
-.theme-neon .theme-sample-accent    { background: #00ffcc; }
-
-.theme-cyberpunk .theme-sample-primary   { background: #0a0a12; }
-.theme-cyberpunk .theme-sample-secondary { background: #1a0535; }
-.theme-cyberpunk .theme-sample-accent    { background: #ff0090; }
-
-.theme-sunset .theme-sample-primary   { background: #1a0a00; }
-.theme-sunset .theme-sample-secondary { background: #4a1504; }
-.theme-sunset .theme-sample-accent    { background: #f472b6; }
-
-.theme-arctic .theme-sample-primary   { background: #f0f6ff; }
-.theme-arctic .theme-sample-secondary { background: #dce8f8; }
-.theme-arctic .theme-sample-accent    { background: #0ea5e9; }
+/* Locked (Elite) theme cards */
+.theme-option.locked { cursor: pointer; }
+.theme-option.locked .theme-preview { opacity: 0.72; }
+.theme-option.locked:hover .theme-preview { border-color: var(--accent-color); }
+.theme-lock-badge {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fbbf24;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    padding: 2px 7px;
+    border-radius: var(--radius-full);
+    pointer-events: none;
+}
+.theme-elite-badge {
+    color: var(--accent-color);
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
 
 /* ── Text Size Options ────────────────────────────────────── */
 .text-size-options {

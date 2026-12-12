@@ -1,28 +1,28 @@
 /**
- * neon.css — Neon / Synthwave Theme (black base, many light neon accents, faction color trim)
+ * neon.css — Neon (Elite theme)
  * Sovereignty Epochs Theme System
  *
- * Applied via [data-theme="neon"] on <html> (see ui/live/game.js:89).
- * Overrides both the game.css variable system (--bg, --surface, ...)
- * and the components.css system (--bg-primary, --text-primary, ...).
- * Faction color trim is supplied by inline nation-color styles via --faction-color.
+ * Pitch black lit by electric cyan, green and pink. Maximum
+ * glow, monospace headings, luminous edges everywhere.
+ * Applied via [data-theme="neon"] (core/theme-registry.js).
  */
 
 [data-theme="neon"] {
-  /* ═══ game.css system ═══ */
   color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
   --bg:       #080810;
   --surface:  #0d0d1a;
   --raised:   #111128;
-  --border:   #00e5cc;
+  --border:   #0f766e;
   --text:     #f0f0ff;
   --muted:    #a0a0d0;
   --accent:   #00ffcc;
   --gold:     #ffee00;
   --danger:   #ff2255;
-  --radius:   10px;
+  --radius:   8px;
 
-  /* ═══ components.css / theme-variables system ═══ */
+  /* ═══ components.css / theme-variables system (B) ═══ */
   --bg-primary:     #080810;
   --bg-secondary:   #0d0d1a;
   --bg-tertiary:    #111128;
@@ -54,273 +54,140 @@
   --info-color:      #00ccff;
   --info-light:      rgba(0, 204, 255, 0.14);
 
-  --border-color:   rgba(0, 229, 204, 0.20);
-  --border-light:   rgba(0, 229, 204, 0.08);
-  --border-hover:   rgba(0, 255, 204, 0.35);
+  --border-color:   rgba(0, 229, 204, 0.28);
+  --border-light:   rgba(0, 255, 204, 0.10);
+  --border-hover:   rgba(255, 34, 85, 0.45);
   --border-focus:   #00ffcc;
-  --border-accent:  rgba(0, 255, 204, 0.38);
+  --border-accent:  rgba(0, 255, 204, 0.42);
 
   --hover-bg:   rgba(0, 229, 204, 0.08);
-  --active-bg:  rgba(0, 229, 204, 0.16);
-  --focus-ring: rgba(0, 255, 204, 0.32);
+  --active-bg:  rgba(0, 255, 204, 0.14);
+  --focus-ring: rgba(0, 255, 204, 0.35);
 
-  --input-bg:          rgba(0, 229, 204, 0.08);
-  --input-border:      rgba(0, 229, 204, 0.25);
+  --input-bg:          rgba(0, 229, 204, 0.07);
+  --input-border:      rgba(0, 229, 204, 0.30);
   --input-focus:       #00ffcc;
   --input-text:        #f0f0ff;
   --input-placeholder: #8080c0;
 
-  --shadow-sm: 0 1px 3px  rgba(0, 0, 0, 0.7);
-  --shadow-md: 0 4px 8px  rgba(0, 255, 204, 0.12);
-  --shadow-lg: 0 10px 20px rgba(0, 255, 204, 0.15);
-  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.80);
-  --shadow-glow: 0 0 20px rgba(0, 255, 204, 0.25);
+  --shadow-sm:   0 1px 3px  rgba(0, 0, 0, 0.7);
+  --shadow-md:   0 4px 8px  rgba(0, 255, 204, 0.12);
+  --shadow-lg:   0 10px 20px rgba(0, 255, 204, 0.15);
+  --shadow-xl:   0 20px 40px rgba(0, 0, 0, 0.80);
+  --shadow-glow: 0 0 24px rgba(0, 255, 204, 0.30);
 
   --nav-bg:     linear-gradient(90deg, #040408 0%, #0d0d22 100%);
-  --nav-border: rgba(0, 229, 204, 0.18);
+  --nav-border: rgba(0, 255, 204, 0.32);
   --nav-height: 56px;
   --nav-text:   #f0f0ff;
 
-  --menu-bg:           rgba(4, 4, 14, 0.98);
-  --menu-border:       rgba(0, 229, 204, 0.16);
+  --menu-bg:           rgba(5, 5, 18, 0.98);
+  --menu-border:       rgba(0, 229, 204, 0.24);
   --menu-hover:        rgba(0, 229, 204, 0.10);
-  --menu-active-bg:    rgba(0, 229, 204, 0.14);
+  --menu-active-bg:    rgba(0, 229, 204, 0.16);
   --menu-active-color: #00ffcc;
-  --menu-active-border:rgba(0, 255, 204, 0.42);
+  --menu-active-border:rgba(0, 255, 204, 0.50);
   --menu-height: 72px;
 
-  --status-bg:    #020206;
+  --status-bg:    #020208;
   --status-height: 22px;
 
-  --popup-bg:          rgba(4, 4, 14, 0.97);
-  --popup-border:      rgba(0, 229, 204, 0.16);
+  --popup-bg:          rgba(5, 5, 18, 0.97);
+  --popup-border:      rgba(0, 255, 204, 0.30);
   --popup-header-text: #00ffcc;
   --popup-height:      360px;
 
-  /* Map */
-  --map-bg:            #030308;
+  /* Map shell only (canvas colours untouched) */
+  --map-bg:            #050510;
   --territory-stroke:  rgba(0, 255, 204, 0.45);
-  --water-color:       #001a4d;
+  --water-color:       #001144;
   --land-base:         #0d0d1a;
-  --terrain-plains:    #00ffcc;
-  --terrain-forest:    #00ff88;
-  --terrain-hills:     #ffee00;
-  --terrain-mountain:  #404080;
-  --terrain-swamp:     #202040;
-  --map-grid:          rgba(0, 229, 204, 0.08);
+  --terrain-plains:    #0f3a4a;
+  --terrain-forest:    #0a2e2a;
+  --terrain-hills:     #3a2a4a;
+  --terrain-mountain:  #1a1a30;
+  --terrain-swamp:     #122e1e;
+  --map-grid:          rgba(0, 255, 204, 0.06);
   --map-hover:         rgba(0, 255, 204, 0.50);
-  --map-selected:      rgba(0, 229, 204, 0.60);
-  --map-control-bg:    rgba(3, 3, 12, 0.88);
-  --map-control-border:rgba(0, 229, 204, 0.28);
+  --map-selected:      rgba(255, 34, 85, 0.55);
+  --map-control-bg:    rgba(4, 4, 14, 0.88);
+  --map-control-border:rgba(0, 255, 204, 0.34);
 
-  /* Scrollbar */
-  --scrollbar-track:       rgba(0, 229, 204, 0.05);
-  --scrollbar-thumb:       rgba(0, 229, 204, 0.20);
-  --scrollbar-thumb-hover: rgba(0, 255, 204, 0.38);
+  --scrollbar-track:       rgba(0, 255, 204, 0.05);
+  --scrollbar-thumb:       rgba(0, 255, 204, 0.30);
+  --scrollbar-thumb-hover: rgba(255, 34, 85, 0.50);
 
-  /* Typography / Radius / Transitions / Z-index (shared defaults) */
+  /* Typography: luminous monospace headings */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                  'Helvetica Neue', Arial, sans-serif;
+  --font-head: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  --heading-transform: uppercase;
+  --heading-letter-spacing: 0.06em;
   --text-size-base: 1rem;
   --text-size-sm:   0.875rem;
   --text-size-lg:   1.125rem;
   --text-size-xl:   1.25rem;
   --text-size-2xl:  1.5rem;
 
-  --radius-sm:   6px;
-  --radius-md:   10px;
-  --radius-lg:   14px;
-  --radius-xl:   20px;
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   10px;
+  --radius-xl:   14px;
   --radius-full: 9999px;
-
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
-
-  --z-map:      0;
-  --z-overlay:  100;
-  --z-menu:     1000;
-  --z-popup:    999;
-  --z-nav:      1002;
-  --z-status:   1001;
-  --z-modal:    1050;
-  --z-toast:    2000;
-  --z-top:      9999;
 
   --disabled-opacity: 0.45;
 
-  /* Name / Nation customisation */
   --name-font:              var(--font-family);
   --name-color:             var(--text-primary);
   --nation-color-primary:   #00e5cc;
   --nation-color-secondary: #00ffcc;
+
+  /* ── Structural chrome tokens: luminous edges ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: 4px;
+  --scrollbar-size: 12px;
+
+  --body-bg:        radial-gradient(ellipse at 50% -10%, #0d1a2e 0%, #080810 60%);
+  --userbar-bg:     radial-gradient(ellipse at 50% -40%, rgba(0, 255, 204, 0.18) 0%, transparent 60%),
+                   linear-gradient(90deg, #040408 0%, #0d0d22 100%);
+  --sidebar-bg:     linear-gradient(180deg, #0d0d1a 0%, #050510 100%);
+  --panel-bg:       radial-gradient(ellipse at 50% -5%, rgba(0, 255, 204, 0.08) 0%, transparent 50%),
+                   linear-gradient(180deg, rgba(8, 8, 20, 0.96) 0%, rgba(4, 4, 12, 0.97) 100%);
+  --card-bg:        #0d0d1a;
+  --card-border:    rgba(0, 255, 204, 0.38);
+  --card-shadow:    0 8px 20px rgba(0, 0, 0, 0.8), 0 0 18px rgba(0, 255, 204, 0.12), inset 0 0 12px rgba(0, 204, 255, 0.05);
+  --dialog-bg:      linear-gradient(180deg, #0c0c1e 0%, #050510 100%);
+  --banner-bg:      linear-gradient(110deg, #111128 0%, #062a33 55%, #0d0d1a 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(0, 255, 204, 0.55) 20%, rgba(255, 34, 85, 0.45) 80%, transparent);
+  --map-shell-bg:   radial-gradient(ellipse at 50% 40%, #0b1e2e 0%, #050510 75%);
+
+  --chrome-border:  rgba(0, 255, 204, 0.45);
+  --chrome-shadow:  0 2px 20px rgba(0, 255, 204, 0.16);
+  --chrome-blur:    blur(10px);
+
+  --ub-slot-bg:     #111128;
+  --ub-slot-hover:  rgba(0, 255, 204, 0.12);
+  --ub-slot-radius: 8px;
+  --xp-bg:          linear-gradient(90deg, #00ccff, #00ffcc, #ffee00);
+
+  --tab-hover-bg:     rgba(0, 255, 204, 0.09);
+  --tab-btn-radius:   4px;
+  --tab-active-bg:    linear-gradient(90deg, rgba(0, 255, 204, 0.20) 0%, rgba(255, 34, 85, 0.10) 100%);
+  --tab-active-color: #00ffcc;
+  --tab-active-shadow: 0 0 18px rgba(0, 255, 204, 0.40), inset 0 0 12px rgba(0, 255, 204, 0.12);
+
+  --btn-primary-bg:   linear-gradient(90deg, #00c8b4 0%, #00e5cc 100%);
+  --btn-primary-text: #03211b;
 }
 
-/* ═══ Neon component overrides ═══ */
-
-/* Modal header/footer — neon surface tones instead of hardcoded black */
-[data-theme="neon"] .modal-header,
-[data-theme="neon"] .panel-header,
-[data-theme="neon"] .reference-header,
-[data-theme="neon"] .popup-header,
-[data-theme="neon"] .settings-header,
-[data-theme="neon"] .settings-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-    color: var(--text-primary);
+/* Neon extras: maximum name glow */
+[data-theme="neon"] .ub-ruler-name,
+[data-theme="neon"] .ub-nation-name {
+  text-shadow: 0 0 10px rgba(0, 255, 204, 0.8);
 }
-
-[data-theme="neon"] .modal-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-}
-
-[data-theme="neon"] .modal-close,
-[data-theme="neon"] .popup-close,
-[data-theme="neon"] .settings-close {
-    background: rgba(0, 255, 204, 0.06);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-
-[data-theme="neon"] .modal-close:hover,
-[data-theme="neon"] .popup-close:hover,
-[data-theme="neon"] .settings-close:hover {
-    background: var(--error-light);
-    border-color: var(--error-color);
-    color: var(--error-color);
-}
-
-/* Nav buttons on neon */
-[data-theme="neon"] .nav-button {
-    background: rgba(0, 255, 204, 0.06);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-[data-theme="neon"] .nav-button:hover {
-    background: rgba(0, 255, 204, 0.12);
-    color: var(--text-primary);
-    border-color: var(--border-hover);
-}
-[data-theme="neon"] .nav-button.active {
-    background: var(--primary-light);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Top nav shadow on neon */
-[data-theme="neon"] .top-nav {
-    box-shadow: 0 2px 20px rgba(0, 255, 204, 0.15);
-}
-
-/* Reference sidebar on neon */
-[data-theme="neon"] .reference-sidebar {
-    background: rgba(0, 0, 0, 0.35);
-}
-
-/* Panels / stat cards on neon */
-[data-theme="neon"] .stat-card,
-[data-theme="neon"] .skill-item,
-[data-theme="neon"] .list-item {
-    background: rgba(0, 255, 204, 0.04);
-    border-color: var(--border-color);
-}
-[data-theme="neon"] .stat-card:hover,
-[data-theme="neon"] .skill-item:hover,
-[data-theme="neon"] .list-item:hover {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Popups / connected popup */
-[data-theme="neon"] .connected-popup {
-    background: var(--popup-bg);
-    border-color: var(--popup-border);
-    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.75);
-    color: var(--text-primary);
-}
-[data-theme="neon"] .connected-popup::before {
-    background: var(--border-hover);
-}
-
-/* Tabs */
-[data-theme="neon"] .tab-nav-item.active {
-    background: var(--primary-light);
-    border-bottom-color: var(--faction-color);
-    color: var(--primary-color);
-}
-[data-theme="neon"] .nation-tab.active,
-[data-theme="neon"] .category-btn.active {
-    background: var(--primary-light);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Menu tabs (bottom nav) — faction color as the active trim */
-[data-theme="neon"] .menu-tab.active {
-    background: var(--menu-active-bg);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Buttons (global .btn) on neon */
-[data-theme="neon"] .btn-secondary {
-    background: rgba(0, 255, 204, 0.06);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-[data-theme="neon"] .btn-secondary:hover:not(:disabled) {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Form select options on neon */
-[data-theme="neon"] .form-group select option {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-/* Nation name in top nav */
-[data-theme="neon"] .nation-name {
-    color: var(--text-secondary);
-}
-
-/* Scrollbars for modal/panel bodies */
-[data-theme="neon"] .modal-body::-webkit-scrollbar-thumb,
-[data-theme="neon"] .panel-body::-webkit-scrollbar-thumb,
-[data-theme="neon"] .settings-tab-content::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-}
-[data-theme="neon"] .modal-body::-webkit-scrollbar-thumb:hover,
-[data-theme="neon"] .panel-body::-webkit-scrollbar-thumb:hover,
-[data-theme="neon"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-}
-
-/* Toasts / notifications on neon */
-[data-theme="neon"] .notification {
-    border-color: rgba(0, 255, 204, 0.20);
-}
-
-/* Neon glow effects on key elements */
-[data-theme="neon"] .game-title {
-    text-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
-}
-
-[data-theme="neon"] .menu-tab.active {
-    box-shadow: 0 0 14px rgba(0, 255, 204, 0.28);
-}
-
-[data-theme="neon"] .connected-popup.active {
-    box-shadow: 0 -6px 30px rgba(0, 255, 204, 0.15);
-}
-
-/* Faction color trim — faction color applied via inline nation-color styles;
-   keep neutral so user faction color shows through as the trim. */
-[data-theme="neon"] .tab-label,
-[data-theme="neon"] .menu-tab {
-    color: var(--text-tertiary);
-}
-[data-theme="neon"] .menu-tab:hover {
-    color: var(--text-primary);
+[data-theme="neon"] h1,
+[data-theme="neon"] h2,
+[data-theme="neon"] h3 {
+  text-shadow: 0 0 12px rgba(0, 255, 204, 0.35);
 }

@@ -1,16 +1,16 @@
 /**
- * light.css — Light Grey / White Theme (with faction color trim)
+ * light.css — Light (free base theme)
  * Sovereignty Epochs Theme System
  *
- * Applied via [data-theme="light"] on <html> (see ui/live/game.js:89).
- * Overrides both the game.css variable system (--bg, --surface, ...)
- * and the components.css system (--bg-primary, --text-primary, ...).
- * Faction color trim is supplied by inline nation-color styles.
+ * The white / light-grey twin of Standard: identical layout, radii
+ * and plain 1px borders, inverted to a bright scheme.
+ * Applied via [data-theme="light"] (core/theme-registry.js).
  */
 
 [data-theme="light"] {
-  /* ═══ game.css system ═══ */
   color-scheme: light;
+
+  /* ═══ game.css system (A) ═══ */
   --bg:       #f4f5f7;
   --surface:  #ffffff;
   --raised:   #e9ecef;
@@ -22,7 +22,7 @@
   --danger:   #c05a50;
   --radius:   10px;
 
-  /* ═══ components.css / theme-variables system ═══ */
+  /* ═══ components.css / theme-variables system (B) ═══ */
   --bg-primary:     #f4f5f7;
   --bg-secondary:   #ffffff;
   --bg-tertiary:    #e9ecef;
@@ -38,12 +38,12 @@
   --text-accent:    #a88342;
   --text-muted:     #cbd5e1;
 
-    --primary-color:   #3b82f6;
-    --primary-hover:   #2563eb;
-    --primary-light:   rgba(59, 130, 246, 0.10);
-    --secondary-color: #6366f1;
-    --faction-color:   var(--primary-color);
-    --accent-color:    #a88342;
+  --primary-color:   #3b82f6;
+  --primary-hover:   #2563eb;
+  --primary-light:   rgba(59, 130, 246, 0.10);
+  --secondary-color: #6366f1;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #a88342;
   --accent-hover:    #926b34;
   --success-color:   #059669;
   --success-light:   rgba(5, 150, 105, 0.10);
@@ -75,20 +75,20 @@
   --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.11);
   --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.14);
 
-  --nav-bg:     linear-gradient(90deg, #1f2937 0%, #374151 100%);
+  --nav-bg:     linear-gradient(90deg, #ffffff 0%, #eef1f5 100%);
   --nav-border: #d1d5db;
   --nav-height: 56px;
-  --nav-text:   #ffffff;
+  --nav-text:   #1f2937;
 
   --menu-bg:           rgba(255, 255, 255, 0.97);
   --menu-border:       #d1d5db;
   --menu-hover:        rgba(59, 130, 246, 0.06);
   --menu-active-bg:    rgba(59, 130, 246, 0.09);
-  --menu-active-color: #3b82f6;
+  --menu-active-color: #2563eb;
   --menu-active-border:rgba(59, 130, 246, 0.30);
   --menu-height: 72px;
 
-  --status-bg:    #1f2937;
+  --status-bg:    #e9ecef;
   --status-height: 22px;
 
   --popup-bg:          rgba(255, 255, 255, 0.98);
@@ -96,7 +96,7 @@
   --popup-header-text: #a88342;
   --popup-height:      360px;
 
-  /* Map */
+  /* Map shell only (canvas colours untouched) */
   --map-bg:            #e8f0fe;
   --territory-stroke:  #475569;
   --water-color:       #3b82f6;
@@ -112,14 +112,16 @@
   --map-control-bg:  rgba(255, 255, 255, 0.92);
   --map-control-border:#d1d5db;
 
-  /* Scrollbar */
   --scrollbar-track:       rgba(0, 0, 0, 0.04);
   --scrollbar-thumb:       rgba(0, 0, 0, 0.18);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.30);
 
-  /* Typography / Radius / Transitions / Z-index (shared defaults) */
+  /* Typography / radius (same as Standard) */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                  'Helvetica Neue', Arial, sans-serif;
+  --font-head: var(--font-family);
+  --heading-transform: none;
+  --heading-letter-spacing: normal;
   --text-size-base: 1rem;
   --text-size-sm:   0.875rem;
   --text-size-lg:   1.125rem;
@@ -132,181 +134,46 @@
   --radius-xl:   20px;
   --radius-full: 9999px;
 
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow:   0.4s cubic-bezier(0.4, 0, 0.2, 1);
-
-  --z-map:      0;
-  --z-overlay:  100;
-  --z-menu:     1000;
-  --z-popup:    999;
-  --z-nav:      1002;
-  --z-status:   1001;
-  --z-modal:    1050;
-  --z-toast:    2000;
-  --z-top:      9999;
-
   --disabled-opacity: 0.45;
 
-  /* Name / Nation customisation */
   --name-font:              var(--font-family);
   --name-color:             var(--text-primary);
   --nation-color-primary:   #3b82f6;
   --nation-color-secondary: #1e40af;
-}
 
-/* ═══ Light component overrides (invert base files' dark assumptions) ═══ */
+  /* ── Structural chrome tokens (bright, plain, soft shadows) ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: var(--radius-sm);
+  --scrollbar-size: 10px;
 
-/* Modal header/footer — light surface tones instead of hardcoded black */
-[data-theme="light"] .modal-header,
-[data-theme="light"] .panel-header,
-[data-theme="light"] .reference-header,
-[data-theme="light"] .popup-header,
-[data-theme="light"] .settings-header,
-[data-theme="light"] .settings-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-    color: var(--text-primary);
-}
+  --body-bg:        linear-gradient(180deg, #ffffff 0%, var(--bg) 60%, var(--bg) 100%);
+  --userbar-bg:     var(--bg-glass);
+  --sidebar-bg:     linear-gradient(180deg, #ffffff 0%, var(--bg-tertiary) 100%);
+  --panel-bg:       var(--bg-glass);
+  --card-bg:        #ffffff;
+  --card-border:    var(--border-color);
+  --card-shadow:    var(--shadow-md);
+  --dialog-bg:      var(--popup-bg);
+  --banner-bg:      linear-gradient(110deg, #ffffff, var(--bg-tertiary));
+  --frame-grad:     linear-gradient(180deg, transparent, var(--border-color) 20%, var(--border-color) 80%, transparent);
+  --map-shell-bg:   var(--map-bg);
 
-[data-theme="light"] .modal-footer {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color);
-}
+  --chrome-border:  var(--border-color);
+  --chrome-shadow:  0 2px 12px rgba(15, 23, 42, 0.08);
+  --chrome-blur:    blur(14px);
 
-[data-theme="light"] .modal-close,
-[data-theme="light"] .popup-close,
-[data-theme="light"] .settings-close {
-    background: rgba(0, 0, 0, 0.05);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
+  --ub-slot-bg:     #ffffff;
+  --ub-slot-hover:  var(--hover-bg);
+  --ub-slot-radius: 999px;
+  --xp-bg:          linear-gradient(90deg, var(--success-color), #34d399);
 
-[data-theme="light"] .modal-close:hover,
-[data-theme="light"] .popup-close:hover,
-[data-theme="light"] .settings-close:hover {
-    background: var(--error-light);
-    border-color: var(--error-color);
-    color: var(--error-color);
-}
+  --tab-hover-bg:     var(--hover-bg);
+  --tab-btn-radius:   0px;
+  --tab-active-bg:    var(--menu-active-bg);
+  --tab-active-color: var(--menu-active-color);
+  --tab-active-shadow: none;
 
-/* Nav buttons on light — dark enough to read */
-[data-theme="light"] .nav-button {
-    background: rgba(0, 0, 0, 0.04);
-    border-color: var(--border-color);
-    color: var(--text-secondary);
-}
-[data-theme="light"] .nav-button:hover {
-    background: rgba(0, 0, 0, 0.08);
-    color: var(--text-primary);
-    border-color: var(--border-hover);
-}
-[data-theme="light"] .nav-button.active {
-    background: var(--primary-light);
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-}
-
-/* Top nav shadow lighter on light */
-[data-theme="light"] .top-nav {
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
-}
-
-/* Reference sidebar on light */
-[data-theme="light"] .reference-sidebar {
-    background: rgba(0, 0, 0, 0.04);
-}
-
-/* Panels / stat cards on light */
-[data-theme="light"] .stat-card,
-[data-theme="light"] .skill-item,
-[data-theme="light"] .list-item {
-    background: rgba(0, 0, 0, 0.02);
-    border-color: var(--border-color);
-}
-[data-theme="light"] .stat-card:hover,
-[data-theme="light"] .skill-item:hover,
-[data-theme="light"] .list-item:hover {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Popups / connected popup */
-[data-theme="light"] .connected-popup {
-    background: var(--popup-bg);
-    border-color: var(--popup-border);
-    box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.12);
-    color: var(--text-primary);
-}
-[data-theme="light"] .connected-popup::before {
-    background: var(--border-hover);
-}
-
-/* Tabs */
-[data-theme="light"] .tab-nav-item.active {
-    background: var(--primary-light);
-    border-bottom-color: var(--faction-color);
-    color: var(--primary-color);
-}
-[data-theme="light"] .nation-tab.active,
-[data-theme="light"] .category-btn.active {
-    background: var(--primary-light);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Menu tabs (bottom nav) — faction color as the active trim */
-[data-theme="light"] .menu-tab.active {
-    background: var(--menu-active-bg);
-    border-color: var(--faction-color);
-    color: var(--primary-color);
-}
-
-/* Buttons (global .btn) on light */
-[data-theme="light"] .btn-secondary {
-    background: rgba(0, 0, 0, 0.04);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-[data-theme="light"] .btn-secondary:hover:not(:disabled) {
-    background: var(--hover-bg);
-    border-color: var(--border-hover);
-}
-
-/* Form select options on light */
-[data-theme="light"] .form-group select option {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-/* Nation name in top nav */
-[data-theme="light"] .nation-name {
-    color: var(--text-secondary);
-}
-
-/* Scrollbars for modal/panel bodies */
-[data-theme="light"] .modal-body::-webkit-scrollbar-thumb,
-[data-theme="light"] .panel-body::-webkit-scrollbar-thumb,
-[data-theme="light"] .settings-tab-content::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-}
-[data-theme="light"] .modal-body::-webkit-scrollbar-thumb:hover,
-[data-theme="light"] .panel-body::-webkit-scrollbar-thumb:hover,
-[data-theme="light"] .settings-tab-content::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-}
-
-/* Toasts / notifications on light */
-[data-theme="light"] .notification {
-    border-color: rgba(0, 0, 0, 0.10);
-}
-
-/* Faction color trim — faction color applied via inline nation-color styles;
-   keep neutral so user faction color shows through as the trim. */
-[data-theme="light"] .tab-label,
-[data-theme="light"] .menu-tab {
-    color: var(--text-tertiary);
-}
-[data-theme="light"] .menu-tab:hover {
-    color: var(--text-primary);
+  --btn-primary-bg:   var(--primary-color);
+  --btn-primary-text: #ffffff;
 }

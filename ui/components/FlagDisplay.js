@@ -16,7 +16,7 @@ class FlagDisplay {
         };
         
         this.flagData = null;
-        this.canvas = null;
+        this.canvas = options.canvas || null;
         this.ctx = null;
         
         this.createElement();
@@ -27,8 +27,10 @@ class FlagDisplay {
      * Create the flag display element
      */
     createElement() {
-        // Create canvas element
-        this.canvas = document.createElement('canvas');
+        // Use provided canvas or create new one
+        if (!this.canvas) {
+            this.canvas = document.createElement('canvas');
+        }
         this.canvas.width = this.options.width;
         this.canvas.height = this.options.height;
         this.canvas.className = 'flag-display';
@@ -53,7 +55,11 @@ class FlagDisplay {
         }
         
         this.ctx = this.canvas.getContext('2d');
-        this.container.appendChild(this.canvas);
+        
+        // Only append to container if we created the canvas (not provided externally)
+        if (!this.options.canvas && this.container) {
+            this.container.appendChild(this.canvas);
+        }
         
         // Draw default flag
         this.drawDefaultFlag();

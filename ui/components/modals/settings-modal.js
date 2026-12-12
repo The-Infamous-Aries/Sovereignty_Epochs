@@ -60,18 +60,21 @@ var PET_ICONS = [
 /* ══════════════════════════════════════════════════════════════════════════
    THEMES / TEXT SIZE / FONTS
    ══════════════════════════════════════════════════════════════════════════ */
-var THEMES = [
-  { key: "dark", label: "Dark" },
-  { key: "light", label: "Light" },
-  { key: "sea", label: "Ocean" },
-  { key: "fire", label: "Fire" },
-  { key: "forest", label: "Forest" },
-  { key: "royal", label: "Royal" },
-  { key: "neon", label: "Neon" },
-  { key: "cyberpunk", label: "Cyberpunk" },
-  { key: "sunset", label: "Sunset" },
-  { key: "arctic", label: "Arctic" },
+/* Themes come from the shared registry (core/theme-registry.js):
+   3 free bases + 10 Elite themes. Fallback keeps the modal usable
+   if the registry script somehow failed to load.
+   The registry already declares a global `const THEMES`;
+   do NOT redeclare THEMES here (SyntaxError: Identifier 'THEMES'
+   has already been declared). */
+var THEME_FALLBACK = [
+  { key: "standard", label: "Standard", elite: false, desc: "", swatches: { bg: "#101820", surface: "#1d2c38", accent: "#a6d3b2", text: "#e9ecea" } },
+  { key: "light", label: "Light", elite: false, desc: "", swatches: { bg: "#f4f5f7", surface: "#ffffff", accent: "#3b82f6", text: "#1f2937" } },
+  { key: "dark", label: "Dark", elite: false, desc: "", swatches: { bg: "#0b0d10", surface: "#191b20", accent: "#c9b17e", text: "#e9ecec" } },
 ];
+var getThemeList = () =>
+  (window.ThemeRegistry && window.ThemeRegistry.listThemes)
+    ? window.ThemeRegistry.listThemes()
+    : THEME_FALLBACK;
 var TEXT_SIZES = [
   { key: "small", label: "Small", scale: 0.875 },
   { key: "normal", label: "Standard", scale: 1 },
@@ -160,7 +163,7 @@ var p = state && state.player ? state.player.settings : {};
 var ui = p.ui || {};
 var custom = p.customImages || {};
         this.pending = JSON.parse(JSON.stringify({
-            theme: ui.theme || "dark",
+            theme: window.ThemeRegistry ? window.ThemeRegistry.migrateKey(ui.theme) : (ui.theme || "standard"),
             textSize: ui.textSize || "normal",
             nameFont: ui.nameFont || "system",
             nameColor: ui.nameColor || "#e9ecec",
@@ -176,6 +179,14 @@ var custom = p.customImages || {};
             nationalWater: custom.nationalWater || { type: WATER_KEYS[0], text: "" },
             nationalPet: custom.nationalPet || { type: PET_DEFAULT, text: "" },
         }));
+        /* Elite-theme eligibility (active or 7-day grace) + theme
+           preview bookkeeping: pending keeps the migrated stored key
+           (never rewritten by gating); display resolves via registry. */
+        var _reg = window.ThemeRegistry;
+        var _elig = !!(state && state.market && state.market.elite && (state.market.elite.active || state.market.elite.grace || state.market.elite.inGrace));
+        this._eliteEligible = _elig;
+        this._themeCommitted = false;
+        this._themeOriginal = _reg ? _reg.resolveTheme(this.pending.theme, _elig) : this.pending.theme;
 
         return `
 <div class="settings-panel" id="settings-panel">
@@ -199,7 +210,7 @@ var custom = p.customImages || {};
         <div class="settings-tab-pane active" id="settings-pane-display">
           <div class="settings-section">
             <h3>Theme</h3>
-            <p class="settings-description">Choose the game's overall look. Faction color trim always shows through.</p>
+            <p class="settings-description">Choose the game's overall look — top bar, tab bar, panels and dialogs all restyle. Standard, Light and Dark are free; the other 10 themes require Elite (active or grace). Faction color trim always shows through.</p>
             <div class="theme-grid">${this._themeGrid()}</div>
           </div>
 
@@ -334,19 +345,24 @@ var custom = p.customImages || {};
        ═══════════════════════════════════════════════════════════════════════ */
 
     _themeGrid() {
-        return THEMES.map(t => {
-var selected = t.key === this.pending.theme ? " selected" : "";
+        var reg = window.ThemeRegistry;
+        var effective = reg ? reg.resolveTheme(this.pending.theme, this._eliteEligible) : this.pending.theme;
+        return getThemeList().map(t => {
+            var locked = !!t.elite && !this._eliteEligible;
+var selected = t.key === effective;
+            var sw = t.swatches || { bg: "#111111", surface: "#222222", accent: "#888888", text: "#eeeeee" };
             return `
-            <label class="theme-option${selected}">
-              <input type="radio" name="settings-theme" value="${esc(t.key)}"${selected ? " checked" : ""} style="display:none">
+            <label class="theme-option${selected ? " selected" : ""}${locked ? " locked" : ""}" data-theme-key="${esc(t.key)}" title="${esc(t.desc || "")}">
+              <input type="radio" name="settings-theme" value="${esc(t.key)}"${selected ? " checked" : ""}${locked ? " disabled" : ""} style="display:none">
               <div class="theme-preview">
                 <div class="theme-sample-bg">
-                  <div class="theme-sample-primary"></div>
-                  <div class="theme-sample-secondary"></div>
-                  <div class="theme-sample-accent"></div>
+                  <div class="theme-sample-primary" style="background:${esc(sw.bg)};"></div>
+                  <div class="theme-sample-secondary" style="background:${esc(sw.surface)};"></div>
+                  <div class="theme-sample-accent" style="background:${esc(sw.accent)};"></div>
                 </div>
+                ${locked ? '<span class="theme-lock-badge">🔒 ELITE</span>' : ""}
               </div>
-              <div class="theme-name">${esc(t.label)}</div>
+              <div class="theme-name">${esc(t.label)}${t.elite ? ' <span class="theme-elite-badge">✦ ELITE</span>' : ""}</div>
             </label>`;
         }).join("");
     }
@@ -512,8 +528,39 @@ var font = NAME_FONTS.find(f => f.key === p.nameFont) || NAME_FONTS[0];
         root.style.setProperty("--name-color", p.nameColor);
         root.style.setProperty("--name-color-accent", p.nameColorAccent);
 
-        /* Theme → data-theme */
-        root.dataset.theme = p.theme;
+        /* Theme → data-theme (registry-resolved: Elite themes only
+           display for eligible players; others fall back to Standard) */
+        root.dataset.theme = window.ThemeRegistry ? window.ThemeRegistry.resolveTheme(p.theme, this._eliteEligible) : p.theme;
+        this._themeCommitted = true;
+    }
+
+    /* Live-preview only the theme while picking in the modal. */
+    applyThemeLive() {
+        document.documentElement.dataset.theme = window.ThemeRegistry ? window.ThemeRegistry.resolveTheme(this.pending.theme, this._eliteEligible) : this.pending.theme;
+    }
+
+    /* Restore the theme shown before this modal opened (discard path).
+       No-op after Keep Changes (applyLive marks the preview committed). */
+    restoreThemePreview() {
+        if (this._themeCommitted) { this._themeCommitted = false; return; }
+        if (this._themeOriginal) document.documentElement.dataset.theme = this._themeOriginal;
+    }
+
+    /* Locked Elite card clicked: pitch Elite, route to the Market. */
+    showEliteUpsell(key) {
+        var t = window.ThemeRegistry ? window.ThemeRegistry.getTheme(key) : null;
+        var label = t ? t.label : "This theme";
+        var bar = document.getElementById("settings-elite-upsell");
+        if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "settings-elite-upsell";
+            bar.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:3000;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--popup-bg);border:2px solid var(--accent-color);border-radius:var(--radius-md);box-shadow:var(--shadow-xl);color:var(--text-primary);padding:12px 16px;max-width:min(92vw,560px);font-size:0.85rem;";
+            document.body.appendChild(bar);
+        }
+        bar.innerHTML = "<span>🔒 <strong>" + esc(label) + "</strong> is an Elite theme.</span>" +
+            "<button type=\"button\" class=\"btn btn-primary\" onclick=\"window.openEliteMarket&&window.openEliteMarket()\">Get Elite</button>" +
+            "<button type=\"button\" class=\"btn btn-secondary\" onclick=\"document.getElementById('settings-elite-upsell').remove()\">Not now</button>";
+        bar.style.display = "flex";
     }
 
     /* Build the list of settings commands to send to the server */
@@ -525,7 +572,8 @@ var custom = s.customImages || {};
 var cmds = [];
 var set = (group, key, value) => cmds.push({ group, key, value });
 
-        if (ui.theme !== p.theme) set("ui", "theme", p.theme);
+        var storedTheme = window.ThemeRegistry ? window.ThemeRegistry.migrateKey(ui.theme) : ui.theme;
+        if (storedTheme !== p.theme) set("ui", "theme", p.theme);
         if (ui.textSize !== p.textSize) set("ui", "textSize", p.textSize);
         if (ui.nameFont !== p.nameFont) set("ui", "nameFont", p.nameFont);
         if (ui.nameColor !== p.nameColor) set("ui", "nameColor", p.nameColor);

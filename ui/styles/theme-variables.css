@@ -154,4 +154,77 @@
     --name-color:             var(--text-primary);
     --nation-color-primary:   #3b82f6;
     --nation-color-secondary: #1e40af;
+
+    /* ── game.css variable system (A) defaults = Standard ── */
+    --bg:      #101820;
+    --surface: #17222d;
+    --raised:  #1d2c38;
+    --border:  #32414c;
+    --text:    #e9ecea;
+    --muted:   #a7b3b9;
+    --accent:  #a6d3b2;
+    --gold:    #d3bc84;
+    --danger:  #f2a6a0;
+    --radius:  10px;
+
+    /* ── Structural theme tokens (consumed by theme-chrome.css) ──
+       Defaults here are the Standard theme. Every theme file in
+       ui/styles/themes/ overrides these to restyle the whole UI
+       chrome (top bar, tab sidebar, panels, dialogs, buttons,
+       inputs, scrollbars) without changing the layout.        */
+    --font-head:            var(--font-family);
+    --heading-transform:    none;
+    --heading-letter-spacing: normal;
+
+    --border-width: 1px;
+    --border-style: solid;
+    --input-radius: var(--radius-sm);
+    --scrollbar-size: 10px;
+
+    --body-bg:        linear-gradient(180deg, #16222f 0%, var(--bg) 55%, var(--bg) 100%);
+    --userbar-bg:     var(--bg-glass);
+    --sidebar-bg:     linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    --panel-bg:       var(--bg-glass);
+    --card-bg:        var(--bg-secondary);
+    --card-border:    var(--border-color);
+    --card-shadow:    var(--shadow-md);
+    --dialog-bg:      var(--popup-bg);
+    --banner-bg:      linear-gradient(110deg, var(--bg-secondary), var(--bg-primary));
+    --frame-grad:     linear-gradient(180deg, transparent, var(--border-color) 20%, var(--border-color) 80%, transparent);
+    --map-shell-bg:   var(--map-bg);
+
+    --chrome-border:  var(--border-color);
+    --chrome-shadow:  0 2px 16px rgba(0, 0, 0, 0.45);
+    --chrome-blur:    blur(14px);
+
+    --ub-slot-bg:     var(--raised);
+    --ub-slot-hover:  var(--hover-bg);
+    --ub-slot-radius: 999px;
+    --xp-bg:          linear-gradient(90deg, var(--success-color), #059669);
+
+    --tab-hover-bg:     var(--hover-bg);
+    --tab-btn-radius:   0px;
+    --tab-active-bg:    var(--menu-active-bg);
+    --tab-active-color: var(--menu-active-color);
+    --tab-active-shadow: none;
+
+    --btn-primary-bg:   var(--primary-color);
+    --btn-primary-text: #ffffff;
+}
+
+/* Reduce-motion: honour the accessibility preference for theme
+   animations (e.g. Fire ember pulse) and all UI transitions. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
 }

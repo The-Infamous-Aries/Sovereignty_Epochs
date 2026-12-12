@@ -75,10 +75,26 @@ var NAME_FONTS = [
   { key: "fantasy",   label: "Fantasy" },
 ];
 
-var ELITE_THEMES = [
-  { key: "obsidian", label: "Obsidian" },
-  { key: "aurum",    label: "Aurum"    },
-];
+/* Elite themes come from the shared registry (core/theme-registry.js):
+   the same 10 Elite themes as the Settings gallery. */
+var ELITE_THEMES = window.ThemeRegistry ? window.ThemeRegistry.listThemes("elite") : [];
+
+function themeCardHtml(t, opts) {
+  var sw = t.swatches || { bg: "#111111", surface: "#222222", accent: "#888888" };
+  var cls = "theme-option" + (opts.selected ? " selected" : "") + (opts.locked ? " locked" : "");
+  var attrs = ' class="' + cls + '" type="button" title="' + esc(t.desc || "") + '"';
+  if (opts.pick) attrs += ' data-theme-pick="' + esc(t.key) + '"';
+  if (opts.upsell) attrs += ' data-view="market" data-value="subscriptions"';
+  if (opts.disabled) attrs += " disabled";
+  attrs += ' style="background:none;border:none;padding:0;cursor:pointer;"';
+  return "<button" + attrs + ">" +
+    '<div class="theme-preview"><div class="theme-sample-bg">' +
+      '<div class="theme-sample-primary" style="background:' + esc(sw.bg) + ';"></div>' +
+      '<div class="theme-sample-secondary" style="background:' + esc(sw.surface) + ';"></div>' +
+      '<div class="theme-sample-accent" style="background:' + esc(sw.accent) + ';"></div>' +
+    "</div>" + (opts.locked ? '<span class="theme-lock-badge">🔒 ELITE</span>' : "") + "</div>" +
+    '<div class="theme-name">' + esc(t.label) + "</div></button>";
+}
 
 var MILITARY_ICONS = [
   { key: "soldier",  label: "Soldiers"  },
@@ -294,10 +310,16 @@ function renderCosmetics(state) {
   var grace  = !!(elite.grace);
 
   if (!active && !grace) {
+    var lockedGallery = ELITE_THEMES.map(function(t) { return themeCardHtml(t, { locked: true, upsell: true }); }).join("");
     return (
       '<div class="market-locked-banner">' +
         '<p>🔒 Elite status required to edit cosmetics.</p>' +
         '<p>Subscribe in the <button data-view="market" data-value="subscriptions" style="cursor:pointer;background:none;border:none;color:var(--accent);text-decoration:underline">Subscriptions tab</button> to unlock cosmetics.</p>' +
+      '</div>' +
+      '<div class="market-cosmetics-section">' +
+        '<h3>Elite Themes</h3>' +
+        '<p style="font-size:0.8rem;color:var(--text-secondary)">10 full UI themes — Gothic, Royal, Cyber, Forest, Fire, Ocean, Arctic, Paper, Sunset and Neon. Subscribe to unlock them all.</p>' +
+        '<div class="theme-grid">' + lockedGallery + '</div>' +
       '</div>'
     );
   }
@@ -336,19 +358,21 @@ function renderCosmetics(state) {
       '</div>' +
     '</div>';
 
-  /* Theme */
+  /* Theme (registry-driven Elite gallery; same list as Settings) */
+  var currentTheme = window.ThemeRegistry
+    ? window.ThemeRegistry.migrateKey(prefs.theme || (state.player && state.player.settings && state.player.settings.ui && state.player.settings.ui.theme) || "standard")
+    : "standard";
   var themeSection =
     '<div class="market-cosmetics-section">' +
       '<h3>Elite Theme</h3>' +
-      '<div class="market-cosmetics-row">' +
-        '<label>Theme:</label>' +
-        '<select name="eliteTheme"' + (readOnly ? ' disabled' : '') + '>' +
-          ELITE_THEMES.map(function(t) {
-            return '<option value="' + esc(t.key) + '"' + (prefs.theme === t.key ? ' selected' : '') + '>' + esc(t.label) + '</option>';
-          }).join('') +
-        '</select>' +
-        (!readOnly ? '<button class="primary" data-action="saveCosmeticTheme">Apply Theme</button>' : '') +
+      '<p style="font-size:0.8rem;color:var(--text-secondary)">Pick a theme — the whole game restyles (top bar, tab bar, panels, dialogs). Applied everywhere, including Settings.</p>' +
+      '<input type="hidden" name="eliteThemePicked" value="' + esc(currentTheme) + '">' +
+      '<div class="theme-grid">' +
+        ELITE_THEMES.map(function(t) {
+          return themeCardHtml(t, { selected: t.key === currentTheme, pick: true, disabled: readOnly });
+        }).join("") +
       '</div>' +
+      (!readOnly ? '<button class="primary" data-action="saveCosmeticTheme">Apply Theme</button>' : '') +
     '</div>';
 
   /* Military icons */
