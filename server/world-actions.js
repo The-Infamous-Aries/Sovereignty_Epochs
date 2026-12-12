@@ -2,6 +2,8 @@
 const { clone } = require("./rules");
 const tutorialContent = require("../systems/Tutorial/tutorial-content.js");
 const tutorialTasks = require("../systems/Tutorial/tutorial-tasks.js");
+const ThemeRegistry = require("../core/theme-registry.js");
+const { EliteSystemInstance } = require("../systems/Market/elite-system.js");
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
 function check(condition, message) {
@@ -583,7 +585,8 @@ class ActionDispatcher {
         world.chatMgr.sendMessage(r, data);
         break;
       case "settings": {
-        const { group, key, value } = data;
+        const { group, key } = data;
+        let value = data.value;
         const UI_KEYS = new Set([
           'musicEnabled', 'musicVolume', 'theme', 'textSize', 'reduceMotion',
           'flagImage', 'nationalFood', 'nationalWater', 'nationalPet'
@@ -612,6 +615,20 @@ class ActionDispatcher {
               Number.isInteger(value) && value >= 0 && value <= 100,
               'musicVolume must be an integer 0–100'
             );
+          }
+          if (key === 'theme') {
+            // Theme registry is the single source of truth. Elite themes
+            // may be saved only while Elite is active or in 7-day grace;
+            // legacy aliases (sea, cyberpunk, obsidian, aurum) migrate to
+            // current keys and are persisted in migrated form.
+            const accountId = r.nation.playerId || r.nation.id;
+            const account = world.state.accounts && world.state.accounts[accountId];
+            const elite = account ? account.elite : null;
+            const now = Date.now();
+            const eligible = EliteSystemInstance.isActive(elite, now) || EliteSystemInstance.inGrace(elite, now);
+            const verdict = ThemeRegistry.validateThemeForSave(value, eligible);
+            check(verdict.ok, verdict.error || 'Invalid theme');
+            value = verdict.key;
           }
         } else if (group === 'customImages') {
           check(CUSTOM_IMAGE_KEYS.has(key), 'Invalid setting key');

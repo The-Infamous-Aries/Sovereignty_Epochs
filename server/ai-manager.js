@@ -466,6 +466,11 @@ class AIManager {
     const p  = this._personality(world, id);
     const day = world.state.day;
 
+    // War status computed once before any use (avoids TDZ: referenced below at
+    // the mid-war block before the later declaration).
+    const atWar = Object.values(world.state.wars || {})
+      .some(w => w.status !== 'ended' && (w.attacker === id || w.defender === id));
+
     // Build a scored list of candidate actions and pick the best
     const candidates = [];
 
@@ -865,8 +870,6 @@ class AIManager {
     // ── War ───────────────────────────────────────────────────────────────────
     // Declare war on a weaker aggressive target — only if personality supports it
     // and not already at war
-    const atWar = Object.values(world.state.wars || {})
-      .some(w => w.status !== 'ended' && (w.attacker === id || w.defender === id));
     if (!atWar && p.aggressiveness > 0.6 && n.militaryStrength > 500 && day % 14 === 0) {
       const warTarget = this._pickWarTarget(world, id, n);
       if (warTarget) {

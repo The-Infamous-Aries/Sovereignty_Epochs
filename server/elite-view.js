@@ -71,6 +71,7 @@ function marketSlice(account, now = Date.now()) {
   const elite = acc.elite || {};
 
   const active = EliteSystemInstance.isActive(elite, now);
+  const grace = EliteSystemInstance.inGrace(elite, now);
   const daysRemaining = EliteSystemInstance.daysRemaining(elite, now);
   const tenureDays = Math.max(0, Math.floor(Number(elite.tenureDays) || 0));
   const counter =
@@ -86,6 +87,9 @@ function marketSlice(account, now = Date.now()) {
       tenureDays,
       tenureLabel: EliteSystemInstance.formatTenure(tenureDays),
       active,
+      // 7-day grace: Elite cosmetics/themes remain usable (but not editable).
+      grace,
+      inGrace: grace,
     },
     // Owner-only spend (stored as integer cents; rendered 2dp client-side).
     lifetimeSpendUsdCents:

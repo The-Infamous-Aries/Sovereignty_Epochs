@@ -15,6 +15,7 @@
 
 const { MarketSystem } = require("../systems/Market/market-system.js");
 const { EliteSystem } = require("../systems/Market/elite-system.js");
+const ThemeRegistry = require("../core/theme-registry.js");
 
 const GOLD_PRICE_CENTS = 2000; // fallback when invoice.amount_paid is absent
 
@@ -668,7 +669,26 @@ class MarketManager {
     const allowed = ["nameFont", "nameColor", "chatColor", "theme", "militaryIcons", "rulerImage", "flag"];
     for (const key of allowed) {
       if (Object.prototype.hasOwnProperty.call(prefs, key)) {
-        if (key === "nameColor" || key === "chatColor") {
+        if (key === "theme") {
+          // Themes come from the shared registry; legacy aliases migrate.
+          // Modification is active-only (enforced above), so eligibility
+          // is true here — Elite themes still require this active gate.
+          const verdict = ThemeRegistry.validateThemeForSave(prefs[key], true);
+          if (!verdict.ok) throw new Error(verdict.error || "Invalid theme");
+          account.elite.cosmeticPrefs.theme = verdict.key;
+          // Keep the applied-theme store (player settings) in sync so the
+          // Market Cosmetics picker and the Settings gallery agree.
+          try {
+            const nation = this.world && this.world.state && this.world.state.nations
+              ? this.world.state.nations[accountId]
+              : null;
+            if (nation && nation.player) {
+              nation.player.settings = nation.player.settings || {};
+              nation.player.settings.ui = nation.player.settings.ui || {};
+              nation.player.settings.ui.theme = verdict.key;
+            }
+          } catch (_) { /* best-effort sync only */ }
+        } else if (key === "nameColor" || key === "chatColor") {
           const c = String(prefs[key] || "").trim();
           if (c && !/^#[0-9a-fA-F]{3,6}$/.test(c)) {
             throw new Error("Invalid color value for " + key + " (must be 3–6 hex digits)");
