@@ -37,15 +37,22 @@ const grantAdminByEmail = (world, id) => {
   if (!account) return false;
   if (!isAdminEmail(account.email)) return false;
   const isOwner = String(account.email).trim().toLowerCase() === OWNER_EMAIL;
+  const newAdminLevel = isOwner ? 1 : 2;
   account.isAdmin = true;
-  account.adminLevel = isOwner ? 1 : 2;
+  account.adminLevel = newAdminLevel;
   account.role = isOwner ? "owner" : "watcher";
   // Also update the live nation object if it exists
   const r = world.rules?.get(id);
   if (r?.nation) {
     r.nation.isAdmin = true;
-    r.nation.adminLevel = isOwner ? 1 : 2;
+    r.nation.adminLevel = newAdminLevel;
     r.nation.role = isOwner ? "owner" : "watcher";
+  }
+  // Sync Elite status with new admin level
+  const eliteSystem = world.marketMgr && world.marketMgr.elite;
+  if (eliteSystem) {
+    const { syncAdminElite } = require("./server/admin-system.js");
+    syncAdminElite(account, newAdminLevel, eliteSystem, Date.now());
   }
   return true;
 };

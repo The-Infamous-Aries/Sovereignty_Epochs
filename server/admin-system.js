@@ -410,6 +410,12 @@ class AdminManager {
         r.nation.role = role;
       }
 
+      // Sync Elite status with new admin level
+      const eliteSystem = this.world.marketMgr && this.world.marketMgr.elite;
+      if (eliteSystem) {
+        syncAdminElite(account, lvl, eliteSystem, Date.now());
+      }
+
       st.moderationHistory.push({
         id: crypto.randomUUID(),
         action: "role_grant",
@@ -1125,6 +1131,35 @@ class AdminManager {
   }
 }
 
+/**
+ * Sync Elite status with admin level.
+ * - Admin levels 1-3 (Owner, Watcher, Exterminator) get 'admin' tier Elite
+ *   with far-future expiry (~10 years) and _adminGranted flag.
+ * - Admin levels 0, 4, 5 lose admin Elite immediately (no grace period).
+ * - Preserves tenureDays, cosmeticPrefs, and any purchased tier.
+ * - Called from setRole() and grantAdminByEmail().
+ * @param {object} account - The account object
+ * @param {number} newAdminLevel - The new admin level (0-5)
+ * @param {object} eliteSystem - EliteSystemInstance from world.marketMgr.elite
+ * @param {number} now - Current timestamp (Date.now())
+ */
+function syncAdminElite(account, newAdminLevel, eliteSystem, now) {
+  if (!account) return;
+  const isAdminElite = newAdminLevel >= 1 && newAdminLevel <= 3;
+  const elite = account.elite || {};
+
+  if (isAdminElite) {
+    // Grant admin elite if not already active
+    if (!eliteSystem.isActive(elite, now) || !elite._adminGranted) {
+      account.elite = eliteSystem.grantAdminElite(elite, now);
+    }
+  } else if (elite._adminGranted) {
+    // Revoke admin elite immediately (no grace)
+    account.elite = eliteSystem.revokeAdminElite(elite, now);
+  }
+  // If neither condition, leave elite as-is (preserves purchased elite, tenure, cosmetics)
+}
+
 // Expose pure logic as statics on the class as well (design contract).
 AdminManager.getAdminLevel = getAdminLevel;
 AdminManager.isAdminOrMod = isAdminOrMod;
@@ -1135,6 +1170,7 @@ AdminManager.activePoints = activePoints;
 AdminManager.derivedTier = derivedTier;
 AdminManager.hashIp = hashIp;
 AdminManager.resolveWhitelisted = resolveWhitelisted;
+AdminManager.syncAdminElite = syncAdminElite;
 AdminManager.LEVELS = LEVELS;
 AdminManager.VIOLATIONS = VIOLATIONS;
 AdminManager.GRANT_TYPES = GRANT_TYPES;
@@ -1162,4 +1198,5 @@ module.exports = {
   derivedTier,
   hashIp,
   resolveWhitelisted,
+  syncAdminElite,
 };

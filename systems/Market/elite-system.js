@@ -8,15 +8,20 @@
  *   {
  *     expiresAt:     epoch ms (0 / null / absent + null elite = never elite),
  *     tenureDays:    integer >= 0 — accumulated ACTIVE days only (never grace),
- *     tier:          'bronze' | 'silver' | 'gold' | null (highest current sub tier),
+ *     tier:          'bronze' | 'silver' | 'gold' | 'admin' | null (highest current sub tier),
  *     cosmeticPrefs: { nameFont, nameColor, chatColor, theme,
  *                      militaryIcons: {}, rulerImage, flag } — preserved verbatim
  *                      while inactive (Req 7.6).
+ *     _adminGranted: boolean — internal flag marking admin-granted Elite (no tokens)
  *   }
  *
  * Grace Period: exactly 7 days after expiry during which cosmetics are still
  * SERVED to other players (Req 7.3/7.4). Modifications are allowed only while
  * ACTIVE — never during grace (Req 7.2).
+ *
+ * Admin Elite: Granted to admin levels 1-3 (Owner, Watcher, Exterminator) while
+ * they hold admin perms. No monthly tokens. Revoked immediately when admin
+ * level changes to 0, 4, or 5. TenureDays preserved across both states.
  */
 
 const DAY_MS = 86_400_000;
@@ -62,7 +67,7 @@ class EliteSystem {
     return Math.max(0, Math.ceil((elite.expiresAt - now) / DAY_MS));
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // ════════════════════════════════════════════════════════════════════════════════
   // Grants
   // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -72,6 +77,7 @@ class EliteSystem {
    * Active time stacks; an expired/never-elite account starts from `now`.
    * Returns a NEW state object (does not mutate `elite`); tenure, tier, and
    * saved cosmeticPrefs are carried over untouched.
+   * Note: Does NOT override 'admin' tier — that is managed by syncAdminElite().
    */
   grantDays(elite, days, now) {
     const base = Math.max(now, (elite && typeof elite.expiresAt === 'number') ? elite.expiresAt : 0);
@@ -81,6 +87,68 @@ class EliteSystem {
       tenureDays: (elite && typeof elite.tenureDays === 'number') ? elite.tenureDays : 0,
       tier: (elite && elite.tier) || null,
       cosmeticPrefs: (elite && elite.cosmeticPrefs) || null,
+      _adminGranted: !!(elite && elite._adminGranted),
+    };
+  }
+
+  /**
+   * True if the elite status was granted via admin privileges (level 1-3).
+   * Admin elite gets no monthly tokens and is revoked immediately (no grace)
+   * when admin level changes.
+   */
+  isAdminGranted(elite) {
+    return !!elite && elite._adminGranted === true;
+  }
+
+  /**
+   * Grant Admin Elite (levels 1-3: Owner, Watcher, Exterminator).
+   * Sets far-future expiry (~10 years), 'admin' tier, and _adminGranted flag.
+   * Preserves tenureDays and cosmeticPrefs.
+   * Returns new elite object (does not mutate).
+   */
+  grantAdminElite(elite, now) {
+    const base = Math.max(now, (elite && typeof elite.expiresAt === 'number') ? elite.expiresAt : 0);
+    // ~10 years (3650 days) - effectively permanent while admin
+    const adminExpiry = base + 3650 * DAY_MS;
+    return {
+      ...(elite || {}),
+      expiresAt: adminExpiry,
+      tenureDays: (elite && typeof elite.tenureDays === 'number') ? elite.tenureDays : 0,
+      tier: 'admin',
+      cosmeticPrefs: (elite && elite.cosmeticPrefs) || null,
+      _adminGranted: true,
+    };
+  }
+
+  /**
+   * Revoke Admin Elite — immediate expiry (no grace period).
+   * Preserves tenureDays, cosmeticPrefs, and any purchased tier.
+   * Returns new elite object (does not mutate).
+   */
+  revokeAdminElite(elite, now) {
+    if (!elite || !elite._adminGranted) return elite;
+    // If they have a purchased tier (bronze/silver/gold), restore it
+    const purchasedTier = (elite._purchasedTier && ['bronze', 'silver', 'gold'].includes(elite._purchasedTier))
+      ? elite._purchasedTier
+      : null;
+    return {
+      ...elite,
+      expiresAt: now, // Immediate expiry - no grace
+      tier: purchasedTier,
+      _adminGranted: false,
+      _purchasedTier: null,
+    };
+  }
+
+  /**
+   * Record a purchased tier so it can be restored after admin revocation.
+   * Called when user purchases Elite while already having admin elite.
+   */
+  recordPurchasedTier(elite, tier) {
+    if (!['bronze', 'silver', 'gold'].includes(tier)) return elite;
+    return {
+      ...elite,
+      _purchasedTier: tier,
     };
   }
 

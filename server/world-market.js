@@ -566,8 +566,21 @@ class MarketManager {
     this._ensureAccount(account);
     const now = Date.now();
     const newElite = this.elite.grantDays(account.elite, days, now);
-    if (tier) newElite.tier = tier;
-    else if (!newElite.tier) newElite.tier = "bronze";
+    // Preserve admin tier if present (admins get Elite via syncAdminElite, not manual grants)
+    const isAdminElite = this.elite.isAdminGranted && this.elite.isAdminGranted(account.elite);
+    if (isAdminElite) {
+      // Keep admin tier, just extend expiry
+      newElite.tier = 'admin';
+      newElite._adminGranted = true;
+    } else if (tier) {
+      newElite.tier = tier;
+      // If granting purchased tier while admin elite was active, record it for restoration
+      if (account.elite && account.elite._adminGranted) {
+        newElite._purchasedTier = tier;
+      }
+    } else if (!newElite.tier) {
+      newElite.tier = "bronze";
+    }
     account.elite = newElite;
     const db = this.marketDb();
     if (db) {
