@@ -31,6 +31,15 @@ var human= (value) =>
 var number= (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
+var compactNumber= (value) => {
+  var n = Number(value || 0);
+  if (n >= 1e12) return (n / 1e12).toFixed(n >= 1e13 ? 0 : 1).replace(/\.0$/, '') + 'T';
+  if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+};
+
 var money= (value) => "$" + number(value);
 
 var date = (value) => new Date(value).toLocaleString();
@@ -124,7 +133,14 @@ var KEY_NAMES = { key1: "Frontier Key", key2: "Kingdom Key", key3: "Empire Key",
 var CHEST_TYPES = ["chest1", "chest2", "chest3", "chest4"];
 var CHEST_NAMES = { chest1: "Frontier Cache", chest2: "Kingdom Vault", chest3: "Empire Chest", chest4: "Sovereign Treasury" };
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// Resource display constants
+var MINERALS = ["steel", "bronze", "lead", "aluminum", "copper", "uranium", "gasoline"];
+var MINERAL_LABELS = { steel: "Steel", bronze: "Bronze", lead: "Lead", aluminum: "Aluminum", copper: "Copper", uranium: "Uranium", gasoline: "Gasoline" };
+var STAGES = ["raw", "stage1", "stage2", "stage3", "manufactured"];
+var STAGE_LABELS = { raw: "RAW", stage1: "S1", stage2: "S2", stage3: "S3", manufactured: "MFD" };
+var STAGE_ICON_SUFFIX = { raw: "1", stage1: "2", stage2: "3", stage3: "4", manufactured: "5" };
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    UI HELPERS â€” STAR RATING
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
@@ -475,15 +491,37 @@ var isInOrder = order.includes(item.id);
   }).join("") || '<p class="muted">No inventory items.</p>';
 
   // â”€â”€ Resources â”€â”€
-var resEntries = normalizeEntries(resources);
-var heldResources = resEntries.filter((r) => (r.count || 0) > 0);
-var resourcesHtml = heldResources.map((r) => {
-    return `<div class="resource-row">
-      <span class="resource-name">${icon("resource", r.icon || "resource")}${esc(r.name || r.key || "Resource")}</span>
-      <span class="resource-count">${number(r.count || 0)}</span>
-      <span class="resource-stage">${esc(r.stage || "raw")}</span>
-    </div>`;
-  }).join("") || '<p class="muted">No resources held.</p>';
+  // Resources are stored in nation.resources as staged minerals
+  var nationResources = n ? n.resources : {};
+  var resourcesGridHtml = "";
+
+  // Build a grid of all minerals x stages (show even zero amounts for complete grid)
+  resourcesGridHtml = MINERALS.map((mineral) => {
+    var mineralData = nationResources[mineral] || { raw: 0, stage1: 0, stage2: 0, stage3: 0, manufactured: 0 };
+    var mineralLabel = MINERAL_LABELS[mineral] || mineral;
+    var stageCells = STAGES.map((stage) => {
+      var amount = mineralData[stage] || 0;
+      var iconKey = mineral + "-" + STAGE_ICON_SUFFIX[stage];
+      var stageLabel = STAGE_LABELS[stage] || stage;
+      var displayAmount = compactNumber(amount);
+      return `<div class="resource-grid-cell" data-mineral="${esc(mineral)}" data-stage="${esc(stage)}">
+        <div class="resource-grid-header">
+          <span class="resource-grid-name">${esc(mineralLabel)}</span>
+          <span class="resource-grid-stage">${esc(stageLabel)}</span>
+        </div>
+        <div class="resource-grid-body">
+          ${icon("Resources", iconKey)}
+          <span class="resource-grid-amount">${esc(displayAmount)}</span>
+        </div>
+      </div>`;
+    }).join("");
+    return `<div class="resource-grid-mineral">${stageCells}</div>`;
+  }).join("");
+
+  // If no resources at all, show empty message
+  if (!nationResources || Object.keys(nationResources).length === 0) {
+    resourcesGridHtml = '<p class="muted" style="grid-column: 1 / -1; text-align: center; padding: 20px;">No resource data available.</p>';
+  }
 
   return `<section class="card promotion-card">
     <h2 style="margin:0 0 12px 0;display:flex;align-items:center;gap:8px;">${icon("inventory", "inventory")}Equipment</h2>
@@ -510,7 +548,7 @@ var resourcesHtml = heldResources.map((r) => {
 
   <section class="card promotion-card inventory-section">
     <h2 style="margin:0 0 12px 0;display:flex;align-items:center;gap:8px;">${icon("resource", "resource")}Resources</h2>
-    <div class="resources-list">${resourcesHtml}</div>
+    <div class="resources-grid">${resourcesGridHtml}</div>
   </section>`;
 }
 
@@ -930,11 +968,3 @@ var content = "";
 }
 
 window.RulerTab = { render: renderUserTab }; window.UserTab = window.RulerTab;
-
-
-
-
-
-
-
-

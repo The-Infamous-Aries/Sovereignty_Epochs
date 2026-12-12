@@ -249,12 +249,12 @@ var add = (group, pairs) => {
   add(
     "Currency",
     [
-      ["aurel", "aurel"],
-      ["velt", "velt"],
-      ["krona", "krona"],
-      ["drachma", "drachma"],
-      ["sovereign", "sovereign"],
-      ["talon", "talon"],
+      ["epoch", "Epoch"],
+      ["imperium", "Imperium"],
+      ["accord", "Accord"],
+      ["tally", "Tally"],
+      ["aegis", "Aegis"],
+      ["demesne", "Demesne"],
     ],
   );
   add(

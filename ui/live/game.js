@@ -1519,12 +1519,12 @@ var scope = activePanel() || app;
 
   // ── Top bar constants ──
   var UB_CURRENCY_DEF = {
-    aurel:    { name: 'Aurel'     },
-    velt:     { name: 'Velt'      },
-    krona:    { name: 'Krona'     },
-    drachma:  { name: 'Drachma'   },
-    sovereign:{ name: 'Sovereign' },
-    talon:    { name: 'Talon'     },
+    epoch:    { name: 'Epoch'     },
+    imperium: { name: 'Imperium'  },
+    accord:   { name: 'Accord'    },
+    tally:    { name: 'Tally'     },
+    aegis:    { name: 'Aegis'     },
+    demesne:  { name: 'Demesne'   },
   };
   var UB_FOOD_TYPES  = ['burger','cake','cookie','donut','hotdog','pizza','ramen','salad','steak','sushi','taco'];
   var UB_WATER_TYPES = ['beer','coffee','energy-drink','juice','liquor','milk','milkshake','smoothie','soda','water','wine'];
@@ -1610,7 +1610,7 @@ var scope = activePanel() || app;
     if (popEl) popEl.textContent = compact(n.population);
 
     // ── Slot 4: Currency type rate (colored by movement from base 100) ───
-    var currencyKey = n.currency || 'aurel';
+    var currencyKey = n.currency || 'epoch';
     var rates       = state.worldBank?.currencyRates || {};
     var nationRate  = rates[currencyKey] ?? 100;
     var currIcon    = document.getElementById('ub-currency-icon');
@@ -1626,7 +1626,7 @@ var scope = activePanel() || app;
     var currDrop = document.getElementById('ub-currency-drop');
     if (currDrop) {
       var currRows = '<div class="ub-drop-header">Currency Rates</div>';
-      ['aurel','velt','krona','drachma','sovereign','talon'].forEach(function(k) {
+      ['epoch','imperium','accord','tally','aegis','demesne'].forEach(function(k) {
         var r    = rates[k] ?? 100;
         var cls  = r > 100 ? 'ub-val--above' : r < 100 ? 'ub-val--below' : 'ub-val--base';
         var best = k === currencyKey ? ' ub-drow--best' : '';

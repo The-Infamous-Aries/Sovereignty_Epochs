@@ -328,12 +328,12 @@ var ip = wb.investPressure && wb.investPressure[c.key] != null ? wb.investPressu
    MAIN RENDER
    ═════════════════════════════════════════════════════════════════════════════ */
 var CURRENCY_DEF = {
-  aurel: { name: "Aurel", abbrev: "AUR", symbol: "₳" },
-  velt: { name: "Velt", abbrev: "VLT", symbol: "✦" },
-  krona: { name: "Krona", abbrev: "KRN", symbol: "₭" },
-  drachma: { name: "Drachma", abbrev: "DRM", symbol: "ð" },
-  sovereign: { name: "Sovereign", abbrev: "SOV", symbol: "ꜱ" },
-  talon: { name: "Talon", abbrev: "TLN", symbol: "₮" },
+  epoch: { name: "Epoch", abbrev: "EPC", symbol: "⏳" },
+  imperium: { name: "Imperium", abbrev: "IMP", symbol: "⚜" },
+  accord: { name: "Accord", abbrev: "ACC", symbol: "🤝" },
+  tally: { name: "Tally", abbrev: "TLY", symbol: "📝" },
+  aegis: { name: "Aegis", abbrev: "AGS", symbol: "🛡️" },
+  demesne: { name: "Demesne", abbrev: "DEM", symbol: "🏰" },
 };
 
 function heading(title, subtitle, kicker = "World") {

@@ -1246,3 +1246,109 @@ button.danger:hover {
   text-align: center;
   padding: 32px 16px;
 }
+
+/* ═══════════════════════════════════════════════════════
+   RESOURCES GRID
+   ═══════════════════════════════════════════════════════ */
+
+.resources-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.resource-grid-mineral {
+  display: contents;
+}
+
+.resource-grid-cell {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+}
+
+.resource-grid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.resource-grid-name {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resource-grid-stage {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(99, 102, 241, 0.15);
+  padding: 1px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.resource-grid-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 4px;
+}
+
+.resource-grid-body .game-icon {
+  width: 28px;
+  height: 28px;
+  opacity: 0.9;
+}
+
+.resource-grid-amount {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Responsive: stack minerals vertically on narrow screens */
+@media (max-width: 900px) {
+  .resources-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .resources-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .resource-grid-cell {
+    min-height: 70px;
+    padding: 6px;
+  }
+  .resource-grid-name {
+    font-size: 10px;
+  }
+  .resource-grid-amount {
+    font-size: 12px;
+  }
+}
+
+/* Zero amount styling */
+.resource-grid-cell[data-amount="0"] .resource-grid-amount {
+  color: var(--muted);
+}
