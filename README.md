@@ -18,6 +18,7 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 - [💰 Economy & World Bank](#-economy--world-bank)
 - [🎯 Government & Religion](#-government--religion)
 - [🗺️ Game Map & Zones](#-game-map--zones)
+- [🏞️ Land & Infrastructure](#-land--infrastructure)
 - [🔬 Research & Technology](#-research--technology)
 - [🏈 Sports Leagues](#-sports-leagues)
 - [🤼 Wrestling Promotions](#-wrestling-promotions)
@@ -494,24 +495,69 @@ Diseases are national or global outbreaks that spread and affect your nation's s
 
 ## 💰 Economy & World Bank
 
-Money makes the world go round — and in Sovereignty Epochs, it runs on six currencies: Aurel, Velt, Krona, Drachma, Sovereign, and Talon. Each has its own value, fluctuating based on usage, circulation, recent spending, and global events. The World Bank sets the canonical rates, and your nation's economy rides those waves.
+Money makes the world go round — and in Sovereignty Epochs, it runs on six currencies: Epoch, Imperium, Accord, Tally, Aegis, and Demesne. Each has its own exchange rate, fluctuating based on global usage, circulation, recent spending, war, peace, disease, and crime. The World Bank sets the canonical server-authoritative rates, and your nation's economy rides those waves.
 
-Take loans from the World Bank to fund your ambitions. Interest accrues daily based on global conditions: war, peace, disease, and crime all push rates up or down. Borrow in peacetime, repay in war, and watch your debt spiral.
+Take loans from the World Bank to fund your ambitions. You can have up to 3 active loans, borrowing up to your server-computed limit (90× tax revenue, minimum $250,000, minus active-loan balance). Loans amortize automatically each turn — interest is collected from your tax revenue and split across all active loans. Loan interest, bill interest, and territory tax all flow into the World Lottery pool.
 
-Invest in currencies, watch markets shift, and build an economic empire that dwarfs your neighbors' armies. The richest nation doesn't always win the war — but it always has the most options.
+Invest in currencies, buy and sell at live exchange rates, and build an economic empire that dwarfs your neighbors' armies. The richest nation doesn't always win the war — but it always has the most options.
 
 ### World Bank Currencies
 
-| Currency | Icon | Abbreviation | Starting Value |
-|:---|:---:|:---:|:---:|
-| Aurel | <img src="assets/images/Currency/Aegis.png" width="32" height="32"> | AUR | $10,000,000 |
-| Velt | <img src="assets/images/Currency/Accord.png" width="32" height="32"> | VLT | $10,000,000 |
-| Krona | <img src="assets/images/Currency/Demesne.png" width="32" height="32"> | KRN | $10,000,000 |
-| Drachma | <img src="assets/images/Currency/Epoch.png" width="32" height="32"> | DRA | $10,000,000 |
-| Sovereign | <img src="assets/images/Currency/Imperium.png" width="32" height="32"> | SOV | $10,000,000 |
-| Talon | <img src="assets/images/Currency/Tally.png" width="32" height="32"> | TAL | $10,000,000 |
+| Currency | Icon | Abbreviation | Symbol | Starting Balance |
+|:---|:---:|:---:|:---:|:---:|
+| Epoch | <img src="assets/images/Currency/Epoch.png" width="32" height="32"> | EPC | ⏳ | 100,000 |
+| Imperium | <img src="assets/images/Currency/Imperium.png" width="32" height="32"> | IMP | ⚜ | 100,000 |
+| Accord | <img src="assets/images/Currency/Accord.png" width="32" height="32"> | ACC | 🤝 | 100,000 |
+| Tally | <img src="assets/images/Currency/Tally.png" width="32" height="32"> | TLY | 📝 | 100,000 |
+| Aegis | <img src="assets/images/Currency/Aegis.png" width="32" height="32"> | AGS | 🛡️ | 100,000 |
+| Demesne | <img src="assets/images/Currency/Demesne.png" width="32" height="32"> | DEM | 🏰 | 100,000 |
 
-**Systems:** [Economy & World Bank Systems](docs/Systems.md) | [Formulas — Economy](docs/Formulas.md)
+### Loans & Interest
+
+- **Loans:** Up to 3 active loans at a time. Borrow up to your limit (90× tax revenue, minimum $250,000, minus active-loan balance). Loans amortize automatically each turn from your tax revenue, split across all active loans.
+- **Loan interest rate:** 15% base, modified by global conditions (war, peace, disease, crime) and World Lottery payouts.
+- **Tax interest:** 0.5% base. Stacks after 12 turns of unpaid taxes; compounds every 6 turns thereafter (capped at 15%).
+- **Bill interest:** Always higher than tax interest (at least 1.5× tax rate + 1%). Stacks after 24 turns; compounds every 12 turns thereafter (capped at 30%).
+- **Currency exchange rates:** Server-authoritative, capped between 25 and 400. Rates reflect global usage, circulation, volatility, and World Lottery impact.
+- **Territory purchases:** Linear cost growth (18% per territory, base cost $1,000). Tax multiplier based on your purchase history, slots owned vs. world average, and currency value.
+
+### World Lottery
+
+The National Pet Lottery is a Powerball-style drawing funded by World Bank interest and territory tax revenue.
+
+- **1 drawing per real-life week** (random day and hour, Sunday–Saturday UTC)
+- **$100,000 per ticket**, max 25 tickets per nation per drawing
+- Each ticket has 6 unique pet icons: 5 regular numbers + 1 multiplier pet (103 pets total)
+- Use quick picks or choose your own pets
+
+**Prize tiers:**
+
+| Tier | Matches | Multiplier | Payout |
+|:---|:---:|:---:|:---:|
+| Jackpot | 5 | Yes | 100% of pool (full balance) |
+| 4 + Multiplier | 4 | Yes | 4% of pool |
+| 5 | 5 | No | 2% of pool |
+| 3 + Multiplier | 3 | Yes | 0.015% of pool |
+| 4 | 4 | No | 0.01% of pool |
+| 3 | 3 | No | 0.005% of pool |
+
+- Jackpot winners split the full pool; pool restarts at 0.01% of what was won
+- No jackpot: secondary tier winners split their tier's percentage of the pool
+- Prizes must be claimed within 14 days of the draw
+- Bank payouts raise World Bank interest rates (jackpot = skyrocket)
+
+### Currency Markets
+
+Buy and sell currency points at live exchange rates. Your cost to buy is deducted from your primary currency; selling credits your primary currency. Average entry price tracks your P/L against the current rate.
+
+- **Transfer fee:** 1% base per currency, fluctuates 0.1%–5.0% daily based on economic conditions
+- **Interest on holdings:** 0.5% base daily, fluctuates 0.1%–3.0% based on GDP growth and inflation
+- Currency conversion applies the transfer fee from the source currency
+- Transfers between nations auto-convert currencies at live rates
+
+**Economic indicators:** GDP growth, inflation, unemployment, exchange rate, and economic index update daily based on markets, industries, and citizen employment.
+
+**Goods & services markets:** Consumer goods, industrial equipment, military equipment, luxury goods, pharmaceuticals, transportation, communications, education, healthcare, and entertainment — prices fluctuate with supply and demand.
 
 ---
 
@@ -538,7 +584,7 @@ A Liberal Democracy boosts happiness and tax income but weakens the military. A 
 | <img src="assets/images/Government/direct-democracy.png" width="32" height="32"> | Direct Democracy | Happiness +12%, Land Upkeep −8%, Research Cost −8% | Military Strength −10%, Tech Cost +10% |
 | <img src="assets/images/Government/technocracy.png" width="32" height="32"> | Technocracy | Tech Cost −15%, Research Cost −12%, Infra Upkeep −10% | Happiness −10%, Crime +8% |
 | <img src="assets/images/Government/federal-republic.png" width="32" height="32"> | Federal Republic | Happiness +10%, Land Cost −8%, Tech Cost −8% | Military Strength −10%, Military Upkeep +8% |
-| <img src="assets/images/Government/single-party-state.png" width="32" height="32"> | Single-Party State | GDP +10%, Improvement Cost −10%, Military Upkeep −8% | Happiness −10%, Pollution +10% |
+| <img src="assets/images/Government/single-party-state.png" width="32" height="32"> | Single-Party State | GDP +10%, Improvement Cost −8%, Military Upkeep −8% | Happiness −10%, Pollution +10% |
 | <img src="assets/images/Government/anarcho-communism.png" width="32" height="32"> | Anarcho-Communism | Happiness +14%, Land Upkeep −10%, Crime −8% | Military Strength −15%, Military Upkeep +15% |
 | <img src="assets/images/Government/absolute-monarchy.png" width="32" height="32"> | Absolute Monarchy | Ground +10%, Land Cost −10%, Improvement Cost −10% | Happiness −12%, Infra Upkeep +12% |
 | <img src="assets/images/Government/merchant-republic.png" width="32" height="32"> | Merchant Republic | GDP +15%, Tech Cost −10%, Land Cost −8% | Military Strength −12%, Military Upkeep +12% |
@@ -569,33 +615,96 @@ A Liberal Democracy boosts happiness and tax income but weakens the military. A 
 | <img src="assets/images/Religion/druidism.png" width="32" height="32"> | Druidism | Happiness +12%, Land Upkeep −12%, Improvement Cost −8% | Military Strength −10%, Research Cost +10% |
 | <img src="assets/images/Religion/voodoo.png" width="32" height="32"> | Voodoo | Military Morale +12%, Happiness +10%, Improvement Cost −8% | GDP −8%, Tech Cost +10% |
 
-**Systems:** [Government & Religion Systems](docs/Systems.md) | [Formulas — Government, Religion & Edicts](docs/Formulas.md)
-
 ---
 
 ## 🗺️ Game Map & Zones
 
 Your nation doesn't exist in isolation — it occupies territory on a living world map. Every tile you claim on the map has a **zone type** that shapes how that part of your country functions.
 
-You manage a **5-slot zone queue**. When you claim a new tile, it is assigned the zone type at the front of the queue; that slot is then replaced with Conservation at the tail. You can edit any queue slot before claiming a tile, letting you plan your territory's layout.
+The map is a sparse, unbounded grid expanding outward from (0,0) in ring-shaped chunks. New claimable tiles are generated in batches of 256, keeping a floor of at least 10,000 claimable tiles (or 5× your claimed count, whichever is higher).
 
-Zone effects activate based on representation across your total territory:
+### Zone Queue
 
-- **Boost** — a zone type makes up more than **30%** of your territories
-- **Penalty** — a zone type makes up less than **10%** of your territories
-- **Neutral** — between 10% and 30%, no zone effects apply
+You manage a **5-slot zone queue**, initialized to all Conservation. When you claim a new tile, it is assigned the zone type at the front of the queue; that slot is then replaced with Conservation at the tail. You can edit any queue slot before claiming a tile, letting you plan your territory's layout.
+
+### Zone Share & Effects
+
+Zone effects activate based on each zone type's share of your total territories:
+
+- **Boost** — share greater than **30%** (max 3 zones can boost simultaneously)
+- **Penalty** — share less than **10%**
+- **Neutral** — between 10% and 30%, no zone-specific effects
+
+The first **20%** of each zone type (floor(total × 0.20)) is baseline — effects stack only on territories past that cap (boost) or missing below the 10% threshold (penalty).
 
 | Zone Type | Boost Effects | Penalty Effects |
 |:---|:---|:---|
-| **Residential** | +10 Happiness, +10% Birth rate | −10 Happiness, −10% Birth rate |
-| **Industrial** | +5% Resource production | −5% Resource production |
-| **Commercial** | +2.5% Taxable income / GDP, +1% Tax rate | −2.5% Taxable income / GDP, −1% Tax rate |
-| **Military** | +5% Unit effectiveness, +5% Missile/nuke damage | −5% Unit effectiveness, −5% Missile/nuke damage, −5 Happiness |
-| **Conservation** | +10% Environment, −10% Pollution, −7.5% Disease | −10% Environment, +10% Pollution, +7.5% Disease |
+| <span style="color:#f59e0b">**Industrial**</span> | +5% raw resource production per stack, +5% pollution per stack | −5% raw resource production per stack, −5% pollution per stack |
+| <span style="color:#7d00e4">**Residential**</span> | +10 Happiness per stack, +10% birth rate per stack, −3 Environment per stack | −10 Happiness per stack, −10% birth rate per stack, +3 Environment per stack |
+| <span style="color:#3b82f6">**Commercial**</span> | +2.5% taxable income per stack, +2.5% GDP per stack, +1 tax rate per stack, +5% crime per stack | −2.5% taxable income per stack, −2.5% GDP per stack, −1 tax rate per stack, −5% crime per stack |
+| <span style="color:#ef4444">**Military**</span> | +5% unit efficiency per stack, +5% missile damage per stack, +5% nuke damage per stack, +5% military morale per stack, −5 Happiness per stack | −5% unit efficiency per stack, −5% missile damage per stack, −5% nuke damage per stack, −5% military morale per stack, +5 Happiness per stack |
+| <span style="color:#10b981">**Conservation**</span> | +10% Environment per stack, −10% pollution per stack, −7.5% disease per stack | −10% Environment per stack, +10% pollution per stack, +7.5% disease per stack |
 
-**Residential zones always calculate population density** regardless of boost, neutral, or penalty status.
+**Residential zones always calculate population density** (citizens ÷ Residential territory count) regardless of boost, neutral, or penalty status.
 
-**Systems:** [Zone System](docs/Systems.md) | [Formulas — Map & Zones](docs/Formulas.md)
+### Claiming Territory
+
+To claim a tile you need:
+- An available land block (purchased separately)
+- Adjacency to an existing territory you own (skipped for your very first territory)
+- The tile must be within the generated world bounds
+
+Claiming consumes the front of your zone queue and assigns that zone type to the tile. Your first claim grants **1 free relocation**. Abandoning a territory releases it back to the claimable pool.
+
+### Map Loot
+
+Keys and chests can spawn on your territories each turn. Spawn chance scales with your territory level (floor(territories ÷ 5)) and luck skill. Loot entries expire after **168 game turns** and must be claimed from your own territory. Raw resources (steel, bronze, lead, aluminum, copper, uranium, gasoline) can also spawn on territories with matching mine improvements.
+
+---
+
+## 🏞️ Land & Infrastructure
+
+Your nation's physical size and development are measured in **land** (miles of territory) and **infrastructure** (development level). Both grow by purchasing levels, and both directly determine your population, tax revenue, and military capacity.
+
+### Starting Values
+
+| Attribute | Starting Value | Notes |
+|:---|:---:|:---|
+| Land | 1,000 miles | First 10 blocks (1,000 miles) are free; beyond that each mile costs money |
+| Infrastructure | 100 | Each +1 infra costs money; scales with level |
+| Map Blocks | 10 | 1 block = 100 miles; `mapBlocks = floor(land ÷ 100)` |
+
+### Buying Land
+
+Each mile of land beyond the free 1,000 costs money. The cost formula:
+
+- **Base cost:** 500 per level
+- **Tier multipliers:** +5% per 100 levels, +25% per 500 levels, +3× per 1,000 levels
+- **World-average scaling:** Above the world average → cost rises sharply; below average → cost is moderately lower
+- **Currency tax:** A percentage of the base cost is routed to the World Lottery pool (rate varies by currency)
+- **Modifiers:** Government, religion, and relic bonuses/penalties apply (e.g., New Lands Map relic = −25% land cost)
+- **Sell refund:** 50% of the summed per-level cost
+
+### Buying Infrastructure
+
+Each +1 infra follows the same cost structure as land:
+
+- **Base cost:** 500 per level
+- **Tier multipliers:** +5% per 100 levels, +25% per 500 levels, +3× per 1,000 levels
+- **World-average scaling:** Same as land
+- **Currency tax:** Same as land
+- **Modifiers:** Government, religion, and relic bonuses/penalties apply (e.g., Territory Map relic = −25% infra cost)
+- **Sell refund:** 33% of the summed per-level cost
+
+### How Land & Infra Affect Your Nation
+
+| Effect | Formula | Notes |
+|:---|:---|:---|
+| **Population** | Land × Infra × ageFactor × techMult | ageFactor = max(1, days ÷ 30); techMult = 1 + (tech × 0.1) |
+| **Taxable Income** | (Infra ÷ 50) × population × Tech | Used to calculate per-turn tax revenue |
+| **Map Blocks** | floor(Land ÷ 100) | Determines how many territories you can claim on the world map |
+
+**Population starts at 0** and is computed each turn from your land, infra, tech, and nation age. More land and more infra directly increase population, which increases taxable income and tax revenue.
 
 ---
 
