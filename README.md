@@ -955,7 +955,7 @@ The 3×3 grid checks all 8 lines (3 rows, 3 columns, 2 diagonals). Multiple winn
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="assets/images/Colors/red.png" width="48" height="48"> | <img src="assets/images/Colors/red.png" width="48" height="48"> | <img src="assets/images/Colors/red.png" width="48" height="48"> |
+| <img src="assets/images/Colors/red.png" width="64" height="64"> | <img src="assets/images/Colors/red.png" width="64" height="64"> | <img src="assets/images/Colors/red.png" width="64" height="64"> |
 
 **Faction colors available:** Aqua, Black, Blue, Green, Lime, Orange, Pink, Purple, Red, Yellow (10 color icons).
 
@@ -984,13 +984,72 @@ All randomness uses cryptographically secure random — dice faces are server-au
 
 ## 🃏 Tarot Readings
 
-Step outside the ordinary. Get a tarot reading for your nation — choose between the traditional 78-card deck or the playful Cat Arcana deck, and draw a single card, a three-card journey, or a five-card spread. Each reading reveals past, present, and future energies to guide your decisions.
+Step outside the ordinary. Get a tarot reading for your nation — choose between the traditional 78-card deck (Major + Minor Arcana) or the playful Cat Arcana deck (22 Major Arcana cards with cat-themed imagery), and draw a single card, a three-card journey, or a five-card spread. Each reading reveals past, present, and future energies to guide your decisions.
 
-Readings are cryptographically secure — no two are the same, and the cards are drawn without replacement. It's mysticism for the modern ruler.
+**Deck types:** Traditional Tarot (78 cards) | Cat Arcana (22 Major Arcana cards)
 
-**Systems:** [Tarot System](docs/Systems.md) | [Formulas — Other](docs/Formulas.md)
+Readings are cryptographically secure — cards are shuffled with `crypto.randomInt`, drawn without replacement, and each card lands upright or reversed at ~50% probability. No two readings are the same. It's mysticism for the modern ruler.
+
+### Reading Types
+
+| Reading | Cards | Positions | Theme |
+|:---|:---:|:---|:---|
+| **The Moment** | 1 | The Moment | Immediate focus, single message, daily draw |
+| **The Journey** | 3 | Past → Present → Future | Narrative arc, cause → effect → potential |
+| **The Crossroads** | 5 | Present → Challenge → Past → Future → Outcome | Deep dive, decision point, full picture |
+
+Every card shows its name, orientation (upright/reversed), meaning (light or shadow), keywords, a fortune-telling phrase, and questions to ask — plus full card metadata (archetype, numerology, elemental, astrology, mythical/spiritual, and more).
+
+### Traditional Tarot — All 78 Cards
+
+**Major Arcana (22 cards)**
+
+| | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Tarot/cards/m00.jpg" width="64" height="64" alt="The Fool"> | <img src="assets/images/Tarot/cards/m01.jpg" width="64" height="64" alt="The Magician"> | <img src="assets/images/Tarot/cards/m02.jpg" width="64" height="64" alt="The High Priestess"> | <img src="assets/images/Tarot/cards/m03.jpg" width="64" height="64" alt="The Empress"> | <img src="assets/images/Tarot/cards/m04.jpg" width="64" height="64" alt="The Emperor"> | <img src="assets/images/Tarot/cards/m05.jpg" width="64" height="64" alt="The Hierophant"> | <img src="assets/images/Tarot/cards/m06.jpg" width="64" height="64" alt="The Lovers"> |
+| <img src="assets/images/Tarot/cards/m07.jpg" width="64" height="64" alt="The Chariot"> | <img src="assets/images/Tarot/cards/m08.jpg" width="64" height="64" alt="Strength"> | <img src="assets/images/Tarot/cards/m09.jpg" width="64" height="64" alt="The Hermit"> | <img src="assets/images/Tarot/cards/m10.jpg" width="64" height="64" alt="Wheel of Fortune"> | <img src="assets/images/Tarot/cards/m11.jpg" width="64" height="64" alt="Justice"> | <img src="assets/images/Tarot/cards/m12.jpg" width="64" height="64" alt="The Hanged Man"> | <img src="assets/images/Tarot/cards/m13.jpg" width="64" height="64" alt="Death"> |
+| <img src="assets/images/Tarot/cards/m14.jpg" width="64" height="64" alt="Temperance"> | <img src="assets/images/Tarot/cards/m15.jpg" width="64" height="64" alt="The Devil"> | <img src="assets/images/Tarot/cards/m16.jpg" width="64" height="64" alt="The Tower"> | <img src="assets/images/Tarot/cards/m17.jpg" width="64" height="64" alt="The Star"> | <img src="assets/images/Tarot/cards/m18.jpg" width="64" height="64" alt="The Moon"> | <img src="assets/images/Tarot/cards/m19.jpg" width="64" height="64" alt="The Sun"> | <img src="assets/images/Tarot/cards/m20.jpg" width="64" height="64" alt="Judgement"> |
+| <img src="assets/images/Tarot/cards/m21.jpg" width="64" height="64" alt="The World"> | | | | | | |
+
+**Minor Arcana — Cups (14 cards)**
+
+| | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Tarot/cards/c01.jpg" width="64" height="64" alt="Ace of Cups"> | <img src="assets/images/Tarot/cards/c02.jpg" width="64" height="64" alt="Two of Cups"> | <img src="assets/images/Tarot/cards/c03.jpg" width="64" height="64" alt="Three of Cups"> | <img src="assets/images/Tarot/cards/c04.jpg" width="64" height="64" alt="Four of Cups"> | <img src="assets/images/Tarot/cards/c05.jpg" width="64" height="64" alt="Five of Cups"> | <img src="assets/images/Tarot/cards/c06.jpg" width="64" height="64" alt="Six of Cups"> | <img src="assets/images/Tarot/cards/c07.jpg" width="64" height="64" alt="Seven of Cups"> |
+| <img src="assets/images/Tarot/cards/c08.jpg" width="64" height="64" alt="Eight of Cups"> | <img src="assets/images/Tarot/cards/c09.jpg" width="64" height="64" alt="Nine of Cups"> | <img src="assets/images/Tarot/cards/c10.jpg" width="64" height="64" alt="Ten of Cups"> | <img src="assets/images/Tarot/cards/c11.jpg" width="64" height="64" alt="Page of Cups"> | <img src="assets/images/Tarot/cards/c12.jpg" width="64" height="64" alt="Knight of Cups"> | <img src="assets/images/Tarot/cards/c13.jpg" width="64" height="64" alt="Queen of Cups"> | <img src="assets/images/Tarot/cards/c14.jpg" width="64" height="64" alt="King of Cups"> |
+
+**Minor Arcana — Pentacles (14 cards)**
+
+| | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Tarot/cards/p01.jpg" width="64" height="64" alt="Ace of Pentacles"> | <img src="assets/images/Tarot/cards/p02.jpg" width="64" height="64" alt="Two of Pentacles"> | <img src="assets/images/Tarot/cards/p03.jpg" width="64" height="64" alt="Three of Pentacles"> | <img src="assets/images/Tarot/cards/p04.jpg" width="64" height="64" alt="Four of Pentacles"> | <img src="assets/images/Tarot/cards/p05.jpg" width="64" height="64" alt="Five of Pentacles"> | <img src="assets/images/Tarot/cards/p06.jpg" width="64" height="64" alt="Six of Pentacles"> | <img src="assets/images/Tarot/cards/p07.jpg" width="64" height="64" alt="Seven of Pentacles"> |
+| <img src="assets/images/Tarot/cards/p08.jpg" width="64" height="64" alt="Eight of Pentacles"> | <img src="assets/images/Tarot/cards/p09.jpg" width="64" height="64" alt="Nine of Pentacles"> | <img src="assets/images/Tarot/cards/p10.jpg" width="64" height="64" alt="Ten of Pentacles"> | <img src="assets/images/Tarot/cards/p11.jpg" width="64" height="64" alt="Page of Pentacles"> | <img src="assets/images/Tarot/cards/p12.jpg" width="64" height="64" alt="Knight of Pentacles"> | <img src="assets/images/Tarot/cards/p13.jpg" width="64" height="64" alt="Queen of Pentacles"> | <img src="assets/images/Tarot/cards/p14.jpg" width="64" height="64" alt="King of Pentacles"> |
+
+**Minor Arcana — Swords (14 cards)**
+
+| | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Tarot/cards/s01.jpg" width="64" height="64" alt="Ace of Swords"> | <img src="assets/images/Tarot/cards/s02.jpg" width="64" height="64" alt="Two of Swords"> | <img src="assets/images/Tarot/cards/s03.jpg" width="64" height="64" alt="Three of Swords"> | <img src="assets/images/Tarot/cards/s04.jpg" width="64" height="64" alt="Four of Swords"> | <img src="assets/images/Tarot/cards/s05.jpg" width="64" height="64" alt="Five of Swords"> | <img src="assets/images/Tarot/cards/s06.jpg" width="64" height="64" alt="Six of Swords"> | <img src="assets/images/Tarot/cards/s07.jpg" width="64" height="64" alt="Seven of Swords"> |
+| <img src="assets/images/Tarot/cards/s08.jpg" width="64" height="64" alt="Eight of Swords"> | <img src="assets/images/Tarot/cards/s09.jpg" width="64" height="64" alt="Nine of Swords"> | <img src="assets/images/Tarot/cards/s10.jpg" width="64" height="64" alt="Ten of Swords"> | <img src="assets/images/Tarot/cards/s11.jpg" width="64" height="64" alt="Page of Swords"> | <img src="assets/images/Tarot/cards/s12.jpg" width="64" height="64" alt="Knight of Swords"> | <img src="assets/images/Tarot/cards/s13.jpg" width="64" height="64" alt="Queen of Swords"> | <img src="assets/images/Tarot/cards/s14.jpg" width="64" height="64" alt="King of Swords"> |
+
+**Minor Arcana — Wands (14 cards)**
+
+| | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Tarot/cards/w01.jpg" width="64" height="64" alt="Ace of Wands"> | <img src="assets/images/Tarot/cards/w02.jpg" width="64" height="64" alt="Two of Wands"> | <img src="assets/images/Tarot/cards/w03.jpg" width="64" height="64" alt="Three of Wands"> | <img src="assets/images/Tarot/cards/w04.jpg" width="64" height="64" alt="Four of Wands"> | <img src="assets/images/Tarot/cards/w05.jpg" width="64" height="64" alt="Five of Wands"> | <img src="assets/images/Tarot/cards/w06.jpg" width="64" height="64" alt="Six of Wands"> | <img src="assets/images/Tarot/cards/w07.jpg" width="64" height="64" alt="Seven of Wands"> |
+| <img src="assets/images/Tarot/cards/w08.jpg" width="64" height="64" alt="Eight of Wands"> | <img src="assets/images/Tarot/cards/w09.jpg" width="64" height="64" alt="Nine of Wands"> | <img src="assets/images/Tarot/cards/w10.jpg" width="64" height="64" alt="Ten of Wands"> | <img src="assets/images/Tarot/cards/w11.jpg" width="64" height="64" alt="Page of Wands"> | <img src="assets/images/Tarot/cards/w12.jpg" width="64" height="64" alt="Knight of Wands"> | <img src="assets/images/Tarot/cards/w13.jpg" width="64" height="64" alt="Queen of Wands"> | <img src="assets/images/Tarot/cards/w14.jpg" width="64" height="64" alt="King of Wands"> |
+
+### Cat Arcana — All 22 Cards
+
+| | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Tarot/cat%20cards/0. The Fool.png" width="64" height="64" alt="The Fool"> | <img src="assets/images/Tarot/cat%20cards/1. The Magician.png" width="64" height="64" alt="The Magician"> | <img src="assets/images/Tarot/cat%20cards/2. The Priestess.png" width="64" height="64" alt="The Priestess"> | <img src="assets/images/Tarot/cat%20cards/3. The Empress.png" width="64" height="64" alt="The Empress"> | <img src="assets/images/Tarot/cat%20cards/4. The Emperor.png" width="64" height="64" alt="The Emperor"> | <img src="assets/images/Tarot/cat%20cards/5. The Hierophant.png" width="64" height="64" alt="The Hierophant"> | <img src="assets/images/Tarot/cat%20cards/6. The Lovers.png" width="64" height="64" alt="The Lovers"> |
+| <img src="assets/images/Tarot/cat%20cards/7. The Chariot.png" width="64" height="64" alt="The Chariot"> | <img src="assets/images/Tarot/cat%20cards/8. Justice.png" width="64" height="64" alt="Justice"> | <img src="assets/images/Tarot/cat%20cards/9. The Hermit.png" width="64" height="64" alt="The Hermit"> | <img src="assets/images/Tarot/cat%20cards/10. Wheel of Fortune.png" width="64" height="64" alt="Wheel of Fortune"> | <img src="assets/images/Tarot/cat%20cards/11. Strength.png" width="64" height="64" alt="Strength"> | <img src="assets/images/Tarot/cat%20cards/12. The Hanged Man.png" width="64" height="64" alt="The Hanged Man"> | <img src="assets/images/Tarot/cat%20cards/13. Death.png" width="64" height="64" alt="Death"> |
+| <img src="assets/images/Tarot/cat%20cards/14. Temperance.png" width="64" height="64" alt="Temperance"> | <img src="assets/images/Tarot/cat%20cards/15. The Devil.png" width="64" height="64" alt="The Devil"> | <img src="assets/images/Tarot/cat%20cards/16. The Star.png" width="64" height="64" alt="The Star"> | <img src="assets/images/Tarot/cat%20cards/17. The Tower.png" width="64" height="64" alt="The Tower"> | <img src="assets/images/Tarot/cat%20cards/18. The Moon.png" width="64" height="64" alt="The Moon"> | <img src="assets/images/Tarot/cat%20cards/19. The Sun.png" width="64" height="64" alt="The Sun"> | <img src="assets/images/Tarot/cat%20cards/20. Judgement.png" width="64" height="64" alt="Judgement"> |
+| <img src="assets/images/Tarot/cat%20cards/21. The World.png" width="64" height="64" alt="The World"> | | | | | | |
 
 ---
+
 
 ## 🗳️ World Politics — The World Forum
 
@@ -1000,7 +1059,40 @@ The World Forum is where global governance happens. Congress proposes, debates, 
 
 Politics isn't just a sideshow — it's how you exert influence beyond your borders.
 
-**Systems:** [World Forum & Motion Systems](docs/Systems.md) | [Formulas — Map & Zones](docs/Formulas.md)
+### Congress
+
+**10 factions** hold seats in Congress — one minimum seat per faction, plus additional seats proportional to how many members in each faction have built the Broadcasting Network project. Congressional elections run every month (7-day voting period). Only players with Broadcasting Network can vote or run; only players who have constructed the Internet Wonder can vote on world-level motions.
+
+| Body | Requirement | Vote Scope |
+|:---|:---|:---|
+| Congress Representative | Broadcasting Network + elected | Your faction's color motions |
+| World Voter | Internet Wonder | World-wide motions |
+| Congressional Candidate | Broadcasting Network | Faction congressional seat |
+
+**Voting:** Every motion uses For / Against / Abstain. Faction voting runs 24 hours; world voting runs 48 hours. Faction membership must be at least 24 real hours before you can vote.
+
+### Motion Types
+
+| Type | Scope | Who Can Propose | Who Can Vote |
+|:---|:---|:---|:---|
+| Color Motion | One faction only | Any faction member with Broadcasting | Faction members with Broadcasting |
+| World Motion | All factions | Congress representatives with Internet | Players with Internet Wonder |
+| Sanction | Targeted faction | Congress representatives with Internet | Congress representatives with Internet |
+
+**Custom motions:** Congress selects one boost and one penalty from balanced catalogs (e.g., Currency Generation + Inflation, Happiness + Reduced Population Growth). Boost value must equal penalty value — every motion is perfectly balanced.
+
+**Premade motions** include: Experience Surge, Enhanced Energy Recovery, Military Training, Technology Sharing, Infrastructure Push, Faction Defense Alliance, Economic Stimulus, Morale Campaign, Advanced Healthcare, Green Goals, Child Labor Act, New Build Objective, Restoration Act, World Calendar Change, World Rename, Military Size Limits, Tech Sharing Mandate, Environmental Protection, Global Peace Treaty, Anti-Nuclear Mandate/Ban, Anti-Missile Mandate/Ban, Faction Sanctions, World Tax, Heavy Missile Objective, Free Speech Protection, Congressional Term Limits, and more.
+
+### Faction Colors
+
+There are **10 color factions**. Each has a unique name, hex color, and flag icon. The World Congress and World Forum votes are organized around these factions.
+
+| | | | | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Colors/aqua.png" width="64" height="64" alt="Aqua Federation"> | <img src="assets/images/Colors/black.png" width="64" height="64" alt="Black Empire"> | <img src="assets/images/Colors/blue.png" width="64" height="64" alt="Blue Republic"> | <img src="assets/images/Colors/green.png" width="64" height="64" alt="Green Alliance"> | <img src="assets/images/Colors/lime.png" width="64" height="64" alt="Lime Dominion"> | <img src="assets/images/Colors/orange.png" width="64" height="64" alt="Orange Coalition"> | <img src="assets/images/Colors/pink.png" width="64" height="64" alt="Pink Realm"> | <img src="assets/images/Colors/purple.png" width="64" height="64" alt="Purple Sovereignty"> | <img src="assets/images/Colors/red.png" width="64" height="64" alt="Red Confederation"> | <img src="assets/images/Colors/yellow.png" width="64" height="64" alt="Yellow Union"> |
+| **Aqua Federation** (#00BFBF) | **Black Empire** (#1a1a1a) | **Blue Republic** (#0066FF) | **Green Alliance** (#00AA00) | **Lime Dominion** (#7FCC00) | **Orange Coalition** (#FF8C00) | **Pink Realm** (#FF69B4) | **Purple Sovereignty** (#8A2BE2) | **Red Confederation** (#E00000) | **Yellow Union** (#FFD700) |
+
+Faction names can be changed through color-name voting (3-day vote, 2+ name options required). The winning name becomes the faction's official name in the World Congress.
 
 ---
 
@@ -1010,9 +1102,39 @@ You're not playing alone.
 
 Talk to other players in world chat, alliance chat, private messages, or named group rooms. See who's typing, get read receipts, react to messages, and tip money to friends — all from a floating chat bubble that follows you across the game.
 
+**Chat channels:** World Chat (public, all players) | Alliance Chat (alliance members only)
+
+**Conversation types:** Private DMs | Public channels | Alliance chat | Named group rooms (up to 100 participants)
+
+**Messages:** Text, emoji, system, tips, and trades. Max 2,000 characters per message. Attachments up to 10MB. Messages can be edited within 15 minutes of sending. Read receipts track who has read each message. Typing indicators show when someone is composing a reply.
+
+**Group rooms:** Create named rooms, invite participants, rename, archive, mute, or delete (creator only). Message history caps: private 500, public 1000, alliance 500, group 300.
+
+**Chat tips:** Send money directly to other players through chat (minimum $1).
+
+---
+
+### Forum — Posts, Comments, Reactions, Tips
+
 Post on the in-game Forum — create posts, comment with nested replies, react to content, tip other nations money, report harmful content, and receive notifications. Moderators can pin, lock, hide, and unhide posts, and review community reports.
 
-Make allies. Make enemies. Make your voice heard.
+**Post categories:** General Discussion, Game News, Strategy & Tips, Diplomacy & Politics, Military & War, Help & Support, Nation Showcase, Role Play, Alliance Announcements, Nation Announcements, Flex/Brag
+
+**Posts:** Title max 200 characters, content max 10,000 characters, up to 5 images per post (JPEG, PNG, GIF, WebP, 10MB max each).
+
+**Comments:** Max 5,000 characters, up to 3 images per comment, nested replies supported.
+
+**Reactions:** Four reaction types across two groups — users can pick one from each group simultaneously (e.g., Like + LOL):
+- **Sentiment group:** Like | Dislike (mutually exclusive)
+- **Reaction group:** LOL | WTF (mutually exclusive)
+
+Each reaction carries a rating from 1–6, shown through visual stages.
+
+**Tips:** Send money to other users via posts or comments (minimum $1, rate-limited to 20/hour).
+
+**Reports:** Report posts or comments for Spam, Harassment, Harmful Content, Misinformation, or Other. Reports go to moderators with status: pending → reviewed/dismissed/actioned.
+
+**Rate limits:** 10 posts/hour, 30 comments/hour, 20 tips/hour, 10 reports/hour.
 
 ### Forum Reaction Stages
 
@@ -1024,23 +1146,6 @@ Players can react to forum posts with Like, Dislike, LOL, or WTF reactions. Each
 | Dislike | <img src="assets/images/Forum/dislike-1.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-2.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-3.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-4.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-5.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-6.png" width="24" height="24"> |
 | LOL | <img src="assets/images/Forum/lol-1.png" width="24" height="24"> | <img src="assets/images/Forum/lol-2.png" width="24" height="24"> | <img src="assets/images/Forum/lol-3.png" width="24" height="24"> | <img src="assets/images/Forum/lol-4.png" width="24" height="24"> | <img src="assets/images/Forum/lol-5.png" width="24" height="24"> | <img src="assets/images/Forum/lol-6.png" width="24" height="24"> |
 | WTF | <img src="assets/images/Forum/wtf-1.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-2.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-3.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-4.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-5.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-6.png" width="24" height="24"> |
-
-**Systems:** [Chat & Forum Systems](docs/Systems.md)
-
----
-
-## 🎲 World Events & Lottery
-
-The world is unpredictable — and that's by design.
-
-Random events hit nations every turn: economic shifts, disasters, miracles, and population situations where you choose from three options that steer your nation's fate. Diseases break out — national outbreaks that can evolve into global pandemics, or global events that strike multiple nations at once. Pollution, crime, and happiness all shift the odds.
-
-Then there's the World Lottery — a weekly drawing funded by World Bank revenue and nation ticket sales. Buy tickets, pick your numbers, and winners have fourteen days to claim their prizes.
-
-Fortune favors the bold — and the lucky.
-
-**Systems:** [World Events, Lottery & Disease Systems](docs/Systems.md) | [Formulas — Map & Zones](docs/Formulas.md)
-
 ---
 
 ## 🎯 XP Goals & Daily Challenges
@@ -1117,35 +1222,7 @@ Your nation needs tools to keep producing. Pickaxes, shovels, flashlights, drill
 Every equipped item loses durability over time — one point per day, plus extra when you use weapons in war. When durability hits zero, the item breaks and is removed from your inventory. Keep your gear maintained, or replace it before it fails you in the middle of a war.
 
 **Systems:** [Equipment Systems](docs/Systems.md) | [Formulas — Relics & Equipment](docs/Formulas.md)
-
 ---
-
-## 🏆 Awards & Progression
-
-Every action matters.
-
-Earn experience from wars, treaties, research, sports, forum activity, diplomacy, and more. Level up, unlock skill points, and watch your legend grow. Daily, weekly, and monthly goals give you fresh challenges and rewards.
-
-Earn cosmetic awards for bragging rights across all game mechanics — military victories, population milestones, research breakthroughs, government achievements, sports championships, forum activity, and diplomatic triumphs. They don't give gameplay bonuses, but they show the world what you've accomplished.
-
-Your legacy is measured in more than just land and money.
-
-**Systems:** [XP Goals & Award Systems](docs/Systems.md) | [Entities — Award System](docs/Entities.md) | [Formulas — Player Progression](docs/Formulas.md)
-
----
-
-## Your Player Character
-
-You are more than a nation — you are a person.
-
-Your Player entity tracks your account progression: levels, experience, skill point allocation, legendary prestige, energy, and intuition. You're separate from any single nation you control, and your identity persists across your journey. Combat calculation helpers support your military endeavors, and your skills grow as you play.
-
-You are the constant in a changing world.
-
-**Entities:** [Player](docs/Entities.md) | [Formulas — Player Progression](docs/Formulas.md)
-
----
-
 ## World State
 
 Your nation is one piece of a living world.
