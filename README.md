@@ -845,9 +845,142 @@ Your nation can host its own casino, right in the heart of your capital. Spin th
 
 Every wager feeds into the World Bank lottery pool — your losses and wins ripple into the same pot that other nations draw from. It's gambling with global consequences, not just a side game.
 
-**Systems:** [Casino Systems](docs/Systems.md) | [Entities — Casino](docs/Entities.md) | [Formulas — Casino](docs/Formulas.md)
+**Systems:** [Casino Systems](docs/Systems.md#2-casino-systems) | [Entities — Casino](docs/Entities.md#casino) | [Formulas — Casino](docs/Formulas.md#casino)
+
+### Card Sets
+
+Choose how your cards look at the blackjack table. Six themed decks are available — pick your favorite in settings:
+
+| Card Set | Preview |
+|:---|:---|
+| **Artistic** | <img src="assets/images/Cards/Artistic/heart_0013.png" width="48" height="64"> |
+| **Classic** | <img src="assets/images/Cards/Classic/Hearts/King-Of-Hearts.png" width="48" height="64"> |
+| **Dark** | <img src="assets/images/Cards/Dark/K-H.png" width="48" height="64"> |
+| **Light** | <img src="assets/images/Cards/Light/K-H.png" width="48" height="64"> |
+| **Off-White** | <img src="assets/images/Cards/Off-White/K-H.png" width="48" height="64"> |
+| **White & Red** | <img src="assets/images/Cards/White & Red tinted/king_hearts.png" width="48" height="64"> |
+
+Default card set: **White & Red tinted**. Card art is rendered client-side; the server deals logical cards (suit + rank only) and never reveals the hole card or remaining shoe.
+
+### Sovereign Wheel
+
+One free spin per real day. The wheel has **152 slices** — all equal probability (1/152 each). **8 "bad" slices** are fixed at cardinal positions; the remaining **144 slices are reshuffled daily at UTC midnight**.
+
+Winning a slice grants **credits** (not instant items). Credits stack and are redeemed at purchase time — the money/resource cost is waived for the credited amount, but all other requirements (tech, capacity, prerequisites, population, nuclear ban) still apply.
+
+**Prize categories:** Free Bills (1–3 days), Cash ($5M–$100M), Keys (Frontier→Skeleton), Chests (Frontier Cache→Sovereign Treasury), Free Project, Wonder Cooldown Reset, Raw & Manufactured Resources, Food & Water (11 types × 3 tiers), Free Land/Infra (5% of current), Free Military Units (7 types × 3 tiers), Tech Levels (5/10/25), Happiness Boosts (5/10/20 × 1/2/3 days), Instant Resource Finish, Population Increase (5%).
+
+**Bad slices:** 25%/50%/75%/100% holdings lost, Religious Schism, Government Overthrow, Military Purge, Population Plague.
+
+The result is determined server-side before the animation begins. Realistic wheel physics with deceleration and stopper bouncing — it is not possible to time your click to influence the result.
+
+### Blackjack
+
+Standard blackjack against a dealer, server-side with cryptographically secure shuffling. **Bet range:** $100 minimum, $100,000 maximum per hand.
+
+**Payouts:** Win 1:1 (+bet), Blackjack 3:2 (+1.5×bet), Push (0), Loss (−bet), Surrender (−0.5×bet). Insurance up to 50% of bet pays 2:1.
+
+**Actions:** Hit, Stand, Double Down, Split pairs, Surrender. Dealer hits soft 17. 3-deck shoe (156 cards). 6 seats per table.
+
+| Outcome | Net result |
+|:---|:---|
+| Win (1:1) | +bet |
+| Blackjack (3:2) | +1.5× bet |
+| Push | 0 |
+| Loss | −bet |
+| Surrender | −0.5× bet |
+
+Bets go into the World Bank lottery pool on loss; wins are paid from the pool.
+
+### Keno — National Pet Lottery
+
+Pick up to 10 pets from a pool of **103 pet icons**. Your 10th pick is the Multiplier Pet. The house draws 20 pets (2 of which are Multiplier Draws). Match count determines payout.
+
+**Pet icon pool** (all 103 unique pets):
+
+| | | | | | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Pets/Axolotl.png" width="24" height="24"> | <img src="assets/images/Pets/Anteater.png" width="24" height="24"> | <img src="assets/images/Pets/Ant.png" width="24" height="24"> | <img src="assets/images/Pets/Alligator.png" width="24" height="24"> | <img src="assets/images/Pets/Badger.png" width="24" height="24"> | <img src="assets/images/Pets/Bat.png" width="24" height="24"> | <img src="assets/images/Pets/Beaver.png" width="24" height="24"> | <img src="assets/images/Pets/Bee.png" width="24" height="24"> | <img src="assets/images/Pets/Beetle.png" width="24" height="24"> | <img src="assets/images/Pets/Bison.png" width="24" height="24"> |
+| <img src="assets/images/Pets/BlueTang.png" width="24" height="24"> | <img src="assets/images/Pets/Camel.png" width="24" height="24"> | <img src="assets/images/Pets/Cardinal.png" width="24" height="24"> | <img src="assets/images/Pets/Cat.png" width="24" height="24"> | <img src="assets/images/Pets/Centipede.png" width="24" height="24"> | <img src="assets/images/Pets/Cheetah.png" width="24" height="24"> | <img src="assets/images/Pets/Chicken.png" width="24" height="24"> | <img src="assets/images/Pets/Clownfish.png" width="24" height="24"> | <img src="assets/images/Pets/Cow.png" width="24" height="24"> | <img src="assets/images/Pets/Crab.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Crow.png" width="24" height="24"> | <img src="assets/images/Pets/Deer.png" width="24" height="24"> | <img src="assets/images/Pets/Dog.png" width="24" height="24"> | <img src="assets/images/Pets/Dolphin.png" width="24" height="24"> | <img src="assets/images/Pets/Duck.png" width="24" height="24"> | <img src="assets/images/Pets/Eagle.png" width="24" height="24"> | <img src="assets/images/Pets/Elephant.png" width="24" height="24"> | <img src="assets/images/Pets/Emu.png" width="24" height="24"> | <img src="assets/images/Pets/Firefly.png" width="24" height="24"> | <img src="assets/images/Pets/Fox.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Frog.png" width="24" height="24"> | <img src="assets/images/Pets/Giraffe.png" width="24" height="24"> | <img src="assets/images/Pets/Goat.png" width="24" height="24"> | <img src="assets/images/Pets/Goose.png" width="24" height="24"> | <img src="assets/images/Pets/Gorilla.png" width="24" height="24"> | <img src="assets/images/Pets/Grizzly.png" width="24" height="24"> | <img src="assets/images/Pets/Hamster.png" width="24" height="24"> | <img src="assets/images/Pets/Hedgehog.png" width="24" height="24"> | <img src="assets/images/Pets/Hippo.png" width="24" height="24"> | <img src="assets/images/Pets/Horse.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Hummingbird.png" width="24" height="24"> | <img src="assets/images/Pets/Iguana.png" width="24" height="24"> | <img src="assets/images/Pets/Jellyfish.png" width="24" height="24"> | <img src="assets/images/Pets/Jaguar.png" width="24" height="24"> | <img src="assets/images/Pets/Kangaroo.png" width="24" height="24"> | <img src="assets/images/Pets/Kiwi.png" width="24" height="24"> | <img src="assets/images/Pets/Koala.png" width="24" height="24"> | <img src="assets/images/Pets/Lemur.png" width="24" height="24"> | <img src="assets/images/Pets/Ladybug.png" width="24" height="24"> | <img src="assets/images/Pets/Mantis.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Monkey.png" width="24" height="24"> | <img src="assets/images/Pets/Mouse.png" width="24" height="24"> | <img src="assets/images/Pets/Octopus.png" width="24" height="24"> | <img src="assets/images/Pets/Orangutan.png" width="24" height="24"> | <img src="assets/images/Pets/Orca.png" width="24" height="24"> | <img src="assets/images/Pets/Ostrich.png" width="24" height="24"> | <img src="assets/images/Pets/Otter.png" width="24" height="24"> | <img src="assets/images/Pets/Owl.png" width="24" height="24"> | <img src="assets/images/Pets/Panda.png" width="24" height="24"> | <img src="assets/images/Pets/Parrot.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Peacock.png" width="24" height="24"> | <img src="assets/images/Pets/Pelican.png" width="24" height="24"> | <img src="assets/images/Pets/Penguin.png" width="24" height="24"> | <img src="assets/images/Pets/Pig.png" width="24" height="24"> | <img src="assets/images/Pets/Pigeon.png" width="24" height="24"> | <img src="assets/images/Pets/Platypus.png" width="24" height="24"> | <img src="assets/images/Pets/PolarBear.png" width="24" height="24"> | <img src="assets/images/Pets/Pufferfish.png" width="24" height="24"> | <img src="assets/images/Pets/Rabbit.png" width="24" height="24"> | <img src="assets/images/Pets/Raccoon.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Ram.png" width="24" height="24"> | <img src="assets/images/Pets/Rat.png" width="24" height="24"> | <img src="assets/images/Pets/RedPanda.png" width="24" height="24"> | <img src="assets/images/Pets/Reindeer.png" width="24" height="24"> | <img src="assets/images/Pets/Rhino.png" width="24" height="24"> | <img src="assets/images/Pets/Salmon.png" width="24" height="24"> | <img src="assets/images/Pets/Scorpion.png" width="24" height="24"> | <img src="assets/images/Pets/Seahorse.png" width="24" height="24"> | <img src="assets/images/Pets/Seal.png" width="24" height="24"> | <img src="assets/images/Pets/Shark.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Sheep.png" width="24" height="24"> | <img src="assets/images/Pets/Shrimp.png" width="24" height="24"> | <img src="assets/images/Pets/Skunk.png" width="24" height="24"> | <img src="assets/images/Pets/Sloth.png" width="24" height="24"> | <img src="assets/images/Pets/Snail.png" width="24" height="24"> | <img src="assets/images/Pets/Snake.png" width="24" height="24"> | <img src="assets/images/Pets/Spider.png" width="24" height="24"> | <img src="assets/images/Pets/Squirrel.png" width="24" height="24"> | <img src="assets/images/Pets/Starfish.png" width="24" height="24"> | <img src="assets/images/Pets/Stingray.png" width="24" height="24"> |
+| <img src="assets/images/Pets/SugarGlider.png" width="24" height="24"> | <img src="assets/images/Pets/Tiger.png" width="24" height="24"> | <img src="assets/images/Pets/Toucan.png" width="24" height="24"> | <img src="assets/images/Pets/Turkey.png" width="24" height="24"> | <img src="assets/images/Pets/Turtle.png" width="24" height="24"> | <img src="assets/images/Pets/Walrus.png" width="24" height="24"> | <img src="assets/images/Pets/Whale.png" width="24" height="24"> | <img src="assets/images/Pets/Wolf.png" width="24" height="24"> | <img src="assets/images/Pets/Yak.png" width="24" height="24"> | <img src="assets/images/Pets/Zebra.png" width="24" height="24"> |
+| <img src="assets/images/Pets/Leopard.png" width="24" height="24"> | <img src="assets/images/Pets/Lion.png" width="24" height="24"> | <img src="assets/images/Pets/Llama.png" width="24" height="24"> |
+
+**Ticket cost:** $100,000. Maximum 25 tickets per drawing per nation.
+
+**Payout table** (multipliers of wager):
+
+| Matches | 1–9 picks | 10 picks | 10 picks + Multiplier hit |
+|:---|:---|:---|:---|
+| 0 | ×0 | ×0 | ×0.5 |
+| 1 | ×0 | ×0 | ×1.0 |
+| 2 | ×0.5 | ×1 | ×2 |
+| 3 | ×2 | ×3 | ×6 |
+| 4 | ×10 | ×15 | ×30 |
+| 5 | ×50 | ×75 | ×150 |
+| 6 | ×200 | ×300 | ×600 |
+| 7 | ×1,000 | ×1,500 | ×3,000 |
+| 8 | ×5,000 | ×7,500 | ×15,000 |
+| 9 | ×25,000 | ×50,000 | ×100,000 |
+| 10 (Jackpot) | — | 25% of pool | 50% of pool |
+
+Jackpot (match 10) pays a percentage of the World Bank lottery pool. Prizes must be claimed within **14 days**.
+
+### Scratch-Off Cards
+
+Ten card types, each with different icon sets, grid sizes, win conditions, and prize multipliers. Generated daily — buy, scratch, and claim instantly.
+
+| Card Type | Cost | Grid | Win Condition | Win Chance | Max Prize |
+|:---|:---|:---|:---|:---|:---|
+| Resources (Raw, Tier 1) | $100 | 3×3 | Match 3 in a line | ~8.6% | $100 |
+| Resources (Stage 1, Tier 2) | $250 | 3×3 | Match 3 in a line | ~8.6% | $500 |
+| Resources (Stage 2, Tier 3) | $500 | 3×3 | Match 3 in a line | ~8.6% | $2,500 |
+| Resources (Stage 3, Tier 4) | $1,000 | 3×3 | Match 3 in a line | ~8.6% | $15,000 |
+| Resources (Manufactured, Tier 5) | $2,500 | 3×3 | Match 3 in a line | ~8.6% | $125,000 |
+| Pets | $50 | 1×3 | Match 2 identical | ~19.4% | $75 |
+| Bricks | $200 | 1×3 | Match 3 identical | ~4.1% | $2,000 |
+| Factions | $300 | 1×3 | Match 3 identical | ~9.0% | $900 |
+| National Beliefs | $500 | 3×3 | 2 religions + 2 governments anywhere | ~12.5% | $10,000 |
+| National Needs | $500 | 3×3 | 2 foods + 2 waters anywhere | ~13.6% | $7,500 |
+
+The 3×3 grid checks all 8 lines (3 rows, 3 columns, 2 diagonals). Multiple winning lines stack payouts.
+
+**Factions card example (winning 1×3 grid — 3 identical color faction flags):**
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="assets/images/Colors/red.png" width="48" height="48"> | <img src="assets/images/Colors/red.png" width="48" height="48"> | <img src="assets/images/Colors/red.png" width="48" height="48"> |
+
+**Faction colors available:** Aqua, Black, Blue, Green, Lime, Orange, Pink, Purple, Red, Yellow (10 color icons).
+
+### Gambler's Dice
+
+Live multiplayer craps-style dice table. Multiple players join seats, place bets on a shared dice roll, and the house resolves all bets against the World Bank lottery pool. Supports player-vs-player backing bets with house rake, and a progressive jackpot pool.
+
+**Dice faces — "1" on each die type and color:**
+
+| Die Type | Black | Blue | Green | Purple | Red | White | Yellow |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **D4** | <img src="assets/images/Dice/D4/d4_black_1.png" width="24" height="24"> | <img src="assets/images/Dice/D4/d4_blue_1.png" width="24" height="24"> | <img src="assets/images/Dice/D4/d4_green_1.png" width="24" height="24"> | <img src="assets/images/Dice/D4/d4_purple_1.png" width="24" height="24"> | <img src="assets/images/Dice/D4/d4_red_1.png" width="24" height="24"> | <img src="assets/images/Dice/D4/d4_white_1.png" width="24" height="24"> | <img src="assets/images/Dice/D4/d4_yellow_1.png" width="24" height="24"> |
+| **D6** | <img src="assets/images/Dice/D6/d6_black_1.png" width="24" height="24"> | <img src="assets/images/Dice/D6/d6_blue_1.png" width="24" height="24"> | <img src="assets/images/Dice/D6/d6_green_1.png" width="24" height="24"> | <img src="assets/images/Dice/D6/d6_purple_1.png" width="24" height="24"> | <img src="assets/images/Dice/D6/d6_red_1.png" width="24" height="24"> | <img src="assets/images/Dice/D6/d6_white_1.png" width="24" height="24"> | <img src="assets/images/Dice/D6/d6_yellow_1.png" width="24" height="24"> |
+| **D8** | <img src="assets/images/Dice/D8/d8_black_1.png" width="24" height="24"> | <img src="assets/images/Dice/D8/d8_blue_1.png" width="24" height="24"> | <img src="assets/images/Dice/D8/d8_green_1.png" width="24" height="24"> | <img src="assets/images/Dice/D8/d8_purple_1.png" width="24" height="24"> | <img src="assets/images/Dice/D8/d8_red_1.png" width="24" height="24"> | <img src="assets/images/Dice/D8/d8_white_1.png" width="24" height="24"> | <img src="assets/images/Dice/D8/d8_yellow_1.png" width="24" height="24"> |
+| **D12** | <img src="assets/images/Dice/D12/d12_black_1.png" width="24" height="24"> | <img src="assets/images/Dice/D12/d12_blue_1.png" width="24" height="24"> | <img src="assets/images/Dice/D12/d12_green_1.png" width="24" height="24"> | <img src="assets/images/Dice/D12/d12_purple_1.png" width="24" height="24"> | <img src="assets/images/Dice/D12/d12_red_1.png" width="24" height="24"> | <img src="assets/images/Dice/D12/d12_white_1.png" width="24" height="24"> | <img src="assets/images/Dice/D12/d12_yellow_1.png" width="24" height="24"> |
+| **D20** | <img src="assets/images/Dice/D20/d20_black_1.png" width="24" height="24"> | <img src="assets/images/Dice/D20/d20_blue_1.png" width="24" height="24"> | <img src="assets/images/Dice/D20/d20_green_1.png" width="24" height="24"> | <img src="assets/images/Dice/D20/d20_purple_1.png" width="24" height="24"> | <img src="assets/images/Dice/D20/d20_red_1.png" width="24" height="24"> | <img src="assets/images/Dice/D20/d20_white_1.png" width="24" height="24"> | <img src="assets/images/Dice/D20/d20_yellow_1.png" width="24" height="24"> |
+
+**Die sizes:** D4, D6, D8, D12, D20 (1–5 dice per roll). **Bet types:** Pass, Don't Pass, Exact, High, Low, Odd, Even, Range, Field, Any Craps, Hardway, Match Any, Sum Exact, Sum Range, Jackpot.
+
+**Tables:** 1–6 seats, configurable min/max bets. Pass/Don't Pass are multi-roll craps (establish a point on come-out roll, resolve on point hit or 7-out). Single-roll bets resolve every roll. Jackpot bet pays from the progressive jackpot pool.
+
+All randomness uses cryptographically secure random — dice faces are server-authoritative.
 
 ---
+
 
 ## 🃏 Tarot Readings
 
