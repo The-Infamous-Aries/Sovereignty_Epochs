@@ -149,10 +149,8 @@ class EconomySystem {
         if (window.Nation && !window.Nation.currencyBalances) {
             window.Nation.currencyBalances = {};
             CURRENCY_KEYS.forEach(key => {
-                window.Nation.currencyBalances[key] = 0;
+                window.Nation.currencyBalances[key] = 100000;
             });
-            // Start with some epoch (base currency)
-            window.Nation.currencyBalances.epoch = 10000;
             if (!window.Nation.currency) {
                 window.Nation.currency = 'epoch';
             }

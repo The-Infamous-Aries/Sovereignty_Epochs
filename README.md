@@ -712,21 +712,59 @@ Each +1 infra follows the same cost structure as land:
 
 Knowledge is power — and in this game, it's funded.
 
-Fund research projects from your Laboratory income. Each project has a cost in research points, and your labs divert a percentage of your revenue until the goal is met. There are no timers, no waiting for days to pass — progress is measured in research points, and you control the pace.
+Research is how your nation advances through the ages, unlocking stronger military technology, a richer economy, better public health, and cheaper infrastructure. Every technology you complete gives your nation permanent bonuses that compound over time.
 
-Unlock technologies across economy, healthcare, war, and production categories. Each technology has costs, effects, prerequisites, and unlocks that reshape what your nation can do. The more you research, the further ahead of the competition you pull.
+### How Research Works
 
-**Systems:** [Research System](docs/Systems.md) | [Entities — Technology](docs/Entities.md) | [Formulas — Buildings & Research](docs/Formulas.md)
+You don't research with a timer — you research with **research points**. Build **Laboratories** (the `researchLab` improvement), and each lab diverts **2.5% of your nation's tax revenue per turn** into research funding. You can stack up to **4 labs** (10% total). Progress flows automatically each turn until a project's point goal is reached — no waiting, no timers, you control the pace.
+
+Only **one research project can be active at a time**. Build the **Great Library** wonder to add a second research slot.
+
+Labs come with a cost: each lab generates **+5 pollution and +5 disease per turn**. The **Advanced Research Institute** project improves lab efficiency to 3.5% per lab but adds a little more pollution and disease. The **Grand Research Academy** wonder (requires the institute project) adds another +1.5% per lab. The **Environmental Research Complex** wonder cuts lab pollution and disease by 50%.
+
+### Three Research Categories
+
+| Category | What It Unlocks |
+|:---|---|
+| **Economy** | Tax revenue, trade, land and infrastructure costs, income growth, crime reduction |
+| **Healthcare** | Disease resistance, population health, cure costs, energy and intuition skills, population growth |
+| **Military** | Attack, defense, aim, critical damage, unit cost and upkeep reductions, missile and nuke damage |
+
+Each category spans **12 tiers** of technology, from tier 1 (primitive tools, barter, basic weapons) to tier 12 (quantum finance, cyber warfare, consciousness medicine, post-scarcity economics). Your nation's **tech level** (1–12) gates which projects you can start — you must reach the required tech level before a project becomes available.
+
+Projects also have **prerequisites** — completing earlier technologies in a chain unlocks the next. You can cancel an active project at any time and get **50% of your invested points back**, but only one project runs at once.
+
+### What Research Gives You
+
+Completed research effects are permanent and stack across your nation. Depending on the category and tier, research can boost:
+
+- **Combat:** attack power, defense, aim, critical chance/damage, block/parry, missile and nuke damage
+- **Units:** soldier, tank, aircraft, and ship cost reductions, upkeep reductions, and effectiveness boosts
+- **Economy:** taxable income, tax efficiency, land and infrastructure cost reductions, upkeep reductions, population growth
+- **Healthcare:** disease resistance, disease level reduction, cure cost reduction, health bonuses
+- **Player skills:** energy skill bonus, intuition skill bonus
+
+### Research & Tech Awards
+
+As your nation's research library grows, you earn awards for milestones:
+
+- **Atomic Age / Future Tech / Scientific Powerhouse / Tech Singularity** — for researching 50%, 65%, 80%, and 95% of all available technologies
+- **Scholar / Literate / Enlightened / Wise Nation** — for reaching 50%, 65%, 80%, and 95% literacy rate
+- **Researcher → Tech God** — for purchasing 250 up to 5,000 technologies
+
+Build your labs, pick your first project, and watch your nation pull ahead of the world — one discovery at a time.
 
 ---
 
-## 🏈 Sports Leagues
+## 🤼 Leagues & Promotions
 
 War isn't the only arena where champions are made.
 
-Own basketball, hockey, soccer, or football teams — one per nation per sport. Your teams draw directly from your nation's treasury for salaries, upgrades, and contracts. Draft players from global draft boards, build stadiums, train athletes, manage injuries, and compete in leagues and tournaments across seasons.
+### Sports Leagues
 
-Build a Wrestling Arena wonder and suddenly you're not just a nation — you're a sports powerhouse with fans, revenue, and championships to chase.
+Own basketball, hockey, soccer, or football teams — one per nation per sport. A team costs **$10,000,000** to create and is unlocked by building the matching **Stadium Wonder** (Basketball Stadium, Hockey Stadium, Soccer Stadium, or Football Stadium). Teams draw directly from your nation's treasury for salaries, upgrades, and contracts. Draft players from global draft boards, build stadiums, train athletes, manage injuries, and compete in leagues and tournaments across seasons.
+
+Teams start empty (no auto-roster) with 0 fans. You set starters and subs, sign and release players, train attributes with nation currency, and extend contracts (1–5 seasons). Max roster is 40 players. AI-run teams fill out leagues and auto-manage their rosters so competition stays balanced.
 
 ### Sports Types
 
@@ -737,21 +775,67 @@ Build a Wrestling Arena wonder and suddenly you're not just a nation — you're 
 | <img src="assets/images/Sports/hockey.png" width="32" height="32"> | Hockey | <img src="assets/images/Sports/hockey-trophy.png" width="24" height="24"> | <img src="assets/images/Sports/world-hockey.png" width="24" height="24"> |
 | <img src="assets/images/Sports/soccer.png" width="32" height="32"> | Soccer | <img src="assets/images/Sports/soccer-trophy.png" width="24" height="24"> | <img src="assets/images/Sports/world-soccer.png" width="24" height="24"> |
 
-**Systems:** [Sports Systems](docs/Systems.md) | [Entities — Team](docs/Entities.md) | [Formulas — Sports & Wrestling](docs/Formulas.md)
+**Leagues:** 2–40 teams per league, with 2–8 sides (default East/West). Leagues run on a global synchronized clock.
 
----
+**Season cycle:** Registration (7 days) → Draft (7 days) → Active (30 days, one game per team per day) → League Championship (up to 21 days, best-of-5 rounds, finals best-of-7) → World Championship (league champions compete globally) → Offseason (14 days).
 
-## 🤼 Wrestling Promotions
+**Stadium upgrades** (levels 0–10): Seating, Gym, Medical Center, Youth Academy, Fan Experience, Concessions, Technology Center. Technology Center requires nation tech level = `level × 100`.
 
-Step into the spotlight.
+**Draft:** Each sport has a global draft board. Players generate across five demographics (Teen to Older), with older players starting with higher base skills. Players retire and regenerate, keeping the draft ever-changing.
 
-Build a Wrestling Arena wonder, and you unlock the ability to run your own wrestling promotion. Book weekly shows, monthly pay-per-views, and quarterly Mass Pay-Per-Views — the biggest events on the calendar. Manage wrestler rosters, contracts, injuries, rivalries, and championships. Generate wrestlers with unique names, signatures, finishers, and personas.
+**Betting:** Sports Betting project required to place bets on matches (1–1,000,000 per bet). Team owners cannot bet on their own matches.
 
-This isn't a sideshow. It's a full entertainment empire within your nation, complete with rival promotions and a draft system that feeds fresh talent into your ranks.
+### Wrestling Promotions
 
-Put on a show the world will remember.
+Build a **Wrestling Arena** wonder to run your own wrestling promotion. Book weekly shows, monthly pay-per-views, and quarterly Mass Pay-Per-Views — the biggest events on the calendar. Manage wrestler rosters, contracts, injuries, rivalries, and championships. Generate wrestlers with unique names, signatures, finishers, and personas.
 
-**Systems:** [Wrestling Systems](docs/Systems.md) | [Formulas — Sports & Wrestling](docs/Formulas.md)
+Wrestling skills are completely independent of sports player skills.
+
+**Weekly shows:** Max 4 matches. Booking closes 1 day before airing day. Airing day can be changed once per 14 days.
+
+**Monthly PPV:** Replaces the weekly show once per month, up to 6 matches.
+
+**Quarterly Mass PPV:** Cross-nation, globally synced event every 90 days. Register a wrestler (optionally with a title on the line) to compete.
+
+**Match types:** Singles, Tag Team, Tricky Trio, Fatal Four.
+
+**Stipulations:** 1 Fall, 2 of 3 Falls, Ladder, Table, Cage, Deathmatch, First Blood, Last Man Standing, Ironman, Submission Only, Knockout, No Count Out, No DQ, Insanity.
+
+**Arena upgrades** (levels 0–10): Seating, Gym, Medical Center, Youth Academy, Fan Experience, Concessions, Technology Center. Base costs: Seating $1M, Gym $2M, Medical Center $3M, Youth Academy $2.5M, Fan Experience $1.5M, Concessions $2M, Technology Center $5M. Technology Center also requires nation tech = `level × 100`. Cost formula: `floor(baseCost × 1.5^(level − 1))`.
+
+#### Wrestling Titles
+
+Titles unlock based on your promotion's max fan count as a percentage of population:
+
+| Icon | Title | Gender | Division | Unlock Threshold |
+|:---:|---|---|---|---|
+| <img src="assets/images/Wrestling/insanity.png" width="24" height="24"> | **Insanity Championship** | Intergender | Insanity | 10% fans |
+| <img src="assets/images/Wrestling/mens-midcard.png" width="24" height="24"> | **Men's Mid-Card Championship** | Men | Mid-Card | 25% fans |
+| <img src="assets/images/Wrestling/womens-midcard.png" width="24" height="24"> | **Women's Mid-Card Championship** | Women | Mid-Card | 25% fans |
+| <img src="assets/images/Wrestling/mens-tagteam.png" width="24" height="24"> | **Men's Tag-Team Championship** | Men | Tag Team | 33% fans |
+| <img src="assets/images/Wrestling/womens-tagteam.png" width="24" height="24"> | **Women's Tag-Team Championship** | Women | Tag Team | 33% fans |
+| <img src="assets/images/Wrestling/mens-world.png" width="24" height="24"> | **Men's World Championship** | Men | World | 50% fans |
+| <img src="assets/images/Wrestling/womens-world.png" width="24" height="24"> | **Women's World Championship** | Women | World | 50% fans |
+
+Title match rules:
+- Singles titles can only be defended in singles matches
+- Tag team titles can only be defended in tag team matches
+- Insanity title requires the Insanity stipulation
+- Ladder stipulation requires a title on the line
+- Wrestlers cannot hold opposing-gender titles
+
+**Championship fan multipliers:** World titles ×1.5, Mid-Card ×1.2, Tag Team ×1.1, Insanity ×1.1
+
+**Match grade:** 0.0–5.0 stars based on wrestler stats, match type, stipulation, title prestige, featured match bonus, morale, happiness, and random variance.
+
+| Match Type | Teams | Description |
+|:---|:---|---|
+| Singles | 1v1 | One wrestler vs one wrestler |
+| Tag Team | 2v2 | Two teams of two wrestlers |
+| Tricky Trio | 3v3 | Three wrestlers per team |
+| Fatal Four | 4-way | Four wrestlers, every wrestler for themselves |
+
+**Match modifiers:** Deathmatch (×1.5), Ladder (×1.3), Insanity (×1.2), Cage (×1.1), Table (×1.1), and more affect fan gain and match grade.
 
 ---
 
