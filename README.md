@@ -1148,15 +1148,75 @@ Players can react to forum posts with Like, Dislike, LOL, or WTF reactions. Each
 | WTF | <img src="assets/images/Forum/wtf-1.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-2.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-3.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-4.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-5.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-6.png" width="24" height="24"> |
 ---
 
-## 🎯 XP Goals & Daily Challenges
+## 👑 Ruler & XP
 
-Every day brings a fresh list of things to do. The XP Goals system hands you ten daily goals, ten weekly goals, and ten monthly goals — everything from declaring wars and proposing treaties to training soldiers and researching technology. Complete seven out of ten in any period, and you earn a streak bonus that grows the longer you keep it up.
+You are more than a nation — you are the Ruler behind it. Your Player identity persists across every nation you control, tracking levels, experience, skills, energy, intuition, and legendary prestige.
 
-Daily goals reset every day. Weekly goals reset every week. Monthly goals reset every month. Miss a day? Your streak resets, but the next list is always waiting with new objectives and fresh XP rewards.
+### Leveling & Legendary Prestige
 
-Streaks don't just give XP — they also grant **chests**. Complete 7 out of 10 daily goals, and you earn a chest key. Keep the streak alive across weeks and months, and those keys add up to rarer chests filled with better gear. The more consistent you are, the better your loot gets.
+Gain XP from wars, treaties, research, building, sports, forum activity, diplomacy, casino games, and daily logins. Every level costs more XP than the last, scaling with your legendary level.
 
-**Systems:** [XP Goals System](docs/Systems.md) | [Formulas — Player Progression](docs/Formulas.md)
+**70 levels per legendary cycle.** When you reach level 70 you may voluntarily **Go Legendary** — this resets your level to 1, increments your legendary level, and awards +1 permanent legendary skill point. Your skill levels reset, but legendary bonus points are kept forever. You can go legendary as many times as you want, growing more powerful each cycle.
+
+**Energy & Intuition:** You start with 100 energy and 100 intuition. Energy powers your daily actions (regenerates 10% per hour). Intuition fuels missile, nuke, and spy operations (regenerates 10% per hour). Both increase as you level up the corresponding skills.
+
+---
+
+### Ruler Skills
+
+Spend skill points across **16 skills** in four categories. Each skill has 10 levels. Leveling up costs 1→2→3→...→10 points per level (55 total to max one skill). You earn ~228 skill points per legendary cycle — enough to fully max exactly 4 of the 16 skills, with points left over for a 5th.
+
+| Skill | Icon | Category | Per Level | Max Value | Description |
+|:---|:---|:---|:---:|:---:|:---|
+| Attack | <img src="assets/images/Skills/attack.png" width="24" height="24"> | Combat | +75 | 750 | Raw offensive power added to every combat action. |
+| Defense | <img src="assets/images/Skills/defense.png" width="24" height="24"> | Combat | +75 | 750 | Damage reduction applied before each hit lands. |
+| Block | <img src="assets/images/Skills/block.png" width="24" height="24"> | Combat | +50 | 500 | Flat damage negated when a block triggers. |
+| Evade | <img src="assets/images/Skills/evade.png" width="24" height="24"> | Combat | +5% | 50% | Chance to skip energy/intuition cost on actions. |
+| Aim | <img src="assets/images/Skills/aim.png" width="24" height="24"> | Combat | +5% | 50% | Increases hit accuracy, reducing miss chance. |
+| Critical Chance | <img src="assets/images/Skills/critical-chance.png" width="24" height="24"> | Combat | +5% | 50% | Probability of landing a critical hit each attack. |
+| Critical Damage | <img src="assets/images/Skills/critical-damage.png" width="24" height="24"> | Combat | +40% | 400% | Percent multiplier on critical hit damage roll. |
+| Parry | <img src="assets/images/Skills/parry.png" width="24" height="24"> | Combat | +50 | 500 | Chance to parry an incoming attack, negating damage. |
+| Discipline | <img src="assets/images/Skills/discipline.png" width="24" height="24"> | Combat | +2.5% | 25% | Increases military unit max caps and reduces purchase cost. |
+| Luck | <img src="assets/images/Skills/luck.png" width="24" height="24"> | Passive | +3 | 30 | Chance to trigger a luck boost on combat actions. |
+| Energy | <img src="assets/images/Skills/energy.png" width="24" height="24"> | Resource | +10 | 100 | Maximum action energy available each turn/day. |
+| Intuition | <img src="assets/images/Skills/intuition.png" width="24" height="24"> | Resource | +5 | 50 | Pool for launching missile, nuke, and spy operations. |
+| Taxation | <img src="assets/images/Skills/taxation.png" width="24" height="24"> | Economy | +3.5% | 35% | Increases effective tax revenue collected per cycle. |
+| Production | <img src="assets/images/Skills/production.png" width="24" height="24"> | Economy | +5% | 50% | Raw resource production bonus, stacks with mine stacking. |
+| Intelligence | <img src="assets/images/Skills/intelligence.png" width="24" height="24"> | Nation | +3.5% | 35% | XP gained and technology level efficiency. |
+| Diplomacy | <img src="assets/images/Skills/diplomacy.png" width="24" height="24"> | Nation | +10% | 100% | Increases maximum allowed treaty length. |
+| Stewardship | <img src="assets/images/Skills/stewardship.png" width="24" height="24"> | Nation | +2.5% | 25% | Reduces improvement, project, and wonder cost and upkeep. |
+
+---
+
+### XP Goals — Daily, Weekly, Monthly
+
+Every period hands you **10 goals** across war, treaties, forum, relationships, alliance, building, resources, military, economy, research, sports, population, and fortune activities. Complete **7 of 10** to unlock the period bonus and grow your streak.
+
+| Period | Goals | Reset | 7/10 Bonus | Streak Bonus | Chest Reward |
+|:---|:---:|:---|:---:|:---:|:---|
+| Daily | 10 | Every day | 500 XP | 500 × streak | chest1 × streak |
+| Weekly | 10 | Every week | 2,500 XP | 2,500 × streak | chest2 × streak |
+| Monthly | 10 | Every month | 10,000 XP | 10,000 × streak | chest3 (stacks to chest4) |
+
+**Streaks:** Complete 7/10 goals in consecutive periods to build your streak. Each consecutive completion increases your streak bonus XP and chest rewards. Missing a period resets the streak for that period.
+
+**Goal Refresh:** Re-roll your goal list for a cost. First refresh is free; each subsequent refresh doubles in price (daily: 50,000 → weekly: 250,000 → monthly: 1,000,000 base).
+
+**Monthly Chest Stacking:** Each 7/10 monthly completion grants 1 chest3. Stack 4 chest3s to convert to 1 chest4. Stack 4 chest4s, then everything resets yearly.
+
+---
+
+### Tutorial
+
+Guided tasks walk you through every tab — Buildings, Economy, Military, Sports, Promotion, War, Diplomacy, Nation, Alliance, World, Social, News, Fortune, and more. Complete action tasks (build an improvement, declare war, propose a treaty, join an alliance, vote on a motion, send a message, post news, get a tarot reading, play every casino game) and reading tasks (view each tab) to earn 100 XP per task. Finish all 26 tasks for a completion reward of $50M, 5,000 XP, all seven resources, and the "Tutorial Complete" award.
+
+---
+
+### Awards
+
+Earn cosmetic awards for bragging rights across all game mechanics — military victories, population milestones, research breakthroughs, government achievements, sports championships, forum activity, and diplomatic triumphs. They don't give gameplay bonuses, but they show the world what you've accomplished.
+
+Awards are organized into 7 categories: Military & War, Population & Citizen, Research & Technology, Nation & Player, Sports & Tournament, Forum & Messages, and Diplomacy & Ties. Tiered awards show only your highest unlocked tier per track.
 
 ---
 
@@ -1164,46 +1224,41 @@ Streaks don't just give XP — they also grant **chests**. Complete 7 out of 10 
 
 Your nation isn't just about numbers on a screen — it's about the gear your people use, the weapons your military carries, and the tools that keep your economy humming.
 
-### Chests & Keys
+### Durability
 
-Scattered across your rewards are four chest types — Common, Uncommon, Rare, and Sovereign — each needing matching keys to open. Better chests hold rarer gear, but every chest needs its key to unlock. Win wars, complete goals, and log in regularly to build your collection of keys and chests.
-
-#### Key Icons
-
-| Key Name | Icon | Rarity |
-|:---|:---:|:---|
-| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/BRONZE/Key 2 - BRONZE - 0000.png" width="24" height="24"> | Bronze |
-| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/SILVER/Key 2 - SILVER - 0000.png" width="24" height="24"> | Silver |
-| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/GOLD/Key 2 - GOLD - 0000.png" width="24" height="24"> | Gold |
-| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/GREY/Key 2 - GREY - 0000.png" width="24" height="24"> | Grey |
-| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - BRONZE -.png" width="24" height="24"> | Bronze |
-| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - SILVER -.png" width="24" height="24"> | Silver |
-| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - GOLD -.png" width="24" height="24"> | Gold |
-| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - GREY -.png" width="24" height="24"> | Grey |
-| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/BRONZE/Key 4 - BRONZE - 0000.png" width="24" height="24"> | Bronze |
-| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/SILVER/Key 4 - SILVER - 0000.png" width="24" height="24"> | Silver |
-| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/GOLD/Key 4 - GOLD - 0000.png" width="24" height="24"> | Gold |
-| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/GREY/Key 4 - GREY - 0000.png" width="24" height="24"> | Grey |
-| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/BRONZE/Key 5 - BRONZE - frame0000.png" width="24" height="24"> | Bronze |
-| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/SILVER/Key 5 - SILVER - frame0000.png" width="24" height="24"> | Silver |
-| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png" width="24" height="24"> | Gold |
-| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/GREY/Key 5 - GREY - frame0000.png" width="24" height="24"> | Grey |
-| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/SILVER/Key 5 - SILVER - frame0000.png" width="24" height="24"> | Skeleton Key |
-
-#### Chest Types
-
-| Chest Type | Rarity | What You Get |
-|:---|:---|:---|
-| Common Chest | Common | Basic gear and starter equipment |
-| Uncommon Chest | Uncommon | Better quality items with improved stats |
-| Rare Chest | Rare | High-tier equipment with strong bonuses |
-| Sovereign Chest | Sovereign | The best gear in the game, rare and powerful |
-
-**Skeleton Key** (Key 5) substitutes for any required key and grants 1 matching key back when used.
+Every equipped item loses durability over time — one point per turn, plus half a point for each war action you take with weapons equipped. When durability hits zero, the item breaks and is removed from your inventory. Keep your gear maintained, or replace it before it fails you in the middle of a war.
 
 ### Rarity Tiers
 
 Every piece of equipment comes in one of seven rarity tiers, from **Derelict** (scrap gear, barely functional) all the way up to **Epochal** (epoch-defining, strongest items in the game). Rarer gear lasts longer, hits harder, and looks more impressive. Your equipment card glows with its tier color, so you always know what you're holding.
+
+| Tier | Durability | Vibe |
+|:---|:---|:---|
+| <span style="color:#F8F9FA">Derelict</span> | 24–36 | Weakest, scrap |
+| <span style="color:#2E7D32">Weathered</span> | 36–48 | Issued gear |
+| <span style="color:#42A5F5">Seasoned</span> | 48–64 | Reliable |
+| <span style="color:#CE93D8">Reinforced</span> | 64–80 | Well-made |
+| <span style="color:#C62828">Polished</span> | 80–104 | Rare |
+| <span style="color:#F57C00">Sovereign</span> | 104–140 | Best |
+| <span style="color:#D4AF37">Epochal</span> | 140–180 | Epoch-defining |
+
+Chest loot rolls pick a tier by each chest's weights; your Luck skill can nudge a roll up one tier when it triggers.
+
+### Chests & Keys
+
+Four chests are hidden in the world — the **Frontier Cache**, **Kingdom Vault**, the **Empire Chest**, and the **Sovereign Treasury**. Each chest is opened with its own key: the Frontier Key for the Frontier Cache, the Kingdom Key for the Kingdom Vault, the Empire Key for the Empire Chest, and the Sovereign Key for the Sovereign Treasury. Opening a chest consumes the chest and its matching key. The **Skeleton Key** can substitute for any required key, and each Skeleton Key spent grants back one matching key.
+
+| Key | Chest | Loot Pool Rarity |
+|:---|:---|:---|
+| <img src="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame0000.png" width="24" height="24"> Frontier Key | <img src="assets/images/Equipment/chest1.png" width="24" height="24"> Frontier Cache | Derelict, Weathered, Seasoned, Reinforced, Polished |
+| <img src="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame0000.png" width="24" height="24"> Kingdom Key | <img src="assets/images/Equipment/chest2.png" width="24" height="24"> Kingdom Vault | Derelict, Weathered, Seasoned, Reinforced, Polished, Sovereign |
+| <img src="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame0000.png" width="24" height="24"> Empire Key | <img src="assets/images/Equipment/chest3.png" width="24" height="24"> Empire Chest | Derelict, Weathered, Seasoned, Reinforced, Polished, Sovereign, Epochal |
+| <img src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png" width="24" height="24"> Sovereign Key | <img src="assets/images/Equipment/chest4.png" width="24" height="24"> Sovereign Treasury | Weathered, Seasoned, Reinforced, Polished, Sovereign, Epochal |
+| <img src="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame0000.png" width="24" height="24"> Skeleton Key | <img src="assets/images/Equipment/chest1.png" width="24" height="24"> <img src="assets/images/Equipment/chest2.png" width="24" height="24"> <img src="assets/images/Equipment/chest3.png" width="24" height="24"> <img src="assets/images/Equipment/chest4.png" width="24" height="24"> Any chest | All seven tiers |
+
+Keys and chests can also be bought: Frontier Key 5, Kingdom Key 15, Empire Key 50, Sovereign Key 200, Skeleton Key 500; Frontier Cache 100, Kingdom Vault 500, Empire Chest 2000, Sovereign Treasury 10000.
+
+Opening a chest rolls a rarity tier for the loot it grants, then picks one item from that tier's pool. Your Luck skill can nudge a roll up one tier when it triggers.
 
 ### Guns & Melee Weapons
 
@@ -1211,17 +1266,32 @@ Your military needs weapons. Guns and melee weapons come in themed sets that mat
 
 ### Clothing, Armor, & Protective Sets
 
-Equip matching sets across your Head, Body, Arms, Legs, and Feet slots to unlock set bonuses. Clothing sets boost civilian stats like Stewardship, Diplomacy, and Taxation. Armor sets boost military stats like Defense, Block, and Evade. Protective sets boost production and raw resource output. The more pieces you match, the stronger the bonus — up to a full four-piece (or three-piece for armor) completion bonus.
+Equip matching sets across your Head, Body, Arms, Legs, and Feet slots to unlock set bonuses. Clothing sets boost civilian stats like Stewardship, Diplomacy, and Taxation. Armor sets boost military stats like Defense, Block, and Evade. Protective sets boost production and raw resource output. The more pieces you match, the stronger the bonus: 2 pieces gives +5%, 3 pieces gives +10%, and a full set — 4 pieces for clothing/protective, 3 pieces for armor — gives +15% plus a unique full-set perk. At most 2 set bonuses are active at a time.
+
+### Matching Sets — Weapons × Armor × Clothing × Protective
+
+Guns and melee weapons belong to themed sets that tie into specific armor, clothing, and protective gear. Equipping a weapon from a set counts toward that set's piece count, so your weapons and armor work together for one combined bonus.
+
+| Weapon Set | Gun | Melee | Armor Set | Clothing Set | Protective Set | Set Boosts |
+|:---|:---|:---|:---|:---|:---|:---|
+| **Wood** | — | — | <img src="assets/images/Equipment/Clothes/Helmet_Wood.png" width="20" height="20"> Wood | — | — | Armor: Defense (+5%/10%/15%) |
+| **RustyIron** | <img src="assets/images/Equipment/Guns/Gun_RustyIron_Pistol.png" width="20" height="20"> Verdant Bard | <img src="assets/images/Equipment/Melee/5-cleaver.png" width="20" height="20"> Caution Suit | <img src="assets/images/Equipment/Clothes/Helmet_Elven.png" width="20" height="20"> Elven | <img src="assets/images/Equipment/Clothes/set-6-head.png" width="20" height="20"> Verdant Bard<br><img src="assets/images/Equipment/Clothes/set-8-head.png" width="20" height="20"> Solar Cultist | <img src="assets/images/Equipment/Clothes/protective-head-3.png" width="20" height="20"> Caution Suit | Armor Elven: Aim<br>Clothing 6: Stewardship<br>Clothing 8: Discipline<br>Protective 3: Bronze + Copper production |
+| **Iron** | — | — | <img src="assets/images/Equipment/Clothes/Helmet_Iron.png" width="20" height="20"> Iron | — | — | Armor: Attack (+5%/10%/15%) |
+| **Stone** | — | — | <img src="assets/images/Equipment/Clothes/Helmet_Stone.png" width="20" height="20"> Stone | — | — | Armor: Defense (+5%/10%/15%) |
+| **Steel** | <img src="assets/images/Equipment/Guns/Gun_Steel_Sniper.png" width="20" height="20"> Obsidian Responder | — | <img src="assets/images/Equipment/Clothes/Helmet_Steel.png" width="20" height="20"> Steel | <img src="assets/images/Equipment/Clothes/set-9-head.png" width="20" height="20"> Midnight Shinobi | <img src="assets/images/Equipment/Clothes/protective-head-1.png" width="20" height="20"> Obsidian Responder | Armor: Attack<br>Clothing 9: Intelligence<br>Protective 1: Steel + Aluminum production |
+| **Nature** | <img src="assets/images/Equipment/Guns/Gun_Nature_Revolver.png" width="20" height="20"> Acidic Quarantine | <img src="assets/images/Equipment/Melee/1-kriss.png" width="20" height="20"> Acidic Quarantine | <img src="assets/images/Equipment/Clothes/Helmet_Nature.png" width="20" height="20"> Nature | <img src="assets/images/Equipment/Clothes/set-5-head.png" width="20" height="20"> Dragonfruit Mariachi<br><img src="assets/images/Equipment/Clothes/set-6-head.png" width="20" height="20"> Verdant Bard | <img src="assets/images/Equipment/Clothes/protective-head-2.png" width="20" height="20"> Acidic Quarantine | Armor: Critical Chance<br>Clothing 5: Production<br>Clothing 6: Stewardship<br>Protective 2: Uranium production |
+| **Elven** | <img src="assets/images/Equipment/Guns/Gun_Elven_Carbine.png" width="20" height="20"> Caution Suit | — | <img src="assets/images/Equipment/Clothes/Helmet_Elven.png" width="20" height="20"> Elven | <img src="assets/images/Equipment/Clothes/set-3-head.png" width="20" height="20"> Autumn Runner | <img src="assets/images/Equipment/Clothes/protective-head-3.png" width="20" height="20"> Caution Suit | Armor: Aim<br>Clothing 3: Energy<br>Protective 3: Bronze + Copper production |
+| **Crystal** | <img src="assets/images/Equipment/Guns/Gun_Crystal_Launcher.png" width="20" height="20"> Amethyst Feline | <img src="assets/images/Equipment/Melee/4-axe.png" width="20" height="20"> Amethyst Feline | <img src="assets/images/Equipment/Clothes/Helmet_Crystal.png" width="20" height="20"> Crystal | <img src="assets/images/Equipment/Clothes/set-1-head.png" width="20" height="20"> Amethyst Feline<br><img src="assets/images/Equipment/Clothes/set-2-head.png" width="20" height="20"> Monochrome Chill | — | Armor: Critical Damage<br>Clothing 1: Luck<br>Clothing 2: Diplomacy |
+| **Volcanic** | <img src="assets/images/Equipment/Guns/Gun_Volcanic_MG.png" width="20" height="20"> Bloodline Containment | <img src="assets/images/Equipment/Melee/3-pickaxe.png" width="20" height="20"> Bloodline Containment | <img src="assets/images/Equipment/Clothes/Helmet_Volcanic.png" width="20" height="20"> Volcanic | <img src="assets/images/Equipment/Clothes/set-3-head.png" width="20" height="20"> Autumn Runner<br><img src="assets/images/Equipment/Clothes/set-7-head.png" width="20" height="20"> Crimson Fez | <img src="assets/images/Equipment/Clothes/protective-head-4.png" width="20" height="20"> Bloodline Containment | Armor: Critical Chance<br>Clothing 3: Energy<br>Clothing 7: Taxation<br>Protective 4: Gasoline + Lead production |
+| **SciFi** | <img src="assets/images/Equipment/Guns/Gun_SciFi_Crossbow.png" width="20" height="20"> Monochrome Chill | <img src="assets/images/Equipment/Melee/2-switchblade.png" width="20" height="20"> Tidal Shutter | <img src="assets/images/Equipment/Clothes/Helmet_SciFi.png" width="20" height="20"> SciFi | <img src="assets/images/Equipment/Clothes/set-2-head.png" width="20" height="20"> Monochrome Chill<br><img src="assets/images/Equipment/Clothes/set-4-head.png" width="20" height="20"> Cobalt Ninja<br><img src="assets/images/Equipment/Clothes/set-10-head.png" width="20" height="20"> Tidal Shutter | — | Armor: Aim<br>Clothing 2: Diplomacy<br>Clothing 4: Evade<br>Clothing 10: Intuition |
+| **Advanced** | <img src="assets/images/Equipment/Guns/Gun_Advanced_Rifle.png" width="20" height="20"> Cobalt Ninja | <img src="assets/images/Equipment/Melee/6-bat.png" width="20" height="20"> Obsidian Responder | <img src="assets/images/Equipment/Clothes/Helmet_Advanced.png" width="20" height="20"> Advanced | <img src="assets/images/Equipment/Clothes/set-4-head.png" width="20" height="20"> Cobalt Ninja<br><img src="assets/images/Equipment/Clothes/set-7-head.png" width="20" height="20"> Crimson Fez | <img src="assets/images/Equipment/Clothes/protective-head-1.png" width="20" height="20"> Obsidian Responder | Armor: Critical Damage<br>Clothing 4: Evade<br>Clothing 7: Taxation<br>Protective 1: Steel + Aluminum production |
+
+**How set bonuses work with weapons:** A gun or melee weapon counts as one piece toward every set listed in its `tiedSets`. For example, equipping a Verdant Bard pistol (RustyIron gun) counts as 1 piece of Clothing 6 (Verdant Bard) **and** 1 piece of Clothing 8 (Solar Cultist). Mixing a RustyIron gun with 3 pieces of Verdant Bard clothing gives you a 4-piece clothing bonus (+15% Stewardship) plus the weapon's individual stats. Armor sets need all 3 pieces (Helmet/Armor/Boots) to unlock; weapons don't count toward the armor unlock but add +2.5% each when tied.
 
 ### Tools
 
-Your nation needs tools to keep producing. Pickaxes, shovels, flashlights, drills, grinders, and megadrills each boost your raw resource output across all seven minerals — steel, bronze, lead, aluminum, copper, uranium, and gasoline. Better tools boost more, and drill bits, grinder wheels, and megadrill bits keep your equipment running at full strength when durability runs low.
+Your nation needs tools to keep producing. Pickaxes, shovels, and flashlights boost your raw resource output at every tier; drills boost from tier 2 up, grinders from tier 3 up, and megadrills from tier 4 up. Better tools boost more. Drill-Bit restores the equipped Drill, Grinder-Wheel restores the equipped Grinder, and MegaDrill-Bit restores the equipped MegaDrill — each use returns that tool's durability to its tier maximum.
 
-### Durability
-
-Every equipped item loses durability over time — one point per day, plus extra when you use weapons in war. When durability hits zero, the item breaks and is removed from your inventory. Keep your gear maintained, or replace it before it fails you in the middle of a war.
-
-**Systems:** [Equipment Systems](docs/Systems.md) | [Formulas — Relics & Equipment](docs/Formulas.md)
 ---
 ## World State
 
