@@ -17,6 +17,7 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 - [🏛️ Edicts](#-edicts)
 - [💰 Economy & World Bank](#-economy--world-bank)
 - [🎯 Government & Religion](#-government--religion)
+- [🗺️ Game Map & Zones](#-game-map--zones)
 - [🔬 Research & Technology](#-research--technology)
 - [🏈 Sports Leagues](#-sports-leagues)
 - [🤼 Wrestling Promotions](#-wrestling-promotions)
@@ -33,6 +34,7 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 - [Time & Turns](#time--turns)
 - [How Everything Saves](#how-everything-saves)
 - [Documentation Map](#documentation-map)
+- [⚠️ Casino Disclaimer](#-casino-disclaimer)
 
 ---
 
@@ -42,9 +44,7 @@ Your nation is more than a number on a screen. It is your legacy. Every dollar i
 
 You start with a blank slate and build from the ground up. Will you be a benevolent democracy loved by your people? A feared military junta with iron-fisted control? A theocratic republic guided by faith? The choice is yours, and the world will react accordingly.
 
-**Read the full reference:** [docs/Entities/Nation.md](docs/Entities/Nation.md)
-
-The [Nation System](docs/Systems/nation-system.md) is the engine under the hood — it handles daily turns, economy, population, military, research, and everything that keeps your country running.
+**Full reference:** [Entities — Nation](docs/Entities.md) | [Systems — Nation](docs/Systems.md) | [Formulas — Economy](docs/Formulas.md)
 
 ---
 
@@ -52,20 +52,13 @@ The [Nation System](docs/Systems/nation-system.md) is the engine under the hood 
 
 An empire isn't built in a day — but it is built one building at a time. You have **three tiers of construction** at your disposal: Improvements, Projects, and Wonders.
 
-**Improvements** are permanent buildings that cost money only. From barracks and factories to schools and hospitals, they form the backbone of your nation's power. Each type has a maximum number you can build, and your infrastructure level determines how many you can support. They require daily upkeep, and many generate pollution that you'll need to keep in check.
+**Improvements** are permanent buildings that cost money only. Each type has a maximum count, and your infrastructure level determines how many you can support — **1 improvement slot per 25 infra levels**. Many generate pollution you'll need to offset. Two improvements are permanent and cannot be demolished: the Foreign Affairs Office and the Internal Affairs Office.
 
-**Projects** are advanced permanent buildings — not temporary boosts. Once built, they stay unless you demolish them. They cost money plus raw materials like steel, aluminum, and uranium, and require technology levels to unlock. Your territory count determines how many project slots you have, and there's a cooldown between starting new projects, so choose wisely.
+**Projects** are advanced permanent buildings — not temporary boosts. Once built, they stay unless demolished. They cost money **plus staged raw materials** (e.g., steel-manufactured, aluminum-manufactured) and require technology levels to unlock. Project slots are based on territory: **1 starting slot + 1 per 2 territories**, with a **14-day cooldown** between builds. Broadcasting is special — it doesn't occupy a project slot but still triggers the cooldown. Two projects are permanent: Government Statue and Religious Statue.
 
-**Wonders** are the crown jewels — expensive, nation-defining monuments with unique effects like nuclear weapons, sports stadiums, and universal education. They require technology levels and prerequisites such as specific projects, other wonders, or fully upgraded improvements. Wonders can be demolished, but losing one means losing its powerful benefits forever.
+**Wonders** are the crown jewels — expensive, nation-defining monuments with unique effects like nuclear weapons, sports stadiums, and universal education. Each wonder type can be built **once (max 34 total)**. Wonders require technology levels and prerequisites — a specific project, another wonder, or 5 of a specific improvement. Wonders run on a **28-day cooldown** (day 1 is free — no cooldown on your first wonder). Demolishing a wonder does not reset the cooldown.
 
 Every build decision shapes your nation's future. Build wisely.
-
-- [Buildings System](docs/Systems/buildings-systems.md) — How construction works
-- [Improvements System](docs/Systems/improvements-systems.md) — Permanent nation buildings
-- [Projects System](docs/Systems/projects-systems.md) — Advanced permanent buildings
-- [Wonders System](docs/Systems/wonders-systems.md) — Nation-defining monuments
-
-**Player-facing guide:** [Building Guide](docs/Guides/building-guide.md)
 
 ---
 
@@ -73,18 +66,46 @@ Every build decision shapes your nation's future. Build wisely.
 
 Your population isn't just a stat — it's thousands of individual lives. Citizens are born, grow up, get jobs, pay taxes, fall in love, serve in your military, grow old, and eventually die. Each one contributes to your tax revenue, your workforce, your literacy, your happiness, and your loyalty.
 
-You have hundreds of jobs across building types to assign your citizens to. From entry-level workers to management, every citizen has a role to play in your nation's success. Form relationships, support citizens through grief when others pass, and even talk to your people directly through the citizen dialog system.
+### The Life Cycle
+
+Citizens age in real-time days through 12 life stages: newborn, infant, toddler, child, teen, young adult, adult, middle-aged, older, senior, and elderly. A full lifespan runs roughly 365+ days. Births happen naturally based on nation happiness, disease, pollution, and environment — every death triggers a replacement birth two turns later. Population density across your territories drives crime, disease, and happiness: crowd too many people into too little land and conditions worsen.
+
+| Stat | Base Rate | What Affects It |
+|:---|:---:|:---|
+| Birth rate | 3.5% per year | Happiness, disease, pollution, environment, technology |
+| Death rate | 1% per year | Happiness, disease, pollution, crime, age |
+| Migration | 0.5% per year | People move from less happy to happier territories |
+| Literacy growth | 0.1% per day | Schools, universities, education projects |
+
+Military enlistment pulls citizens from your workforce — young adults first, then adults, middle-aged, older, and teens. Enlisted citizens keep their civilian jobs; they are not removed from your population. Combat deaths, however, do remove citizens permanently.
+
+### Jobs & Income
+
+Every building type (improvement, project, or wonder) creates jobs for your citizens. Jobs come in two levels — entry and management — across three tiers:
+
+| Tier | Building Type | Base Income Range | Example Jobs |
+|:---|:---|:---:|:---|
+| Tier 1 | Improvements | $25,000 – $50,000 | Farmer → Farm Manager, Teacher → Principal, Officer → Sergeant |
+| Tier 2 | Projects | $75,000 – $100,000 | Professor → Dean, Missile Technician → Silo Commander, Doctor → Medical Director |
+| Tier 3 | Wonders | $125,000 – $200,000 | Librarian → Chief Archivist, Nuclear Technician → Nuclear Program Director, Coach → General Manager |
+
+Higher-level jobs require minimum literacy (0–100 scale). Final income is your base pay modified by literacy (+1% per point), technology (+0.1% per tech level), happiness, crime, and disease. Unemployment rises when national happiness drops below 40 or crime exceeds 30. Citizens keep their jobs day-to-day, can upgrade to higher tiers as literacy grows, and lose their job only if its building is destroyed.
+
+### Relationships & Families
+
+Citizens form relationships based on age and circumstance:
+
+- **Teens:** 50% chance each turn to start dating another eligible teen.
+- **Young adults:** Dating couples have a 50% chance each turn to marry or break up; married couples face divorce (much rarer than breakups).
+- **Relationship types:** Straight monogamy, gay monogamy, straight polygamy (3–4 people, mixed gender), and gay polygamy (3–4 people, all same gender).
+- **Marriage:** Straight couples only; female reproductive age 15–45, male 15–60. Newborns are generated from married couples based on your nation's birth rate.
+- **Family tree:** Mother/Father, Son/Daughter, Brother/Sister, Grandfather/Grandmother, and Cousin relationships are all tracked. Breakups and divorces end the romantic link but preserve family roles; widows and widowers are marked when a spouse dies.
+
+### Talk to Your Citizens
+
+The citizen dialog system lets you speak with any person in your nation. The ruler opens with a government-weighted greeting (a Liberal Democracy says "Citizen," a Military Junta says "Report," an Authoritarian regime says "Subject"), then asks about the citizen's job or status. The citizen answers based on their lowest stat — happiness, health, wealth, or education — colored by your government and religion. An authoritarian subject with low loyalty says "I dare not complain — …", while a theocratic believer says "By divine grace, …". Each answer includes a reason for the low stat and a suggestion to fix it, such as building hospitals, schools, or police stations.
 
 Keep them happy, keep them working, and they'll build your empire with you. Neglect them, and they'll leave — or worse, turn against you.
-
-- [Population System](docs/Systems/population-systems.md) — Citizen lifecycle, aging, births, deaths
-- [Citizen Job System](docs/Systems/citizen-job-systems.md) — Jobs and employment
-- [Citizen Ties System](docs/Systems/citizen-ties-systems.md) — Citizen relationships and grief
-- [Citizen Dialog System](docs/Systems/citizen-dialog-systems.md) — Talk to your citizens
-
-**Player-facing guide:** [Population Guide](docs/Guides/population-guide.md)
-
-**Citizen reference:** [docs/Entities/Citizen.md](docs/Entities/Citizen.md)
 
 ---
 
@@ -92,19 +113,114 @@ Keep them happy, keep them working, and they'll build your empire with you. Negl
 
 Diplomacy fails. That's when the generals step in.
 
-Raise an army from your citizenry — soldiers, tanks, aircraft, ships, spies, missiles, and nukes. Each unit costs money, upkeep, and population to maintain. Train them, equip them, deploy them.
+Raise an army from your citizenry — soldiers, tanks, aircraft, ships, spies, missiles, and nukes. Each unit costs money, upkeep, and population to maintain. Train them, equip them, deploy them. Combat deaths remove citizens permanently; enlisted citizens keep their civilian jobs.
 
-When war comes, you have options: solo nation wars (one-on-one, nobody else can join), nation wars (up to twenty-four nations per side), solo alliance wars, and alliance wars (up to five alliances per side). Wars progress in rounds — best of three, four hours per round — with damage, casualties, and real consequences.
+When war comes, you have options: solo nation wars (one-on-one, nobody else can join), nation wars (up to twenty-four nations per side), solo alliance wars (one alliance vs one alliance), and alliance wars (up to five alliances per side). Wars progress in rounds — best of three, four hours per round, with a 15-minute preparation window — with damage, casualties, loot, and real consequences.
 
-Every war needs a reason — a casus belli — which determines damage multipliers, what you can loot, and what peace terms are on the table. When the dust settles, negotiate peace, demand reparations, or annex territory.
+Every war needs a reason — a casus belli — which determines damage multipliers, what you can loot, and what peace terms are on the table. When the dust settles, negotiate peace, demand reparations, annex land, or transfer technology.
 
 This isn't a game of chance. It's a game of strategy, timing, and will.
 
-- [War System](docs/Systems/war-systems.md) — Declarations, battles, rounds, peace terms
-- [War Terms System](docs/Systems/war-terms-system.md) — War reasons, loot, peace formulas
-- [Military Unit](docs/Entities/MilitaryUnit.md) — Soldiers, tanks, aircraft, ships, spies, missiles, nukes
+### War Types
 
-**Player-facing guide:** [Military & War Guide](docs/Guides/military-war-guide.md)
+| Icon | Type | Participants | Rules |
+|:---:|:---|:---|:---|
+| <img src="assets/images/Military/war.png" width="32" height="32"> | Solo Nation War | 1 nation vs 1 nation | No other nations can join. Alliance members cannot participate. |
+| <img src="assets/images/Military/war.png" width="32" height="32"> | Nation War | Up to 24 nations per side | Other nations can join during preparation or active rounds. Alliance members cannot participate. |
+| <img src="assets/images/Military/war.png" width="32" height="32"> | Solo Alliance War | 1 alliance vs 1 alliance | Only the two starting alliances participate; all members of each alliance fight regardless of size. |
+| <img src="assets/images/Military/war.png" width="32" height="32"> | Alliance War | Up to 5 alliances per side | Other alliances can join. All alliance members participate regardless of size. |
+
+### Military Units
+
+| Icon | Unit | Tech Required | Purchase Cost | Upkeep / Turn | Population Cost | Resources Required | Battle Weight |
+|:---:|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="assets/images/Military/soldiers.png" width="32" height="32"> | Soldiers | 0 | $10 | $2.50 | 1 citizen | — | 0.01 |
+| <img src="assets/images/Military/tank.png" width="32" height="32"> | Tanks | 150 | $250 | $50 | 1 citizen | Steel, Gasoline, Lead | 0.10 |
+| <img src="assets/images/Military/aircraft.png" width="32" height="32"> | Aircraft | 300 | $500 | $100 | 1 citizen | Aluminum, Gasoline, Lead | 0.30 |
+| <img src="assets/images/Military/ship.png" width="32" height="32"> | Ships | 450 | $1,000 | $250 | 1 citizen | Steel, Gasoline, Lead | 0.50 |
+| <img src="assets/images/Military/spy.png" width="32" height="32"> | Spies | 0 | $10,000 | $500 | 1 citizen | Copper, Lead, Uranium | 1.00 |
+| <img src="assets/images/Military/missile.png" width="32" height="32"> | Missiles | 0 | $750,000 | $2,500 | 0 | Aluminum, Gasoline, Lead | 5.00 |
+| <img src="assets/images/Military/nuke.png" width="32" height="32"> | Nukes | 0 | $2,500,000 | $7,500 | 0 | Aluminum, Gasoline, Uranium | 15.00 |
+
+Missiles require a **Missile Silo** project to build. Nukes require a **Nuclear Warhead Facility** wonder to build. Missiles and nukes cost 0 population but carry heavy upkeep.
+
+### How Combat Works
+
+**Energy:** Each conventional attack costs 10 energy. Energy regenerates 10% per hour, up to a maximum of 100.
+
+**Counter Mode:** Defenders can assign soldiers, tanks, aircraft, and ships to a counter pool before or during a war. Counter units reduce incoming conventional damage proportionally — if the defender's counter weight meets or exceeds the attacker's weight, damage is reduced to zero. Missiles and nukes never contribute to attacker weight and pass through counter mode untouched.
+
+**Damage:** Conventional attack damage comes from your player's attack skill plus your sent units (soldiers ×0.01, tanks ×0.1, aircraft ×0.3, ships ×0.5), modified by military morale and any ground/air/sea advantages held by either side. Critical hits can add bonus damage based on your critical chance skill.
+
+**Casus Belli:** Each war declares a reason that changes the math:
+
+| Casus Belli | Damage | Infrastructure | Loot | Land | Best For |
+|:---|:---:|:---:|:---:|:---:|:---|
+| General Dispute | 1.0× | 1.0× | 1.0× | 1.0× | Standard war |
+| Land Grab | 0.9× | 1.1× | 0.8× | 2.5× | Seizing territory |
+| Destruction | 1.5× | 1.6× | 0.7× | 0.3× | Maximum damage |
+| Cash Raid | 0.8× | 0.9× | 2.0× | 0.2× | Stealing currency |
+| Tech Raid | 0.7× | 0.8× | 0.6× | 0.2× | Stealing technology |
+| Show of Force | 2.25× | 1.0× | 0.0× | 0.0× | Peace length only, no loot |
+| Free Looting | 0.5× | 0.5× | 1.75× | 1.75× | Maximum loot |
+| Humiliation | 0.9× | 1.0× | 0.8× | 0.9× | Long peace terms (up to 365 days) |
+| Relic Liberation | 1.0× | 1.0× | 1.0× | 1.0× | Winner takes the target's relic |
+
+**Peace Terms:** When a war ends, the victor can demand terms from the defeated (only the original warring nations can negotiate — joiners cannot). Available terms include Land Annexation (up to 10–20% depending on casus belli), Cash Reparations (up to 15–33%), Technology Transfer (up to 5–15%), Peace Length (up to 90–365 days), Relic Transfer, or White Peace (no terms). Some casus belli restrict which terms are available — Show of Force only allows Peace Length, for example.
+
+### Missiles & Nukes
+
+Missiles cost 25 Intuition to launch and deal 500–1,000 infrastructure damage plus unit kills (soldiers, tanks, aircraft, ships). They yield no loot. If intercepted, the attacker suffers a happiness penalty and the defenders get a happiness boost.
+
+Nukes cost 50 Intuition to launch and deal 2,000–5,000 infrastructure damage (20–65% of the target's infrastructure) plus 2–8% technology damage. They also cause environmental damage (pollution +15, environment −10) and a severe happiness penalty lasting 120 turns. Nukes yield no loot. If intercepted, the attacker suffers a larger happiness penalty.
+
+Both missiles and nukes can be intercepted by enemy defenses. A successful hit builds a "stack" (max 5) that can trigger economic sabotage — 24 hours of World Bank, trade, and aid blockade — when combined with a naval blockade.
+
+### Spy Operations
+
+Spies cost 10 Intuition per operation and can perform:
+
+| Operation | Intuition Cost | Effect |
+|:---|:---:|:---|
+| Gather Intel | 10 | Reveal target's population, military, happiness, infra, and tech |
+| Disrupt Happiness | 15 | Reduce enemy happiness by 5–25% (min 2 points) |
+| Target Infrastructure | 20 | Destroy 5–15% of enemy infrastructure (min 1 point) |
+| Target Tech | 25 | Destroy 5–20% of enemy tech (min 5 points) |
+| Target Soldiers/Tanks/Aircraft/Ships | 15–22 | Destroy 8–40% of that unit type |
+| Target Missiles/Nukes | 30–35 | Destroy 15–45% of enemy missiles or nukes |
+| Assassinate Spies | 40 | Eliminate 25–45% of enemy spies |
+| Deploy Virus | 60 | Infect target with Minor Disease (3–7 days) plus happiness penalty |
+
+Spy success depends on your spy count vs. the defender's, plus your aim and luck skills. Failed operations have a 30% chance of losing a spy. Deploy Virus creates a disease outbreak on the target nation.
+
+### War Advantages
+
+Winning consecutive attacks in a combat domain grants your side a lasting advantage. Each advantage requires 3 consecutive wins where your weight exceeds the enemy's counter weight by 25%. Advantages persist until the enemy overcomes them (acting at ≥66% of your weight removes ground/air/sea; acting at ≥50% removes blockade).
+
+| Icon | Advantage | How to Earn | Effect |
+|:---:|:---|:---|:---|
+| <img src="assets/images/Military/tank.png" width="32" height="32"> | Ground Advantage | 3 straight ground attack wins (soldiers/tanks) | Defender's side gets ×1.5 block reduction; enemy soldier/tank damage ×0.9 |
+| <img src="assets/images/Military/aircraft.png" width="32" height="32"> | Air Advantage | 3 straight air attack wins (aircraft) | Attacking side gets ×1.5 critical hit chance; enemy aircraft damage ×0.9 |
+| <img src="assets/images/Military/ship.png" width="32" height="32"> | Sea Advantage | 3 straight sea attack wins (ships) | Critical damage multiplier ×1.5; enemy ship damage ×0.9; enables Naval Blockade |
+| <img src="assets/images/Military/blocked-bombs.png" width="32" height="32"> | Naval Blockade | Ship weight > enemy ×1.33 with no existing blockade | Enables Economic Sabotage (24h World Bank/trade/aid block) on missile/nuke strikes |
+| <img src="assets/images/Military/missile.png" width="32" height="32"> | Missile Stack | Each successful missile hit (max 5) | Stacks up to 5; combines with Blockade for Economic Sabotage (4 missiles) |
+| <img src="assets/images/Military/nuke.png" width="32" height="32"> | Nuke Stack | Each successful nuke hit (max 5) | Stacks up to 5; combines with Blockade for Economic Sabotage (2 nukes or 1 nuke + 2 missiles) |
+| <img src="assets/images/Military/peace.png" width="32" height="32"> | Fortification | Round damage within 1% of enemy | Halves both sides' casualties next round |
+| <img src="assets/images/Military/casualties.png" width="32" height="32"> | Attrition | One side dealt >3× damage in Round 1 | Victim side takes ×2 casualties next round |
+
+### Per-Nation Statuses (reset each round)
+
+These statuses are evaluated at the end of each war round and reset at the start of the next — except Full Reserves and Intuition Ready, which persist until consumed.
+
+| Icon | Status | How to Earn | Effect |
+|:---:|:---|:---|:---|
+| <img src="assets/images/Military/warning-bomb.png" width="32" height="32"> | Table Turner | Your side went from losing rounds to winning rounds; you dealt >0 damage | ×1.25 attack damage multiplier |
+| <img src="assets/images/Military/hit-missile.png" width="32" height="32"> | Damage Leader | Most damage dealt on your side this round (no tie) | Recognition — top damage dealer |
+| <img src="assets/images/Military/warning-bomb.png" width="32" height="32"> | Scavenger | Most loot gained on your side this round (no tie) | Recognition — top looter |
+| <img src="assets/images/Military/soldiers.png" width="32" height="32"> | Full Reserves | Enter war/round at maximum energy | ×1.1 damage on conventional attacks; 5 attacks then expires |
+| <img src="assets/images/Military/spy.png" width="32" height="32"> | Intuition Ready | Enter war/round at maximum intuition | +5% damage on next successful missile or nuke strike; consumed on hit |
+
+Economic Sabotage triggers when a blockaded side is hit by a completed strike set: 4 missiles, 2 nukes, or 1 nuke + 2 missiles. The target side's World Bank, trade, and aid are blocked for 24 hours.
 
 ---
 
@@ -112,20 +228,86 @@ This isn't a game of chance. It's a game of strategy, timing, and will.
 
 No nation is an island. Your survival depends on who you trust — and who you betray.
 
-Sign non-aggression pacts to keep the peace. Forge mutual defense treaties so your allies fight when you do. Create alliances with your own government structure, member roles, treasury, and internal politics. Some alliances are run by humans. Others — the dreaded Hive Mind — are controlled entirely by AI, with every human member serving as a lowly "Servant" with no real power.
+Build relationships nation to nation: mark others as friend, best friend, foe, or nemesis. Sign treaties to bind your fate to another's. Create alliances with your own government structure, member roles, treasury, and internal politics. Some alliances are run by humans. Others — the dreaded Hive Mind — are controlled entirely by AI, with every human member serving as a lowly "Servant" with no real power.
 
-When nations need help, there's aid and trade. Send financial assistance to a struggling ally, or propose trade deals with other players. Each nation has a limited number of proposal slots shared between aid and trade — once a deal is accepted or rejected, that slot enters a cooldown. Choose your partners wisely; you only have so many irons in the fire.
+When nations need help, there's aid and trade. Send financial assistance to a struggling ally, or propose technology sharing. Each nation has a limited number of aid slots (maximum 3) — once a deal is accepted, declined, or expires after 7 days, that slot frees up. Choose your partners wisely; you only have so many irons in the fire.
 
 Diplomacy isn't just about being nice. It's about leverage, timing, and knowing exactly when to strike a deal — or break one.
 
-- [Diplomacy System](docs/Systems/diplomacy-system.md) — Treaties, aid, relations, intelligence
-- [Alliance System](docs/Systems/alliance-system.md) — Alliance creation, governments, war coordination
-- [Hive Mind AI](docs/Entities/HiveMindAI.md) — AI-controlled alliances
-- [Trade & Aid System](docs/Systems/trade-aid-system.md) — Nation-to-nation transfers
+---
 
-**Player-facing guides:** [Alliance & Diplomacy Guide](docs/Guides/Alliance-Diplomacy-Guide.md) | [World Economy Guide](docs/Guides/world-economy-guide.md)
+### Friend / Best Friend / Foe / Nemesis
 
-**Alliance reference:** [docs/Entities/Alliance.md](docs/Entities/Alliance.md)
+Every nation can set a personal relationship with any other nation. These ties shape treaty limits, aid taxes, combat bonuses, and alliance founding. Relationships require a Foreign Affairs Office improvement to change, and there's a 7-day cooldown before you can remove a newly set relationship.
+
+| Relationship | Score Range | Max Count | What It Does |
+|:---|:---|:---|:---|
+| Friend | +25 to +74 | Embassy count | +5% combat bonus per friend in battle; unlocks 6-treaty capacity for mutual pacts; lower aid tax |
+| Best Friend | +75 to +100 | 1 | +15% combat bonus; required (with 5 friends) for the Easter-egg alliance founding path; lowest aid tax |
+| Foe | -25 to -74 | Embassy count | +5% combat bonus against them in battle; higher aid tax |
+| Nemesis | -75 to -100 | 1 | +15% combat bonus against them; highest aid tax; best friend and nemesis both require 5 embassies |
+
+Scores range from -100 (hostile) to +100 (allied), starting at 0 (neutral). Setting a friend or best friend raises the score (+25 / +50). Setting a foe or nemesis lowers it (-50 / -75). Relationships decay daily: best friends fade if the score drops below 20, friends fade below 5, foes fade above -5, and nemesis fades above -75.
+
+---
+
+### Treaties
+
+Treaties bind two nations (or two alliances) together with obligations and benefits. Each treaty type has a maximum count, embassy requirements, and a failure penalty (daily happiness reduction for 7 days if violated).
+
+| Treaty | Max Per Nation | Max Per Alliance | Embassies Required | Failure Penalty |
+|:---|:---|:---|:---|:---|
+| Protectorate Agreement | 1 | 2 | — | −25 happiness for 7 days |
+| Extension Pact | 1 | 2 | — | −15 happiness for 7 days |
+| Mutual Defense Pact | 6* | 10 | 5 | −10 happiness for 7 days |
+| Mutual Aggression Pact | 6* | 10 | 5 | −10 happiness for 7 days |
+| Optional Defense Pact | 6* | 10 | 5 | −20 happiness for 7 days |
+| Optional Aggression Pact | 6* | 10 | 5 | −20 happiness for 7 days |
+| Intelligence Pact | 2 | 0 | — | — |
+| Peace Pact | 3 | 5 | — | Cannot be broken early |
+
+\* Mutual pacts (defense/aggression) and optional pacts allow 6 treaties only if you are friends or best friends with the target; otherwise the cap is 3.
+
+**Protectorate:** The protector must defend the protectorate in all wars. If the protectorate loses a war the protector didn't join, it's a treaty violation.
+
+**Mutual Defense:** Both parties must join all defensive wars together. Failing to join is a violation.
+
+**Mutual Aggression:** Both parties must join all offensive wars together. Failing to join is a violation.
+
+**Optional Defense / Optional Aggression:** Parties may choose to join or decline with no penalty for declining.
+
+**Intelligence Pact:** Share 20% of technology daily (capped at 500 tech per nation per day). Partners cannot spy on each other, and all gathered intel is shared between partners. Requires a Financial Assistance Office project.
+
+**Peace Pact:** Prevents war declarations between the two nations. Cannot be broken before expiry. Max 30 days for nation-to-nation, 180 days for alliance-to-alliance.
+
+Treaty proposals last 7 days. If the recipient doesn't respond in time, the proposal expires. Certain treaty categories conflict between the same two nations: protection/unity conflict with each other, and defense/aggression/peace conflict with each other.
+
+---
+
+### Alliance Government Types
+
+Alliances support up to 6 members by default (upgradeable to 26 with the Roster Capacity skill). Each government type determines who leads, how leadership changes, and what members can do.
+
+| Icon | Government | Leadership & How It Changes | What Makes It Different |
+|:---:|:---|:---|:---|
+| <img src="assets/images/Alliance Government/democracy.png" width="32" height="32"> | Democratic Alliance | Elected President with specialized departments (VP, Secretaries of Defense/Foreign/Internal/Economy/Justice/Technology). Leadership changes through internal votes. | Departmental structure — each officer controls a specific domain (war, diplomacy, economy, etc.). |
+| <img src="assets/images/Alliance Government/triumvirate.png" width="32" height="32"> | Triumvirate | Three equal Triumvirs share all power. Leadership changes by vote among the three. | Three co-equal leaders; no single point of failure. |
+| <img src="assets/images/Alliance Government/custom.png" width="32" height="32"> | Autocratic Alliance | One Supreme Leader appoints ministers (War, Diplomacy, Economy, Internal). Leadership changes only by the leader's choice. | Single ruler with appointed cabinet; fast decisions, no voting. |
+| <img src="assets/images/Alliance Government/custom.png" width="32" height="32"> | Custom Structure | Fully customizable roles and permissions built by the founder. Leadership changes however the founder designs. | Build your own government from scratch; roles and permissions are entirely user-defined. |
+| <img src="assets/images/Alliance Government/fellowship.png" width="32" height="32"> | Fellowship | All founding members (up to 6) are Founding Fellows with equal control. Created via the best friend + 5 friends Easter egg. | Easter-egg only; everyone is equal; no single leader. |
+| <img src="assets/images/Alliance Government/oligarchy.png" width="32" height="32"> | Oligarchy | Every 30 days, the 5 richest members (by net revenue) become the Penta of Prosperity. | Wealth-based rule; council rotates monthly based on tax revenue minus upkeep. |
+| <img src="assets/images/Alliance Government/military-junta.png" width="32" height="32"> | Military Junta | Every 30 days, the 5 strongest members (by military strength) become the Penta of Pain. | Strength-based rule; council rotates monthly based on military power. |
+| <img src="assets/images/Alliance Government/theochracy.png" width="32" height="32"> | Theocracy | One High Priest rules by divine right. Changes via 2–5% random daily divine intervention, or a unanimous vote of no faith by all non-leader members. Religion is forced to match the High Priest for all members. | Faith-based rule; forced religion; leadership can change randomly by divine will. |
+| <img src="assets/images/Alliance Government/republic.png" width="32" height="32"> | Republic | No leadership roles — every member has all permissions. Every alliance decision requires a majority vote. | Pure democracy; no leader at all; every member is equal. |
+| <img src="assets/images/Alliance Government/hivemind.png" width="32" height="32"> | Hive Mind | No human leads. An AI entity runs all treaties, wars, membership, treasury, skills, and settings autonomously. Users are Servants with no control. | AI-controlled; humans have zero power; AI makes decisions based on evolving personality traits. |
+| <img src="assets/images/Alliance Government/honor-tribe.png" width="32" height="32"> | Honor Tribe | One Grand Chief leads until challenged. Leadership changes only through 1v1 solo nation wars for honor — the loser is exiled from the tribe. | Combat-based leadership; challenges settled by war; exile for losers. |
+
+**Transferring leadership:** In most governments, only the founder can transfer the founder role to another member (the founder then takes the default member role). Government changes have a 90-day cooldown; alliance color changes have a 30-day cooldown.
+
+**Alliance creation:** Requires the Alliance Headquarters wonder, OR the Easter-egg condition — a best friend and 5 friends, all with mutual pacts (mutual defense, mutual aggression, or protectorate treaties). The Easter-egg path creates a Fellowship where all qualifying members become Founding Fellows.
+
+**Alliance progression:** Alliances earn XP from treaty fulfillment, collective warfare (33%+ member participation), member retention, diplomatic success, shared victories, territorial gain, and alliance projects. Each level grants 3 skill points to spend on 12 alliance skills (Roster Capacity, Combat Training, Marksmanship, Fortune, Critical Strike, Critical Eye, Diplomacy, Territorial Expansion, Upkeep Reduction, Technology Research, Unity, Intelligence Network) — each benefiting every member.
+
 
 ---
 
@@ -139,7 +321,21 @@ Plus food and water — the basics that keep your population alive and working. 
 
 Prices fluctuate based on global supply, demand, and currency exchange rates. Corner the market on uranium before a war breaks out, or flood the market with steel to crash a rival's construction plans. Resources are power — and power is everything.
 
-- [Resource System](docs/Systems/resource-systems.md) — Staged minerals, food/water production, pricing
+### Resource Transition Stages
+
+Each mineral progresses through five stages: **Raw → Stage 1 → Stage 2 → Stage 3 → Manufactured**. Each transition converts 2 units into 1 unit of the next stage, increasing value.
+
+| Mineral | Raw | Stage 1 | Stage 2 | Stage 3 | Manufactured |
+|:---|:---:|:---:|:---:|:---:|:---:|
+| Steel | <img src="assets/images/Resources/steel-1.png" width="24" height="24"> | <img src="assets/images/Resources/steel-2.png" width="24" height="24"> | <img src="assets/images/Resources/steel-3.png" width="24" height="24"> | <img src="assets/images/Resources/steel-4.png" width="24" height="24"> | <img src="assets/images/Resources/steel-5.png" width="24" height="24"> |
+| Bronze | <img src="assets/images/Resources/bronze-1.png" width="24" height="24"> | <img src="assets/images/Resources/bronze-2.png" width="24" height="24"> | <img src="assets/images/Resources/bronze-3.png" width="24" height="24"> | <img src="assets/images/Resources/bronze-4.png" width="24" height="24"> | <img src="assets/images/Resources/bronze-5.png" width="24" height="24"> |
+| Lead | <img src="assets/images/Resources/lead-1.png" width="24" height="24"> | <img src="assets/images/Resources/lead-2.png" width="24" height="24"> | <img src="assets/images/Resources/lead-3.png" width="24" height="24"> | <img src="assets/images/Resources/lead-4.png" width="24" height="24"> | <img src="assets/images/Resources/lead-5.png" width="24" height="24"> |
+| Aluminum | <img src="assets/images/Resources/aluminum-1.png" width="24" height="24"> | <img src="assets/images/Resources/aluminum-2.png" width="24" height="24"> | <img src="assets/images/Resources/aluminum-3.png" width="24" height="24"> | <img src="assets/images/Resources/aluminum-4.png" width="24" height="24"> | <img src="assets/images/Resources/aluminum-5.png" width="24" height="24"> |
+| Copper | <img src="assets/images/Resources/copper-1.png" width="24" height="24"> | <img src="assets/images/Resources/copper-2.png" width="24" height="24"> | <img src="assets/images/Resources/copper-3.png" width="24" height="24"> | <img src="assets/images/Resources/copper-4.png" width="24" height="24"> | <img src="assets/images/Resources/copper-5.png" width="24" height="24"> |
+| Uranium | <img src="assets/images/Resources/uranium-1.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-2.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-3.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-4.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-5.png" width="24" height="24"> |
+| Gasoline | <img src="assets/images/Resources/gasoline-1.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-2.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-3.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-4.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-5.png" width="24" height="24"> |
+
+**Systems:** [Resource Systems](docs/Systems.md) | [Formulas — Resources](docs/Formulas.md)
 
 ---
 
@@ -153,7 +349,7 @@ But power has limits. You can only change edicts occasionally, so every decision
 
 Rule with wisdom. Your citizens will feel every word you write into law.
 
-- [Edict System](docs/Systems/edict-systems.md) — Nation-wide policy stances and effects
+**Systems:** [Edict System](docs/Systems.md) | [Formulas — Edicts](docs/Formulas.md)
 
 ---
 
@@ -165,10 +361,18 @@ Take loans from the World Bank to fund your ambitions. Interest accrues daily ba
 
 Invest in currencies, watch markets shift, and build an economic empire that dwarfs your neighbors' armies. The richest nation doesn't always win the war — but it always has the most options.
 
-- [Economy System](docs/Systems/economy-systems.md) — Currency markets, industry, trade flows
-- [World Bank System](docs/Systems/world-bank-systems.md) — Loans, interest rates, territory costs
+### World Bank Currencies
 
-**Player-facing guide:** [World Economy Guide](docs/Guides/world-economy-guide.md)
+| Currency | Icon | Abbreviation | Starting Value |
+|:---|:---:|:---:|:---:|
+| Aurel | <img src="assets/images/Currency/Aegis.png" width="32" height="32"> | AUR | $10,000,000 |
+| Velt | <img src="assets/images/Currency/Accord.png" width="32" height="32"> | VLT | $10,000,000 |
+| Krona | <img src="assets/images/Currency/Demesne.png" width="32" height="32"> | KRN | $10,000,000 |
+| Drachma | <img src="assets/images/Currency/Epoch.png" width="32" height="32"> | DRA | $10,000,000 |
+| Sovereign | <img src="assets/images/Currency/Imperium.png" width="32" height="32"> | SOV | $10,000,000 |
+| Talon | <img src="assets/images/Currency/Tally.png" width="32" height="32"> | TAL | $10,000,000 |
+
+**Systems:** [Economy & World Bank Systems](docs/Systems.md) | [Formulas — Economy](docs/Formulas.md)
 
 ---
 
@@ -176,16 +380,83 @@ Invest in currencies, watch markets shift, and build an economic empire that dwa
 
 How you govern defines who you are.
 
-Choose from government types including Liberal Democracy, Constitutional Monarchy, Communist State, Theocratic Republic, Military Junta, Corporatist State, Direct Democracy, Technocracy, Federal Republic, and Single-Party State. Each gives you boosts and penalties that ripple through your nation — affecting tax collection, military strength, population efficiency, pollution, disease, building upkeep, and happiness.
+Choose from government types including Liberal Democracy, Constitutional Monarchy, Communist State, Theocratic Republic, Military Junta, Corporatist State, Direct Democracy, Technocracy, Federal Republic, Single-Party State, Anarcho-Communism, Absolute Monarchy, Merchant Republic, Gerontocracy, Oligarchy, Aristocracy, and Colonial Empire. Each gives you boosts and penalties that ripple through your nation — affecting tax collection, military strength, population efficiency, pollution, disease, building upkeep, and happiness.
 
-Choose from religions including Atheism, Monotheism, Polytheism, Buddhism, Hinduism, Shintoism, Islam, Christianity, Shamanism, Judaism, and others. Each provides boosts and penalties affecting happiness, disease, environment, literacy, tax efficiency, crime, military morale, stability, population efficiency, and tech growth.
+Choose from religions including Atheism, Monotheism, Polytheism, Buddhism, Hinduism, Shintoism, Islam, Christianity, Orthodoxy, Judaism, Scientology, Pastafarianism, Norse Paganism, Zoroastrianism, Taoism, Druidism, and Voodoo. Each provides boosts and penalties affecting happiness, disease, environment, literacy, tax efficiency, crime, military morale, stability, population efficiency, and tech growth.
 
 A Liberal Democracy boosts happiness and tax income but weakens the military. A Military Junta makes your army fearsome but crushes citizen joy. A Buddhist nation enjoys peace and health but fields a weaker military. Mix and match government and religion to craft a nation that plays exactly how you want.
 
-- [Government System](docs/Systems/government-systems.md)
-- [Religion System](docs/Systems/religion-systems.md)
+### Governments
 
-**Player-facing guide:** [Government & Religion Guide](docs/Guides/government-religion-guide.md)
+| Icon | Government | Boosts | Penalties |
+|:---:|:---|:---|:---|
+| <img src="assets/images/Government/liberal-democracy.png" width="32" height="32"> | Liberal Democracy | GDP +10%, Happiness +12%, Research Cost −10% | Military Strength −10%, Military Upkeep +10% |
+| <img src="assets/images/Government/constitutional-monarchy.png" width="32" height="32"> | Constitutional Monarchy | Happiness +10%, Land Upkeep −10%, Infra Upkeep −8% | GDP −8%, Crime +8% |
+| <img src="assets/images/Government/communist-state.png" width="32" height="32"> | Communist State | GDP +10%, Military Upkeep −10%, Improvement Cost −10% | Happiness −15%, Pollution +10% |
+| <img src="assets/images/Government/theocratic-republic.png" width="32" height="32"> | Theocratic Republic | Happiness +12%, Disease −8%, Land Cost −10% | Tech Cost +10%, Military Strength −10% |
+| <img src="assets/images/Government/military-junta.png" width="32" height="32"> | Military Junta | Ground +15%, Air +12%, Sea +10% Unit Efficiency | Happiness −15%, Military Upkeep +12% |
+| <img src="assets/images/Government/corporatist-state.png" width="32" height="32"> | Corporatist State | GDP +10%, Improvement Cost −10%, Military Upkeep −8% | Crime +10%, Infra Cost +10% |
+| <img src="assets/images/Government/direct-democracy.png" width="32" height="32"> | Direct Democracy | Happiness +12%, Land Upkeep −8%, Research Cost −8% | Military Strength −10%, Tech Cost +10% |
+| <img src="assets/images/Government/technocracy.png" width="32" height="32"> | Technocracy | Tech Cost −15%, Research Cost −12%, Infra Upkeep −10% | Happiness −10%, Crime +8% |
+| <img src="assets/images/Government/federal-republic.png" width="32" height="32"> | Federal Republic | Happiness +10%, Land Cost −8%, Tech Cost −8% | Military Strength −10%, Military Upkeep +8% |
+| <img src="assets/images/Government/single-party-state.png" width="32" height="32"> | Single-Party State | GDP +10%, Improvement Cost −10%, Military Upkeep −8% | Happiness −10%, Pollution +10% |
+| <img src="assets/images/Government/anarcho-communism.png" width="32" height="32"> | Anarcho-Communism | Happiness +14%, Land Upkeep −10%, Crime −8% | Military Strength −15%, Military Upkeep +15% |
+| <img src="assets/images/Government/absolute-monarchy.png" width="32" height="32"> | Absolute Monarchy | Ground +10%, Land Cost −10%, Improvement Cost −10% | Happiness −12%, Infra Upkeep +12% |
+| <img src="assets/images/Government/merchant-republic.png" width="32" height="32"> | Merchant Republic | GDP +15%, Tech Cost −10%, Land Cost −8% | Military Strength −12%, Military Upkeep +12% |
+| <img src="assets/images/Government/gerontocracy.png" width="32" height="32"> | Gerontocracy | Military Morale +10%, Land Upkeep −10%, Infra Upkeep −8% | Tech Cost +15%, GDP −10% |
+| <img src="assets/images/Government/oligarchy.png" width="32" height="32"> | Oligarchy | GDP +10%, Improvement Cost −12%, Military Upkeep −8% | Happiness −18%, Tech Cost +12% |
+| <img src="assets/images/Government/aristocracy.png" width="32" height="32"> | Aristocracy | Land Cost −15%, Land Upkeep −10%, Military Morale +10% | Happiness −12%, GDP −10% |
+| <img src="assets/images/Government/colonial-empire.png" width="32" height="32"> | Colonial Empire | GDP +12%, Infra Cost −10%, Military Strength +8% | Happiness −18%, Land Upkeep +15% |
+
+### Religions
+
+| Icon | Religion | Boosts | Penalties |
+|:---:|:---|:---|:---|
+| <img src="assets/images/Religion/atheism.png" width="32" height="32"> | Atheism | GDP +10%, Research Cost −12%, Infra Upkeep −8% | Military Strength −8%, Happiness −8% |
+| <img src="assets/images/Religion/monotheism.png" width="32" height="32"> | Monotheism | Happiness +12%, Land Upkeep −10%, Population Growth +8% | Tech Cost +8%, Research Cost +8% |
+| <img src="assets/images/Religion/polytheism.png" width="32" height="32"> | Polytheism | Happiness +10%, Improvement Cost −8%, Land Cost −8% | Crime +10%, Military Upkeep +8% |
+| <img src="assets/images/Religion/buddhism.png" width="32" height="32"> | Buddhism | Happiness +14%, Military Morale +10%, Infra Upkeep −8% | Military Strength −12%, GDP −8% |
+| <img src="assets/images/Religion/hinduism.png" width="32" height="32"> | Hinduism | Happiness +10%, Population Growth +10%, Improvement Cost −8% | Crime +10%, Tech Cost +8% |
+| <img src="assets/images/Religion/shintoism.png" width="32" height="32"> | Shintoism | Happiness +10%, Land Upkeep −10%, Infra Upkeep −10% | Military Strength −10%, Tech Cost +8% |
+| <img src="assets/images/Religion/islam.png" width="32" height="32"> | Islam | Happiness +12%, Military Morale +12%, Land Cost −8% | GDP −8%, Infra Cost +8% |
+| <img src="assets/images/Religion/christianity.png" width="32" height="32"> | Christianity | Happiness +10%, Land Upkeep −10%, Improvement Cost −8% | Military Strength −8%, Tech Cost +8% |
+| <img src="assets/images/Religion/orthodoxy.png" width="32" height="32"> | Orthodoxy | Military Morale +10%, Research Cost −8%, Infra Upkeep −10% | Tech Cost +10%, GDP −8% |
+| <img src="assets/images/Religion/judaism.png" width="32" height="32"> | Judaism | GDP +10%, Tech Cost −8%, Research Cost −10% | Military Strength −10%, Land Cost +8% |
+| <img src="assets/images/Religion/scientology.png" width="32" height="32"> | Scientology | Happiness +12%, GDP +8%, Military Upkeep −8% | Crime +10%, Infra Cost +10% |
+| <img src="assets/images/Religion/pastafarianism.png" width="32" height="32"> | Pastafarianism | Happiness +14%, Research Cost −10%, Infra Upkeep −8% | Military Strength −12%, GDP −8% |
+| <img src="assets/images/Religion/norse-paganism.png" width="32" height="32"> | Norse Paganism | Military Morale +15%, Military Strength +10%, Land Cost −8% | Happiness −10%, Infra Upkeep +10% |
+| <img src="assets/images/Religion/zoroastrianism.png" width="32" height="32"> | Zoroastrianism | Military Morale +12%, GDP +10%, Research Cost −8% | Infra Cost +10%, Population Growth −8% |
+| <img src="assets/images/Religion/taoism.png" width="32" height="32"> | Taoism | Happiness +14%, Infra Upkeep −10%, Tech Cost −8% | Military Strength −12%, GDP −8% |
+| <img src="assets/images/Religion/druidism.png" width="32" height="32"> | Druidism | Happiness +12%, Land Upkeep −12%, Improvement Cost −8% | Military Strength −10%, Research Cost +10% |
+| <img src="assets/images/Religion/voodoo.png" width="32" height="32"> | Voodoo | Military Morale +12%, Happiness +10%, Improvement Cost −8% | GDP −8%, Tech Cost +10% |
+
+**Systems:** [Government & Religion Systems](docs/Systems.md) | [Formulas — Government, Religion & Edicts](docs/Formulas.md)
+
+---
+
+## 🗺️ Game Map & Zones
+
+Your nation doesn't exist in isolation — it occupies territory on a living world map. Every tile you claim on the map has a **zone type** that shapes how that part of your country functions.
+
+You manage a **5-slot zone queue**. When you claim a new tile, it is assigned the zone type at the front of the queue; that slot is then replaced with Conservation at the tail. You can edit any queue slot before claiming a tile, letting you plan your territory's layout.
+
+Zone effects activate based on representation across your total territory:
+
+- **Boost** — a zone type makes up more than **30%** of your territories
+- **Penalty** — a zone type makes up less than **10%** of your territories
+- **Neutral** — between 10% and 30%, no zone effects apply
+
+| Zone Type | Boost Effects | Penalty Effects |
+|:---|:---|:---|
+| **Residential** | +10 Happiness, +10% Birth rate | −10 Happiness, −10% Birth rate |
+| **Industrial** | +5% Resource production | −5% Resource production |
+| **Commercial** | +2.5% Taxable income / GDP, +1% Tax rate | −2.5% Taxable income / GDP, −1% Tax rate |
+| **Military** | +5% Unit effectiveness, +5% Missile/nuke damage | −5% Unit effectiveness, −5% Missile/nuke damage, −5 Happiness |
+| **Conservation** | +10% Environment, −10% Pollution, −7.5% Disease | −10% Environment, +10% Pollution, +7.5% Disease |
+
+**Residential zones always calculate population density** regardless of boost, neutral, or penalty status.
+
+**Systems:** [Zone System](docs/Systems.md) | [Formulas — Map & Zones](docs/Formulas.md)
 
 ---
 
@@ -197,10 +468,7 @@ Fund research projects from your Laboratory income. Each project has a cost in r
 
 Unlock technologies across economy, healthcare, war, and production categories. Each technology has costs, effects, prerequisites, and unlocks that reshape what your nation can do. The more you research, the further ahead of the competition you pull.
 
-- [Research System](docs/Systems/research-system.md)
-- [Technology](docs/Entities/Technology.md)
-
-**Player-facing guide:** [Research & Tech Guide](docs/Guides/research-tech-guide.md)
+**Systems:** [Research System](docs/Systems.md) | [Entities — Technology](docs/Entities.md) | [Formulas — Buildings & Research](docs/Formulas.md)
 
 ---
 
@@ -212,12 +480,16 @@ Own basketball, hockey, soccer, or football teams — one per nation per sport. 
 
 Build a Wrestling Arena wonder and suddenly you're not just a nation — you're a sports powerhouse with fans, revenue, and championships to chase.
 
-- [Sports System](docs/Systems/sports-system.md) — Leagues, seasons, tournaments
-- [Team Player System](docs/Systems/team-player-system.md) — Rosters, contracts, training, injuries
-- [Draft System](docs/Systems/draft-system.md) — Global draft boards per sport
-- [Team](docs/Entities/Team.md) — Your sports team state
+### Sports Types
 
-**Player-facing guide:** [Sports Guide](docs/Guides/sports-guide.md)
+| Icon | Sport | Season Trophy | World Trophy |
+|:---:|:---|:---:|:---:|
+| <img src="assets/images/Sports/basketball.png" width="32" height="32"> | Basketball | <img src="assets/images/Sports/basketball-trophy.png" width="24" height="24"> | <img src="assets/images/Sports/world-basketball.png" width="24" height="24"> |
+| <img src="assets/images/Sports/football.png" width="32" height="32"> | Football | <img src="assets/images/Sports/football-trophy.png" width="24" height="24"> | <img src="assets/images/Sports/world-football.png" width="24" height="24"> |
+| <img src="assets/images/Sports/hockey.png" width="32" height="32"> | Hockey | <img src="assets/images/Sports/hockey-trophy.png" width="24" height="24"> | <img src="assets/images/Sports/world-hockey.png" width="24" height="24"> |
+| <img src="assets/images/Sports/soccer.png" width="32" height="32"> | Soccer | <img src="assets/images/Sports/soccer-trophy.png" width="24" height="24"> | <img src="assets/images/Sports/world-soccer.png" width="24" height="24"> |
+
+**Systems:** [Sports Systems](docs/Systems.md) | [Entities — Team](docs/Entities.md) | [Formulas — Sports & Wrestling](docs/Formulas.md)
 
 ---
 
@@ -231,8 +503,7 @@ This isn't a sideshow. It's a full entertainment empire within your nation, comp
 
 Put on a show the world will remember.
 
-- [Wrestling System](docs/Systems/wrestling-system.md) — Shows, pay-per-views, championships
-- [Wrestler System](docs/Systems/wrestler-system.md) — Wrestler generation, skills, personas, moves
+**Systems:** [Wrestling Systems](docs/Systems.md) | [Formulas — Sports & Wrestling](docs/Formulas.md)
 
 ---
 
@@ -242,13 +513,7 @@ Your nation can host its own casino, right in the heart of your capital. Spin th
 
 Every wager feeds into the World Bank lottery pool — your losses and wins ripple into the same pot that other nations draw from. It's gambling with global consequences, not just a side game.
 
-- [Casino System](docs/Systems/casino-system.md) — All casino games, World Bank lottery pool, per-nation casino state
-- [Blackjack System](docs/Systems/blackjack-system.md) — Blackjack tables, hands, payouts
-- [Gambler's Dice System](docs/Systems/gambler-dice-system.md) — Dice rolls, betting, tables
-- [Keno System](docs/Systems/keno-system.md) — Weekly keno drawings
-- [Scratch-off System](docs/Systems/scratch-off-system.md) — Instant-win cards
-- [Sovereign Wheel System](docs/Systems/sovereign-wheel-system.md) — Wheel spins and prizes
-- [Casino](docs/Entities/Casino.md) — Per-nation casino state
+**Systems:** [Casino Systems](docs/Systems.md) | [Entities — Casino](docs/Entities.md) | [Formulas — Casino](docs/Formulas.md)
 
 ---
 
@@ -258,7 +523,7 @@ Step outside the ordinary. Get a tarot reading for your nation — choose betwee
 
 Readings are cryptographically secure — no two are the same, and the cards are drawn without replacement. It's mysticism for the modern ruler.
 
-- [Tarot System](docs/Systems/tarot-system.md) — Card readings, deck modes, reading types
+**Systems:** [Tarot System](docs/Systems.md) | [Formulas — Other](docs/Formulas.md)
 
 ---
 
@@ -270,10 +535,7 @@ The World Forum is where global governance happens. Congress proposes, debates, 
 
 Politics isn't just a sideshow — it's how you exert influence beyond your borders.
 
-- [World Forum System](docs/Systems/world-forum-system.md) — Congress, motions, elections
-- [Motion System](docs/Systems/motion-system.md) — Motions and sanctions
-
-**Player-facing guide:** [World Forum Guide](docs/Guides/world-forum-guide.md)
+**Systems:** [World Forum & Motion Systems](docs/Systems.md) | [Formulas — Map & Zones](docs/Formulas.md)
 
 ---
 
@@ -287,10 +549,18 @@ Post on the in-game Forum — create posts, comment with nested replies, react t
 
 Make allies. Make enemies. Make your voice heard.
 
-- [Messaging System](docs/Systems/messaging-system.md) — World, alliance, private, and group chat
-- [Forum System](docs/Systems/forum-system.md) — Posts, comments, tips, reports, moderation
+### Forum Reaction Stages
 
-**Player-facing guides:** [Messaging Guide](docs/Guides/messaging-guide.md) | [Forum Guide](docs/Guides/forum-guide.md)
+Players can react to forum posts with Like, Dislike, LOL, or WTF reactions. Each reaction has 6 visual stages.
+
+| Reaction | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Like | <img src="assets/images/Forum/like-1.png" width="24" height="24"> | <img src="assets/images/Forum/like-2.png" width="24" height="24"> | <img src="assets/images/Forum/like-3.png" width="24" height="24"> | <img src="assets/images/Forum/like-4.png" width="24" height="24"> | <img src="assets/images/Forum/like-5.png" width="24" height="24"> | <img src="assets/images/Forum/like-6.png" width="24" height="24"> |
+| Dislike | <img src="assets/images/Forum/dislike-1.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-2.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-3.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-4.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-5.png" width="24" height="24"> | <img src="assets/images/Forum/dislike-6.png" width="24" height="24"> |
+| LOL | <img src="assets/images/Forum/lol-1.png" width="24" height="24"> | <img src="assets/images/Forum/lol-2.png" width="24" height="24"> | <img src="assets/images/Forum/lol-3.png" width="24" height="24"> | <img src="assets/images/Forum/lol-4.png" width="24" height="24"> | <img src="assets/images/Forum/lol-5.png" width="24" height="24"> | <img src="assets/images/Forum/lol-6.png" width="24" height="24"> |
+| WTF | <img src="assets/images/Forum/wtf-1.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-2.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-3.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-4.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-5.png" width="24" height="24"> | <img src="assets/images/Forum/wtf-6.png" width="24" height="24"> |
+
+**Systems:** [Chat & Forum Systems](docs/Systems.md)
 
 ---
 
@@ -304,11 +574,7 @@ Then there's the World Lottery — a weekly drawing funded by World Bank revenue
 
 Fortune favors the bold — and the lucky.
 
-- [Events System](docs/Systems/events-system.md) — Economic, sports, disaster, miracle, and situation events
-- [World Lottery System](docs/Systems/world-lottery-system.md) — Weekly drawing
-- [Disease System](docs/Systems/disease-systems.md) — National and global disease outbreaks
-
-**Player-facing guides:** [Events Guide](docs/Guides/events-guide.md) | [Disease Guide](docs/Guides/disease-guide.md)
+**Systems:** [World Events, Lottery & Disease Systems](docs/Systems.md) | [Formulas — Map & Zones](docs/Formulas.md)
 
 ---
 
@@ -320,6 +586,8 @@ Daily goals reset every day. Weekly goals reset every week. Monthly goals reset 
 
 Streaks don't just give XP — they also grant **chests**. Complete 7 out of 10 daily goals, and you earn a chest key. Keep the streak alive across weeks and months, and those keys add up to rarer chests filled with better gear. The more consistent you are, the better your loot gets.
 
+**Systems:** [XP Goals System](docs/Systems.md) | [Formulas — Player Progression](docs/Formulas.md)
+
 ---
 
 ## ⚔️ Equipment & Loot
@@ -329,6 +597,39 @@ Your nation isn't just about numbers on a screen — it's about the gear your pe
 ### Chests & Keys
 
 Scattered across your rewards are four chest types — Common, Uncommon, Rare, and Sovereign — each needing matching keys to open. Better chests hold rarer gear, but every chest needs its key to unlock. Win wars, complete goals, and log in regularly to build your collection of keys and chests.
+
+#### Key Icons
+
+| Key Name | Icon | Rarity |
+|:---|:---:|:---|
+| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/BRONZE/Key 2 - BRONZE - 0000.png" width="24" height="24"> | Bronze |
+| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/SILVER/Key 2 - SILVER - 0000.png" width="24" height="24"> | Silver |
+| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/GOLD/Key 2 - GOLD - 0000.png" width="24" height="24"> | Gold |
+| Key 2 | <img src="assets/images/Equipment/Keys/Key 2/GREY/Key 2 - GREY - 0000.png" width="24" height="24"> | Grey |
+| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - BRONZE -.png" width="24" height="24"> | Bronze |
+| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - SILVER -.png" width="24" height="24"> | Silver |
+| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - GOLD -.png" width="24" height="24"> | Gold |
+| Key 3 | <img src="assets/images/Equipment/Keys/Key 3/Key 3 - GREY -.png" width="24" height="24"> | Grey |
+| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/BRONZE/Key 4 - BRONZE - 0000.png" width="24" height="24"> | Bronze |
+| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/SILVER/Key 4 - SILVER - 0000.png" width="24" height="24"> | Silver |
+| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/GOLD/Key 4 - GOLD - 0000.png" width="24" height="24"> | Gold |
+| Key 4 | <img src="assets/images/Equipment/Keys/Key 4/GREY/Key 4 - GREY - 0000.png" width="24" height="24"> | Grey |
+| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/BRONZE/Key 5 - BRONZE - frame0000.png" width="24" height="24"> | Bronze |
+| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/SILVER/Key 5 - SILVER - frame0000.png" width="24" height="24"> | Silver |
+| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png" width="24" height="24"> | Gold |
+| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/GREY/Key 5 - GREY - frame0000.png" width="24" height="24"> | Grey |
+| Key 5 | <img src="assets/images/Equipment/Keys/Key 5/SILVER/Key 5 - SILVER - frame0000.png" width="24" height="24"> | Skeleton Key |
+
+#### Chest Types
+
+| Chest Type | Rarity | What You Get |
+|:---|:---|:---|
+| Common Chest | Common | Basic gear and starter equipment |
+| Uncommon Chest | Uncommon | Better quality items with improved stats |
+| Rare Chest | Rare | High-tier equipment with strong bonuses |
+| Sovereign Chest | Sovereign | The best gear in the game, rare and powerful |
+
+**Skeleton Key** (Key 5) substitutes for any required key and grants 1 matching key back when used.
 
 ### Rarity Tiers
 
@@ -350,6 +651,8 @@ Your nation needs tools to keep producing. Pickaxes, shovels, flashlights, drill
 
 Every equipped item loses durability over time — one point per day, plus extra when you use weapons in war. When durability hits zero, the item breaks and is removed from your inventory. Keep your gear maintained, or replace it before it fails you in the middle of a war.
 
+**Systems:** [Equipment Systems](docs/Systems.md) | [Formulas — Relics & Equipment](docs/Formulas.md)
+
 ---
 
 ## 🏆 Awards & Progression
@@ -362,10 +665,7 @@ Earn cosmetic awards for bragging rights across all game mechanics — military 
 
 Your legacy is measured in more than just land and money.
 
-- [XP Goals System](docs/Systems/xp-goals-system.md) — Experience awards and goals
-- [Award System](docs/Entities/AwardSystem.md) — Achievements across all game mechanics
-
-**Player-facing guide:** [Awards Guide](docs/Guides/awards-guide.md)
+**Systems:** [XP Goals & Award Systems](docs/Systems.md) | [Entities — Award System](docs/Entities.md) | [Formulas — Player Progression](docs/Formulas.md)
 
 ---
 
@@ -377,7 +677,7 @@ Your Player entity tracks your account progression: levels, experience, skill po
 
 You are the constant in a changing world.
 
-- [Player Entity](docs/Entities/Player.md) — Leveling, experience, skills, legendaries
+**Entities:** [Player](docs/Entities.md) | [Formulas — Player Progression](docs/Formulas.md)
 
 ---
 
@@ -389,10 +689,7 @@ The Global World tracks everything happening across the entire game — global h
 
 This global state feeds back into your nation: interest rates shift with world war levels, event chances change with global disease, and world modifiers touch every border. You're not just managing a country — you're surviving in a world that reacts to everyone's choices.
 
-- [Global World](docs/Entities/global-world.md) — World-level state holder
-- [Global System](docs/Systems/global-system.md) — Global calculations and modifiers
-
-**Player-facing guide:** [Global System Guide](docs/Guides/global-system-guide.md)
+**Entities:** [Global World](docs/Entities.md) | [Systems — World Systems](docs/Systems.md)
 
 ---
 
@@ -404,7 +701,7 @@ The Time System drives the daily cycle, month and year progression, and every ti
 
 No manual saving needed. The world keeps moving whether you're online or asleep.
 
-- [Time System](docs/Systems/time-systems.md) — Daily cycle, calendar, scheduled events
+**Systems:** [Time System](docs/Systems.md) | [Formulas — Economy](docs/Formulas.md)
 
 ---
 
@@ -414,110 +711,41 @@ Your progress is safe.
 
 Every action you take — building a wonder, declaring war, sending aid, signing a treaty, drafting a player — is saved immediately. There is no manual save button. If the server crashes, you refresh, or the world keeps turning while you're away, nothing is lost. Your empire persists.
 
-- [Core Overview — Databases & Persistence](docs/Core/core-overview.md)
-- [Core Data & Databases](docs/Core/core-data-databases.md)
-- [Core Backup & Sync](docs/Core/core-backup-sync.md)
+**Core:** [Core Architecture](docs/Core.md) | [Server Architecture](docs/Server.md)
 
 ---
 
 ## Documentation Map
 
-### Systems (How the game works)
+### Formulas (How the numbers work)
 
-| System | Doc |
-|--------|-----|
-| Nation System | [docs/Systems/nation-system.md](docs/Systems/nation-system.md) |
-| Population System | [docs/Systems/population-systems.md](docs/Systems/population-systems.md) |
-| Economy System | [docs/Systems/economy-systems.md](docs/Systems/economy-systems.md) |
-| War System | [docs/Systems/war-systems.md](docs/Systems/war-systems.md) |
-| Diplomacy System | [docs/Systems/diplomacy-system.md](docs/Systems/diplomacy-system.md) |
-| Alliance System | [docs/Systems/alliance-system.md](docs/Systems/alliance-system.md) |
-| Research System | [docs/Systems/research-system.md](docs/Systems/research-system.md) |
-| World Bank System | [docs/Systems/world-bank-systems.md](docs/Systems/world-bank-systems.md) |
-| World Lottery System | [docs/Systems/world-lottery-system.md](docs/Systems/world-lottery-system.md) |
-| Sports System | [docs/Systems/sports-system.md](docs/Systems/sports-system.md) |
-| Wrestling System | [docs/Systems/wrestling-system.md](docs/Systems/wrestling-system.md) |
-| Wrestler System | [docs/Systems/wrestler-system.md](docs/Systems/wrestler-system.md) |
-| Casino System | [docs/Systems/casino-system.md](docs/Systems/casino-system.md) |
-| Tarot System | [docs/Systems/tarot-system.md](docs/Systems/tarot-system.md) |
-| Government System | [docs/Systems/government-systems.md](docs/Systems/government-systems.md) |
-| Religion System | [docs/Systems/religion-systems.md](docs/Systems/religion-systems.md) |
-| Disease System | [docs/Systems/disease-systems.md](docs/Systems/disease-systems.md) |
-| Events System | [docs/Systems/events-system.md](docs/Systems/events-system.md) |
-| Motion System | [docs/Systems/motion-system.md](docs/Systems/motion-system.md) |
-| World Forum System | [docs/Systems/world-forum-system.md](docs/Systems/world-forum-system.md) |
-| Forum System | [docs/Systems/forum-system.md](docs/Systems/forum-system.md) |
-| Messaging System | [docs/Systems/messaging-system.md](docs/Systems/messaging-system.md) |
-| Buildings System | [docs/Systems/buildings-systems.md](docs/Systems/buildings-systems.md) |
-| Citizen Job System | [docs/Systems/citizen-job-systems.md](docs/Systems/citizen-job-systems.md) |
-| Citizen Ties System | [docs/Systems/citizen-ties-systems.md](docs/Systems/citizen-ties-systems.md) |
-| Citizen Dialog System | [docs/Systems/citizen-dialog-systems.md](docs/Systems/citizen-dialog-systems.md) |
-| Time System | [docs/Systems/time-systems.md](docs/Systems/time-systems.md) |
-| Draft System | [docs/Systems/draft-system.md](docs/Systems/draft-system.md) |
-| Team Player System | [docs/Systems/team-player-system.md](docs/Systems/team-player-system.md) |
-| Trade & Aid System | [docs/Systems/trade-aid-system.md](docs/Systems/trade-aid-system.md) |
-| XP Goals System | [docs/Systems/xp-goals-system.md](docs/Systems/xp-goals-system.md) |
-| Equipment Loot System | [docs/Systems/equipment-loot-system.md](docs/Systems/equipment-loot-system.md) |
-| Data Integration System | [docs/Systems/data-integration-system.md](docs/Systems/data-integration-system.md) |
-| War Terms System | [docs/Systems/war-terms-system.md](docs/Systems/war-terms-system.md) |
-| Edict System | [docs/Systems/edict-systems.md](docs/Systems/edict-systems.md) |
-| Improvements System | [docs/Systems/improvements-systems.md](docs/Systems/improvements-systems.md) |
-| Projects System | [docs/Systems/projects-systems.md](docs/Systems/projects-systems.md) |
-| Resource System | [docs/Systems/resource-systems.md](docs/Systems/resource-systems.md) |
-| Wonders System | [docs/Systems/wonders-systems.md](docs/Systems/wonders-systems.md) |
+Every formula in the game, copied directly from the source code — economy, population, government, religion, edicts, buildings, research, resources, military, war, casino, sports, wrestling, relics, equipment, tokens, and player progression.
+
+- [Formulas Reference](docs/Formulas.md)
 
 ### Entities (What you play with)
 
-| Entity | Doc |
-|--------|-----|
-| Nation | [docs/Entities/Nation.md](docs/Entities/Nation.md) |
-| Player | [docs/Entities/Player.md](docs/Entities/Player.md) |
-| Alliance | [docs/Entities/Alliance.md](docs/Entities/Alliance.md) |
-| Citizen | [docs/Entities/Citizen.md](docs/Entities/Citizen.md) |
-| Casino | [docs/Entities/Casino.md](docs/Entities/Casino.md) |
-| Military Unit | [docs/Entities/MilitaryUnit.md](docs/Entities/MilitaryUnit.md) |
-| Building | [docs/Entities/Building.md](docs/Entities/Building.md) |
-| Technology | [docs/Entities/Technology.md](docs/Entities/Technology.md) |
-| Team | [docs/Entities/Team.md](docs/Entities/Team.md) |
-| Award System | [docs/Entities/AwardSystem.md](docs/Entities/AwardSystem.md) |
-| Hive Mind AI | [docs/Entities/HiveMindAI.md](docs/Entities/HiveMindAI.md) |
-| Global World | [docs/Entities/global-world.md](docs/Entities/global-world.md) |
+All 18 entity files in the game — Nation, Player, Global World, Citizen, Military Unit, Building, Technology, Team, Alliance, Hive Mind AI, Award System, Casino, and casino table/seat/bet entities.
 
-### Guides (How to play)
+- [Entities Reference](docs/Entities.md)
 
-| Guide | Doc |
-|-------|-----|
-| Building Guide | [docs/Guides/building-guide.md](docs/Guides/building-guide.md) |
-| Population Guide | [docs/Guides/population-guide.md](docs/Guides/population-guide.md) |
-| Military & War Guide | [docs/Guides/military-war-guide.md](docs/Guides/military-war-guide.md) |
-| Alliance & Diplomacy Guide | [docs/Guides/Alliance-Diplomacy-Guide.md](docs/Guides/Alliance-Diplomacy-Guide.md) |
-| World Economy Guide | [docs/Guides/world-economy-guide.md](docs/Guides/world-economy-guide.md) |
-| Government & Religion Guide | [docs/Guides/government-religion-guide.md](docs/Guides/government-religion-guide.md) |
-| Research & Tech Guide | [docs/Guides/research-tech-guide.md](docs/Guides/research-tech-guide.md) |
-| Sports Guide | [docs/Guides/sports-guide.md](docs/Guides/sports-guide.md) |
-| Events Guide | [docs/Guides/events-guide.md](docs/Guides/events-guide.md) |
-| Forum Guide | [docs/Guides/forum-guide.md](docs/Guides/forum-guide.md) |
-| Messaging Guide | [docs/Guides/messaging-guide.md](docs/Guides/messaging-guide.md) |
-| Disease Guide | [docs/Guides/disease-guide.md](docs/Guides/disease-guide.md) |
-| Awards Guide | [docs/Guides/awards-guide.md](docs/Guides/awards-guide.md) |
-| Global System Guide | [docs/Guides/global-system-guide.md](docs/Guides/global-system-guide.md) |
-| World Forum Guide | [docs/Guides/world-forum-guide.md](docs/Guides/world-forum-guide.md) |
+### Systems (How the game works)
 
-### Core Architecture (Backend)
+All game systems organized by category — building, casino, chat, equipment, market, nation, population, resource, sports, war, world, XP, and more.
 
-| Doc | Covers |
-|-----|--------|
-| Core Overview | [docs/Core/core-overview.md](docs/Core/core-overview.md) |
-| Core Auth | [docs/Core/core-auth.md](docs/Core/core-auth.md) |
-| Core Admin | [docs/Core/core-admin.md](docs/Core/core-admin.md) |
-| Core AI Nations | [docs/Core/core-ai-nations.md](docs/Core/core-ai-nations.md) |
-| Core API & Query | [docs/Core/core-api-query.md](docs/Core/core-api-query.md) |
-| Core Config & Engine | [docs/Core/core-config-engine.md](docs/Core/core-config-engine.md) |
-| Core Data & Databases | [docs/Core/core-data-databases.md](docs/Core/core-data-databases.md) |
-| Core Database Schemas | [docs/Core/core-database-schemas.md](docs/Core/core-database-schemas.md) |
-| Core Backup & Sync | [docs/Core/core-backup-sync.md](docs/Core/core-backup-sync.md) |
-| Core Events, Errors, Colors | [docs/Core/core-events-errors-colors.md](docs/Core/core-events-errors-colors.md) |
-| Core Aid System | [docs/Core/core-aid-system.md](docs/Core/core-aid-system.md) |
+- [Systems Reference](docs/Systems.md)
+
+### Core (Backend architecture)
+
+Core engine, configuration, authentication, databases, persistence, and utilities that power the game behind the scenes.
+
+- [Core Reference](docs/Core.md)
+
+### Server (Server modules)
+
+All server-side files — world orchestration, managers, casino integration, payments, and more.
+
+- [Server Reference](docs/Server.md)
 
 ---
 
@@ -532,3 +760,11 @@ The world is persistent. Every decision echoes. Every action saves. Your story s
 ---
 
 *Questions or bug reports? Check the in-game bug report modal or reach out to an admin. This game is actively developed with weekly updates and live events.*
+
+---
+
+## ⚠️ Casino Disclaimer
+
+**All casino games in Sovereignty Epochs — Blackjack, Sovereign Wheel, Keno, Scratch-offs, and Gambler's Dice — are played exclusively for in-game resources, currency, boosts, items, and other virtual game items only.**
+
+**No real gambling of cash or digital currency happens in-game.** You cannot win, withdraw, or exchange any real money, cryptocurrency, or any real-world value through casino games. All wagers, winnings, and losses are confined entirely to in-game virtual resources and have no monetary value outside the game.
