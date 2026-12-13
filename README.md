@@ -14,7 +14,7 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 - [⚔️ War & Military](#-war--military)
 - [🤝 Diplomacy & Alliances](#-diplomacy--alliances)
 - [📦 Resources & Relics](#-resources--relics)
-- [🏛️ Edicts](#-edicts)
+- [🏛️ Edicts & Events](#-edicts--events)
 - [💰 Economy & World Bank](#-economy--world-bank)
 - [🎯 Government & Religion](#-government--religion)
 - [🗺️ Game Map & Zones](#-game-map--zones)
@@ -426,17 +426,69 @@ Relics are unique powerful artifacts that grant ongoing boosts to the holding na
 
 ---
 
-## 🏛️ Edicts
+## 🏛️ Edicts & Events
 
 You don't just rule — you legislate.
 
-Edicts are nation-wide policies that shape how your country runs on a fundamental level. Each edict category has three stances, and your choice affects taxes, crime, disease, literacy, military strength, research, land costs, and more. Want to boost research at the cost of happiness? Tighten crime control at the cost of population efficiency? It's your call.
+Edicts are nation-wide policies that shape how your country runs on a fundamental level. Each edict category has three stances, and your choice affects taxes, crime, disease, literacy, military strength, land costs, and more. Want to boost research at the cost of happiness? Tighten crime control at the cost of population efficiency? It's your call.
 
-But power has limits. You can only change edicts occasionally, so every decision weighs heavily. Some changes — like altering sexual orientation or marriage laws — trigger a happiness penalty for affected citizens. You get one free pass when you first unlock edicts, so make your first change count.
+### Edict Categories
 
-Rule with wisdom. Your citizens will feel every word you write into law.
+There are 14 edict categories, each with three stances:
 
-**Systems:** [Edict System](docs/Systems.md) | [Formulas — Edicts](docs/Formulas.md)
+| Category | Stance 1 | Stance 2 | Stance 3 |
+|:---|:---|:---|:---|
+| **Population Sexual Orientation** | Straight Only (+10% birth rate) | Gay Only (+15 Happiness, −15 Crime, −75% birth rate) | No Preference (balanced) |
+| **Marriage Limits** | Monogamy (2 spouses) | Limited Polygamy (3 spouses) | Full Polygamy (4 spouses) |
+| **Police Stance** | Pacifist (+10 Happiness, +20 Crime) | Enforced (no change) | Lethal (−10 Happiness, −30 Crime) |
+| **Criminal Reform** | None (no cost, no reform) | Relaxed (medium reform) | Strong (high reform, low reoffend) |
+| **Immigration** | Closed Borders (no immigration) | Selective (+5% immigration) | Open Borders (+15% immigration) |
+| **Education** | Private (−10 Happiness, no literacy boost) | Selective (+20% literacy boost) | Public (+10 Happiness, +50% literacy boost) |
+| **Healthcare** | Private (no disease change) | Selective (−10 disease, 10% less spawn) | National (−20 disease, 33% less spawn) |
+| **Environment** | Open Pollution (+20% pollution, −10 environment) | Reduced Pollution (+5% upkeep) | Actively Clean (−20% pollution, +10 environment) |
+| **Military Posture** | On Leave (−10% unit effectiveness, −10% upkeep) | At Ready (no change) | High Alert (+10% unit effectiveness, +10% upkeep) |
+| **Taxation** | Heavy Tariffs (−15 Happiness, +15% tax rate) | Normal Tariffs (no change) | Light Tariffs (+15 Happiness, −15% tax rate) |
+| **Land Acquisition** | Cheap Land / Expensive Infra (−30% land, +30% infra) | Balanced (standard costs) | Expensive Land / Cheap Infra (+30% land, −30% infra) |
+| **Military Procurement** | Cheap Units / High Upkeep (−30% purchase, +30% upkeep) | Standard (no change) | Expensive Units / Low Upkeep (−15% purchase, +15% upkeep) |
+| **Gambling** | Prohibited (−5 Happiness, −10 Crime) | Regulated (no change) | Open Gambling (+10 Happiness, +15 Crime) |
+| **Censorship** | Free Speech (+5 Happiness, +30 Crime) | Slightly Censored (no change) | Highly Censored (−5 Happiness, +30 Crime) |
+
+**Edict rules:**
+- Each category starts locked; unlock and set a stance to activate its effects.
+- You can only change each edict once every **30 game days**.
+- Changing **Sexual Orientation** or **Marriage Limits** triggers a 30-day, 50% happiness penalty for affected citizens.
+- You get **1 free pass** when you first unlock edicts — use it wisely.
+- **Edict Synergies:** 50 hidden synergy effects stack when you match specific stances across multiple categories (e.g., "Cradle of Care" requires Healthcare: National + Education: Public + Police: Enforced).
+
+### World Events
+
+World events are global occurrences that affect all nations or specific regions. They spawn on their own timers and do not consume your event slots. Types include economic events, sports events, disasters, and miracles. Some are permanent records in your nation's history; others are temporary modifiers.
+
+### Situations
+
+Situations are player-choice events that appear in your **5 shared event slots**. Each situation offers **3 choices**, and pending situations apply a **−10 Happiness penalty** until you make a selection. Slot limits by type:
+
+| Type | Max Active |
+|:---|:---|
+| Disasters | 2 |
+| Miracles | 2 |
+| Nation situations | 3 |
+| Population situations | 3 |
+| Military situations | 3 |
+| Sports situations | 3 |
+
+Total slots across all types: **5 per nation**.
+
+### Disease System
+
+Diseases are national or global outbreaks that spread and affect your nation's stats. Diseases come in three severity levels: **Minor**, **Major**, and **Severe**, and two scopes: **National** (one nation) or **Global** (spreads worldwide).
+
+- Minor outbreaks check every 2 turns with a 5% chance per check
+- Major outbreaks check every 12 turns with a 2% chance per check
+- National diseases can evolve into global outbreaks after 72 hours
+- Pollution increases disease chance; happiness reduces it
+- Diseases affect happiness, crime, disease stats, environment, tax efficiency, population efficiency, military morale, literacy, and more
+- Healthcare edicts reduce disease modifiers and spawn chance
 
 ---
 
