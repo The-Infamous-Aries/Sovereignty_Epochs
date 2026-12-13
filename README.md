@@ -13,7 +13,7 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 - [👥 Manage Your Citizens](#-manage-your-citizens)
 - [⚔️ War & Military](#-war--military)
 - [🤝 Diplomacy & Alliances](#-diplomacy--alliances)
-- [📦 Resources](#-resources)
+- [📦 Resources & Relics](#-resources--relics)
 - [🏛️ Edicts](#-edicts)
 - [💰 Economy & World Bank](#-economy--world-bank)
 - [🎯 Government & Religion](#-government--religion)
@@ -311,7 +311,7 @@ Alliances support up to 6 members by default (upgradeable to 26 with the Roster 
 
 ---
 
-## 📦 Resources
+## 📦 Resources & Relics
 
 Your nation runs on stuff. Steel. Aluminum. Uranium. Gasoline. Food. Water.
 
@@ -323,7 +323,7 @@ Prices fluctuate based on global supply, demand, and currency exchange rates. Co
 
 ### Resource Transition Stages
 
-Each mineral progresses through five stages: **Raw → Stage 1 → Stage 2 → Stage 3 → Manufactured**. Each transition converts 2 units into 1 unit of the next stage, increasing value.
+Each mineral progresses through five stages: **Raw → Stage 1 → Stage 2 → Stage 3 → Manufactured**. Each transition converts **2 units into 1 unit** of the next stage, increasing value. Stage multipliers (for trading value): Raw ×1, Stage 1 ×2, Stage 2 ×4, Stage 3 ×8, Manufactured ×16.
 
 | Mineral | Raw | Stage 1 | Stage 2 | Stage 3 | Manufactured |
 |:---|:---:|:---:|:---:|:---:|:---:|
@@ -335,7 +335,94 @@ Each mineral progresses through five stages: **Raw → Stage 1 → Stage 2 → S
 | Uranium | <img src="assets/images/Resources/uranium-1.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-2.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-3.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-4.png" width="24" height="24"> | <img src="assets/images/Resources/uranium-5.png" width="24" height="24"> |
 | Gasoline | <img src="assets/images/Resources/gasoline-1.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-2.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-3.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-4.png" width="24" height="24"> | <img src="assets/images/Resources/gasoline-5.png" width="24" height="24"> |
 
-**Systems:** [Resource Systems](docs/Systems.md) | [Formulas — Resources](docs/Formulas.md)
+### Food & Water Production
+
+Food and water are flat resources (no stages). Each `foodProduction` or `waterProduction` project produces **0.25 units per turn** of your nation's chosen food or water type. Relics can override production: Edible Egg doubles food output, Potable Drink doubles water output, Mysterious Egg produces 0.1 of all 11 food types instead of your chosen type, and Mysterious Drink does the same for all 11 water types.
+
+### Food & Water Consumables
+
+Consume food or water for a temporary boost lasting **2 turns**. Each consume costs **10 Intuition**. Food gives a military benefit with an economy penalty; water gives an economy benefit with a military penalty.
+
+| Food | Icon | Military Benefit | Economy Penalty |
+|:---|:---|:---|:---|
+| Burger | <img src="assets/images/Food/burger.png" width="20" height="20"> | Soldier effectiveness +50% | Tax rate −7.5% |
+| Cake | <img src="assets/images/Food/cake.png" width="20" height="20"> | Tank effectiveness +50% | Building cost −10% |
+| Cookie | <img src="assets/images/Food/cookie.png" width="20" height="20"> | Aircraft effectiveness +50% | Building upkeep −10% |
+| Donut | <img src="assets/images/Food/donut.png" width="20" height="20"> | Ship effectiveness +50% | Taxable income −10% |
+| Hotdog | <img src="assets/images/Food/hotdog.png" width="20" height="20"> | Military strength +25% | Energy regen −50% |
+| Pizza | <img src="assets/images/Food/pizza.png" width="20" height="20"> | Military morale +25% | Intuition regen −15% |
+| Ramen | <img src="assets/images/Food/ramen.png" width="20" height="20"> | Soldier purchase cost −15% | Literacy bonus −20% |
+| Salad | <img src="assets/images/Food/salad.png" width="20" height="20"> | Tank purchase cost −15% | Happiness −15% |
+| Steak | <img src="assets/images/Food/steak.png" width="20" height="20"> | Aircraft purchase cost −15% | Environment −15% |
+| Sushi | <img src="assets/images/Food/sushi.png" width="20" height="20"> | Ship purchase cost −15% | Pollution +15% |
+| Taco | <img src="assets/images/Food/taco.png" width="20" height="20"> | Nuke/missile infra damage +33% | Crime +15% |
+
+| Water | Icon | Economy Benefit | Military Penalty |
+|:---|:---|:---|:---|
+| Beer | <img src="assets/images/Water/beer.png" width="20" height="20"> | Tax rate +7.5% | Tank effectiveness −50% |
+| Coffee | <img src="assets/images/Water/coffee.png" width="20" height="20"> | Building cost −10% | Aircraft effectiveness −50% |
+| Energy Drink | <img src="assets/images/Water/energy-drink.png" width="20" height="20"> | Building upkeep −10% | Ship effectiveness −50% |
+| Juice | <img src="assets/images/Water/juice.png" width="20" height="20"> | Taxable income +10% | Military strength −25% |
+| Liquor | <img src="assets/images/Water/liquor.png" width="20" height="20"> | Energy regen +50% | Military morale −25% |
+| Milk | <img src="assets/images/Water/milk.png" width="20" height="20"> | Intuition regen +15% | Soldier purchase cost +15% |
+| Milkshake | <img src="assets/images/Water/milkshake.png" width="20" height="20"> | Literacy bonus +20% | Tank purchase cost +15% |
+| Smoothie | <img src="assets/images/Water/smoothie.png" width="20" height="20"> | Happiness +15% | Aircraft purchase cost +15% |
+| Soda | <img src="assets/images/Water/soda.png" width="20" height="20"> | Environment +15% | Ship purchase cost +15% |
+| Water | <img src="assets/images/Water/water.png" width="20" height="20"> | Pollution −15% | Nuke/missile infra damage −33% |
+| Wine | <img src="assets/images/Water/wine.png" width="20" height="20"> | Crime −15% | Soldier effectiveness −50% |
+
+### Trade & Foreign Aid
+
+Send money, resources, and relics to other nations — or trade with them. Aid is one-way (gift); trade is a two-way exchange where both sides put something into escrow. Both use the same **5 shared slots** per nation. Slots free up **3 days** after a proposal is accepted or rejected.
+
+Currency is converted between different currencies using World Bank exchange rates at the time of transfer.
+
+| | Aid Limits | Trade Limits |
+|:---|:---|:---|
+| Currency | Max $25,000,000 per proposal | Max $25,000,000 per proposal |
+| Any single resource stage | Max 1,000 units | No per-proposal cap |
+| Total resources (all stages/types) | Max 5,000 units | No per-proposal cap |
+| Relics | Not allowed | Max 1 per relic, max 2 held total |
+
+Slots are shared: if you have 3 pending aid and 1 pending trade, you have 1 slot left.
+
+### Relics
+
+Relics are unique powerful artifacts that grant ongoing boosts to the holding nation. **Two relics spawn every real-world 7-day window** (at least 12 real hours apart). Each relic lasts **7–28 real days**. A nation can hold a maximum of **2 relics** at once. Relics can be traded, stolen via Relic Liberation war, or transferred as peace terms.
+
+| Relic | Icon | Category | Effect |
+|:---|:---|:---|:---|
+| Advanced Compass | <img src="assets/images/Relics/Advanced-Compass.png" width="20" height="20"> | Economic | Tech Cost −5% |
+| Edible Egg | <img src="assets/images/Relics/Edible-Egg.png" width="20" height="20"> | Economic | Food Production ×2 |
+| Potable Drink | <img src="assets/images/Relics/Potable-Drink.png" width="20" height="20"> | Economic | Water Production ×2 |
+| Production Bell | <img src="assets/images/Relics/Production-Bell.png" width="20" height="20"> | Economic | Raw Production +50% |
+| Territory Map | <img src="assets/images/Relics/Territory-Map.png" width="20" height="20"> | Economic | Infrastructure Cost −25% |
+| New Lands Map | <img src="assets/images/Relics/New-Lands-Map.png" width="20" height="20"> | Economic | Land Cost −25% |
+| The Jar | <img src="assets/images/Relics/The-Jar.png" width="20" height="20"> | Economic | 5% chance/turn to gain 2% of currency |
+| Tax Die | <img src="assets/images/Relics/Tax-Die.png" width="20" height="20"> | Economic | Random tax multiplier ×1.1–×1.6 each turn |
+| Anger Idol | <img src="assets/images/Relics/Anger-Idol.png" width="20" height="20"> | Combat | Attack +25% in war |
+| Bliss Idol | <img src="assets/images/Relics/Bliss-Idol.png" width="20" height="20"> | Combat | Defense +25% in war |
+| Leader Band | <img src="assets/images/Relics/Leader-Band.png" width="20" height="20"> | Combat | War damage dealt +10% |
+| Lucky Skull | <img src="assets/images/Relics/Lucky-Skull.png" width="20" height="20"> | Combat | Luck +15 |
+| Sands of Time | <img src="assets/images/Relics/Sands-of-Time.png" width="20" height="20"> | Combat | All national cooldowns −50% |
+| Trophy of Pride | <img src="assets/images/Relics/Trophy-of-Pride.png" width="20" height="20"> | Combat | Doubles last unit type effectiveness |
+| Mask of Joy | <img src="assets/images/Relics/Mask-of-Joy.png" width="20" height="20"> | Happiness | National Happiness +30 |
+| Unbreakable Lock | <img src="assets/images/Relics/Unbreakable-Lock.png" width="20" height="20"> | Happiness | National Crime −33% |
+| Unburning Torch | <img src="assets/images/Relics/Unburning-Torch.png" width="20" height="20"> | Happiness | National Pollution ÷2 |
+| Mask of Deception | <img src="assets/images/Relics/Mask-of-Deception.png" width="20" height="20"> | Espionage | All spy odds +33% |
+| Chest of Plenty | <img src="assets/images/Relics/Chest-of-Plenty.png" width="20" height="20"> | Loot | Increases all chest spawn rates |
+| Key of Plenty | <img src="assets/images/Relics/Key-of-Plenty.png" width="20" height="20"> | Loot | Increases all key spawn rates |
+| Loot Bag | <img src="assets/images/Relics/Loot-Bag.png" width="20" height="20"> | Loot | 20% total chance/turn to drop key or chest |
+| Courage Card | <img src="assets/images/Relics/Courage-Card.png" width="20" height="20"> | Skills | +1 Critical Damage and +1 Critical Chance skill level |
+| Mirror of Selfishness | <img src="assets/images/Relics/Mirror-of-Selfishness.png" width="20" height="20"> | Skills | XP gained +33% |
+| Wild Card | <img src="assets/images/Relics/Wild-Card.png" width="20" height="20"> | Skills | +2 random non-maxed skill levels each turn |
+| Mysterious Egg | <img src="assets/images/Relics/Mysterious-Egg.png" width="20" height="20"> | Food/Water | 0.1 of all 11 food types instead of chosen type |
+| Mysterious Drink | <img src="assets/images/Relics/Mysterious-Drink.png" width="20" height="20"> | Food/Water | 0.1 of all 11 water types instead of chosen type |
+| Official Seal | <img src="assets/images/Relics/Official-Seal.png" width="20" height="20"> | Government | Doubles all government effects |
+| Official Tapestry | <img src="assets/images/Relics/Official-Tapestry.png" width="20" height="20"> | Religion | Doubles all religion effects |
+| Candle of Peace | <img src="assets/images/Relics/Candle-of-Peace.png" width="20" height="20"> | Special | Cannot have war declared on you |
+| Ashes of Ancestors | <img src="assets/images/Relics/Ashes-of-Ancestors.png" width="20" height="20"> | Special | No national diseases spawn |
+| Transition Bell | <img src="assets/images/Relics/Transition-Bell.png" width="20" height="20"> | Transition | Stage3→Manufactured produces 2 instead of 1 |
 
 ---
 
