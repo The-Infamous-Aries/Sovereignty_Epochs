@@ -31,8 +31,8 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 - [⚔️ Equipment & Loot](#-equipment--loot)
 - [🏆 Awards & Progression](#-awards--progression)
 - [Your Player Character](#your-player-character)
-- [World State](#world-state)
-- [Time & Turns](#time--turns)
+- [💵 Elite & Market](#elite--market)
+- [🌍 World & Turns](#world--turns)
 - [How Everything Saves](#how-everything-saves)
 - [Documentation Map](#documentation-map)
 - [⚠️ Casino Disclaimer](#-casino-disclaimer)
@@ -1326,37 +1326,175 @@ Equip matching sets across your Head, Body, Arms/Hands, Legs, and Boots slots to
 Your nation needs tools to keep producing. Pickaxes, shovels, and flashlights boost your raw resource output at every tier; drills boost from tier 2 up, grinders from tier 3 up, and megadrills from tier 4 up. Better tools boost more. Drill-Bit restores the equipped Drill, Grinder-Wheel restores the equipped Grinder, and MegaDrill-Bit restores the equipped MegaDrill — each use returns that tool's durability to its tier maximum.
 
 ---
-## World State
 
-Your nation is one piece of a living world.
+## 💵 Elite & Market
 
-The Global World tracks everything happening across the entire game — global happiness, pollution, disease, crime, environment, population density, education, literacy rates, recent strikes, government and religion tallies, war and peace statistics, military averages, currency stats, and sports stats.
+Support the game and unlock cosmetics, tokens, and quality-of-life perks.
 
-This global state feeds back into your nation: interest rates shift with world war levels, event chances change with global disease, and world modifiers touch every border. You're not just managing a country — you're surviving in a world that reacts to everyone's choices.
+### Elite Subscription Tiers
 
-**Entities:** [Global World](docs/Entities.md) | [Systems — World Systems](docs/Systems.md)
+| Tier | Cost | What You Get |
+|:---|:---|:---|
+| 🥉 Bronze Elite | $5 / month | Elite Status for 30 days · cosmetics served to others |
+| 🥈 Silver Elite | $10 / month | Elite Status for 30 days · **+2 Tokens / month** · cosmetics served to others |
+| 🥇 Gold Elite | $20 / month | Elite Status for 30 days · **+6 Tokens / month** · **Keys & Chests** (scale with Gold streak) · cosmetics served to others |
+| 🛡️ Admin Elite | — | Granted to admin levels 1–3 (Owner, Watcher, Exterminator) · no monthly tokens · revoked immediately if admin level changes |
+
+**How Elite works:**
+- Elite Status is active while your subscription has time remaining. Day changes at midnight UTC; each active day consumes one day of Elite time.
+- **Grace Period:** after expiry, cosmetics are still served to other players for **7 days**, but you cannot modify cosmetics during grace.
+- **Tenure:** accumulates +1 day for every day you hold active Elite (never during grace or while inactive). Displayed as "X years Y months."
+- **Cosmetic prefs are preserved** verbatim while inactive — name font, name/chat colors, theme, military unit icons, ruler image, and custom flag all return when you resubscribe.
+- **Admin Elite:** ~10-year expiry while admin, no monthly tokens, no grace period — revoked immediately when admin level changes. Your purchased tier is restored after revocation.
+
+### Token Purchase Packs
+
+Tokens are the in-game currency for the 22 spend actions below. Each bundle's **free tokens** already include the multiple-of-4 base bonus and any bulk bonus — never double-granted.
+
+| Pack | Price | Tokens | Free Bonus | Total Received |
+|:---|:---|:---|:---|:---|
+| 1 Token | $5 | 1 | — | 1 |
+| 2 Tokens | $10 | 2 | — | 2 |
+| 3 Tokens | $15 | 3 | — | 3 |
+| 4 Tokens | $20 | 4 | +1 Free | 5 |
+| 8 Tokens | $40 | 8 | +3 Free | 11 |
+| 12 Tokens | $60 | 12 | +5 Free | 17 |
+| 16 Tokens | $80 | 16 | +7 Free | 23 |
+| 20 Tokens | $100 | 20 | +10 Free | 30 |
+
+**Purchased Counter:** every token you buy (not free/bonus) increments your counter. Every 4th purchased token triggers a free-token crossing bonus. Silver/Gold subscription tokens and Gold streak tokens **never** increment the counter.
+
+### Token Spend Actions (1 Token Each)
+
+| # | Action | What You Get |
+|:---|:---|:---|
+| 1 | Reset Gov/Religion Cooldown | Instantly allows government and religion changes |
+| 2 | Reset Wonder Cooldown | Instantly allows building a new wonder |
+| 3 | +$50,000,000 Funds | Adds $50M to your treasury |
+| 4 | +100 Land | Adds 100 miles of land |
+| 5 | +250 Infrastructure | Adds 250 infra to your nation |
+| 6 | +100 Technology | Adds 100 tech levels |
+| 7 | +250 Manufactured Resource | 250 units of steel, bronze, lead, aluminum, copper, uranium, or gasoline (your choice) |
+| 8 | +4,000 Raw Resource | 4,000 units of a raw resource (your choice) |
+| 9 | +50,000 Soldiers | Adds 50,000 soldiers to your military |
+| 10 | +10,000 Tanks | Adds 10,000 tanks to your military |
+| 11 | +2,500 Aircraft | Adds 2,500 aircraft to your military |
+| 12 | +500 Ships | Adds 500 ships to your military |
+| 13 | +10 Frontier Keys | Adds 10 Frontier Keys to equipment |
+| 14 | +7 Kingdom Keys | Adds 7 Kingdom Keys to equipment |
+| 15 | +5 Empire Keys | Adds 5 Empire Keys to equipment |
+| 16 | +2 Sovereign Keys | Adds 2 Sovereign Keys to equipment |
+| 17 | +10 Frontier Caches | Adds 10 Frontier Caches to equipment |
+| 18 | +7 Kingdom Vaults | Adds 7 Kingdom Vaults to equipment |
+| 19 | +5 Empire Chests | Adds 5 Empire Chests to equipment |
+| 20 | +2 Sovereign Treasuries | Adds 2 Sovereign Treasuries to equipment |
+| 21 | Change Ruler & Nation Name | Change both names (3–60 chars each) |
+| 22 | +30 Days Elite Status | Stacks 30 more days of Elite time |
+
+### Gold Streak (Gold Tier Only)
+
+Pay a Gold invoice each month to build your streak:
+
+| Streak Month | Tokens | Elite Days | Keys & Chests (each type) |
+|:---|:---|:---|:---|
+| Month 1 | 3 | 30 | 1 of each key1–4 & chest1–4 |
+| Month 2 | 3 | 30 | 2 of each key1–4 & chest1–4 |
+| Month N | 3 | 30 | min(N, 24) of each key1–4 & chest1–4 |
+| Month 24+ (cap) | 3 | 30 | 24 of each key1–4 & chest1–4 |
+
+- Streak resets to 0 if the gap between Gold invoices exceeds 31 days.
+- Gold streak tokens and elite days **never** increment the Purchased Counter.
+
+### Elite Cosmetics (Active Elite Required)
+
+Cosmetics are served (visible to others) while Elite is active or in the 7-day grace period. Modifications require active Elite.
+
+- **Name Font:** System Default, Serif, Monospace, Cursive, Fantasy
+- **Name & Chat Colors:** custom color pickers
+- **Elite Theme:** 10 full UI themes — Gothic, Royal, Cyber, Forest, Fire, Ocean, Arctic, Paper, Sunset, Neon (applies game-wide including Settings)
+- **Military Unit Icons:** custom PNG/JPG/GIF (max 5 MB each) for Soldiers, Tanks, Aircraft, Ships, Spies, Missiles, Nukes
+- **Ruler Image:** custom upload (PNG/JPG/GIF, max 5 MB)
+- **Custom Flag:** custom upload (PNG/JPG/GIF, max 5 MB)
+
+In grace period, cosmetics are view-only — subscribe again to edit.
+
+**Systems:** [Elite System](systems/Market/elite-system.js) | [Market System](systems/Market/market-system.js) | [Market Tab](ui/components/tabs/market-tab.js)
 
 ---
 
-## Time & Turns
+## 🌍 World & Turns
 
-The world never stops ticking.
+Your nation is one piece of a living, synchronized world.
 
-The Time System drives the daily cycle, month and year progression, and every time-dependent mechanic in the game. Your nation processes automatically — population ages, economies tick, research progresses, events fire — all while you're making your next big decision.
+### Time & Turns
+
+The Time System drives the game clock. Everything is synchronized to UTC so every player experiences the same day change at the same moment, regardless of timezone.
+
+**Clock:** 1 real hour = 1 game day = 1 turn. Game starts at Year 1, Day 1. Day changes at midnight UTC.
+
+**Calendar:** Months use real lengths (January 31, February 28, March 31, April 30, May 31, June 30, July 31, August 31, September 30, October 31, November 30, December 31 — 365 days per year). Month names and lengths can be changed by a World Calendar Reform motion. Seasons: Spring (months 1–3), Summer (4–6), Autumn (7–9), Winter (10–12).
+
+**Cycles:** Day → Month → Year. Day triggers the Global System pipeline. Month and Year fire their own events (MONTH_PASSED, YEAR_PASSED).
 
 No manual saving needed. The world keeps moving whether you're online or asleep.
 
-**Systems:** [Time System](docs/Systems.md) | [Formulas — Economy](docs/Formulas.md)
+| Unit | Equals | Notes |
+|:---|:---:|:---|
+| 1 Turn | 1 real hour | 1 game day passes |
+| 1 Day | 1 turn | Changes at midnight UTC (all players) |
+| 1 Month | 28–31 days | Real month lengths; reformable via World Forum |
+| 1 Year | 12 months (365 days) | Starts at Year 1 |
+
+**Events:** DAY_PASSED (daily pipeline), MONTH_PASSED, YEAR_PASSED.
+
+### Global World State
+
+The Global World tracks everything across every nation — global happiness, pollution, disease, crime, environment, population density, education, literacy rates, recent strikes, government and religion tallies, war and peace statistics, military averages, currency stats, and sports stats.
+
+The Global System pipeline runs once per game day (on DAY_PASSED):
+
+1. Gather all nations (player + AI)
+2. Tally governments and religions (majority + suggested opposite)
+3. Compute global averages (happiness, pollution, disease, crime, pop density, education, literacy)
+4. Prune old strikes & apply environmental decay
+5. Compute Environment average (depends on all above + nuke/missile strike pollution)
+6. Apply global modifiers back to each nation (strong: pollution/disease/environment at 5%; minor: happiness/crime/literacy at 1%)
+7. Compute global disease spawn chance (1% base, modified by averages and strikes)
+8. Compute sports, education building, war, military, currency, disease, and population stats
+9. Emit events, persist state
+
+**Strikes:** Nukes add 25 pollution (decay 0.5%/day); missiles add 5 pollution (decay 2%/day). Both increase disease risk.
+
+This global state feeds back into your nation: interest rates shift with world war levels, event chances change with global disease, and world modifiers touch every border. You're not just managing a country — you're surviving in a world that reacts to everyone's choices.
 
 ---
-
-## How Everything Saves
+## 💾 How Everything Saves
 
 Your progress is safe.
 
-Every action you take — building a wonder, declaring war, sending aid, signing a treaty, drafting a player — is saved immediately. There is no manual save button. If the server crashes, you refresh, or the world keeps turning while you're away, nothing is lost. Your empire persists.
+Every action you take — building a wonder, declaring war, sending aid, signing a treaty, drafting a player — is saved immediately. There is no manual save button. The game uses **write-through persistence**: every entity mutation is written to disk the moment it happens, and an **auto-save runs every 5 minutes** as a backup. If the server crashes, you refresh, or the world keeps turning while you're away, nothing is lost. Your empire persists.
 
-**Core:** [Core Architecture](docs/Core.md) | [Server Architecture](docs/Server.md)
+### Save system
+
+- **15 domain databases** — players, nations, alliances, wars, treaties, global state, sports teams, messages, forum, world bank, analytics, awards, accounts, sessions, aid, citizens, and market — each persisted to `saves/db/<domain>.json`
+- **Atomic writes** — every change writes to a temporary file then atomically replaces the live file (crash-safe, Windows-safe)
+- **Auto-save** — every 5 minutes (quicksave slot), plus immediate write-through on every action
+- **Save slots** — up to 10 named slots (quicksave, autosave, and manual), each with version-stamped metadata (nation name, game year/day, population, play time)
+- **Export / import** — download your save as a `.save` file, or import one to restore; major version must match to load
+- **Browser fallback** — runs in the browser via `localStorage` with the same save/load/export/import flow
+
+### Your data, your privacy
+
+Your data stays yours. Nothing is ever leaked or sold.
+
+- **Stored locally** — save data lives on your device (browser `localStorage`) or your server's `saves/db/` folder. It is not uploaded to a third party.
+- **No payment information** — the game never stores credit card numbers, payment tokens, or billing details. Subscription status (Elite tier) is tracked by tier and dates only; payment processing is handled entirely by the provider.
+- **No Google / Discord account data** — if you sign in with Google or Discord, only the provider ID is stored to link your login. The game does not store your Google or Discord password, email contents, contacts, or any other account information.
+- **Account data is private** — account records are never publicly queryable, not even by the account owner. Only you and the server can see your account data.
+
+Play with peace of mind — your empire is hacker-free and your data never leaves your control.
+
+**Core:** [Core Architecture](docs/Core.md) | [Server Architecture](docs/Server.md) | [Data Persistence](core/data-persistence.js) | [Database Manager](core/database-manager.js) | [Data Manager](core/data-manager.js)
 
 ---
 

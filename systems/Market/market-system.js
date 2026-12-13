@@ -23,7 +23,7 @@
 var DAY_MS = 24 * 60 * 60 * 1000;
 var GOLD_STREAK_GAP_MS = 31 * DAY_MS;
 var GOLD_STREAK_CAP = 24;
-var GOLD_TOKENS_PER_MONTH = 3;
+var GOLD_TOKENS_PER_MONTH = 6;
 var GOLD_ELITE_DAYS_PER_MONTH = 30;
 
 // Raw/Manufactured resource choices shared by token actions 7 and 8.
@@ -182,7 +182,7 @@ class MarketSystem {
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
-   * Grant subscription tokens (silver +1, gold +3). Balance only.
+   * Grant subscription tokens (silver +2, gold +6). Balance only.
    * @returns {{ok:true, tokens:number, granted:number}}
    */
   grantSubscriptionTokens(acct, qty) {

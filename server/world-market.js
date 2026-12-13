@@ -175,7 +175,7 @@ class MarketManager {
       eliteState.tier = "gold";
       account.elite = eliteState;
 
-      // 3. +3 tokens (balance only — never the Purchased Counter, Req 2.6).
+      // 3. +6 tokens (balance only — never the Purchased Counter, Req 2.6).
       this.market.grantSubscriptionTokens(account, grant.tokens);
 
       // 4. Subscription bookkeeping.
@@ -766,10 +766,10 @@ class MarketManager {
    *      a subscription or grant record for this invoice already exists (Req 1.4/2.8).
    *   3. advanceStreak(account, invoiceDateMs) — increments goldStreakMonths, persists
    *      lastGoldInvoiceAt, may reset if gap > 31 days.
-   *   4. goldGrant(streak) → { each, tokens:3, eliteDays:30, keys, chests }.
+   *   4. goldGrant(streak) → { each, tokens:6, eliteDays:30, keys, chests }.
    *   5. grantDays(elite, 30, now) + set tier = 'gold'.
    *   6. Update account.subscription to {tier:'gold', status:'active', …}.
-   *   7. grantSubscriptionTokens(account, 3) — balance only, no Purchased Counter.
+   *   7. grantSubscriptionTokens(account, 6) — balance only, no Purchased Counter.
    *   8. Add grants.each to each of key1–4 and chest1–4 on the linked nation.
    *   9. Increment account.lifetimeSpendUsdCents.
    *  10. Log via marketDb.logSubscription + logGrant (write-before-ack).
@@ -845,7 +845,7 @@ class MarketManager {
         stripeSubscriptionId: invoice.subscription || (account.subscription && account.subscription.stripeSubscriptionId) || null,
       };
 
-      // 7. +3 tokens (balance only — Purchased Counter unchanged, Req 2.6).
+      // 7. +6 tokens (balance only — Purchased Counter unchanged, Req 2.6).
       this.market.grantSubscriptionTokens(account, grants.tokens);
 
       // 8. Equipment: grants.each of each key1-4 / chest1-4 on the nation.
@@ -934,7 +934,7 @@ class MarketManager {
    *   1. Look up account; ensureMarketFields.
    *   2. Idempotency check on invoice.id.
    *   3. grantDays(30) additive, set tier.
-   *   4. Silver: grantSubscriptionTokens(1) (Purchased Counter unchanged, Req 2.6).
+   *   4. Silver: grantSubscriptionTokens(2) (Purchased Counter unchanged, Req 2.6).
    *   5. Increment lifetimeSpendUsdCents.
    *   6. Update subscription metadata.
    *   7. Log + persist.
@@ -994,9 +994,9 @@ class MarketManager {
       eliteState.tier = tier;
       account.elite = eliteState;
 
-      // 4. Silver: +1 token (balance only — Req 2.2/2.6).
+      // 4. Silver: +2 tokens (balance only — Req 2.2/2.6).
       if (tier === "silver") {
-        this.market.grantSubscriptionTokens(account, 1);
+        this.market.grantSubscriptionTokens(account, 2);
       }
 
       // 5. Lifetime spend.
