@@ -132,6 +132,7 @@
     showTabPopups: showTabPopups,
     trigger: trigger,
     setTasksData: setTasksData,
+    setTutorialState: setTutorialState,
     tasks: tasks,
     taskIsComplete: taskIsComplete,
     taskIsClaimed: taskIsClaimed,

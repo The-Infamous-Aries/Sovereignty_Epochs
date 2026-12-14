@@ -1491,6 +1491,16 @@ function render(preserve = true) {
       initSportsCyclingIcon();
     }
 
+    if (panel && window.FlagRenderer) {
+      panel.querySelectorAll('canvas.designed-flag-canvas[data-flag]').forEach(function (flagCanvas) {
+        try {
+          var flagData = JSON.parse(flagCanvas.dataset.flag);
+          var fctx = flagCanvas.getContext('2d');
+          if (fctx) window.FlagRenderer.draw(fctx, flagData, flagCanvas.width, flagCanvas.height);
+        } catch (e) {}
+      });
+    }
+
     if (saved) restore(saved);
     motionFields();
     if (saved) restore(saved);
@@ -3782,6 +3792,7 @@ var noResults = document.createElement("div");
       var nationPanel = document.getElementById('panel-nation');
       if (nationPanel && !nationPanel._subNavObserver) {
         var subNavSecs = ['overview','military','economy','people'];
+        if (typeof IntersectionObserver === "function") {
         var subNavObs = new IntersectionObserver(function(entries) {
           entries.forEach(function(entry) {
             if (entry.isIntersecting) {
@@ -3800,6 +3811,9 @@ var noResults = document.createElement("div");
           if (el) subNavObs.observe(el);
         });
         nationPanel._subNavObserver = subNavObs;
+      } else {
+        nationPanel._subNavObserver = true;
+      }
       }
     }
     for (const button of workspace.querySelectorAll("button[data-action]")) {
@@ -4407,9 +4421,7 @@ var _actionPayload = target.dataset.payload ? JSON.parse(target.dataset.payload)
       return;
     }
 if (target.dataset.tab) {
-      saveDraft();
-      currentTab = target.dataset.tab;
-      render();
+      switchTab(target.dataset.tab);
       return;
     }
     // Accordion toggle for statistics tab
@@ -4885,10 +4897,11 @@ var root = document.getElementById("flag-designer-root");
         if (root && !root.querySelector('.flag-designer')) {
 var designer = new window.FlagDesigner();
           root.appendChild(designer.element);
-          if (state.nation.flag) {
-            designer.loadFlagData(state.nation.flag);
-          }
           dlg._flagDesigner = designer;
+          try {
+            if (state.nation.flag) designer.loadFlagData(state.nation.flag);
+          } catch (e) {}
+          designer.updatePreview();
         }
       }
       return;
@@ -4903,12 +4916,13 @@ var root = document.getElementById("flag-designer-root");
         if (root && !root.querySelector('.flag-designer')) {
 var designer = new window.FlagDesigner();
           root.appendChild(designer.element);
-          // Load current flag data if it exists
-          if (state.nation.flag) {
-            designer.loadFlagData(state.nation.flag);
-          }
-          // Store designer instance on the dialog for save
           dlg._flagDesigner = designer;
+          try {
+            if (state.nation.flag) {
+              designer.loadFlagData(state.nation.flag);
+            }
+          } catch (e) {}
+          designer.updatePreview();
         }
       }
       if (!dlg.open) dlg.showModal();
@@ -5115,8 +5129,9 @@ var flagData = designer.getFlagData();
 var d = flagData.data;
         await command("setFlag", {
           type: "designed",
-          stripeCount: 1,
-          stripeOrientation: "horizontal",
+          stripeCount: d.stripeCount || 1,
+          stripeOrientation: d.stripeOrientation || "horizontal",
+          colors: d.colors || [],
           background: d.background,
           pattern1: d.pattern1,
           pattern1Color: d.pattern1Color,
@@ -5126,6 +5141,7 @@ var d = flagData.data;
           symbolColor: d.symbolColor,
           symbolSize: d.symbolSize,
           layers: d.layers,
+          hiddenLayers: d.hiddenLayers || [],
         });
       }
       dlg.close();
@@ -5610,7 +5626,7 @@ var stat = target.dataset.warStat;
     // Note: file input changes are handled via the 'change' event listener below.
 
     if (target.dataset.action) {
-      await command(target.dataset.action, JSON.parse(target.dataset.payload));
+      await command(target.dataset.action, JSON.parse(target.dataset.payload || '{}'));
       return;
     }
 
@@ -6350,7 +6366,7 @@ var d = JSON.parse(target.dataset.payload);
       return;
     }
     if (target.dataset.action) {
-      await command(target.dataset.action, JSON.parse(target.dataset.payload));
+      await command(target.dataset.action, JSON.parse(target.dataset.payload || '{}'));
       return;
     }
 
@@ -6417,6 +6433,7 @@ var dlg = document.getElementById("nation-dialog");
   async function boot() {
     try {
       catalog = await api("/api/catalog");
+window.catalog = catalog;
 var initialTab = location.hash.slice(1);
       if (tabs.some(([key]) => key === initialTab)) currentTab = initialTab;
       online = true;
@@ -6485,6 +6502,7 @@ var error = await response.json();
         auth();
       }
     } catch (error) {
+      console.error("Boot failed:", error);
       app.innerHTML = `<main class="loading"><div class="crest">DW</div><h1>World connection unavailable</h1><p>The game server must be running to enter this persistent world.</p><button id="retry-connect">Try again</button></main>`;
       document.getElementById("retry-connect").onclick = boot;
     }
