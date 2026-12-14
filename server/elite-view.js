@@ -58,6 +58,8 @@ function eliteEntry(account, now) {
     tenureDays,
     active: EliteSystemInstance.isActive(elite, now),
     inGrace: EliteSystemInstance.inGrace(elite, now),
+    // Single highest-priority Elite status icon (Subscription > Admin > Token)
+    icon: EliteSystemInstance.eliteIcon(elite, acc.adminLevel || 0),
   };
 }
 
@@ -87,9 +89,11 @@ function marketSlice(account, now = Date.now()) {
       tenureDays,
       tenureLabel: EliteSystemInstance.formatTenure(tenureDays),
       active,
-      // 7-day grace: Elite cosmetics/themes remain usable (but not editable).
+      // Grace is subscription-only (Bronze 3d / Silver 7d / Gold 14d).
+      // Token and Admin Elite never get grace.
       grace,
       inGrace: grace,
+      icon: EliteSystemInstance.eliteIcon(elite, acc.adminLevel || 0),
     },
     // Owner-only spend (stored as integer cents; rendered 2dp client-side).
     lifetimeSpendUsdCents:

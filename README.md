@@ -1,8 +1,10 @@
 # Sovereignty Epochs — Build Your Empire. Rule the World.
 
-**Sovereignty Epochs** is a living nation simulation where you are the supreme leader of your own country. Every choice you make — from the taxes your citizens pay to the missiles in your silos, from the wrestlers in your promotion to the laws you vote on in the World Forum — echoes across the globe. Every action saves the moment you make it. Nothing is ever lost.
+**Sovereignty Epochs** is a living, breathing nation simulation where you are the supreme leader of your own country. Build cities, raise armies, draft athletes, book wrestling shows, run a casino, research technology, pass edicts, forge alliances, wage war, and shape the World Forum — every choice echoes across a persistent global world where every player's actions shape the same shared epoch.
 
-Whether you want to be a peaceful trader building an economic superpower, a warmongering conqueror carving out an empire, a diplomatic mastermind weaving alliances and treaties, or a sports dynasty owner hoisting championship trophies — your choices write the history of your nation.
+Whether you want to be a peaceful trader cornering the uranium market, a warmongering conqueror launching nukes and annexing land, a diplomatic mastermind weaving protectorates and sanctions, a sports dynasty hoisting World Championship trophies, or a wrestling promotion selling out Mass Pay-Per-Views — your choices write the history of your nation. Every action saves the moment you make it. Nothing is ever lost.
+
+From **[🏗️ Build Your Nation](#-build-your-nation)** and **[👥 Manage Your Citizens](#-manage-your-citizens)** to **[⚔️ War & Military](#-war--military)**, **[🤝 Diplomacy & Alliances](#-diplomacy--alliances)**, **[📦 Resources & Relics](#-resources--relics)**, **[🏛️ Edicts & Events](#-edicts--events)**, **[💰 Economy & World Bank](#-economy--world-bank)**, **[🎯 Government & Religion](#-government--religion)**, **[🗺️ Game Map & Zones](#-game-map--zones)**, **[🏞️ Land & Infrastructure](#-land--infrastructure)**, **[🔬 Research & Technology](#-research--technology)**, **[🏈 Sports Leagues](#-sports-leagues)**, **[🤼 Wrestling Promotions](#-wrestling-promotions)**, **[🎰 Casino](#-casino--blackjack-wheel-keno-scratch-offs-gamblers-dice)**, **[🃏 Tarot Readings](#-tarot-readings)**, **[🗳️ World Politics](#-world-politics--the-world-forum)**, **[💬 Chat & Forum](#-chat--forum)**, **[🎲 World Events & Lottery](#-world-events--lottery)**, **[🎯 XP Goals & Daily Challenges](#-xp-goals--daily-challenges)**, **[⚔️ Equipment & Loot](#-equipment--loot)**, **[🏆 Awards & Progression](#-awards--progression)**, **[Your Player Character](#your-player-character)**, **[💵 Elite & Market](#elite--market)**, and **[🌍 World & Turns](#world--turns)** — every system is yours to master.
 
 ---
 
@@ -41,11 +43,11 @@ Whether you want to be a peaceful trader building an economic superpower, a warm
 
 ## Your Nation — The Heart of the Game
 
-Your nation is more than a number on a screen. It is your legacy. Every dollar in the treasury, every acre of land, every citizen going to work, every soldier training, every line of research, every diplomatic relationship — it all lives on your nation and updates continuously as the world turns.
+Your nation is more than a number on a screen — it is your living legacy. Every dollar in the treasury, every acre of land, every citizen heading to work, every soldier drilling in the barracks, every line of research in the lab, every diplomatic relationship, every sports contract, every wrestling championship — it all lives on your nation and updates continuously as the world turns, hour by hour, day by day.
 
-You start with a blank slate and build from the ground up. Will you be a benevolent democracy loved by your people? A feared military junta with iron-fisted control? A theocratic republic guided by faith? The choice is yours, and the world will react accordingly.
+You start with a blank slate: 1,000 miles of land, 100 infrastructure, 10 map blocks, and a population of zero. From this foundation you can become anything — a benevolent Liberal Democracy loved by your people, a feared Military Junta ruling with an iron fist, a Theocratic Republic guided by faith, a Merchant Republic dominating the World Bank, or any of sixteen government types paired with eighteen religions. The choice is yours, and the world will react accordingly.
 
-**Full reference:** [Entities — Nation](docs/Entities.md) | [Systems — Nation](docs/Systems.md) | [Formulas — Economy](docs/Formulas.md)
+**Build** improvements, projects, and the 34 unique Wonders. **Manage** citizens through 12 life stages, relationships, families, and jobs across three tiers. **Command** soldiers, tanks, aircraft, ships, spies, missiles, and nukes across four war types and eight casus belli. **Diplomacy** — sign treaties, join alliances with ten government types, and navigate the World Forum's ten factions. **Research** across 12 tech tiers in Economy, Healthcare, and Military. **Own** sports teams and wrestling promotions with championships, titles, and betting. **Rule** with edicts, situations, relics, and cosmic tarot readings. **Equip** your nation with seven-tier rarity gear, chests, keys, and set bonuses.
 
 ---
 
@@ -845,8 +847,6 @@ Your nation can host its own casino, right in the heart of your capital. Spin th
 
 Every wager feeds into the World Bank lottery pool — your losses and wins ripple into the same pot that other nations draw from. It's gambling with global consequences, not just a side game.
 
-**Systems:** [Casino Systems](docs/Systems.md#2-casino-systems) | [Entities — Casino](docs/Entities.md#casino) | [Formulas — Casino](docs/Formulas.md#casino)
-
 ### Card Sets
 
 Choose how your cards look at the blackjack table. Six themed decks are available — pick your favorite in settings:
@@ -1335,14 +1335,17 @@ Support the game and unlock cosmetics, tokens, and quality-of-life perks.
 
 | Tier | Cost | What You Get |
 |:---|:---|:---|
-| 🥉 Bronze Elite | $5 / month | Elite Status for 30 days · cosmetics served to others |
-| 🥈 Silver Elite | $10 / month | Elite Status for 30 days · **+2 Tokens / month** · cosmetics served to others |
-| 🥇 Gold Elite | $20 / month | Elite Status for 30 days · **+6 Tokens / month** · **Keys & Chests** (scale with Gold streak) · cosmetics served to others |
-| 🛡️ Admin Elite | — | Granted to admin levels 1–3 (Owner, Watcher, Exterminator) · no monthly tokens · revoked immediately if admin level changes |
+| 🥉 Bronze Elite | $5 / month | Elite Status for 30 days · **+3-day grace** · cosmetics served to others |
+| 🥈 Silver Elite | $10 / month | Elite Status for 30 days · **+2 Tokens / month** · **+7-day grace** · cosmetics served to others |
+| 🥇 Gold Elite | $20 / month | Elite Status for 30 days · **+6 Tokens / month** · **+14-day grace** · **Keys & Chests** (scale with Gold streak) · cosmetics served to others |
+| 🛡️ Admin Elite | — | Granted to admin levels 1–3 (Owner, Watcher, Exterminator) · no monthly tokens · **no grace** · revoked immediately if admin level changes |
+| 🪙 Token Elite | — | From +30 Days Elite token redeem (1 Token) · **no grace** · no monthly tokens |
 
 **How Elite works:**
+
 - Elite Status is active while your subscription has time remaining. Day changes at midnight UTC; each active day consumes one day of Elite time.
-- **Grace Period:** after expiry, cosmetics are still served to other players for **7 days**, but you cannot modify cosmetics during grace.
+- **Grace Period (subscription only):** after your paid Elite expires, cosmetics are still served to other players during a tier-based grace window — **Bronze: 3 days, Silver: 7 days, Gold: 14 days**. You cannot modify cosmetics during grace. **Token Elite and Admin Elite get NO grace** — they expire immediately.
+- **No tokens during grace:** monthly subscription tokens (Silver +2, Gold +6) only arrive when a renewal invoice is processed. While in grace, no tokens are granted until you resubscribe.
 - **Tenure:** accumulates +1 day for every day you hold active Elite (never during grace or while inactive). Displayed as "X years Y months."
 - **Cosmetic prefs are preserved** verbatim while inactive — name font, name/chat colors, theme, military unit icons, ruler image, and custom flag all return when you resubscribe.
 - **Admin Elite:** ~10-year expiry while admin, no monthly tokens, no grace period — revoked immediately when admin level changes. Your purchased tier is restored after revocation.
@@ -1407,7 +1410,7 @@ Pay a Gold invoice each month to build your streak:
 
 ### Elite Cosmetics (Active Elite Required)
 
-Cosmetics are served (visible to others) while Elite is active or in the 7-day grace period. Modifications require active Elite.
+Cosmetics are served (visible to others) while Elite is active or in the subscription grace period (Bronze 3d / Silver 7d / Gold 14d). Modifications require active Elite. **Token Elite and Admin Elite have no grace** — cosmetics stop being served immediately on expiry.
 
 - **Name Font:** System Default, Serif, Monospace, Cursive, Fantasy
 - **Name & Chat Colors:** custom color pickers
@@ -1418,7 +1421,17 @@ Cosmetics are served (visible to others) while Elite is active or in the 7-day g
 
 In grace period, cosmetics are view-only — subscribe again to edit.
 
-**Systems:** [Elite System](systems/Market/elite-system.js) | [Market System](systems/Market/market-system.js) | [Market Tab](ui/components/tabs/market-tab.js)
+### Elite Status Icons
+
+Each account shows **one** Elite status icon — the highest priority that applies:
+
+| Priority | Source | Icon | Who gets it |
+|:---|:---|:---|:---|
+| 1 | Subscription | 🥉 Bronze / 🥈 Silver / 🥇 Gold | Active Bronze/Silver/Gold subscribers |
+| 2 | Admin | 👑 Owner / 👁️ Watcher / ⚔️ Exterminator | Admin levels 1–3 |
+| 3 | Token | 🪙 Token Elite | +30 Days Elite purchased with 1 Token |
+
+Only the highest-priority icon is shown. If you have both a subscription and admin status, the admin icon takes precedence.
 
 ---
 
@@ -1494,8 +1507,6 @@ Your data stays yours. Nothing is ever leaked or sold.
 
 Play with peace of mind — your empire is hacker-free and your data never leaves your control.
 
-**Core:** [Core Architecture](docs/Core.md) | [Server Architecture](docs/Server.md) | [Data Persistence](core/data-persistence.js) | [Database Manager](core/database-manager.js) | [Data Manager](core/data-manager.js)
-
 ---
 
 ## Documentation Map
@@ -1534,11 +1545,11 @@ All server-side files — world orchestration, managers, casino integration, pay
 
 ## Ready to Rule?
 
-Your nation awaits. Will you build an economic superpower that dominates the World Bank? A military empire that strikes fear into every border? A diplomatic web that controls the World Forum from the shadows? A sports dynasty with championship banners in every arena? A wrestling promotion that sells out Mass Pay-Per-Views?
+Your nation awaits. Will you build an economic superpower that dominates the World Bank's six currencies? A military empire that launches nukes, annexes land, and strikes fear into every border? A diplomatic web that controls the World Forum from the shadows? A sports dynasty with championship banners in every arena? A wrestling promotion that sells out Mass Pay-Per-Views with Insanity stipulations? A theocratic republic guided by divine faith? A technocracy racing through 12 tiers of research?
 
-The world is persistent. Every decision echoes. Every action saves. Your story starts now.
+The world is persistent and synchronized — 1 real hour = 1 game day = 1 turn, with every action saved the moment you make it. Citizens are born, age, and die. Wars are fought and treaties signed. The Global System pipeline runs daily, and every player's choices ripple across the same shared epoch. Nothing is ever lost.
 
-**Build your nation. Shape the epoch. Leave your mark.**
+**Build your nation. Shape the epoch. Leave your mark.** The throne is waiting — claim it now.
 
 ---
 

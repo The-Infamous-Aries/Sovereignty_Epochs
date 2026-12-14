@@ -514,6 +514,7 @@ class MarketManager {
         const now = Date.now();
         const newElite = this.elite.grantDays(account.elite, 30, now);
         if (!newElite.tier) newElite.tier = "bronze";
+        newElite._source = 'token';
         account.elite = newElite;
         break;
       }
@@ -572,8 +573,10 @@ class MarketManager {
       // Keep admin tier, just extend expiry
       newElite.tier = 'admin';
       newElite._adminGranted = true;
+      newElite._source = 'admin';
     } else if (tier) {
       newElite.tier = tier;
+      newElite._source = 'subscription';
       // If granting purchased tier while admin elite was active, record it for restoration
       if (account.elite && account.elite._adminGranted) {
         newElite._purchasedTier = tier;
@@ -726,7 +729,7 @@ class MarketManager {
   /**
    * Returns the market state slice for the owner/admin payload (task 9).
    * @param {string} accountId
-   * @returns {{ tokens, eliteTier, eliteDaysRemaining, tenure, lifetimeSpendUsd, purchasedCounter, progressToNextFree }}
+   * @returns {{ tokens, eliteTier, eliteDaysRemaining, tenure, lifetimeSpendUsd, purchasedCounter, progressToNextFree, eliteIcon }}
    */
   getMarketView(accountId) {
     const account = this.world.state.accounts[accountId];
@@ -740,10 +743,12 @@ class MarketManager {
     const tenureYears = Math.floor(tenureDays / 365);
     const tenureMonths = Math.floor((tenureDays % 365) / 30);
     const prog = this.market.nextFreeProgress(account.purchasedCounter || 0);
+    const icon = this.elite.eliteIcon(elite, account.adminLevel || 0);
     return {
       tokens: account.tokens || 0,
       eliteTier: (elite && elite.tier) || null,
       eliteDaysRemaining: daysRemaining,
+      eliteIcon: icon,
       tenure: { years: tenureYears, months: tenureMonths, formatted: tenureFormatted },
       lifetimeSpendUsd: Math.round(account.lifetimeSpendUsdCents || 0) / 100,
       purchasedCounter: account.purchasedCounter || 0,
@@ -835,6 +840,7 @@ class MarketManager {
       // 4. +30 Elite days, additive (Req 2.4).
       const eliteState = this.elite.grantDays(account.elite, grants.eliteDays, now);
       eliteState.tier = "gold";
+      eliteState._source = 'subscription';
       account.elite = eliteState;
 
       // 5+6. Update subscription metadata.
@@ -992,6 +998,7 @@ class MarketManager {
       // 3. +30 Elite days, additive (Req 2.1/2.2).
       const eliteState = this.elite.grantDays(account.elite, 30, now);
       eliteState.tier = tier;
+      eliteState._source = 'subscription';
       account.elite = eliteState;
 
       // 4. Silver: +2 tokens (balance only — Req 2.2/2.6).

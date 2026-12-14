@@ -13,11 +13,17 @@
  *                      militaryIcons: {}, rulerImage, flag } — preserved verbatim
  *                      while inactive (Req 7.6).
  *     _adminGranted: boolean — internal flag marking admin-granted Elite (no tokens)
+ *     _source:       'subscription' | 'token' | 'admin' | null — where Elite came from
+ *                     (determines grace eligibility)
  *   }
  *
- * Grace Period: exactly 7 days after expiry during which cosmetics are still
- * SERVED to other players (Req 7.3/7.4). Modifications are allowed only while
- * ACTIVE — never during grace (Req 7.2).
+ * Grace Period (subscription Elite ONLY — token and admin Elite get NO grace):
+ *   Bronze: 3 days after expiry
+ *   Silver: 7 days after expiry
+ *   Gold:   14 days after expiry
+ * During grace cosmetics are still SERVED to other players (Req 7.3/7.4).
+ * Modifications are allowed only while ACTIVE — never during grace (Req 7.2).
+ * No tokens are granted while in grace; tokens only arrive on renewed subscription.
  *
  * Admin Elite: Granted to admin levels 1-3 (Owner, Watcher, Exterminator) while
  * they hold admin perms. No monthly tokens. Revoked immediately when admin
@@ -25,7 +31,13 @@
  */
 
 const DAY_MS = 86_400_000;
-const GRACE_MS = 7 * DAY_MS;
+
+// Tier-based grace period (subscription Elite only). Token and Admin Elite: 0 (no grace).
+const GRACE_MS = {
+    bronze: 3 * DAY_MS,
+    silver: 7 * DAY_MS,
+    gold:   14 * DAY_MS,
+};
 
 class EliteSystem {
   static get DAY_MS() { return DAY_MS; }
@@ -34,6 +46,34 @@ class EliteSystem {
   constructor() {
     this.DAY_MS = DAY_MS;
     this.GRACE_MS = GRACE_MS;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════════
+  // Source & grace helpers
+  // ══════════════════════════════════════════════════════════════════════════════
+
+  /** True when Elite is subscription-sourced (eligible for tier-based grace). */
+  static isSubscription(elite) {
+    return !!elite && elite._source === 'subscription';
+  }
+
+  /** True when Elite is token-sourced (no grace, no subscription tokens). */
+  static isTokenElite(elite) {
+    return !!elite && elite._source === 'token';
+  }
+
+  /** True when Elite is admin-sourced (no grace, no subscription tokens). */
+  static isAdminElite(elite) {
+    return !!elite && elite._adminGranted === true;
+  }
+
+  /**
+   * Grace period in ms for a subscription Elite tier.
+   * Bronze: 3 days, Silver: 7 days, Gold: 14 days.
+   * Returns 0 for admin, token, or unknown tiers (no grace).
+   */
+  static getGraceMs(tier) {
+    return GRACE_MS[tier] || 0;
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════
@@ -48,17 +88,24 @@ class EliteSystem {
         && now < elite.expiresAt;
   }
 
-  /** True when Elite has expired but the 7-day Grace Period is still running. */
+  /** True when Elite has expired but the tier-based Grace Period is still running (subscription only). */
   inGrace(elite, now) {
     if (!elite || typeof elite.expiresAt !== 'number' || elite.expiresAt <= 0) return false;
-    return elite.expiresAt <= now
-        && now < elite.expiresAt + GRACE_MS;
+    // Grace is subscription-only — token and admin Elite never get grace
+    if (!this.isSubscription(elite)) return false;
+    const graceMs = this.getGraceMs(elite.tier);
+    if (!graceMs) return false;
+    return elite.expiresAt <= now && now < elite.expiresAt + graceMs;
   }
 
   /** True once the Grace Period has fully elapsed (cosmetics stop being served). */
   graceExpired(elite, now) {
     if (!elite || typeof elite.expiresAt !== 'number' || elite.expiresAt <= 0) return false;
-    return now >= elite.expiresAt + GRACE_MS;
+    // Non-subscription Elite expires immediately — already graceExpired if not active
+    if (!this.isSubscription(elite)) return !this.isActive(elite, now);
+    const graceMs = this.getGraceMs(elite.tier);
+    if (!graceMs) return !this.isActive(elite, now);
+    return now >= elite.expiresAt + graceMs;
   }
 
   /** Integer days remaining while active; 0 otherwise (ceil, never negative). */
@@ -88,6 +135,7 @@ class EliteSystem {
       tier: (elite && elite.tier) || null,
       cosmeticPrefs: (elite && elite.cosmeticPrefs) || null,
       _adminGranted: !!(elite && elite._adminGranted),
+      _source: (elite && elite._source) || null,
     };
   }
 
@@ -117,6 +165,7 @@ class EliteSystem {
       tier: 'admin',
       cosmeticPrefs: (elite && elite.cosmeticPrefs) || null,
       _adminGranted: true,
+      _source: 'admin',
     };
   }
 
@@ -137,6 +186,7 @@ class EliteSystem {
       tier: purchasedTier,
       _adminGranted: false,
       _purchasedTier: null,
+      _source: purchasedTier ? 'subscription' : null,
     };
   }
 
@@ -149,6 +199,7 @@ class EliteSystem {
     return {
       ...elite,
       _purchasedTier: tier,
+      _source: 'subscription',
     };
   }
 
@@ -207,6 +258,44 @@ class EliteSystem {
     const yearWord = years === 1 ? 'year' : 'years';
     const monthWord = months === 1 ? 'month' : 'months';
     return `${years} ${yearWord} ${months} ${monthWord}`;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════════════
+  // Elite status icon (single highest-priority icon per account)
+  // ════════════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Return the single highest-priority Elite status icon path for an account.
+   * Priority: Subscription > Admin > Token.
+   *
+   * @param {Object} elite - the account's elite object
+   * @param {number} [adminLevel] - admin level 1 (Owner), 2 (Watcher), 3 (Exterminator)
+   * @returns {string|null} icon path or null
+   */
+  static eliteIcon(elite, adminLevel) {
+    // 1. Subscription Elite (highest priority among non-admin)
+    if (elite && elite._source === 'subscription' && elite.tier) {
+      const tierIcons = {
+        bronze: 'assets/images/Shop/bronze.png',
+        silver: 'assets/images/Shop/silver.png',
+        gold:   'assets/images/Shop/gold.png',
+      };
+      if (tierIcons[elite.tier]) return tierIcons[elite.tier];
+    }
+    // 2. Admin Elite
+    if (elite && elite._adminGranted && adminLevel) {
+      const adminIcons = {
+        1: 'assets/images/Shop/owner.png',   // Owner
+        2: 'assets/images/Shop/watcher.png', // Watcher
+        3: 'assets/images/Shop/exterminator.png', // Exterminator
+      };
+      if (adminIcons[adminLevel]) return adminIcons[adminLevel];
+    }
+    // 3. Token Elite (lowest priority)
+    if (elite && elite._source === 'token') {
+      return 'assets/images/Shop/token-elite.png';
+    }
+    return null;
   }
 }
 
