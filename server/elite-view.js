@@ -17,7 +17,7 @@
  *       payload path must omit it.
  */
 
-const { EliteSystemInstance } = require("../systems/Market/elite-system.js");
+const { EliteSystem, EliteSystemInstance } = require("../systems/Market/elite-system.js");
 
 /**
  * Build the public per-nation elite entry.
@@ -59,7 +59,7 @@ function eliteEntry(account, now) {
     active: EliteSystemInstance.isActive(elite, now),
     inGrace: EliteSystemInstance.inGrace(elite, now),
     // Single highest-priority Elite status icon (Subscription > Admin > Token)
-    icon: EliteSystemInstance.eliteIcon(elite, acc.adminLevel || 0),
+    icon: EliteSystem.eliteIcon(elite, acc.adminLevel || 0),
   };
 }
 
@@ -93,7 +93,7 @@ function marketSlice(account, now = Date.now()) {
       // Token and Admin Elite never get grace.
       grace,
       inGrace: grace,
-      icon: EliteSystemInstance.eliteIcon(elite, acc.adminLevel || 0),
+      icon: EliteSystem.eliteIcon(elite, acc.adminLevel || 0),
     },
     // Owner-only spend (stored as integer cents; rendered 2dp client-side).
     lifetimeSpendUsdCents:

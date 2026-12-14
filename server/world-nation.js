@@ -267,24 +267,58 @@ class NationManager {
     );
   }
 
-  setFlagAction(r, data) {
+   setFlagAction(r, data) {
     const world = this.world;
     const n = r.nation;
-    const { type, data: flagData, name, stripeCount, stripeOrientation } = data;
+    const { type, data: flagData, name } = data;
     check(type === "uploaded" || type === "designed", "Unknown flag type");
     if (type === "uploaded") {
       check(flagData && typeof flagData === "string", "Flag data required");
       check(name && typeof name === "string", "Flag name required");
       n.flag = { type: "uploaded", data: flagData, name };
-    } else {
-      check(stripeCount && stripeOrientation, "Flag design requires stripe settings");
+      world.refresh(r);
+      return;
+    }
+    const stripeCount = data.stripeCount || 1;
+    const stripeOrientation = data.stripeOrientation || "horizontal";
+      const colorOr = (v, fallback) =>
+        typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
+      const idOrNull = (v) =>
+        typeof v === "string" && /^[a-zA-Z0-9-]+$/.test(v) ? v.slice(0, 48) : null;
+      const layerList = (v) => {
+        const valid = ["background", "pattern1", "pattern2", "symbol"];
+        const out = [];
+        if (Array.isArray(v)) {
+          for (const l of v) {
+            if (valid.includes(l) && !out.includes(l)) out.push(l);
+          }
+        }
+        return out;
+      };
+      const layers = layerList(data.layers);
+      if (!layers.length) layers.push("background", "pattern1", "pattern2", "symbol");
+      if (!layers.includes("background")) layers.unshift("background");
+      const symbolSize = Number(data.symbolSize);
       n.flag = {
         type: "designed",
         stripeCount: Number(stripeCount),
         stripeOrientation,
-        colors: [], // populated by client
+        colors: Array.isArray(data.colors)
+          ? data.colors.slice(0, 8).map((c) => colorOr(c, "#ffffff"))
+          : [],
+        background: colorOr(data.background, "#ffffff"),
+        pattern1: idOrNull(data.pattern1),
+        pattern1Color: colorOr(data.pattern1Color, "#ff0000"),
+        pattern2: idOrNull(data.pattern2),
+        pattern2Color: colorOr(data.pattern2Color, "#0000ff"),
+        symbol: idOrNull(data.symbol),
+        symbolColor: colorOr(data.symbolColor, "#000000"),
+        symbolSize: Number.isFinite(symbolSize)
+          ? Math.max(0.15, Math.min(1.6, symbolSize))
+          : 0.8,
+        layers,
+        hiddenLayers: layerList(data.hiddenLayers),
       };
-    }
     world.refresh(r);
   }
 
@@ -373,8 +407,8 @@ class NationManager {
     const n = r.nation;
     const { petIcon } = data;
     check(petIcon === null || typeof petIcon === "string", "Invalid pet icon");
-    const validPets = ["none", "cat", "dog", "eagle", "lion", "wolf", "dragon"];
-    if (petIcon && !validPets.includes(petIcon)) {
+    const validPets = (world.PET_ICONS_UNIQUE || []).map(p => String(p).toLowerCase()).concat(["none"]);
+    if (petIcon && !validPets.includes(String(petIcon).toLowerCase())) {
       check(false, "Invalid pet icon");
     }
     // 7-day cooldown on national pet changes

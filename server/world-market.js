@@ -743,7 +743,7 @@ class MarketManager {
     const tenureYears = Math.floor(tenureDays / 365);
     const tenureMonths = Math.floor((tenureDays % 365) / 30);
     const prog = this.market.nextFreeProgress(account.purchasedCounter || 0);
-    const icon = this.elite.eliteIcon(elite, account.adminLevel || 0);
+    const icon = EliteSystem.eliteIcon(elite, account.adminLevel || 0);
     return {
       tokens: account.tokens || 0,
       eliteTier: (elite && elite.tier) || null,

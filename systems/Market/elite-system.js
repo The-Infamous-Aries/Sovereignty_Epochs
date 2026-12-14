@@ -92,8 +92,8 @@ class EliteSystem {
   inGrace(elite, now) {
     if (!elite || typeof elite.expiresAt !== 'number' || elite.expiresAt <= 0) return false;
     // Grace is subscription-only — token and admin Elite never get grace
-    if (!this.isSubscription(elite)) return false;
-    const graceMs = this.getGraceMs(elite.tier);
+    if (!EliteSystem.isSubscription(elite)) return false;
+    const graceMs = EliteSystem.getGraceMs(elite.tier);
     if (!graceMs) return false;
     return elite.expiresAt <= now && now < elite.expiresAt + graceMs;
   }
@@ -102,8 +102,8 @@ class EliteSystem {
   graceExpired(elite, now) {
     if (!elite || typeof elite.expiresAt !== 'number' || elite.expiresAt <= 0) return false;
     // Non-subscription Elite expires immediately — already graceExpired if not active
-    if (!this.isSubscription(elite)) return !this.isActive(elite, now);
-    const graceMs = this.getGraceMs(elite.tier);
+    if (!EliteSystem.isSubscription(elite)) return !this.isActive(elite, now);
+    const graceMs = EliteSystem.getGraceMs(elite.tier);
     if (!graceMs) return !this.isActive(elite, now);
     return now >= elite.expiresAt + graceMs;
   }

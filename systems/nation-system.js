@@ -1745,59 +1745,11 @@ var oldReligion = nation.religion;
     /**
      * Check and process government/religion demands.
      */
-    checkDemands() {
+     checkDemands() {
 var nation = this.nation;
-        if (!nation) return;
-var govApprovalLocked = nation.projectEffects?.governmentApprovalLocked || false;
-var relApprovalLocked = nation.projectEffects?.religionApprovalLocked || false;
-
-        // Government demand check — suppressed when Government Statue approval is locked
-        if (!govApprovalLocked && nation.demandTimer.governmentDaysRemaining > 0) {
-            nation.demandTimer.governmentDaysRemaining--;
-
-            if (nation.demandTimer.governmentDaysRemaining <= 0 && !nation.demandTimer.isDemandingGovernment) {
-                nation.demandTimer.isDemandingGovernment = true;
-                nation.demandTimer.currentGovernmentHint = nation.getGovernmentHint();
-
-                if (window.GlobalWorld && window.GlobalWorld.suggestedGovernment) {
-                    nation.demandTimer.currentGovernmentHint = window.GlobalWorld.suggestedGovernment;
-                }
-
-                EventBus.emit(GameEvents.GOVERNMENT_DEMAND, {
-                    hint: nation.demandTimer.currentGovernmentHint,
-                    daysRemaining: 7
-                });
-            }
-        }
-
-        // Religion demand check — suppressed when Religious Statue approval is locked
-        if (!relApprovalLocked && nation.demandTimer.religionDaysRemaining > 0) {
-            nation.demandTimer.religionDaysRemaining--;
-
-            if (nation.demandTimer.religionDaysRemaining <= 0 && !nation.demandTimer.isDemandingReligion) {
-                nation.demandTimer.isDemandingReligion = true;
-                nation.demandTimer.currentReligionHint = nation.getReligionHint();
-
-                if (window.GlobalWorld && window.GlobalWorld.suggestedReligion) {
-                    nation.demandTimer.currentReligionHint = window.GlobalWorld.suggestedReligion;
-                }
-
-                EventBus.emit(GameEvents.RELIGION_DEMAND, {
-                    hint: nation.demandTimer.currentReligionHint,
-                    daysRemaining: 7
-                });
-            }
-        }
-
-        // Process demand timeouts (7 days to respond)
-        if (nation.demandTimer.isDemandingGovernment) {
-            // Could implement automatic change if player doesn't respond
-        }
-
-        if (nation.demandTimer.isDemandingReligion) {
-            // Could implement automatic change if player doesn't respond
-        }
-    }
+         if (!nation) return;
+         if (typeof nation.checkDemands === 'function') nation.checkDemands();
+     }
 
     // ═════════════════════════════════════════════════════════════════════════
     // RESEARCH

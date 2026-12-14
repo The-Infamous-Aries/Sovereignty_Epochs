@@ -49,6 +49,84 @@ const scripts = files.map(
 );
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+const LEGACY_CURRENCY_KEYS = {
+  aurel: "epoch",
+  velt: "imperium",
+  krona: "accord",
+  drachma: "tally",
+  sovereign: "aegis",
+  talon: "demesne",
+};
+
+function migrateLegacyFlag(flag) {
+  if (!flag || typeof flag !== "object" || Array.isArray(flag)) return flag;
+  if (flag.data && Array.isArray(flag.data.layers)) return flag;
+  if (
+    "background" in flag ||
+    flag.pattern1 ||
+    flag.pattern2 ||
+    flag.symbol ||
+    Array.isArray(flag.layers)
+  ) {
+    return flag;
+  }
+  if (flag.type && flag.type !== "designed") return flag;
+  const colors = Array.isArray(flag.colors)
+    ? flag.colors.filter((color) => typeof color === "string" && color)
+    : [];
+  const stripeCount =
+    Number.isInteger(flag.stripeCount) && flag.stripeCount > 0
+      ? flag.stripeCount
+      : colors.length;
+  const orientation =
+    flag.stripeOrientation === "horizontal" ? "horizontal" : "vertical";
+  const data = {
+    layers: ["background"],
+    background: colors[0] || "#3b82f6",
+  };
+  if (stripeCount >= 2 && colors[1]) {
+    data.pattern1 = `${orientation}-stripes-${Math.min(stripeCount, 3)}`;
+    data.pattern1Color = colors[1];
+    data.layers.push("pattern1");
+  }
+  return { type: "designed", data };
+}
+
+function migrateLegacyCurrencyKey(key) {
+  return LEGACY_CURRENCY_KEYS[key] || key;
+}
+
+function migrateLegacyNationFields(fields) {
+  if (!fields || typeof fields !== "object") return fields;
+  if (fields.flag !== undefined) fields.flag = migrateLegacyFlag(fields.flag);
+  if (typeof fields.currency === "string") {
+    fields.currency = migrateLegacyCurrencyKey(fields.currency);
+  }
+  if (
+    fields.currencyBalances &&
+    typeof fields.currencyBalances === "object" &&
+    !Array.isArray(fields.currencyBalances)
+  ) {
+    const migrated = {};
+    for (const [key, value] of Object.entries(fields.currencyBalances)) {
+      const mapped = migrateLegacyCurrencyKey(key);
+      if (Object.prototype.hasOwnProperty.call(migrated, mapped)) {
+        const existing = Number(migrated[mapped]);
+        const next = Number(value);
+        migrated[mapped] =
+          Number.isFinite(existing) && Number.isFinite(next)
+            ? existing + next
+            : value;
+      } else {
+        migrated[mapped] = value;
+      }
+    }
+    fields.currencyBalances = migrated;
+  }
+  if (!Array.isArray(fields.completedResearch)) fields.completedResearch = [];
+  return fields;
+}
+
 // Execute the repository's rule classes without a browser or autonomous timers.
 // The World owns scheduling and persistence; each nation has isolated rule state.
 function createRules(day = 0, saved) {
@@ -175,7 +253,7 @@ function createRules(day = 0, saved) {
   if (saved) {
     const { resources, relations, technologies, military, ...fields } =
       saved.nation;
-    Object.assign(rules.nation, fields);
+    Object.assign(rules.nation, migrateLegacyNationFields(fields));
     Object.assign(rules.nation.resources, resources);
     rules.nation.relations = new Map(relations || []);
     rules.nation.technologies = new Set(technologies || []);
