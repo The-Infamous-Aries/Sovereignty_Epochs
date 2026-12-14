@@ -191,7 +191,7 @@ function renderSubscriptions(market) {
       key: "silver",
       name: "🥈 Silver",
       price: "$10/month",
-      perks: ["Elite Status for 30 days", "1 Token / month"],
+      perks: ["Elite Status for 30 days", "2 Tokens / month"],
     },
     {
       key: "gold",
@@ -199,7 +199,7 @@ function renderSubscriptions(market) {
       price: "$20/month",
       perks: [
         "Elite Status for 30 days",
-        "3 Tokens / month",
+        "6 Tokens / month",
         "Keys & Chests (scales with streak)",
       ],
     },

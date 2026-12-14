@@ -69,10 +69,10 @@ class FlagDisplay {
      * Bind events
      */
     bindEvents() {
-        // Listen for flag updates
-        document.addEventListener('flagUpdated', (event) => {
+        this._onFlagUpdated = (event) => {
             this.updateFlag(event.detail.flag);
-        });
+        };
+        document.addEventListener('flagUpdated', this._onFlagUpdated);
         
         // Click handler if clickable
         if (this.options.clickable) {
@@ -104,9 +104,11 @@ class FlagDisplay {
             return;
         }
         
-        if (this.flagData.type === 'uploaded') {
+        if (this.flagData.type === 'uploaded' && typeof this.flagData.data === 'string') {
             this.drawUploadedFlag();
-        } else if (this.flagData.type === 'designed') {
+        } else if (window.FlagRenderer) {
+            window.FlagRenderer.draw(this.ctx, this.flagData, this.canvas.width, this.canvas.height);
+        } else {
             this.drawDesignedFlag();
         }
     }
@@ -115,6 +117,7 @@ class FlagDisplay {
      * Draw default flag
      */
     drawDefaultFlag() {
+        if (!this.ctx) return;
         const { width, height } = this.canvas;
         
         // Default flag is simple tricolor
@@ -146,21 +149,11 @@ var img = new Image();
      * Draw designed flag
      */
     drawDesignedFlag() {
-var data = this.flagData.data;
-        const { width, height } = this.canvas;
-        
-        // Draw layers in order
-        data.layers.forEach(layer => {
-            if (layer === 'background') {
-                this.drawBackground(data.background, width, height);
-            } else if (layer === 'pattern1' && data.pattern1) {
-                this.drawPattern(data.pattern1, data.pattern1Color, width, height);
-            } else if (layer === 'pattern2' && data.pattern2) {
-                this.drawPattern(data.pattern2, data.pattern2Color, width, height);
-            } else if (layer === 'symbol' && data.symbol) {
-                this.drawSymbol(data.symbol, data.symbolColor, width, height, data.symbolSize || 0.8);
-            }
-        });
+        if (window.FlagRenderer) {
+            window.FlagRenderer.draw(this.ctx, this.flagData, this.canvas.width, this.canvas.height);
+            return;
+        }
+        this.drawDefaultFlag();
     }
     
     /**
@@ -172,66 +165,21 @@ var data = this.flagData.data;
     }
     
     /**
-     * Draw pattern (simplified versions for small display)
+     * Draw pattern (delegates to the shared FlagRenderer)
      */
     drawPattern(patternId, color, width, height) {
-        this.ctx.fillStyle = color;
-        this.ctx.strokeStyle = color;
-        
-        switch(patternId) {
-            case 'horizontal-stripes-2':
-                this.ctx.fillRect(0, 0, width, height/2);
-                break;
-            case 'horizontal-stripes-3':
-                this.ctx.fillRect(0, 0, width, height/3);
-                this.ctx.fillRect(0, height*2/3, width, height/3);
-                break;
-            case 'vertical-stripes-2':
-                this.ctx.fillRect(0, 0, width/2, height);
-                break;
-            case 'vertical-stripes-3':
-                this.ctx.fillRect(0, 0, width/3, height);
-                this.ctx.fillRect(width*2/3, 0, width/3, height);
-                break;
-            case 'cross':
-                this.ctx.fillRect(width/2 - 2, 0, 4, height);
-                this.ctx.fillRect(0, height/2 - 2, width, 4);
-                break;
-            case 'circle':
-                this.ctx.beginPath();
-                this.ctx.arc(width/2, height/2, Math.min(width, height)/4, 0, Math.PI * 2);
-                this.ctx.fill();
-                break;
-            // Add more simplified patterns as needed
+        if (window.FlagRenderer) {
+            window.FlagRenderer.drawPattern(this.ctx, patternId, color, width, height);
         }
     }
     
     /**
-     * Draw symbol (simplified versions for small display)
+     * Draw symbol (delegates to the shared FlagRenderer)
      */
     drawSymbol(symbolId, color, width, height, size = 0.8) {
-        this.ctx.fillStyle = color;
-        this.ctx.strokeStyle = color;
-var centerX = width / 2;
-var centerY = height / 2;
-var symbolSize = size * Math.min(width, height) / 6;
-        
-        switch(symbolId) {
-            case 'star-5':
-                this.drawStar(this.ctx, centerX, centerY, 5, symbolSize, symbolSize/2, color);
-                break;
-            case 'star-6':
-                this.drawStar(this.ctx, centerX, centerY, 6, symbolSize, symbolSize/2, color);
-                break;
-            case 'circle-simple':
-                this.ctx.beginPath();
-                this.ctx.arc(centerX, centerY, symbolSize, 0, Math.PI * 2);
-                this.ctx.fill();
-                break;
-            case 'square':
-                this.ctx.fillRect(centerX - symbolSize, centerY - symbolSize, symbolSize * 2, symbolSize * 2);
-                break;
-            // Add more simplified symbols as needed
+        if (window.FlagRenderer) {
+            var bg = this.flagData && (this.flagData.background || (this.flagData.data && this.flagData.data.background));
+            window.FlagRenderer.drawSymbol(this.ctx, symbolId, color, width, height, size, bg || null);
         }
     }
     
@@ -295,7 +243,9 @@ var event = new CustomEvent('flagClicked', {
      * Destroy the flag display
      */
     destroy() {
-        document.removeEventListener('flagUpdated', this.updateFlag);
+        if (this._onFlagUpdated) {
+            document.removeEventListener('flagUpdated', this._onFlagUpdated);
+        }
         if (this.canvas && this.canvas.parentNode) {
             this.canvas.parentNode.removeChild(this.canvas);
         }

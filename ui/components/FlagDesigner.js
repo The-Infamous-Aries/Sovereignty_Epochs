@@ -13,7 +13,10 @@ class FlagDesigner {
             pattern2Color: '#0000ff',
             symbol: null,
             symbolColor: '#000000',
+            symbolSize: 0.8,
             layers: ['background', 'pattern1', 'pattern2', 'symbol'],
+            hiddenLayers: [],
+            stripes: null,
             uploadedImage: null
         };
         
@@ -578,6 +581,7 @@ var ctx = canvas.getContext('2d');
         // Tab switching
         this.element.addEventListener('click', (e) => {
             if (e.target.classList.contains('editor-tab')) {
+                e.stopPropagation();
                 this.switchTab(e.target.dataset.tab);
             }
         });
@@ -585,9 +589,10 @@ var ctx = canvas.getContext('2d');
         // Pattern selection
         this.element.addEventListener('click', (e) => {
             if (e.target.closest('.pattern-item')) {
-var patternId = e.target.closest('.pattern-item').dataset.pattern;
-var slot = this.element.querySelector('#pattern-slot-select').value;
-                this.selectPattern(patternId, slot);
+                var slotSelect = this.element.querySelector('#pattern-slot-select');
+                var slot = slotSelect.value;
+                this.selectPattern(e.target.closest('.pattern-item').dataset.pattern, slot);
+                if (slot === 'pattern1') slotSelect.value = 'pattern2';
             }
         });
         
@@ -596,6 +601,14 @@ var slot = this.element.querySelector('#pattern-slot-select').value;
             if (e.target.closest('.symbol-item')) {
 var symbolId = e.target.closest('.symbol-item').dataset.symbol;
                 this.selectSymbol(symbolId);
+            }
+        });
+
+        // Layer visibility toggles
+        this.element.addEventListener('click', (e) => {
+            var toggleBtn = e.target.closest('.layer-toggle');
+            if (toggleBtn) {
+                this.toggleLayerVisibility(toggleBtn.dataset.layer, toggleBtn);
             }
         });
         
@@ -623,7 +636,7 @@ var target = e.target.dataset.target;
             }
         });
         
-        // Category filters
+
         this.element.addEventListener('change', (e) => {
             if (e.target.id === 'pattern-category-filter') {
                 this.filterPatterns(e.target.value);
@@ -671,6 +684,7 @@ var target = e.target.dataset.target;
             pane.classList.remove('active');
         });
         this.element.querySelector(`.editor-tab-pane[data-tab="${tabName}"]`).classList.add('active');
+        this.updatePreview();
     }
     
     /**
@@ -681,8 +695,12 @@ var pattern = this.patterns.find(p => p.id === patternId);
         if (!pattern) return;
         
         this.currentFlag[slot] = patternId;
+        this.currentFlag.stripes = null;
         this.element.querySelector(`#${slot}-name`).textContent = pattern.name;
         this.element.querySelector(`#${slot}-status`).textContent = pattern.name;
+        this.element.querySelectorAll('.pattern-item').forEach(item => {
+            item.classList.toggle('selected', item.dataset.pattern === patternId);
+        });
         this.updatePreview();
     }
     
@@ -694,8 +712,12 @@ var symbol = this.symbols.find(s => s.id === symbolId);
         if (!symbol) return;
         
         this.currentFlag.symbol = symbolId;
+        this.currentFlag.stripes = null;
         this.element.querySelector('#current-symbol-name').textContent = symbol.name;
         this.element.querySelector('#symbol-status').textContent = symbol.name;
+        this.element.querySelectorAll('.symbol-item').forEach(item => {
+            item.classList.toggle('selected', item.dataset.symbol === symbolId);
+        });
         this.updatePreview();
     }
     
@@ -722,6 +744,11 @@ var symbol = this.symbols.find(s => s.id === symbolId);
         this.currentFlag[slot] = null;
         this.element.querySelector(`#${slot}-name`).textContent = 'None';
         this.element.querySelector(`#${slot}-status`).textContent = 'None';
+        var otherSlot = slot === 'pattern1' ? 'pattern2' : 'pattern1';
+        this.element.querySelectorAll('.pattern-item').forEach(item => {
+            if (item.dataset.pattern === this.currentFlag[otherSlot]) item.classList.add('selected');
+            else if (!this.currentFlag[otherSlot]) item.classList.remove('selected');
+        });
         this.updatePreview();
     }
     
@@ -732,6 +759,24 @@ var symbol = this.symbols.find(s => s.id === symbolId);
         this.currentFlag.symbol = null;
         this.element.querySelector('#current-symbol-name').textContent = 'None';
         this.element.querySelector('#symbol-status').textContent = 'None';
+        this.element.querySelectorAll('.symbol-item.selected').forEach(item => item.classList.remove('selected'));
+        this.updatePreview();
+    }
+
+    toggleLayerVisibility(layer, button) {
+        if (!layer) return;
+        var idx = this.currentFlag.hiddenLayers.indexOf(layer);
+        var hidden;
+        if (idx === -1) {
+            this.currentFlag.hiddenLayers.push(layer);
+            hidden = true;
+        } else {
+            this.currentFlag.hiddenLayers.splice(idx, 1);
+            hidden = false;
+        }
+        if (button) button.textContent = hidden ? '\🚫' : '\U0001F441\uFE0F';
+        var item = this.element.querySelector(`.layer-item[data-layer="${layer}"]`);
+        if (item) item.classList.toggle('layer-hidden', hidden);
         this.updatePreview();
     }
     
@@ -779,18 +824,15 @@ var ctx = this.previewCtx;
             return;
         }
         
-        // Draw layers in order
-        this.currentFlag.layers.forEach(layer => {
-            if (layer === 'background') {
-                this.drawBackground(ctx, canvas.width, canvas.height);
-            } else if (layer === 'pattern1' && this.currentFlag.pattern1) {
-                this.drawPattern(ctx, this.currentFlag.pattern1, this.currentFlag.pattern1Color, canvas.width, canvas.height);
-            } else if (layer === 'pattern2' && this.currentFlag.pattern2) {
-                this.drawPattern(ctx, this.currentFlag.pattern2, this.currentFlag.pattern2Color, canvas.width, canvas.height);
-            } else if (layer === 'symbol' && this.currentFlag.symbol) {
-                this.drawSymbol(ctx, this.currentFlag.symbol, this.currentFlag.symbolColor, canvas.width, canvas.height);
-            }
-        });
+        if (window.FlagRenderer) {
+            window.FlagRenderer.draw(ctx, this.currentFlag, canvas.width, canvas.height);
+        } else {
+            this.drawBackground(ctx, canvas.width, canvas.height);
+        }
+    }
+
+    refresh() {
+        this.updatePreview();
     }
     
     /**
@@ -802,631 +844,60 @@ var ctx = this.previewCtx;
     }
     
     /**
-     * Draw pattern
+     * Draw pattern (delegates to the shared FlagRenderer)
      */
     drawPattern(ctx, patternId, color, width, height) {
-        ctx.fillStyle = color;
-        ctx.strokeStyle = color;
-        
-        switch(patternId) {
-            // Basic stripes and divisions
-            case 'horizontal-stripes-2':
-                ctx.fillRect(0, 0, width, height/2);
-                break;
-            case 'horizontal-stripes-3':
-                ctx.fillRect(0, 0, width, height/3);
-                ctx.fillRect(0, height*2/3, width, height/3);
-                break;
-            case 'horizontal-stripes-4':
-                ctx.fillRect(0, 0, width, height/4);
-                ctx.fillRect(0, height/2, width, height/4);
-                break;
-            case 'vertical-stripes-2':
-                ctx.fillRect(0, 0, width/2, height);
-                break;
-            case 'vertical-stripes-3':
-                ctx.fillRect(0, 0, width/3, height);
-                ctx.fillRect(width*2/3, 0, width/3, height);
-                break;
-            case 'vertical-stripes-4':
-                ctx.fillRect(0, 0, width/4, height);
-                ctx.fillRect(width/2, 0, width/4, height);
-                break;
-                
-            // Diagonal patterns
-            case 'diagonal-left':
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(width, height);
-                ctx.lineTo(0, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'diagonal-right':
-                ctx.beginPath();
-                ctx.moveTo(width, 0);
-                ctx.lineTo(0, height);
-                ctx.lineTo(width, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'diagonal-cross':
-                ctx.lineWidth = Math.min(width, height) / 10;
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(width, height);
-                ctx.moveTo(width, 0);
-                ctx.lineTo(0, height);
-                ctx.stroke();
-                break;
-                
-            // Crosses and religious
-            case 'cross':
-var crossWidth = Math.min(width, height) / 8;
-                ctx.fillRect(width/2 - crossWidth/2, 0, crossWidth, height);
-                ctx.fillRect(0, height/2 - crossWidth/2, width, crossWidth);
-                break;
-            case 'saltire':
-                ctx.lineWidth = Math.min(width, height) / 8;
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(width, height);
-                ctx.moveTo(width, 0);
-                ctx.lineTo(0, height);
-                ctx.stroke();
-                break;
-            case 'nordic-cross':
-var nordicWidth = Math.min(width, height) / 6;
-                ctx.fillRect(width/3 - nordicWidth/2, 0, nordicWidth, height);
-                ctx.fillRect(0, height/2 - nordicWidth/2, width, nordicWidth);
-                break;
-            case 'greek-cross':
-var armLength = Math.min(width, height) / 3;
-var armWidth = armLength / 2;
-var centerX = width / 2;
-var centerY = height / 2;
-                // Horizontal arm
-                ctx.fillRect(centerX - armLength, centerY - armWidth/2, armLength*2, armWidth);
-                // Vertical arm
-                ctx.fillRect(centerX - armWidth/2, centerY - armLength, armWidth, armLength*2);
-                break;
-            case 'orthodox-cross':
-var orthoWidth = Math.min(width, height) / 12;
-                // Main vertical bar
-                ctx.fillRect(width/2 - orthoWidth/2, height/6, orthoWidth, height*2/3);
-                // Top horizontal bar
-                ctx.fillRect(width/3, height/4, width/3, orthoWidth);
-                // Middle horizontal bar
-                ctx.fillRect(width/4, height/2, width/2, orthoWidth);
-                // Bottom slanted bar
-                ctx.save();
-                ctx.translate(width/2, height*3/4);
-                ctx.rotate(Math.PI / 12);
-                ctx.fillRect(-width/6, -orthoWidth/2, width/3, orthoWidth);
-                ctx.restore();
-                break;
-                
-            // Geometric patterns
-            case 'chevron-up':
-                ctx.beginPath();
-                ctx.moveTo(width/2, height/4);
-                ctx.lineTo(width*3/4, height/2);
-                ctx.lineTo(width/2, height/3);
-                ctx.lineTo(width/4, height/2);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'chevron-down':
-                ctx.beginPath();
-                ctx.moveTo(width/4, height/2);
-                ctx.lineTo(width/2, height*3/4);
-                ctx.lineTo(width*3/4, height/2);
-                ctx.lineTo(width/2, height*2/3);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'triangle-top':
-                ctx.beginPath();
-                ctx.moveTo(width/2, height/4);
-                ctx.lineTo(width/4, height*3/4);
-                ctx.lineTo(width*3/4, height*3/4);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'triangle-bottom':
-                ctx.beginPath();
-                ctx.moveTo(width/4, height/4);
-                ctx.lineTo(width*3/4, height/4);
-                ctx.lineTo(width/2, height*3/4);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'diamond':
-                ctx.beginPath();
-                ctx.moveTo(width/2, height/6);
-                ctx.lineTo(width*5/6, height/2);
-                ctx.lineTo(width/2, height*5/6);
-                ctx.lineTo(width/6, height/2);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'circle':
-                ctx.beginPath();
-                ctx.arc(width/2, height/2, Math.min(width, height)/3, 0, Math.PI * 2);
-                ctx.fill();
-                break;
-                
-            // Complex patterns
-            case 'checkered':
-var squareSize = Math.min(width, height) / 8;
-                for (let x = 0; x < width; x += squareSize) {
-                    for (let y = 0; y < height; y += squareSize) {
-                        if ((Math.floor(x/squareSize) + Math.floor(y/squareSize)) % 2 === 0) {
-                            ctx.fillRect(x, y, squareSize, squareSize);
-                        }
-                    }
-                }
-                break;
-            case 'zigzag':
-                ctx.beginPath();
-var zigzagHeight = height / 4;
-var zigzagWidth = width / 8;
-                ctx.moveTo(0, height/2);
-                for (let x = 0; x < width; x += zigzagWidth) {
-                    ctx.lineTo(x + zigzagWidth/2, height/2 + (x % (zigzagWidth*2) === 0 ? -zigzagHeight : zigzagHeight));
-                }
-                ctx.lineTo(width, height/2);
-                ctx.lineWidth = Math.min(width, height) / 20;
-                ctx.stroke();
-                break;
-            case 'wavy-horizontal':
-                ctx.beginPath();
-var waveHeight = height / 6;
-                ctx.moveTo(0, height/2);
-                for (let x = 0; x <= width; x += 10) {
-var y = height/2 + Math.sin(x * Math.PI / (width/4)) * waveHeight;
-                    ctx.lineTo(x, y);
-                }
-                ctx.lineWidth = Math.min(width, height) / 15;
-                ctx.stroke();
-                break;
-            case 'wavy-vertical':
-                ctx.beginPath();
-var waveWidth = width / 6;
-                ctx.moveTo(width/2, 0);
-                for (let y = 0; y <= height; y += 10) {
-var x = width/2 + Math.sin(y * Math.PI / (height/4)) * waveWidth;
-                    ctx.lineTo(x, y);
-                }
-                ctx.lineWidth = Math.min(width, height) / 15;
-                ctx.stroke();
-                break;
-            case 'serrated-edge':
-                ctx.beginPath();
-var serrateSize = width / 10;
-                ctx.moveTo(0, height/2);
-                for (let x = 0; x < width; x += serrateSize) {
-                    ctx.lineTo(x + serrateSize/2, height/2 - height/8);
-                    ctx.lineTo(x + serrateSize, height/2);
-                }
-                ctx.lineTo(width, height/2);
-                ctx.lineTo(width, height);
-                ctx.lineTo(0, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-                
-            // Borders and frames
-            case 'border-thick':
-var thickBorder = Math.min(width, height) / 8;
-                ctx.strokeRect(thickBorder/2, thickBorder/2, width - thickBorder, height - thickBorder);
-                ctx.lineWidth = thickBorder;
-                ctx.stroke();
-                break;
-            case 'border-thin':
-var thinBorder = Math.min(width, height) / 20;
-                ctx.strokeRect(thinBorder/2, thinBorder/2, width - thinBorder, height - thinBorder);
-                ctx.lineWidth = thinBorder;
-                ctx.stroke();
-                break;
-            case 'border-double':
-var outerBorder = Math.min(width, height) / 12;
-var innerBorder = outerBorder / 3;
-                ctx.lineWidth = innerBorder;
-                ctx.strokeRect(outerBorder, outerBorder, width - outerBorder*2, height - outerBorder*2);
-                ctx.strokeRect(innerBorder/2, innerBorder/2, width - innerBorder, height - innerBorder);
-                break;
-            case 'corner-triangles':
-var cornerSize = Math.min(width, height) / 4;
-                // Top-left
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(cornerSize, 0);
-                ctx.lineTo(0, cornerSize);
-                ctx.closePath();
-                ctx.fill();
-                // Top-right
-                ctx.beginPath();
-                ctx.moveTo(width, 0);
-                ctx.lineTo(width - cornerSize, 0);
-                ctx.lineTo(width, cornerSize);
-                ctx.closePath();
-                ctx.fill();
-                // Bottom-left
-                ctx.beginPath();
-                ctx.moveTo(0, height);
-                ctx.lineTo(0, height - cornerSize);
-                ctx.lineTo(cornerSize, height);
-                ctx.closePath();
-                ctx.fill();
-                // Bottom-right
-                ctx.beginPath();
-                ctx.moveTo(width, height);
-                ctx.lineTo(width, height - cornerSize);
-                ctx.lineTo(width - cornerSize, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'frame-ornate':
-var frameWidth = Math.min(width, height) / 6;
-                // Outer frame
-                ctx.fillRect(0, 0, width, frameWidth);
-                ctx.fillRect(0, height - frameWidth, width, frameWidth);
-                ctx.fillRect(0, 0, frameWidth, height);
-                ctx.fillRect(width - frameWidth, 0, frameWidth, height);
-                // Inner decorative elements
-                ctx.save();
-                ctx.globalAlpha = 0.5;
-var ornateSize = frameWidth / 3;
-                for (let i = frameWidth; i < width - frameWidth; i += ornateSize*2) {
-                    ctx.fillRect(i, frameWidth/3, ornateSize, ornateSize);
-                    ctx.fillRect(i, height - frameWidth*2/3 - ornateSize, ornateSize, ornateSize);
-                }
-                ctx.restore();
-                break;
-                
-            // Quarters and divisions
-            case 'quarters':
-                ctx.fillRect(0, 0, width/2, height/2);
-                ctx.fillRect(width/2, height/2, width/2, height/2);
-                break;
-            case 'thirds-horizontal':
-                ctx.fillRect(0, 0, width, height/3);
-                ctx.fillRect(0, height*2/3, width, height/3);
-                break;
-            case 'thirds-vertical':
-                ctx.fillRect(0, 0, width/3, height);
-                ctx.fillRect(width*2/3, 0, width/3, height);
-                break;
-            case 'canton-top-left':
-                ctx.fillRect(0, 0, width/3, height/2);
-                break;
-            case 'canton-top-right':
-                ctx.fillRect(width*2/3, 0, width/3, height/2);
-                break;
-                
-            // Artistic patterns
-            case 'sunburst':
-var rays = 12;
-var rayLength = Math.min(width, height) / 3;
-                ctx.save();
-                ctx.translate(width/2, height/2);
-                for (let i = 0; i < rays; i++) {
-                    ctx.rotate(Math.PI * 2 / rays);
-                    ctx.beginPath();
-                    ctx.moveTo(0, 0);
-                    ctx.lineTo(0, -rayLength);
-                    ctx.lineWidth = rayLength / 8;
-                    ctx.stroke();
-                }
-                ctx.restore();
-                break;
-            case 'gradient-horizontal':
-var gradientH = ctx.createLinearGradient(0, 0, width, 0);
-                gradientH.addColorStop(0, color);
-                gradientH.addColorStop(1, 'transparent');
-                ctx.fillStyle = gradientH;
-                ctx.fillRect(0, 0, width, height);
-                break;
-            case 'gradient-vertical':
-var gradientV = ctx.createLinearGradient(0, 0, 0, height);
-                gradientV.addColorStop(0, color);
-                gradientV.addColorStop(1, 'transparent');
-                ctx.fillStyle = gradientV;
-                ctx.fillRect(0, 0, width, height);
-                break;
-            case 'gradient-radial':
-var gradientR = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, Math.min(width, height)/2);
-                gradientR.addColorStop(0, color);
-                gradientR.addColorStop(1, 'transparent');
-                ctx.fillStyle = gradientR;
-                ctx.fillRect(0, 0, width, height);
-                break;
-            case 'stars-field':
-var starCount = 20;
-                for (let i = 0; i < starCount; i++) {
-var x = Math.random() * width;
-var y = Math.random() * height;
-var size = Math.random() * 3 + 2;
-                    this.drawStar(ctx, x, y, 5, size, size/2);
-                }
-                break;
-                
-            // Heraldic patterns
-            case 'heraldic-bend':
-                ctx.beginPath();
-                ctx.moveTo(0, height);
-                ctx.lineTo(width, 0);
-                ctx.lineTo(width, height/4);
-                ctx.lineTo(width/4, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'heraldic-pale':
-                ctx.fillRect(width/3, 0, width/3, height);
-                break;
-            case 'heraldic-fess':
-                ctx.fillRect(0, height/3, width, height/3);
-                break;
-            case 'heraldic-chief':
-                ctx.fillRect(0, 0, width, height/3);
-                break;
-            case 'heraldic-base':
-                ctx.fillRect(0, height*2/3, width, height/3);
-                break;
-                
-            // Special effects
-            case 'flame-edge':
-                ctx.beginPath();
-                ctx.moveTo(0, height/2);
-                for (let x = 0; x < width; x += 10) {
-var flameHeight = Math.random() * height/4 + height/8;
-                    ctx.lineTo(x, height/2 - flameHeight);
-                }
-                ctx.lineTo(width, height);
-                ctx.lineTo(0, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'torn-edge':
-                ctx.beginPath();
-                ctx.moveTo(0, height/3);
-                for (let x = 0; x < width; x += 15) {
-var tearHeight = Math.random() * height/6 + height/6;
-                    ctx.lineTo(x + Math.random() * 10 - 5, height/3 + tearHeight);
-                }
-                ctx.lineTo(width, height);
-                ctx.lineTo(0, height);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'dotted-pattern':
-var dotSize = Math.min(width, height) / 30;
-var spacing = dotSize * 3;
-                for (let x = spacing; x < width; x += spacing) {
-                    for (let y = spacing; y < height; y += spacing) {
-                        ctx.beginPath();
-                        ctx.arc(x, y, dotSize, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-                break;
-            case 'crosshatch':
-                ctx.lineWidth = 2;
-var hatchSpacing = Math.min(width, height) / 15;
-                // Diagonal lines
-                for (let i = 0; i < width + height; i += hatchSpacing) {
-                    ctx.beginPath();
-                    ctx.moveTo(i, 0);
-                    ctx.lineTo(i - height, height);
-                    ctx.stroke();
-                    ctx.beginPath();
-                    ctx.moveTo(width - i, 0);
-                    ctx.lineTo(width - i + height, height);
-                    ctx.stroke();
-                }
-                break;
-            case 'tribal-pattern':
-                // Simple tribal-inspired pattern
-                ctx.lineWidth = Math.min(width, height) / 20;
-                ctx.beginPath();
-                // Zigzag with circles
-                for (let x = 0; x < width; x += width/6) {
-                    ctx.moveTo(x, height/4);
-                    ctx.lineTo(x + width/12, height/2);
-                    ctx.lineTo(x + width/6, height/4);
-                    ctx.arc(x + width/12, height/2, width/24, 0, Math.PI * 2);
-                }
-                ctx.stroke();
-                break;
-                
-            default:
-                // Simple rectangle as fallback
-                ctx.fillRect(width/4, height/4, width/2, height/2);
+        if (window.FlagRenderer) {
+            window.FlagRenderer.drawPattern(ctx, patternId, color, width, height);
         }
     }
-    
+
     /**
-     * Draw symbol
+     * Draw symbol (delegates to the shared FlagRenderer)
      */
     drawSymbol(ctx, symbolId, color, width, height) {
-        ctx.fillStyle = color;
-        ctx.strokeStyle = color;
-var centerX = width / 2;
-var centerY = height / 2;
-var size = (this.currentFlag.symbolSize || 0.8) * Math.min(width, height) / 4;
-        
-        switch(symbolId) {
-            // Celestial symbols
-            case 'star-5':
-                this.drawStar(ctx, centerX, centerY, 5, size, size/2);
-                break;
-            case 'star-6':
-                this.drawStar(ctx, centerX, centerY, 6, size, size/2);
-                break;
-            case 'star-8':
-                this.drawStar(ctx, centerX, centerY, 8, size, size/2);
-                break;
-            case 'crescent':
-                ctx.beginPath();
-                ctx.arc(centerX - size/3, centerY, size, 0, Math.PI * 2);
-                ctx.arc(centerX + size/6, centerY, size*0.8, 0, Math.PI * 2);
-                ctx.fill('evenodd');
-                break;
-            case 'sun':
-                // Central circle
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, size/2, 0, Math.PI * 2);
-                ctx.fill();
-                // Rays
-                ctx.save();
-                ctx.translate(centerX, centerY);
-                for (let i = 0; i < 12; i++) {
-                    ctx.rotate(Math.PI / 6);
-                    ctx.beginPath();
-                    ctx.moveTo(0, -size/2);
-                    ctx.lineTo(0, -size);
-                    ctx.lineWidth = size/8;
-                    ctx.stroke();
-                }
-                ctx.restore();
-                break;
-            case 'moon-full':
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, size, 0, Math.PI * 2);
-                ctx.fill();
-                break;
-            case 'comet':
-                // Comet head
-                ctx.beginPath();
-                ctx.arc(centerX - size/2, centerY - size/2, size/3, 0, Math.PI * 2);
-                ctx.fill();
-                // Tail
-                ctx.beginPath();
-                ctx.moveTo(centerX - size/6, centerY - size/6);
-                ctx.quadraticCurveTo(centerX + size/2, centerY, centerX + size, centerY + size/2);
-                ctx.lineWidth = size/6;
-                ctx.stroke();
-                break;
-            case 'constellation':
-                // Draw several small stars
-var stars = [
-                    {x: centerX - size/2, y: centerY - size/2},
-                    {x: centerX, y: centerY - size},
-                    {x: centerX + size/2, y: centerY - size/3},
-                    {x: centerX - size/3, y: centerY + size/2},
-                    {x: centerX + size/3, y: centerY + size/3}
-                ];
-                stars.forEach(star => {
-                    this.drawStar(ctx, star.x, star.y, 5, size/6, size/12);
-                });
-                break;
-                
-            // Animals
-            case 'eagle':
-                // Simplified eagle silhouette
-                ctx.beginPath();
-                // Body
-                ctx.ellipse(centerX, centerY + size/3, size/3, size/2, 0, 0, Math.PI * 2);
-                // Wings
-                ctx.ellipse(centerX - size/2, centerY, size/2, size/4, -Math.PI/6, 0, Math.PI * 2);
-                ctx.ellipse(centerX + size/2, centerY, size/2, size/4, Math.PI/6, 0, Math.PI * 2);
-                // Head
-                ctx.ellipse(centerX, centerY - size/2, size/4, size/3, 0, 0, Math.PI * 2);
-                ctx.fill();
-                break;
-            case 'lion':
-                // Simplified lion head
-                ctx.beginPath();
-                // Main head circle
-                ctx.arc(centerX, centerY, size/2, 0, Math.PI * 2);
-                // Mane
-                for (let i = 0; i < 8; i++) {
-var angle = (i * Math.PI * 2) / 8;
-var x = centerX + Math.cos(angle) * size/3;
-var y = centerY + Math.sin(angle) * size/3;
-                    ctx.moveTo(x, y);
-                    ctx.arc(x, y, size/6, 0, Math.PI * 2);
-                }
-                ctx.fill();
-                break;
-            case 'bear':
-                // Simplified bear silhouette
-                ctx.beginPath();
-                // Body (oval)
-                ctx.ellipse(centerX, centerY + size/4, size/2, size/3, 0, 0, Math.PI * 2);
-                // Head
-                ctx.arc(centerX, centerY - size/3, size/3, 0, Math.PI * 2);
-                // Ears
-                ctx.arc(centerX - size/4, centerY - size/2, size/8, 0, Math.PI * 2);
-                ctx.arc(centerX + size/4, centerY - size/2, size/8, 0, Math.PI * 2);
-                ctx.fill();
-                break;
-                
-            default:
-                // Simple circle as fallback
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, size, 0, Math.PI * 2);
-                ctx.fill();
+        if (window.FlagRenderer) {
+            window.FlagRenderer.drawSymbol(ctx, symbolId, color, width, height, this.currentFlag.symbolSize || 0.8, this.currentFlag.background);
         }
     }
-    
+
     /**
-     * Draw a star symbol
+     * Draw a star symbol (delegates to the shared FlagRenderer)
      */
     drawStar(ctx, cx, cy, points, outerRadius, innerRadius) {
-var angle = -Math.PI / 2;
-var angleStep = Math.PI / points;
-        
-        ctx.beginPath();
-        for (let i = 0; i < points * 2; i++) {
-var radius = i % 2 === 0 ? outerRadius : innerRadius;
-var x = cx + radius * Math.cos(angle);
-var y = cy + radius * Math.sin(angle);
-            
-            if (i === 0) {
-                ctx.moveTo(x, y);
-            } else {
-                ctx.lineTo(x, y);
-            }
-            angle += angleStep;
+        if (window.FlagRenderer) {
+            window.FlagRenderer.drawStar(ctx, cx, cy, points, outerRadius, innerRadius);
         }
-        ctx.closePath();
-        ctx.fill();
     }
-    
+
     /**
      * Draw pattern preview
      */
     drawPatternPreview(ctx, patternId, width, height) {
-        // Clear canvas
+        if (window.FlagRenderer) {
+            window.FlagRenderer.patternPreview(ctx, patternId, width, height);
+            return;
+        }
         ctx.clearRect(0, 0, width, height);
-        
-        // Background
         ctx.fillStyle = '#f0f0f0';
         ctx.fillRect(0, 0, width, height);
-        
-        // Pattern
-        ctx.fillStyle = '#333333';
         this.drawPattern(ctx, patternId, '#333333', width, height);
     }
-    
+
     /**
      * Draw symbol preview
      */
     drawSymbolPreview(ctx, symbolId, width, height) {
-        // Clear canvas
+        if (window.FlagRenderer) {
+            window.FlagRenderer.symbolPreview(ctx, symbolId, width, height);
+            return;
+        }
         ctx.clearRect(0, 0, width, height);
-        
-        // Background
         ctx.fillStyle = '#f0f0f0';
         ctx.fillRect(0, 0, width, height);
-        
-        // Symbol
-        ctx.fillStyle = '#333333';
         this.drawSymbol(ctx, symbolId, '#333333', width, height);
     }
-    
+
     /**
      * Handle flag image upload
      */
@@ -1550,7 +1021,10 @@ var baseHue = Math.random() * 360;
         this.currentFlag.pattern2 = null;
         this.currentFlag.symbol = null;
         this.currentFlag.uploadedImage = null;
-        
+        this.currentFlag.hiddenLayers = [];
+        this.currentFlag.stripes = null;
+        this.currentFlag.layers = ['background', 'pattern1', 'pattern2', 'symbol'];
+
         // Update UI
         this.element.querySelector('#pattern1-name').textContent = 'None';
         this.element.querySelector('#pattern2-name').textContent = 'None';
@@ -1560,7 +1034,11 @@ var baseHue = Math.random() * 360;
         this.element.querySelector('#symbol-status').textContent = 'None';
         this.element.querySelector('#flag-upload').value = '';
         this.element.querySelector('#clear-uploaded-flag').style.display = 'none';
-        
+        this.element.querySelectorAll('.pattern-item.selected, .symbol-item.selected').forEach(item => item.classList.remove('selected'));
+        this.element.querySelectorAll('.layer-toggle').forEach(btn => { btn.textContent = '\U0001F441\uFE0F'; });
+        this.element.querySelectorAll('.layer-item.layer-hidden').forEach(item => item.classList.remove('layer-hidden'));
+        this.reorderLayerDOM();
+
         this.resetColors();
     }
     
@@ -1703,7 +1181,11 @@ var r = 0, g = 0, b = 0;
                     symbol: this.currentFlag.symbol,
                     symbolColor: this.currentFlag.symbolColor,
                     symbolSize: this.currentFlag.symbolSize || 0.8,
-                    layers: this.currentFlag.layers
+                    layers: this.currentFlag.layers.slice(),
+                    hiddenLayers: (this.currentFlag.hiddenLayers || []).slice(),
+                    stripeCount: this.currentFlag.stripes ? this.currentFlag.stripes.count : 1,
+                    stripeOrientation: this.currentFlag.stripes ? this.currentFlag.stripes.orientation : 'horizontal',
+                    colors: this.currentFlag.stripes ? this.currentFlag.stripes.colors.slice() : []
                 }
             };
         }
@@ -1713,29 +1195,52 @@ var r = 0, g = 0, b = 0;
      * Load flag from data
      */
     loadFlagData(flagData) {
-        if (flagData.type === 'uploaded') {
-var img = new Image();
+        var normalized = (window.FlagRenderer && flagData)
+            ? window.FlagRenderer.normalize(flagData)
+            : null;
+        if (normalized && normalized.type === 'uploaded') {
+            var img = new Image();
             img.onload = () => {
                 this.currentFlag.uploadedImage = img;
+                this.element.querySelector('#clear-uploaded-flag').style.display = 'block';
                 this.updatePreview();
             };
-            img.src = flagData.data;
-        } else if (flagData.type === 'designed') {
-var data = flagData.data;
-            this.currentFlag.background = data.background || '#ffffff';
-            this.currentFlag.pattern1 = data.pattern1 || null;
-            this.currentFlag.pattern1Color = data.pattern1Color || '#ff0000';
-            this.currentFlag.pattern2 = data.pattern2 || null;
-            this.currentFlag.pattern2Color = data.pattern2Color || '#0000ff';
-            this.currentFlag.symbol = data.symbol || null;
-            this.currentFlag.symbolColor = data.symbolColor || '#000000';
-            this.currentFlag.symbolSize = data.symbolSize || 0.8;
-            this.currentFlag.layers = data.layers || ['background', 'pattern1', 'pattern2', 'symbol'];
-            
-            // Update UI
-            this.updateUIFromFlag();
-            this.updatePreview();
+            img.src = normalized.data;
+            return;
         }
+        if (!normalized) {
+            this.updatePreview();
+            return;
+        }
+        this.currentFlag.background = normalized.background;
+        this.currentFlag.pattern1 = normalized.pattern1;
+        this.currentFlag.pattern1Color = normalized.pattern1Color;
+        this.currentFlag.pattern2 = normalized.pattern2;
+        this.currentFlag.pattern2Color = normalized.pattern2Color;
+        this.currentFlag.symbol = normalized.symbol;
+        this.currentFlag.symbolColor = normalized.symbolColor;
+        this.currentFlag.symbolSize = normalized.symbolSize;
+        this.currentFlag.layers = normalized.layers.slice();
+        this.currentFlag.hiddenLayers = (normalized.hiddenLayers || []).slice();
+        this.currentFlag.stripes = normalized.stripes;
+        this.currentFlag.uploadedImage = null;
+
+        this.reorderLayerDOM();
+        this.updateUIFromFlag();
+        this.updatePreview();
+    }
+
+    reorderLayerDOM() {
+        var layerList = this.element.querySelector('#layer-list');
+        if (!layerList) return;
+        var itemsByLayer = {};
+        layerList.querySelectorAll('.layer-item').forEach(item => {
+            itemsByLayer[item.dataset.layer] = item;
+        });
+        var topToBottom = this.currentFlag.layers.slice().reverse();
+        topToBottom.forEach(layer => {
+            if (itemsByLayer[layer]) layerList.appendChild(itemsByLayer[layer]);
+        });
     }
     
     /**
@@ -1749,31 +1254,34 @@ var data = flagData.data;
         this.element.querySelector('#symbol-color').value = this.currentFlag.symbolColor;
         
         // Update pattern displays
-        if (this.currentFlag.pattern1) {
-var pattern1 = this.patterns.find(p => p.id === this.currentFlag.pattern1);
-            if (pattern1) {
-                this.element.querySelector('#pattern1-name').textContent = pattern1.name;
-                this.element.querySelector('#pattern1-status').textContent = pattern1.name;
-            }
-        }
-        
-        if (this.currentFlag.pattern2) {
-var pattern2 = this.patterns.find(p => p.id === this.currentFlag.pattern2);
-            if (pattern2) {
-                this.element.querySelector('#pattern2-name').textContent = pattern2.name;
-                this.element.querySelector('#pattern2-status').textContent = pattern2.name;
-            }
-        }
-        
+        var pattern1 = this.currentFlag.pattern1 ? this.patterns.find(p => p.id === this.currentFlag.pattern1) : null;
+        this.element.querySelector('#pattern1-name').textContent = pattern1 ? pattern1.name : 'None';
+        this.element.querySelector('#pattern1-status').textContent = pattern1 ? pattern1.name : 'None';
+
+        var pattern2 = this.currentFlag.pattern2 ? this.patterns.find(p => p.id === this.currentFlag.pattern2) : null;
+        this.element.querySelector('#pattern2-name').textContent = pattern2 ? pattern2.name : 'None';
+        this.element.querySelector('#pattern2-status').textContent = pattern2 ? pattern2.name : 'None';
+
+        this.element.querySelectorAll('.pattern-item').forEach(item => {
+            item.classList.toggle('selected', item.dataset.pattern === this.currentFlag.pattern1 || item.dataset.pattern === this.currentFlag.pattern2);
+        });
+
         // Update symbol display
-        if (this.currentFlag.symbol) {
-var symbol = this.symbols.find(s => s.id === this.currentFlag.symbol);
-            if (symbol) {
-                this.element.querySelector('#current-symbol-name').textContent = symbol.name;
-                this.element.querySelector('#symbol-status').textContent = symbol.name;
-            }
-        }
-        
+        var symbol = this.currentFlag.symbol ? this.symbols.find(s => s.id === this.currentFlag.symbol) : null;
+        this.element.querySelector('#current-symbol-name').textContent = symbol ? symbol.name : 'None';
+        this.element.querySelector('#symbol-status').textContent = symbol ? symbol.name : 'None';
+        this.element.querySelectorAll('.symbol-item').forEach(item => {
+            item.classList.toggle('selected', item.dataset.symbol === this.currentFlag.symbol);
+        });
+
+        // Update layer visibility UI
+        this.element.querySelectorAll('.layer-toggle').forEach(btn => {
+            var isHidden = (this.currentFlag.hiddenLayers || []).indexOf(btn.dataset.layer) !== -1;
+            btn.textContent = isHidden ? '\🚫' : '\U0001F441\uFE0F';
+            var item = this.element.querySelector(`.layer-item[data-layer="${btn.dataset.layer}"]`);
+            if (item) item.classList.toggle('layer-hidden', isHidden);
+        });
+
         // Update symbol size
 var sizeSlider = this.element.querySelector('#symbol-size');
 var sizeDisplay = this.element.querySelector('#symbol-size-display');

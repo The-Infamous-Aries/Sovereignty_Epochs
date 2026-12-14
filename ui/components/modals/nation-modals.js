@@ -370,7 +370,7 @@ var map = {
 
 function govReligionModalContent(state, type) {
 var n = state.nation;
-var catalog = state.catalog;
+var catalog = state.catalog || window.catalog || {};
 var isGov = type === 'government';
 var current = isGov ? n.government : n.religion;
 var defs = isGov ? catalog?.governments : catalog?.religions;
@@ -463,7 +463,7 @@ var monumentName = isGov ? 'Government Monument' : 'Religious Monument';
 
 function cultureModalContent(state) {
 var n = state.nation;
-var catalog = state.catalog;
+var catalog = state.catalog || window.catalog || {};
 var foodOptions = catalog?.foodOptions || { pizza: 'Pizza', steak: 'Steak', cake: 'Cake', cookie: 'Cookie', burger: 'Burger', donut: 'Donut', hotdog: 'Hotdog', ramen: 'Ramen', salad: 'Salad', sushi: 'Sushi', taco: 'Taco' };
 var waterOptions = catalog?.waterOptions || { water: 'Water', beer: 'Beer', coffee: 'Coffee', juice: 'Juice', milk: 'Milk', milkshake: 'Milkshake', smoothie: 'Smoothie', soda: 'Soda', wine: 'Wine', liquor: 'Liquor', 'energy-drink': 'Energy Drink' };
 var petIcons = catalog?.pets || ['Cat', 'Dog', 'Eagle', 'Lion', 'Wolf', 'Dragon', 'None'];
@@ -593,7 +593,7 @@ var anyLocked = Object.values(unlocked).some(v => v === false);
 function diplomacyModalContent(state) {
 var n = state.nation;
 var nations = state.nations?.filter(o => o.id !== n.id) || [];
-var catalog = state.catalog;
+var catalog = state.catalog || window.catalog || {};
 var relationships = n.relationships || {};
 var diplomaticRelations = n.diplomaticRelations || {};
 var treaties = state.treaties || [];
@@ -1004,17 +1004,7 @@ var availableList = [...availableMinor, ...availableMajor].map(d => {
 
 function petModalContent(state) {
 var n = state.nation;
-// Server (world-nation.js setNationalPetAction) only accepts these exact
-// lowercase keys: none, cat, dog, eagle, lion, wolf, dragon.
-var PETS = [
-  { key: 'none', label: 'No Pet', icon: '\u{1f6ab}' },
-  { key: 'cat', label: 'Cat', icon: '\u{1f431}' },
-  { key: 'dog', label: 'Dog', icon: '\u{1f436}' },
-  { key: 'eagle', label: 'Eagle', icon: '\u{1f985}' },
-  { key: 'lion', label: 'Lion', icon: '\u{1f981}' },
-  { key: 'wolf', label: 'Wolf', icon: '\u{1f43a}' },
-  { key: 'dragon', label: 'Dragon', icon: '\u{1f409}' }
-];
+var PETS = (window.PET_ICONS_UNIQUE || []).slice();
 
   return `<form method="dialog" id="pet-modal-form">
     <div class="modal-eyebrow">National Pet</div>
@@ -1024,10 +1014,11 @@ var PETS = [
     <div class="modal-section">
       <div class="culture-grid">
         ${PETS.map(function(pet){
-var selected = (!n.nationalPet && pet.key === 'none') || n.nationalPet === pet.key;
+var selected = (n.nationalPet || '').toLowerCase() === pet.toLowerCase();
           return `<label class="culture-item ${selected ? 'selected' : ''}">
-            <input type="radio" name="nationalPet" value="${esc(pet.key)}" ${selected ? 'checked' : ''}>
-            <span class="culture-icon">${esc(pet.icon)}</span><span class="culture-label">${esc(pet.label)}</span>
+            <input type="radio" name="nationalPet" value="${esc(pet.toLowerCase())}" ${selected ? 'checked' : ''}>
+            <img src="assets/images/Pets/${esc(pet)}.png" class="culture-icon" alt="${esc(pet)}" onerror="this.style.display='none'">
+            <span class="culture-label">${esc(pet)}</span>
           </label>`;
         }).join('')}
       </div>
@@ -1046,7 +1037,7 @@ var selected = (!n.nationalPet && pet.key === 'none') || n.nationalPet === pet.k
 
 function foodTypeModalContent(state) {
 var n = state.nation;
-var catalog = state.catalog;
+var catalog = state.catalog || window.catalog || {};
 var foodOptions = catalog?.foodOptions || { pizza: 'Pizza', steak: 'Steak', cake: 'Cake', cookie: 'Cookie', burger: 'Burger', donut: 'Donut', hotdog: 'Hotdog', ramen: 'Ramen', salad: 'Salad', sushi: 'Sushi', taco: 'Taco' };
 
   return `<form method="dialog" id="food-type-modal-form">
@@ -1074,7 +1065,7 @@ var foodOptions = catalog?.foodOptions || { pizza: 'Pizza', steak: 'Steak', cake
 
 function waterTypeModalContent(state) {
 var n = state.nation;
-var catalog = state.catalog;
+var catalog = state.catalog || window.catalog || {};
 var waterOptions = catalog?.waterOptions || { water: 'Water', beer: 'Beer', coffee: 'Coffee', juice: 'Juice', milk: 'Milk', milkshake: 'Milkshake', smoothie: 'Smoothie', soda: 'Soda', wine: 'Wine', liquor: 'Liquor', 'energy-drink': 'Energy Drink' };
 
   return `<form method="dialog" id="water-type-modal-form">

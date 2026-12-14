@@ -131,6 +131,10 @@ function flagFallback(n, faction) {
 
 function designedFlagPreview(flag) {
   if (!flag || flag.type !== "designed") return "";
+  var hasDesign = ("background" in flag) || flag.pattern1 || flag.pattern2 || flag.symbol || ("layers" in flag);
+  if (hasDesign) {
+    return `<canvas class="designed-flag-canvas" data-flag="${esc(JSON.stringify(flag))}" width="240" height="160" style="width:100%;height:100%;display:block"></canvas>`;
+  }
 var count = Math.max(1, Math.min(8, Number(flag.stripeCount) || 3));
 var orientation = flag.orientation || "horizontal";
 var colors = (flag.colors || []).slice(0, count);
@@ -585,7 +589,7 @@ return '<section class="nation-section" id="nation-taxbill-section">' +
   '</section>';
 }
 
-function renderStatisticsAccordion(n) {
+function renderStatisticsAccordion(n, state) {
   var stats = n.statistics || {};
   var privacy = n.privacy || {};
   
@@ -828,7 +832,7 @@ function renderStatisticsAccordion(n) {
   
   // Casino section
   var casinoHtml = '';
-  var casino = state.casino || {};
+  var casino = (state && state.casino) || n.casino || {};
   var casinoGames = casino.games || {};
   if (privacy.showCasinoStats !== false) {
     // Scratch-off card type breakdown for pie chart
@@ -1188,7 +1192,7 @@ function renderStatisticsAccordion(n) {
 
 function renderNationTab(state) {
 var n = state.nation,
-    catalog = state.catalog,
+    catalog = state.catalog || window.catalog || catalog,
     faction = catalog?.colors?.[n.factionKey];
 var nationStats = n.nationStats || {};
 var improvementEffects = n.improvementEffects || {};
@@ -1215,8 +1219,15 @@ var waterTotal = waterCoverage + waterStackBonus;
 var waterPct = n.population > 0 ? Math.min(100, Math.round((waterTotal / n.population) * 100)) : 0;
 
   // Government / Religion
-var govDef = catalog?.governments?.[n.government] || { id: n.government, name: n.government, description: 'Unknown government' };
-var relDef = catalog?.religions?.[n.religion] || { id: n.religion, name: n.religion, description: 'Unknown religion' };
+function _defLookup(map, key) {
+  if (!map || !key) return null;
+  if (map[key]) return map[key];
+  var lk = String(key).toLowerCase();
+  for (var k in map) { if (String(k).toLowerCase() === lk) return map[k]; }
+  return null;
+}
+var govDef = _defLookup(catalog?.governments, n.government) || { id: n.government, name: n.government, description: 'Unknown government' };
+var relDef = _defLookup(catalog?.religions, n.religion) || { id: n.religion, name: n.religion, description: 'Unknown religion' };
 
   // Ensure hints array exists
   if (!govDef.hints || !Array.isArray(govDef.hints)) govDef.hints = ['No hint available'];
@@ -1326,7 +1337,7 @@ var dependents = totalPop - workforce;
           <p class="locked-notice">?? Nation and ruler names are locked. Use a Token from the Market tab to change them.</p>
           <div class="nation-pet-score-row">
             <span class="nation-pet-display">
-              <span class="nation-pet-icon">${(function(){ var pm={'Cat':'\u{1f431}','cat':'\u{1f431}','Dog':'\u{1f436}','dog':'\u{1f436}','Eagle':'\u{1f985}','eagle':'\u{1f985}','Lion':'\u{1f981}','lion':'\u{1f981}','Wolf':'\u{1f43a}','wolf':'\u{1f43a}','Dragon':'\u{1f409}','dragon':'\u{1f409}'}; return n.nationalPet && pm[n.nationalPet] ? pm[n.nationalPet] : (n.nationalPet && n.nationalPet !== 'None' && n.nationalPet !== 'none' ? n.nationalPet : '\u{1f43e}'); })()}</span>
+               <span class="nation-pet-icon">${n.nationalPet && n.nationalPet !== 'none' && n.nationalPet !== 'None' ? `<img src="assets/images/Pets/${esc(n.nationalPet.charAt(0).toUpperCase() + n.nationalPet.slice(1))}.png" alt="${esc(n.nationalPet)}" style="width:24px;height:24px;object-fit:contain;">` : '🐾'}</span>
               <span class="nation-pet-label">${esc(n.nationalPet && n.nationalPet !== 'None' && n.nationalPet !== 'none' ? n.nationalPet.charAt(0).toUpperCase() + n.nationalPet.slice(1) : 'No Pet')}</span>
             </span>
             <button class="icon-btn" data-action="openPetModal" title="Change pet">&#9998;</button>
@@ -1636,7 +1647,7 @@ var count = treatyCounts[key] || 0;
         <h2>Nation Statistics</h2>
       </div>
       <div class="statistics-accordion">
-        ${renderStatisticsAccordion(n)}
+        ${renderStatisticsAccordion(n, state)}
       </div>
     </section>
     `;
