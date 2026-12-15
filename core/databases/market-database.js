@@ -32,13 +32,14 @@ const RECORD_TYPES = [
 ];
 
 class MarketDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
-            ts: { type: 'string', required: true },          // UTC ISO timestamp
+            ts: { type: 'string' },          // UTC ISO timestamp
             atMs: { type: 'number' },                        // epoch ms (sorting)
+            kind: { type: 'string', indexed: true },         // bridge receipt mirror discriminator
             accountId: { type: 'string', indexed: true },
-            type: { type: 'string', required: true, indexed: true },
+            type: { type: 'string', indexed: true },
             amount: { type: 'number' },                      // tokens / days / units
             quantity: { type: 'number' },                    // purchased qty
             usdCents: { type: 'number' },                    // exact paid USD in cents
@@ -47,7 +48,7 @@ class MarketDatabase extends BaseDatabase {
             details: { type: 'object' }
         };
 
-        super('market', schema);
+        super('market', schema, options);
     }
 
     // ─── ID generation ───────────────────────────────────────────────────

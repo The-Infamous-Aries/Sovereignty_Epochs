@@ -9,26 +9,62 @@
 const fs = require('fs');
 const path = require('path');
 
-const DB_DIR = path.join(__dirname, '..', '..', 'saves', 'db');
+const DEFAULT_DB_DIR = path.join(__dirname, '..', '..', 'saves', 'db');
 
-function ensureDbDir() {
-    if (!fs.existsSync(DB_DIR)) {
-        fs.mkdirSync(DB_DIR, { recursive: true });
+function resolveDbDir(options = {}) {
+    return path.resolve(options.dir || process.env.EMPIRE_DB_DIR || DEFAULT_DB_DIR);
+}
+
+function ensureDbDir(dir = DEFAULT_DB_DIR) {
+    if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
     }
 }
 
 try { ensureDbDir(); } catch (_) {}
 
+/**
+ * Structural deep equality for JSON-shaped records. Primitives compare
+ * strictly (1 !== '1', true !== 1, null !== []), arrays are order-sensitive,
+ * object keys with undefined values are ignored.
+ */
+function deepEqual(a, b) {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== typeof b) return false;
+    if (a === null || b === null) return false;
+    if (Array.isArray(a) || Array.isArray(b)) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+            if (!deepEqual(a[i], b[i])) return false;
+        }
+        return true;
+    }
+    if (typeof a === 'object') {
+        const keysA = Object.keys(a).filter(k => a[k] !== undefined);
+        const keysB = Object.keys(b).filter(k => b[k] !== undefined);
+        if (keysA.length !== keysB.length) return false;
+        for (const key of keysA) {
+            if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+            if (!deepEqual(a[key], b[key])) return false;
+        }
+        return true;
+    }
+    return false;
+}
+
 class BaseDatabase {
-    constructor(name, schema = {}) {
+    constructor(name, schema = {}, options = {}) {
         this.name = name;
         this.schema = schema;
+        this.dir = resolveDbDir(options);
         this.data = new Map();       // id -> record
         this.indexes = new Map();    // field -> Map(value -> Set of ids)
         this.listeners = new Set();  // change listeners
         this.version = 1;
         this.lastModified = Date.now();
-        this.file = path.join(DB_DIR, `${name}.json`);
+        this.file = path.join(this.dir, `${name}.json`);
+
+        try { ensureDbDir(this.dir); } catch (_) {}
 
         this.setupIndexes();
         this.loadData();
@@ -244,25 +280,95 @@ class BaseDatabase {
 
     // ─── File Persistence ────────────────────────────────────────────────
 
+    _writeSync() {
+        ensureDbDir(this.dir);
+        const serialized = {
+            version: this.version,
+            lastModified: this.lastModified,
+            record_count: this.data.size,
+            data: Object.fromEntries(this.data)
+        };
+        const tmpFile = this.file + '.tmp';
+        fs.writeFileSync(tmpFile, JSON.stringify(serialized, null, 2), 'utf8');
+        // Atomic replace: copy then unlink (Windows-safe)
+        fs.copyFileSync(tmpFile, this.file);
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
+    }
+
     async saveData() {
         try {
-            ensureDbDir();
-            const serialized = {
-                version: this.version,
-                lastModified: this.lastModified,
-                record_count: this.data.size,
-                data: Object.fromEntries(this.data)
-            };
-            const tmpFile = this.file + '.tmp';
-            fs.writeFileSync(tmpFile, JSON.stringify(serialized, null, 2), 'utf8');
-            // Atomic replace: copy then unlink (Windows-safe)
-            if (fs.existsSync(tmpFile)) {
-                fs.copyFileSync(tmpFile, this.file);
-                try { fs.unlinkSync(tmpFile); } catch (_) {}
-            }
+            this._writeSync();
         } catch (error) {
             console.error(`Failed to save ${this.name} database:`, error);
         }
+    }
+
+    /**
+     * Apply a batch of upserts/deletes in memory, then write the file once.
+     * All upserts are validated BEFORE any mutation or write: a validation
+     * failure throws and leaves both memory and disk untouched.
+     * ops: { upserts: Map|Object<id,record>, deletes: string[] }
+     */
+    bulkApply(ops = {}) {
+        const upserts = ops.upserts instanceof Map
+            ? ops.upserts
+            : new Map(Object.entries(ops.upserts || {}));
+        const deletes = ops.deletes || [];
+
+        // Validate everything first (atomicity: no partial application).
+        for (const [id, record] of upserts) {
+            if (!record || typeof record !== 'object') {
+                throw new Error(`Invalid record for ${id} in ${this.name}`);
+            }
+            if (record.id !== undefined && String(record.id) !== String(id)) {
+                throw new Error(`Record id mismatch in ${this.name}: key ${id} vs record.id ${record.id}`);
+            }
+            this.validateRecord(record);
+        }
+
+        let changed = 0;
+        for (const id of deletes) {
+            const existing = this.data.get(id);
+            if (existing) {
+                this.data.delete(id);
+                this.removeFromIndexes(id, existing);
+                changed++;
+            }
+        }
+        for (const [id, record] of upserts) {
+            const stored = JSON.parse(JSON.stringify(record));
+            stored.id = id;
+            const previous = this.data.get(id);
+            if (previous) this.removeFromIndexes(id, previous);
+            this.data.set(id, stored);
+            this.updateIndexes(id, stored);
+            changed++;
+        }
+
+        if (changed > 0) {
+            this.lastModified = Date.now();
+            this._writeSync();
+        }
+        if (changed > 0) {
+            this.notifyChange('bulk', {
+                upserts: upserts.size,
+                deletes: deletes.length,
+                domain: this.name
+            });
+        }
+        return changed;
+    }
+
+    /** Re-read this domain's file into memory (drops in-memory state). */
+    reloadFromDisk() {
+        this.data.clear();
+        for (const index of this.indexes.values()) index.clear();
+        this.loadData();
+        return this.data.size;
+    }
+
+    getAll() {
+        return Array.from(this.data.values());
     }
 
     loadData() {
@@ -318,5 +424,5 @@ class BaseDatabase {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BaseDatabase };
+    module.exports = { BaseDatabase, deepEqual, resolveDbDir, DEFAULT_DB_DIR };
 }

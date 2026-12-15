@@ -335,13 +335,6 @@ class MarketManager {
 
       // Persist account token change
       const { saveAccount, saveNation } = require("../core/data-persistence");
-      saveAccount(account).catch((e) =>
-        console.error("market: failed to save account:", e.message)
-      );
-      saveNation(n).catch((e) =>
-        console.error("market: failed to save nation:", e.message)
-      );
-
       // Audit log (write-before-ack, Req 8.3/8.4)
       const db = this.marketDb();
       if (db) {
@@ -547,9 +540,6 @@ class MarketManager {
       ).catch((e) => console.error("market: grantTokens log failed:", e.message));
     }
     const { saveAccount } = require("../core/data-persistence");
-    saveAccount(account).catch((e) =>
-      console.error("market: grantTokens saveAccount failed:", e.message)
-    );
     return { ok: true, tokens: account.tokens };
   }
 
@@ -592,9 +582,6 @@ class MarketManager {
       ).catch((e) => console.error("market: grantEliteDays log failed:", e.message));
     }
     const { saveAccount } = require("../core/data-persistence");
-    saveAccount(account).catch((e) =>
-      console.error("market: grantEliteDays saveAccount failed:", e.message)
-    );
     return { ok: true, elite: account.elite };
   }
 
@@ -626,9 +613,6 @@ class MarketManager {
       }
     }
     const { saveNation } = require("../core/data-persistence");
-    saveNation(n).catch((e) =>
-      console.error("market: grantEquipment saveNation failed:", e.message)
-    );
     return { ok: true };
   }
 
@@ -656,7 +640,6 @@ class MarketManager {
       // No explicit state flag needed here — cosmeticsFor(elite, prefs, now)
       // returns null once graceExpired; that is evaluated at render time.
       // Fire-and-forget account persist (best-effort; core world save covers truth).
-      saveAccount(account).catch(() => {});
     }
   }
 
@@ -716,9 +699,6 @@ class MarketManager {
       }
     }
     const { saveAccount } = require("../core/data-persistence");
-    saveAccount(account).catch((e) =>
-      console.error("market: setCosmetics saveAccount failed:", e.message)
-    );
     return { ok: true, cosmeticPrefs: account.elite.cosmeticPrefs };
   }
 
@@ -920,10 +900,8 @@ class MarketManager {
 
     // 11. Persist account and nation.
     const { saveAccount, saveNation } = require("../core/data-persistence");
-    saveAccount(account).catch((e) => console.error("market: processGoldInvoice saveAccount:", e.message));
     const rForSave = this.world && this.world.rules ? this.world.rules.get(accountId) : null;
     if (rForSave && rForSave.nation) {
-      saveNation(rForSave.nation).catch((e) => console.error("market: processGoldInvoice saveNation:", e.message));
     }
 
     // 12. Return.
@@ -1039,8 +1017,6 @@ class MarketManager {
 
     // Persist.
     const { saveAccount } = require("../core/data-persistence");
-    saveAccount(account).catch((e) => console.error("market: processBronzeSilverInvoice saveAccount:", e.message));
-
     // 8. Return.
     return { ok: true };
   }

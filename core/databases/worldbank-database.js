@@ -7,7 +7,7 @@
 const { BaseDatabase } = require('./base-database');
 
 class WorldBankDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             prices: { type: 'object', default: {} },
@@ -29,7 +29,7 @@ class WorldBankDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('worldbank', schema);
+        super('worldbank', schema, options);
     }
 
     async createWorldBank(bankData) {

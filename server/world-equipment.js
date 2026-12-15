@@ -19,9 +19,6 @@ class EquipmentManager {
     world.refresh(r);
     // Persist nation
     const { saveNation } = require("../core/data-persistence");
-    saveNation(n).catch(err =>
-      console.error("Failed to persist nation after chest open:", err.message)
-    );
     return {
       opened: chestKey,
       items: result.items,
@@ -40,9 +37,6 @@ class EquipmentManager {
     if (!result.success) throw new Error(result.reason || "Cannot equip item");
     world.refresh(r);
     const { saveNation } = require("../core/data-persistence");
-    saveNation(n).catch(err =>
-      console.error("Failed to persist nation after equip:", err.message)
-    );
     return { equipped: itemId, unequipped: result.unequippedItemId };
   }
 
@@ -55,9 +49,6 @@ class EquipmentManager {
     if (!result.success) throw new Error(result.reason || "Cannot unequip item");
     world.refresh(r);
     const { saveNation } = require("../core/data-persistence");
-    saveNation(n).catch(err =>
-      console.error("Failed to persist nation after unequip:", err.message)
-    );
     return { unequipped: itemId };
   }
 
@@ -69,9 +60,6 @@ class EquipmentManager {
     const result = world.equipmentSystem.useRepairConsumable(n, itemId);
     if (!result.success) throw new Error(result.reason || "Cannot use repair item");
     world.refresh(r);
-    saveNation(n).catch(err =>
-      console.error("Failed to persist nation after repair:", err.message)
-    );
     return { repaired: result.repairedItemId, restoredTo: result.restoredTo };
   }
 
@@ -88,9 +76,6 @@ class EquipmentManager {
     n.equipment.keys = n.equipment.keys || {};
     n.equipment.keys[keyType] = (n.equipment.keys[keyType] || 0) + qty;
     world.refresh(r);
-    saveNation(n).catch(err =>
-      console.error("Failed to persist nation after buying key:", err.message)
-    );
     return { keyType, qty, price: totalPrice };
   }
 
@@ -107,9 +92,6 @@ class EquipmentManager {
     n.equipment.chests = n.equipment.chests || {};
     n.equipment.chests[chestType] = (n.equipment.chests[chestType] || 0) + qty;
     world.refresh(r);
-    saveNation(n).catch(err =>
-      console.error("Failed to persist nation after buying chest:", err.message)
-    );
     return { chestType, qty, price: totalPrice };
   }
 }

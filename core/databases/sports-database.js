@@ -7,12 +7,16 @@
 const { BaseDatabase } = require('./base-database');
 
 class SportsDatabase extends BaseDatabase {
-    constructor() {
+    constructor(sport, options = {}) {
+        // Backward compat: new SportsDatabase() / new SportsDatabase(options)
+        if (sport && typeof sport === 'object') { options = sport; sport = null; }
         const schema = {
             id: { type: 'string', required: true, indexed: true },
-            nationId: { type: 'string', required: true, indexed: true },
-            sport: { type: 'string', required: true, indexed: true },
-            teamName: { type: 'string', required: true },
+            kind: { type: 'string', indexed: true },
+            nationId: { type: 'string', indexed: true },
+            sport: { type: 'string', indexed: true },
+            teamName: { type: 'string' },
+            name: { type: 'string' },
             founded: { type: 'number' },
             leagueId: { type: 'string', indexed: true },
 
@@ -25,9 +29,9 @@ class SportsDatabase extends BaseDatabase {
             concessionsBonus: { type: 'number', default: 0 },
             technologyBonus: { type: 'number', default: 0 },
 
-            players: { type: 'object', default: {} },
-            roster: { type: 'object', default: {} },
-            subs: { type: 'object', default: {} },
+            players: { default: {} },
+            roster: { default: {} },
+            subs: { default: {} },
 
             revenue: { type: 'number', default: 0 },
             expenses: { type: 'number', default: 0 },
@@ -38,14 +42,15 @@ class SportsDatabase extends BaseDatabase {
 
             currentSeason: { type: 'number', default: 1 },
             currentWeek: { type: 'number', default: 1 },
-            injuries: { type: 'object', default: {} },
-            contractExpiryWarnings: { type: 'array', default: [] },
+            injuries: { default: {} },
+            contractExpiryWarnings: { default: [] },
 
             isActive: { type: 'boolean', default: true, indexed: true },
             version: { type: 'number', default: 1 }
         };
 
-        super('sports', schema);
+        super(sport ? `sports-${sport}` : 'sports', schema, options);
+        this.sport = sport || null;
     }
 
     async createTeam(teamData) {
@@ -55,7 +60,7 @@ class SportsDatabase extends BaseDatabase {
             id,
             nationId: teamData.nationId,
             sport: teamData.sport,
-            teamName: teamData.teamName,
+            teamName: teamData.teamName || teamData.name,
             founded: teamData.founded || Date.now(),
             leagueId: teamData.leagueId || null,
 

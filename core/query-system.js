@@ -793,11 +793,15 @@ class AuditLogger {
 
     async log(apiKeyPrefix, nationId, domain, queryType, targetId, success, failureReason) {
         try {
-            const { AnalyticsDatabase } = require('./databases/analytics-database');
+            // Shared singleton analytics DB via the manager registry — never
+            // construct a per-log AnalyticsDatabase (instances would
+            // overwrite each other's file).
+            const { getDatabaseManager } = require('./database-manager');
             if (!this.auditDb) {
-                this.auditDb = new AnalyticsDatabase();
+                this.auditDb = getDatabaseManager().get('analytics');
             }
-            await this.auditDb.insert(`audit_${Date.now()}`, {
+            const { randomUUID } = require('node:crypto');
+            await this.auditDb.insert(randomUUID(), {
                 type: 'query_audit',
                 timestamp: Date.now(),
                 apiKeyPrefix,
@@ -972,8 +976,8 @@ function getSchema() {
  */
 async function getAuditLog(limit = 50, offset = 0, filters = {}) {
     try {
-        const { AnalyticsDatabase } = require('./databases/analytics-database');
-        const auditDb = new AnalyticsDatabase();
+        const { getDatabaseManager } = require('./database-manager');
+        const auditDb = getDatabaseManager().get('analytics');
         const records = await auditDb.query(
             [],
             { type: 'query_audit', ...filters },

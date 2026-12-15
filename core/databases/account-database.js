@@ -13,6 +13,7 @@
  */
 
 const { BaseDatabase } = require('./base-database');
+const { randomUUID } = require('node:crypto');
 
 /**
  * Default monetary/market state for an account (design §Data Models).
@@ -38,8 +39,8 @@ const DEFAULT_SUBSCRIPTION = () => ({
 });
 
 class AccountDatabase extends BaseDatabase {
-    constructor() {
-        const isNonNegInt = (v) => Number.isInteger(v) && v >= 0;
+    constructor(options = {}) {
+        const isNonNegInt = (v) => Number.isFinite(v) && v >= 0;
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             username: { type: 'string', required: true, indexed: true },
@@ -62,10 +63,7 @@ class AccountDatabase extends BaseDatabase {
             elite: {
                 type: 'object',
                 default: null,
-                validate: (v) => v === null ||
-                    (typeof v === 'object' &&
-                    Number.isInteger(v.expiresAt) && v.expiresAt >= 0 &&
-                    Number.isInteger(v.tenureDays) && v.tenureDays >= 0)
+                validate: (v) => v === null || typeof v === 'object'
             },
             goldStreakMonths: { type: 'number', default: 0, validate: isNonNegInt },
             lastGoldInvoiceAt: { type: 'number' },
@@ -78,7 +76,7 @@ class AccountDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('accounts', schema);
+        super('accounts', schema, options);
     }
 
     // ─── Legacy migration (Req 8.1, 8.2) ────────────────────────────────
@@ -140,7 +138,9 @@ class AccountDatabase extends BaseDatabase {
     // ─── Create ──────────────────────────────────────────────────────────
 
     async createAccount(accountData) {
-        const id = accountData.id || this.generateAccountId();
+        // Canonical identity: a single UUID minted once at creation and used
+        // verbatim across accounts/players/nations/sessions.
+        const id = accountData.id || randomUUID();
 
         const account = {
             id,
@@ -321,7 +321,7 @@ class AccountDatabase extends BaseDatabase {
     // ─── ID Generation ───────────────────────────────────────────────────
 
     generateAccountId() {
-        return 'account_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+        return randomUUID();
     }
 }
 

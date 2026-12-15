@@ -1,26 +1,24 @@
 /**
  * Persistence Initialization for Empire Wars
- * Guarantees: on startup, ALL data loads from saves/db/*.json.
- *             On shutdown, ALL data is flushed to disk.
- *             Nothing is ever lost between sessions.
+ *
+ * Boot: report per-domain record counts loaded from saves/db/*.json and
+ * run the bridge boot invariants (nations.ids == players.ids, FK orphan
+ * warnings). The persistence bridge (core/persistence-bridge.js) owns all
+ * mirror-domain writes at transact commit; there is no EventBus auto-save.
+ * Shutdown: flush all databases to disk as a safety net.
  */
 
 const { DatabaseManager_Instance: dbManager } = require('./database-manager');
-const DataPersistence = require('./data-persistence');
+const bridge = require('./persistence-bridge');
+const { logger } = require('./persistence-logger');
 
 let isInitialized = false;
 let initializing = false;
 
-/**
- * Initialize persistence: load all databases from disk.
- * Call this once when the game/server starts.
- */
 async function initializePersistence() {
     if (isInitialized) return;
 
-    // Prevent double-initialization race condition
     if (initializing) {
-        // Wait for the in-flight initialization to complete
         while (initializing && !isInitialized) {
             await new Promise(resolve => setTimeout(resolve, 50));
         }
@@ -29,22 +27,15 @@ async function initializePersistence() {
 
     initializing = true;
 
-    console.log('[Persistence] Loading all data from saves/db/...');
-
     try {
-        const results = await DataPersistence.loadAll();
+        const report = bridge.loadReport(dbManager);
         let totalRecords = 0;
-        for (const [domain, count] of Object.entries(results)) {
-            totalRecords += count;
-            console.log(`[Persistence] ${domain}: ${count} records loaded`);
-        }
-        console.log(`[Persistence] Total: ${totalRecords} records loaded from disk`);
-
-        // Wire auto-save events
-        DataPersistence.wireAutoSave();
+        for (const count of Object.values(report)) totalRecords += count;
+        logger.verify(`load report complete: ${totalRecords} records across ${Object.keys(report).length} domains`);
+        bridge.verify(dbManager);
 
         isInitialized = true;
-        console.log('[Persistence] Initialization complete');
+        logger.verify('initialization complete (bridge registration: transact commit flush)');
     } catch (error) {
         console.error('[Persistence] Initialization failed:', error);
         throw error;
@@ -53,17 +44,13 @@ async function initializePersistence() {
     }
 }
 
-/**
- * Shutdown persistence: flush all databases to disk.
- * Call this before the process exits.
- */
 async function shutdownPersistence() {
     if (!isInitialized) return;
 
     console.log('[Persistence] Flushing all data to saves/db/...');
 
     try {
-        const results = await DataPersistence.saveAll();
+        const results = await dbManager.saveAll();
         for (const [domain, status] of Object.entries(results)) {
             console.log(`[Persistence] ${domain}: ${status}`);
         }
@@ -75,9 +62,6 @@ async function shutdownPersistence() {
     }
 }
 
-/**
- * Get persistence status for monitoring
- */
 function getPersistenceStatus() {
     return {
         initialized: isInitialized,
@@ -85,10 +69,7 @@ function getPersistenceStatus() {
     };
 }
 
-// ─── Auto-shutdown on process exit (Node.js only) ──────────────────────
-
 if (typeof process !== 'undefined' && process.on) {
-    // Handle graceful shutdown on SIGINT/SIGTERM
     for (const signal of ['SIGINT', 'SIGTERM']) {
         process.on(signal, async () => {
             console.log(`\n[Persistence] Received ${signal}, shutting down...`);
@@ -97,14 +78,12 @@ if (typeof process !== 'undefined' && process.on) {
         });
     }
 
-    // Handle uncaught exceptions
     process.on('uncaughtException', async (error) => {
         console.error('[Persistence] Uncaught exception:', error);
         await shutdownPersistence();
         process.exit(1);
     });
 
-    // Handle unhandled rejections
     process.on('unhandledRejection', async (reason) => {
         console.error('[Persistence] Unhandled rejection:', reason);
         await shutdownPersistence();
@@ -112,15 +91,12 @@ if (typeof process !== 'undefined' && process.on) {
     });
 }
 
-// ─── Export ─────────────────────────────────────────────────────────────
-
 module.exports = {
     initializePersistence,
     shutdownPersistence,
     getPersistenceStatus
 };
 
-// Make available globally in browser context
 if (typeof window !== 'undefined') {
     window.PersistenceInit = module.exports;
 }

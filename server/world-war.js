@@ -545,17 +545,6 @@ class WarManager {
         console.error("War: XP award failed:", e.message);
       }
       invite(world, world.state.wars[id]);
-      saveWar({
-        id,
-        attackerId: n.id,
-        defenderId: target.id,
-        participants: [n.id, target.id],
-        type: "conventional",
-        reason,
-        status: "preparing",
-      }).catch((err) =>
-        console.error("Failed to persist new war:", err.message),
-      );
       return;
     }
     const w = preview
@@ -585,9 +574,6 @@ class WarManager {
         }
         process(world, now);
       }
-      saveWar(w).catch((err) =>
-        console.error("Failed to persist war peace vote:", err.message),
-      );
       return;
     }
     if (action === "setCounter") {
@@ -619,9 +605,6 @@ class WarManager {
             (w.counterUnits[n.id]?.[type] || 0);
         }
         w.counterUnits[n.id] = { soldiers: 0, tanks: 0, aircraft: 0, ships: 0 };
-        saveWar(w).catch((err) =>
-          console.error("Failed to persist counter pool clear:", err.message),
-        );
         return;
       }
       world.check(
@@ -656,9 +639,6 @@ class WarManager {
         n.militaryUnits[type] -= units[type] || 0;
         w.counterUnits[n.id][type] += units[type] || 0;
       }
-      saveWar(w).catch((err) =>
-        console.error("Failed to persist counter pool update:", err.message),
-      );
       return;
     }
     world.check(w.status === "active", "War is still preparing");
@@ -830,10 +810,6 @@ class WarManager {
       // 4.8 — Extended battle log entry
       w.log.push({ actor: n.id, target: targetId, type: 'conventional', units: d.units, damage: totalDamage, infraDamage: infraDmg, at: now });
       w.log = w.log.slice(-100);
-      saveWar(w).catch((err) =>
-        console.error("Failed to persist war damage:", err.message),
-      );
-
       // Track war statistics
       // Attacker stats
       n.statistics.totalOutgoingWarDamage = (n.statistics.totalOutgoingWarDamage || 0) + totalDamage;
@@ -949,10 +925,6 @@ class WarManager {
     w.damage[n.id] += inflicted;
     w.log.push({ actor: n.id, target: t.id, type, damage: inflicted, at: now });
     w.log = w.log.slice(-100);
-    saveWar(w).catch((err) =>
-      console.error("Failed to persist war damage:", err.message),
-    );
-
     // Notify AI system of attack (legacy path)
     if (world.aiManager?.notifyEvent) {
       world.aiManager.notifyEvent(world, 'attackReceived', { targetId: t.id, attackerId: n.id });

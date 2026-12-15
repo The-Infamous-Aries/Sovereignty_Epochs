@@ -96,9 +96,6 @@ class WorldCore {
       }
       world.rules.set(id, r);
       world.refresh(r);
-      saveAccount(world.state.accounts[id]).catch(err =>
-        console.error("Failed to persist account on register:", err.message)
-      );
       return id;
     });
   }

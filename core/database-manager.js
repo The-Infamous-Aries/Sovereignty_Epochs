@@ -2,14 +2,15 @@
  * Advanced Database Manager for Empire Wars
  * Handles data storage, API access, permissions, and real-time sync
  *
- * All 15 domain databases use file-based persistence (saves/db/<domain>.json)
- * Every mutating operation writes to disk immediately (write-through).
- * On restart, all data is loaded from disk — nothing is lost.
+ * All domain databases use file-based persistence (saves/db/<domain>.json).
+ * One manager exists per resolved DB directory (registry below), so the
+ * persistence bridge and direct LOG writers (market, audit) share the same
+ * in-memory instances for a given directory.
  */
 
 const path = require('path');
 
-const { BaseDatabase } = require('./databases/base-database');
+const { BaseDatabase, resolveDbDir } = require('./databases/base-database');
 const { NationDatabase } = require('./databases/nation-database');
 const { PlayerDatabase } = require('./databases/player-database');
 const { AllianceDatabase } = require('./databases/alliance-database');
@@ -21,23 +22,25 @@ const { MessageDatabase } = require('./databases/message-database');
 const { ForumDatabase } = require('./databases/forum-database');
 const { WorldBankDatabase } = require('./databases/worldbank-database');
 const { AnalyticsDatabase } = require('./databases/analytics-database');
-const { AwardDatabase } = require('./databases/award-database');
 const { AccountDatabase } = require('./databases/account-database');
 const { SessionDatabase } = require('./databases/session-database');
-const { AidDatabase } = require('./databases/aid-database');
 const { CitizenDatabase } = require('./databases/citizen-database');
 const { MarketDatabase } = require('./databases/market-database');
+const { MotionsDatabase } = require('./databases/motions-database');
+const { VotesDatabase } = require('./databases/votes-database');
+const { TradesDatabase } = require('./databases/trades-database');
+const { MapDatabase } = require('./databases/map-database');
+const { GoalsDatabase } = require('./databases/goals-database');
+const { RelicsDatabase } = require('./databases/relics-database');
+const { CasinoDatabase } = require('./databases/casino-database');
+const { WrestlingDatabase } = require('./databases/wrestling-database');
+const { SportsMetaDatabase } = require('./databases/sports-meta-database');
 
-// Browser-safe fallback: if fs is not available, use no-op
-let fs;
-try {
-    fs = require('node:fs');
-} catch (_) {
-    fs = null;
-}
+const SPORTS = ['basketball', 'hockey', 'soccer', 'football'];
 
 class DatabaseManager {
-    constructor() {
+    constructor(options = {}) {
+        this.dir = resolveDbDir(options);
         this.databases = new Map();
         this.apiKeys = new Map();
         this.permissions = new Map();
@@ -49,49 +52,46 @@ class DatabaseManager {
         this.initializeDatabases();
     }
 
-    /**
-     * Initialize all domain databases with file-based persistence
-     */
     initializeDatabases() {
-        // Core game databases
-        this.databases.set('players', new PlayerDatabase());
-        this.databases.set('nations', new NationDatabase());
-        this.databases.set('alliances', new AllianceDatabase());
-        this.databases.set('wars', new WarDatabase());
-        this.databases.set('treaties', new TreatyDatabase());
-        this.databases.set('global', new GlobalDatabase());
-        this.databases.set('sports', new SportsDatabase());
-        this.databases.set('messages', new MessageDatabase());
-        this.databases.set('forum', new ForumDatabase());
-        this.databases.set('worldbank', new WorldBankDatabase());
-        this.databases.set('analytics', new AnalyticsDatabase());
-        this.databases.set('awards', new AwardDatabase());
-        this.databases.set('accounts', new AccountDatabase());
-        this.databases.set('sessions', new SessionDatabase());
-        this.databases.set('aid', new AidDatabase());
-        this.databases.set('citizens', new CitizenDatabase());
-        this.databases.set('market', new MarketDatabase());
+        const opts = { dir: this.dir };
+        this.databases.set('players', new PlayerDatabase(opts));
+        this.databases.set('nations', new NationDatabase(opts));
+        this.databases.set('alliances', new AllianceDatabase(opts));
+        this.databases.set('wars', new WarDatabase(opts));
+        this.databases.set('treaties', new TreatyDatabase(opts));
+        this.databases.set('global', new GlobalDatabase(opts));
+        for (const sport of SPORTS) {
+            this.databases.set(`sports-${sport}`, new SportsDatabase(sport, opts));
+        }
+        this.databases.set('sports-meta', new SportsMetaDatabase(opts));
+        this.databases.set('wrestling', new WrestlingDatabase(opts));
+        this.databases.set('messages', new MessageDatabase(opts));
+        this.databases.set('forum', new ForumDatabase(opts));
+        this.databases.set('motions', new MotionsDatabase(opts));
+        this.databases.set('votes', new VotesDatabase(opts));
+        this.databases.set('trades', new TradesDatabase(opts));
+        this.databases.set('map', new MapDatabase(opts));
+        this.databases.set('goals', new GoalsDatabase(opts));
+        this.databases.set('relics', new RelicsDatabase(opts));
+        this.databases.set('casino', new CasinoDatabase(opts));
+        this.databases.set('worldbank', new WorldBankDatabase(opts));
+        this.databases.set('analytics', new AnalyticsDatabase(opts));
+        this.databases.set('accounts', new AccountDatabase(opts));
+        this.databases.set('sessions', new SessionDatabase(opts));
+        this.databases.set('citizens', new CitizenDatabase(opts));
+        this.databases.set('market', new MarketDatabase(opts));
 
-        console.log(`Database Manager: ${this.databases.size} domain databases initialized`);
+        console.log(`Database Manager: ${this.databases.size} domain databases initialized (${this.dir})`);
     }
 
-    /**
-     * Get a database by name
-     */
     get(name) {
         return this.databases.get(name) || null;
     }
 
-    /**
-     * Get all database names
-     */
     getNames() {
         return Array.from(this.databases.keys());
     }
 
-    /**
-     * Get status of all databases
-     */
     getDatabasesStatus() {
         const status = {};
         for (const [name, db] of this.databases) {
@@ -100,9 +100,6 @@ class DatabaseManager {
         return status;
     }
 
-    /**
-     * Save all databases to disk (force flush)
-     */
     async saveAll() {
         const results = {};
         for (const [name, db] of this.databases) {
@@ -119,12 +116,7 @@ class DatabaseManager {
         return results;
     }
 
-    /**
-     * Load all databases from disk (called on startup)
-     */
     async loadAll() {
-        // Each database loads itself in its constructor via loadData()
-        // This method ensures all are loaded and reports status
         const results = {};
         for (const [name, db] of this.databases) {
             results[name] = db.getSize ? db.getSize() : 0;
@@ -132,12 +124,14 @@ class DatabaseManager {
         return results;
     }
 
-    /**
-     * Save a single entity's data to its domain database
-     * @param {string} domain - Database name (e.g. 'nations', 'players')
-     * @param {Object} entity - Entity with serialize() method or plain object
-     * @param {string} idField - Field name used as the record ID (default: 'id')
-     */
+    reloadAllFromDisk() {
+        const results = {};
+        for (const [name, db] of this.databases) {
+            results[name] = db.reloadFromDisk ? db.reloadFromDisk() : db.getSize();
+        }
+        return results;
+    }
+
     async saveEntity(domain, entity, idField = 'id') {
         const db = this.get(domain);
         if (!db) {
@@ -151,7 +145,6 @@ class DatabaseManager {
             throw new Error(`Entity in '${domain}' has no ${idField}`);
         }
 
-        // Check if record exists
         const existing = db.findById(id, ['admin']);
         if (existing) {
             return await db.update(id, serialized);
@@ -160,12 +153,6 @@ class DatabaseManager {
         }
     }
 
-    /**
-     * Load an entity's data from its domain database
-     * @param {string} domain - Database name
-     * @param {string} id - Record ID
-     * @param {Array} permissions - Permission array for field filtering
-     */
     async loadEntity(domain, id, permissions = ['admin']) {
         const db = this.get(domain);
         if (!db) {
@@ -174,11 +161,6 @@ class DatabaseManager {
         return db.findById(id, permissions);
     }
 
-    /**
-     * Delete an entity from its domain database
-     * @param {string} domain - Database name
-     * @param {string} id - Record ID
-     */
     async deleteEntity(domain, id) {
         const db = this.get(domain);
         if (!db) {
@@ -187,13 +169,6 @@ class DatabaseManager {
         return await db.delete(id);
     }
 
-    /**
-     * Query a domain database
-     * @param {string} domain - Database name
-     * @param {Array} fields - Fields to select
-     * @param {Object} filters - Filter conditions
-     * @param {Array} permissions - Permission array
-     */
     async query(domain, fields = [], filters = {}, permissions = ['public']) {
         const db = this.get(domain);
         if (!db) {
@@ -205,11 +180,6 @@ class DatabaseManager {
         return await db.query(fields, filters, permissions);
     }
 
-    /**
-     * Subscribe to changes on a domain database
-     * @param {string} domain - Database name
-     * @param {Function} callback - Change listener
-     */
     subscribe(domain, callback) {
         const db = this.get(domain);
         if (!db || !db.subscribe) {
@@ -218,9 +188,6 @@ class DatabaseManager {
         return db.subscribe(callback);
     }
 
-    /**
-     * Initialize backup system and sync manager (optional, called by DataIntegration)
-     */
     async initializeExtensions() {
         try {
             const { BackupSystem } = require('./backup-system');
@@ -229,7 +196,6 @@ class DatabaseManager {
             this.backupSystem = new BackupSystem();
             this.syncManager = new SyncManager();
 
-            // Wire database changes to sync manager
             for (const [dbName, database] of this.databases) {
                 if (database.subscribe) {
                     database.subscribe((operation, data) => {
@@ -240,7 +206,6 @@ class DatabaseManager {
                 }
             }
 
-            // Wire sync to backup
             if (this.syncManager.subscribe) {
                 this.syncManager.subscribe('dataUpdated', (data) => {
                     if (this.backupSystem) {
@@ -255,11 +220,6 @@ class DatabaseManager {
         }
     }
 
-    /**
-     * Sync multiple entities across domains (used by DataManager enhanced save)
-     * @param {Object} syncData - { domain: { id: record, ... }, ... }
-     * @param {string} source - Source of the sync for logging
-     */
     async syncData(syncData, source = 'sync') {
         const results = {};
         for (const [domain, records] of Object.entries(syncData)) {
@@ -285,9 +245,6 @@ class DatabaseManager {
         return results;
     }
 
-    /**
-     * Shutdown: flush all databases to disk
-     */
     async shutdown() {
         console.log('Database Manager: Flushing all databases to disk...');
         await this.saveAll();
@@ -295,14 +252,30 @@ class DatabaseManager {
     }
 }
 
-// Create global database manager instance
-const DatabaseManager_Instance = new DatabaseManager();
+// One manager per resolved directory, so bridge + direct LOG writers for the
+// same directory share database instances (no whole-file overwrite races).
+const registry = new Map();
 
-// Export for module systems
+function getDatabaseManager(dirOrOptions) {
+    const options = typeof dirOrOptions === 'string'
+        ? { dir: dirOrOptions }
+        : (dirOrOptions || {});
+    const dir = resolveDbDir(options);
+    let manager = registry.get(dir);
+    if (!manager) {
+        manager = new DatabaseManager({ dir });
+        registry.set(dir, manager);
+    }
+    return manager;
+}
+
+const DatabaseManager_Instance = getDatabaseManager();
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         DatabaseManager,
         DatabaseManager_Instance,
+        getDatabaseManager,
         NationDatabase,
         PlayerDatabase,
         AllianceDatabase,
@@ -314,16 +287,23 @@ if (typeof module !== 'undefined' && module.exports) {
         ForumDatabase,
         WorldBankDatabase,
         AnalyticsDatabase,
-        AwardDatabase,
         AccountDatabase,
         SessionDatabase,
-        AidDatabase,
+        CitizenDatabase,
         MarketDatabase,
+        MotionsDatabase,
+        VotesDatabase,
+        TradesDatabase,
+        MapDatabase,
+        GoalsDatabase,
+        RelicsDatabase,
+        CasinoDatabase,
+        WrestlingDatabase,
+        SportsMetaDatabase,
         BaseDatabase
     };
 }
 
-// Make available globally in browser context
 if (typeof window !== 'undefined') {
     window.DatabaseManager = DatabaseManager_Instance;
     window.DatabaseManagerClass = DatabaseManager;

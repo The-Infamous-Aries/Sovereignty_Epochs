@@ -3,41 +3,41 @@
  * Source of truth: server/world.js (war state) + entities/Nation.js (wars array)
  * Persisted to: saves/db/wars.json
  *
- * NOTE: server/world.js war records use these field names:
- *   id, attacker, defender, participants, reason, status, round, wins, damage,
- *   endsAt, peace (array), result
- * This database normalizes them to attackerId/defenderId for consistency.
+ * Record field names are the live server names (attacker/defender, not
+ * attackerId/defenderId). Legacy *Id inputs are mapped back to live names.
  */
 
 const { BaseDatabase } = require('./base-database');
 
 class WarDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
-            attackerId: { type: 'string', required: true, indexed: true },
-            defenderId: { type: 'string', required: true, indexed: true },
-            participants: { type: 'array', default: [], indexed: true },
-            type: { type: 'string', required: true, indexed: true },
+            attacker: { type: 'string', required: true, indexed: true },
+            defender: { type: 'string', required: true, indexed: true },
+            participants: { default: [] },
+            type: { type: 'string', indexed: true },
             reason: { type: 'string' },
             status: { type: 'string', required: true, indexed: true },
             declared: { type: 'number', indexed: true },
+            declaredAt: { type: 'number', indexed: true },
             round: { type: 'number', default: 0 },
             wins: { type: 'object', default: {} },
             damage: { type: 'object', default: {} },
             casualties: { type: 'object', default: {} },
             damageDealt: { type: 'object', default: {} },
-            peace: { type: 'array', default: [] },
+            peace: { default: [] },
             peaceTerms: { type: 'object' },
             result: { type: 'string' },
             endedAt: { type: 'number' },
+            endsAt: { type: 'number' },
             version: { type: 'number', default: 1 }
         };
 
-        super('wars', schema);
+        super('wars', schema, options);
     }
 
-    // ─── Insert/Update overrides (normalize attacker/defender → attackerId/defenderId) ─
+    // ─── Insert/Update overrides (map legacy *Id names back to live names) ─
 
     async insert(id, record) {
         const normalized = this._normalizeRecord({ ...record });
@@ -50,16 +50,14 @@ class WarDatabase extends BaseDatabase {
     }
 
     _normalizeRecord(record) {
-        // Normalize 'attacker' (server format) → 'attackerId'
-        if (record.attacker !== undefined && record.attackerId === undefined) {
-            record.attackerId = record.attacker;
-            delete record.attacker;
+        if (record.attacker === undefined && record.attackerId !== undefined) {
+            record.attacker = record.attackerId;
         }
-        // Normalize 'defender' (server format) → 'defenderId'
-        if (record.defender !== undefined && record.defenderId === undefined) {
-            record.defenderId = record.defender;
-            delete record.defender;
+        delete record.attackerId;
+        if (record.defender === undefined && record.defenderId !== undefined) {
+            record.defender = record.defenderId;
         }
+        delete record.defenderId;
         return record;
     }
 
@@ -71,9 +69,9 @@ class WarDatabase extends BaseDatabase {
 
         const war = {
             id,
-            attackerId: warData.attackerId || warData.attacker || null,
-            defenderId: warData.defenderId || warData.defender || null,
-            participants: warData.participants || [warData.attackerId, warData.defenderId].filter(Boolean),
+            attacker: warData.attacker || warData.attackerId || null,
+            defender: warData.defender || warData.defenderId || null,
+            participants: warData.participants || [warData.attacker || warData.attackerId, warData.defender || warData.defenderId].filter(Boolean),
             type: warData.type || 'conventional',
             reason: warData.reason || '',
             status: warData.status || 'preparing',
@@ -186,11 +184,11 @@ class WarDatabase extends BaseDatabase {
     }
 
     async findByAttacker(attackerId, permissions = ['public']) {
-        return this.findByIndex('attackerId', attackerId, permissions);
+        return this.findByIndex('attacker', attackerId, permissions);
     }
 
     async findByDefender(defenderId, permissions = ['public']) {
-        return this.findByIndex('defenderId', defenderId, permissions);
+        return this.findByIndex('defender', defenderId, permissions);
     }
 
     async findWarsByType(type, permissions = ['public']) {
@@ -200,7 +198,7 @@ class WarDatabase extends BaseDatabase {
     async findWarsByNation(nationId, permissions = ['public']) {
         // No isActive field on wars; filter by participant instead
         const wars = await this.query([], {}, permissions);
-        return wars.filter(w => w.attackerId === nationId || w.defenderId === nationId);
+        return wars.filter(w => w.attacker === nationId || w.defender === nationId);
     }
 
     // ─── Sync from entity / server state ──────────────────────────────

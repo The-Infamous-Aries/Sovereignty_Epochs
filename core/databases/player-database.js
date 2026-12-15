@@ -7,12 +7,12 @@
 const { BaseDatabase } = require('./base-database');
 
 class PlayerDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             playerId: { type: 'string', required: true, indexed: true },
             username: { type: 'string', required: true, indexed: true },
-            email: { type: 'string', required: true, indexed: true },
+            email: { type: 'string', indexed: true },
             joinDate: { type: 'number' },
             lastActive: { type: 'number', indexed: true },
 
@@ -49,7 +49,7 @@ class PlayerDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('players', schema);
+        super('players', schema, options);
     }
 
     async createPlayer(playerData) {

@@ -98,6 +98,11 @@ class TradeManager {
         n.money += offer.amount * offer.price;
         maker.resources[offer.resource] = (maker.resources[offer.resource] || 0) + offer.amount;
       }
+      offer.status = "completed";
+      offer.acceptedBy = n.id;
+      offer.acceptedAt = world.clock();
+      offer.tariff = tariff;
+      world.queueTerminalWrite?.("trades", { ...offer, kind: "offer" });
       delete world.state.offers[offer.id];
     }
   }
@@ -123,7 +128,6 @@ class TradeManager {
       world.currencyMgr.recordSpending(world, currencyKey, cost);
     }
     world.refresh(r);
-    saveWorldBank(worldBankRecord(world)).catch((e) => console.error('Failed to persist WB after currencyBuy:', e.message));
   }
 
   currencySell(r, data) {
@@ -148,7 +152,6 @@ class TradeManager {
       world.currencyMgr.recordSpending(world, currencyKey, proceeds);
     }
     world.refresh(r);
-    saveWorldBank(worldBankRecord(world)).catch((e) => console.error('Failed to persist WB after currencySell:', e.message));
   }
 
   proposeAidAction(r, data) {
@@ -264,9 +267,6 @@ class TradeManager {
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank(worldBankRecord(world)).catch(err =>
-        console.error('Failed to persist world bank loan:', err.message));
-
       return;
     }
     if (action === "worldBankRepay") {
@@ -286,9 +286,6 @@ class TradeManager {
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank(worldBankRecord(world)).catch(err =>
-        console.error('Failed to persist world bank repay:', err.message));
-
       return;
     }
     if (action === "worldBankBuy") {
@@ -333,9 +330,6 @@ class TradeManager {
           + Math.floor(preTaxPrice * currencyFactor * taxRate * amount);
         world.refresh(r);
         // Persist
-        saveWorldBank(worldBankRecord(world)).catch(err =>
-          console.error('Failed to persist world bank buy (equipment):', err.message));
-        saveNation(n).catch(err => console.error('Failed to persist nation after equipment buy:', err.message));
         return;
       }
       world.check(
@@ -374,9 +368,6 @@ class TradeManager {
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank(worldBankRecord(world)).catch(err =>
-        console.error('Failed to persist world bank buy:', err.message));
-
       return;
     }
     if (action === "worldBankSell") {
@@ -420,9 +411,6 @@ class TradeManager {
           + Math.floor(preTaxPrice * currencyFactor * taxRate * amount);
         world.refresh(r);
         // Persist
-        saveWorldBank(worldBankRecord(world)).catch(err =>
-          console.error('Failed to persist world bank sell (equipment):', err.message));
-        saveNation(n).catch(err => console.error('Failed to persist nation after equipment sell:', err.message));
         return;
       }
       world.check(
@@ -455,9 +443,6 @@ class TradeManager {
       world.refresh(r);
 
       // Persist world bank state to database
-      saveWorldBank(worldBankRecord(world)).catch(err =>
-        console.error('Failed to persist world bank sell:', err.message));
-
       return;
     }
     throw new Error("Unknown World Bank action");

@@ -266,10 +266,6 @@ class StripeWebhooks {
     }
 
     // Persist account.
-    saveAccount(account).catch((e) =>
-      console.error('[stripe-webhooks] bundle checkout saveAccount:', e.message)
-    );
-
     return { tokens: grant.total, purchased: grant.purchased };
   }
 
@@ -327,10 +323,6 @@ class StripeWebhooks {
     if (data.metadata && data.metadata.tier) {
       account.subscription.tier = data.metadata.tier;
     }
-
-    saveAccount(account).catch((e) =>
-      console.error('[stripe-webhooks] subscription.created saveAccount:', e.message)
-    );
 
     return { ok: true };
   }
@@ -402,9 +394,6 @@ class StripeWebhooks {
       const account = this._account(accountId);
       if (account) {
         account.paymentFailedAt = Date.now();
-        saveAccount(account).catch((e) =>
-          console.error('[stripe-webhooks] invoice.payment_failed saveAccount:', e.message)
-        );
       }
     }
 
@@ -449,10 +438,6 @@ class StripeWebhooks {
         },
       });
     }
-
-    saveAccount(account).catch((e) =>
-      console.error('[stripe-webhooks] subscription.deleted saveAccount:', e.message)
-    );
 
     return { ok: true };
   }
@@ -544,10 +529,6 @@ class StripeWebhooks {
         },
       });
     }
-
-    saveAccount(account).catch((e) =>
-      console.error('[stripe-webhooks] charge.refunded saveAccount:', e.message)
-    );
 
     return { ok: true, tokensRevoked, shortfall };
   }

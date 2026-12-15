@@ -188,27 +188,6 @@ class MilitaryManager {
       invite(world, world.state.wars[id]);
 
       // Persist new war to database
-      saveWar({
-        id,
-        attackerId: n.id,
-        defenderId: target.id,
-        participants: [n.id, target.id],
-        type: 'conventional',
-        reason,
-        status: 'preparing',
-        round: 0,
-        wins: { [n.id]: 0, [target.id]: 0 },
-        damage: { [n.id]: 0, [target.id]: 0 },
-        casualties: {},
-        damageDealt: {},
-        peace: [],
-        peaceTerms: null,
-        result: null,
-        endedAt: null,
-        declared: now,
-        version: 1,
-      }).catch(err => console.error('Failed to persist new war:', err.message));
-
       return;
     }
     const w = preview
@@ -240,8 +219,6 @@ class MilitaryManager {
       }
 
       // Persist war state change to database
-      saveWar(w).catch(err => console.error('Failed to persist war peace vote:', err.message));
-
       return;
     }
     world.check(w.status === "active", "War is still preparing");
@@ -397,7 +374,6 @@ class MilitaryManager {
     w.log = w.log.slice(-100);
 
     // Persist war damage to database after attack
-    saveWar(w).catch(err => console.error('Failed to persist war damage:', err.message));
   }
 
   processRoundCasualties(w) {

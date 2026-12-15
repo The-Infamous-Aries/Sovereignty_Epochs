@@ -4,6 +4,7 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const DiscordStrategy = require('passport-discord').Strategy;
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { randomUUID } = require('node:crypto');
 
 /**
  * Passport.js configuration for Empire.2 authentication
@@ -101,6 +102,7 @@ class PassportConfig {
                     // New Google user — create account with a temporary username.
                     // The user will choose their real ruler name in nation setup.
                     const newUser = {
+                        id: randomUUID(),
                         username: this.generateUsername(profile.displayName),
                         email: profile.emails[0].value,
                         googleId: profile.id,
@@ -167,6 +169,7 @@ class PassportConfig {
 
                     // Create new user
                     const newUser = {
+                        id: randomUUID(),
                         username: this.generateUsername(profile.username),
                         email: profile.email || '',
                         discordId: profile.id,

@@ -257,6 +257,9 @@ function createRules(day = 0, saved) {
     Object.assign(rules.nation.resources, resources);
     rules.nation.relations = new Map(relations || []);
     rules.nation.technologies = new Set(technologies || []);
+    // Nation.achievements is a Set on the live entity; legacy JSON saves
+    // may carry it as {} (Set destroyed by JSON clone) — normalise to Set.
+    rules.nation.achievements = new Set(Array.isArray(fields.achievements) ? fields.achievements : []);
     Object.assign(rules.player, saved.player);
     rules.player.achievements = new Set(saved.player.achievements || []);
     rules.player.titles = new Set(saved.player.titles || []);
@@ -271,6 +274,7 @@ function createRules(day = 0, saved) {
       ...rules.nation,
       relations: [...rules.nation.relations],
       technologies: [...rules.nation.technologies],
+      achievements: [...(rules.nation.achievements || [])],
     }),
     player: clone({
       ...rules.player,

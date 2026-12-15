@@ -71,7 +71,7 @@ class ChatManager {
     if (data.channel === "private") {
       const targetNation = world.nation(data.target);
       if (targetNation) {
-        targetNation.statistics.privateMessagesReceived = (targetNation.statistics.privateMessagesReceived || 0) + 1;
+        targetNation.nation.statistics.privateMessagesReceived = (targetNation.nation.statistics.privateMessagesReceived || 0) + 1;
       }
     }
     world.tutorialTaskProgress(r, 'sendMessage', 1);
@@ -79,14 +79,6 @@ class ChatManager {
 
     // Persist message to database
     const newMsg = world.state.messages[world.state.messages.length - 1];
-    saveMessage({
-      id: newMsg.id,
-      authorId: newMsg.author,
-      channel: newMsg.channel,
-      target: newMsg.target,
-      body: newMsg.body,
-      createdAt: newMsg.createdAt,
-    }).catch(err => console.error("Failed to persist message:", err.message));
   }
 
   createArticle(r, data) {
@@ -116,9 +108,6 @@ class ChatManager {
       comments: [],
       reactions: {},
     };
-    saveArticle(world.state.articles[articleId]).catch(err =>
-      console.error("Failed to persist article:", err.message),
-    );
     // Track news postings
     n.statistics.newsPostings = (n.statistics.newsPostings || 0) + 1;
     world.tutorialTaskProgress(r, 'postNews', 1);
@@ -138,7 +127,6 @@ class ChatManager {
     a.title = text(data.title, "Headline", 120, 3);
     a.body = text(data.body, "Article", 20000, 10);
     a.editedAt = world.clock();
-    saveArticle(a).catch(err => console.error("Failed to persist article:", err.message));
   }
 
   deleteArticle(r, data) {
@@ -151,7 +139,6 @@ class ChatManager {
       a.author === id,
       "Only the author can edit or delete this article",
     );
-    saveArticle(a).catch(err => console.error("Failed to persist article deletion:", err.message));
     delete world.state.articles[data.id];
   }
 
@@ -180,10 +167,9 @@ class ChatManager {
     if (a.author !== id) {
       const authorNation = world.nation(a.author);
       if (authorNation) {
-        authorNation.statistics.newsCommentsReceived = (authorNation.statistics.newsCommentsReceived || 0) + 1;
+        authorNation.nation.statistics.newsCommentsReceived = (authorNation.nation.statistics.newsCommentsReceived || 0) + 1;
       }
     }
-    saveArticle(a).catch(err => console.error("Failed to persist comment:", err.message));
   }
 
   editComment(r, data) {
@@ -198,7 +184,6 @@ class ChatManager {
     world.check(c.author === id, "Only the author can edit this comment");
     c.body = text(data.body, "Comment", 2000);
     c.editedAt = now;
-    saveArticle(a).catch(err => console.error("Failed to persist comment:", err.message));
   }
 
   deleteComment(r, data) {
@@ -212,7 +197,6 @@ class ChatManager {
     const c = a.comments[idx];
     world.check(c.author === id, "Only the author can delete this comment");
     a.comments.splice(idx, 1);
-    saveArticle(a).catch(err => console.error("Failed to persist comment deletion:", err.message));
   }
 
   addReaction(r, data) {
@@ -277,18 +261,17 @@ class ChatManager {
         if (comment.author !== id) {
           const authorNation = world.nation(comment.author);
           if (authorNation) {
-            authorNation.statistics.newsReactionsReceivedWeight = (authorNation.statistics.newsReactionsReceivedWeight || 0) + totalWeight;
-            if (sentimentType === "like") authorNation.statistics.newsReactionsReceivedLike = (authorNation.statistics.newsReactionsReceivedLike || 0) + sentimentWeight;
-            else if (sentimentType === "dislike") authorNation.statistics.newsReactionsReceivedDislike = (authorNation.statistics.newsReactionsReceivedDislike || 0) + sentimentWeight;
-            if (reactionType === "lol") authorNation.statistics.newsReactionsReceivedLol = (authorNation.statistics.newsReactionsReceivedLol || 0) + reactionWeight;
-            else if (reactionType === "wtf") authorNation.statistics.newsReactionsReceivedWtf = (authorNation.statistics.newsReactionsReceivedWtf || 0) + reactionWeight;
-            if (emojiWeight > 0) authorNation.statistics.newsReactionsReceivedEmoji = (authorNation.statistics.newsReactionsReceivedEmoji || 0) + emojiWeight;
+            authorNation.nation.statistics.newsReactionsReceivedWeight = (authorNation.nation.statistics.newsReactionsReceivedWeight || 0) + totalWeight;
+            if (sentimentType === "like") authorNation.nation.statistics.newsReactionsReceivedLike = (authorNation.nation.statistics.newsReactionsReceivedLike || 0) + sentimentWeight;
+            else if (sentimentType === "dislike") authorNation.nation.statistics.newsReactionsReceivedDislike = (authorNation.nation.statistics.newsReactionsReceivedDislike || 0) + sentimentWeight;
+            if (reactionType === "lol") authorNation.nation.statistics.newsReactionsReceivedLol = (authorNation.nation.statistics.newsReactionsReceivedLol || 0) + reactionWeight;
+            else if (reactionType === "wtf") authorNation.nation.statistics.newsReactionsReceivedWtf = (authorNation.nation.statistics.newsReactionsReceivedWtf || 0) + reactionWeight;
+            if (emojiWeight > 0) authorNation.nation.statistics.newsReactionsReceivedEmoji = (authorNation.nation.statistics.newsReactionsReceivedEmoji || 0) + emojiWeight;
           }
         }
       } else if (comment.reactions[id]) {
         delete comment.reactions[id];
       }
-      saveArticle(targetArticle).catch(err => console.error("Failed to persist reaction:", err.message));
     } else {
       if (hasContent) {
         a.reactions[id] = reaction;
@@ -305,18 +288,17 @@ class ChatManager {
         if (a.author !== id) {
           const authorNation = world.nation(a.author);
           if (authorNation) {
-            authorNation.statistics.newsReactionsReceivedWeight = (authorNation.statistics.newsReactionsReceivedWeight || 0) + totalWeight;
-            if (sentimentType === "like") authorNation.statistics.newsReactionsReceivedLike = (authorNation.statistics.newsReactionsReceivedLike || 0) + sentimentWeight;
-            else if (sentimentType === "dislike") authorNation.statistics.newsReactionsReceivedDislike = (authorNation.statistics.newsReactionsReceivedDislike || 0) + sentimentWeight;
-            if (reactionType === "lol") authorNation.statistics.newsReactionsReceivedLol = (authorNation.statistics.newsReactionsReceivedLol || 0) + reactionWeight;
-            else if (reactionType === "wtf") authorNation.statistics.newsReactionsReceivedWtf = (authorNation.statistics.newsReactionsReceivedWtf || 0) + reactionWeight;
-            if (emojiWeight > 0) authorNation.statistics.newsReactionsReceivedEmoji = (authorNation.statistics.newsReactionsReceivedEmoji || 0) + emojiWeight;
+            authorNation.nation.statistics.newsReactionsReceivedWeight = (authorNation.nation.statistics.newsReactionsReceivedWeight || 0) + totalWeight;
+            if (sentimentType === "like") authorNation.nation.statistics.newsReactionsReceivedLike = (authorNation.nation.statistics.newsReactionsReceivedLike || 0) + sentimentWeight;
+            else if (sentimentType === "dislike") authorNation.nation.statistics.newsReactionsReceivedDislike = (authorNation.nation.statistics.newsReactionsReceivedDislike || 0) + sentimentWeight;
+            if (reactionType === "lol") authorNation.nation.statistics.newsReactionsReceivedLol = (authorNation.nation.statistics.newsReactionsReceivedLol || 0) + reactionWeight;
+            else if (reactionType === "wtf") authorNation.nation.statistics.newsReactionsReceivedWtf = (authorNation.nation.statistics.newsReactionsReceivedWtf || 0) + reactionWeight;
+            if (emojiWeight > 0) authorNation.nation.statistics.newsReactionsReceivedEmoji = (authorNation.nation.statistics.newsReactionsReceivedEmoji || 0) + emojiWeight;
           }
         }
       } else if (a.reactions[id]) {
         delete a.reactions[id];
       }
-      saveArticle(a).catch(err => console.error("Failed to persist reaction:", err.message));
     }
   }
 
@@ -341,7 +323,7 @@ class ChatManager {
     if (msg.author !== id) {
       const authorNation = world.nation(msg.author);
       if (authorNation) {
-        authorNation.statistics.chatReactionsReceived = (authorNation.statistics.chatReactionsReceived || 0) + 1;
+        authorNation.nation.statistics.chatReactionsReceived = (authorNation.nation.statistics.chatReactionsReceived || 0) + 1;
       }
     }
     

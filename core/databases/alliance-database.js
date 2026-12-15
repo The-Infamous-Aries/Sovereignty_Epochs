@@ -135,7 +135,7 @@ function deserializeMapFields(data) {
 }
 
 class AllianceDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             name: { type: 'string', required: true, indexed: true },
@@ -148,7 +148,7 @@ class AllianceDatabase extends BaseDatabase {
             governmentChangedAt: { type: 'number', default: 0 },
 
             governmentType: { type: 'string', indexed: true },
-            government: { type: 'object', default: {} },
+            government: { type: 'string', default: '' },
             members: { type: 'object', default: {} },
             memberHistory: { type: 'array', default: [] },
             memberLimit: { type: 'number', default: 6 },
@@ -177,7 +177,7 @@ class AllianceDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('alliances', schema);
+        super('alliances', schema, options);
     }
 
     // ─── Create ──────────────────────────────────────────────────────────

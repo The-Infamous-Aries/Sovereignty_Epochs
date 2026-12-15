@@ -85,7 +85,9 @@ function tutorialFindGoal(goalId) {
 }
 function tutorialStateFor(world, nationId) {
   const st = world.state.tutorialState || (world.state.tutorialState = {});
-  return st[nationId] || (st[nationId] = { seen: {}, claimed: {} });
+  const ts = st[nationId] || (st[nationId] = { seen: {}, claimed: {}, taskProgress: {} });
+  ts.taskProgress ||= {};
+  return ts;
 }
 function tutorialGrantReward(r, rewards) {
   const nation = r.nation;
@@ -999,5 +1001,5 @@ class ActionDispatcher {
   }
 }
 
-module.exports = { ActionDispatcher };
+module.exports = { ActionDispatcher, tutorialTaskProgress };
 

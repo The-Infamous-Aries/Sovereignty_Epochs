@@ -2,51 +2,54 @@
  * Treaty Database - Handles all treaty records
  * Source of truth: server/world.js (treaty state)
  * Persisted to: saves/db/treaties.json
+ *
+ * Record field names are the live server names: from/to/type/status/
+ * createdAt/expiresAt/acceptedAt/endsAt/duration/compensation.
  */
 
 const { BaseDatabase } = require('./base-database');
 
 class TreatyDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
+            from: { type: 'string', required: true, indexed: true },
+            to: { type: 'string', required: true, indexed: true },
             type: { type: 'string', required: true, indexed: true },
-            partyA: { type: 'string', required: true, indexed: true },
-            partyB: { type: 'string', required: true, indexed: true },
             status: { type: 'string', required: true, indexed: true },
             createdAt: { type: 'number', indexed: true },
             acceptedAt: { type: 'number' },
             endsAt: { type: 'number' },
             expiresAt: { type: 'number', indexed: true },
-            terms: { type: 'object', default: {} },
-            createdBy: { type: 'string', required: true },
             duration: { type: 'number' },
             compensation: { type: 'number', default: 0 },
             version: { type: 'number', default: 1 }
         };
 
-        super('treaties', schema);
+        super('treaties', schema, options);
     }
 
     async createTreaty(treatyData) {
         const id = treatyData.id || this.generateTreatyId();
 
         const treaty = {
+            ...treatyData,
             id,
+            from: treatyData.from || treatyData.partyA,
+            to: treatyData.to || treatyData.partyB,
             type: treatyData.type || 'peace',
-            partyA: treatyData.partyA,
-            partyB: treatyData.partyB,
             status: treatyData.status || 'pending',
             createdAt: treatyData.createdAt || Date.now(),
             acceptedAt: treatyData.acceptedAt || null,
-            endsAt: treatyData.endsAt || null,
+            endsAt: treatyData.endsAt !== undefined ? treatyData.endsAt : null,
             expiresAt: treatyData.expiresAt || null,
-            terms: treatyData.terms || {},
-            createdBy: treatyData.createdBy,
             duration: treatyData.duration || null,
             compensation: treatyData.compensation !== undefined ? treatyData.compensation : 0,
             version: 1
         };
+        delete treaty.partyA;
+        delete treaty.partyB;
+        delete treaty.createdBy;
 
         return await this.insert(id, treaty);
     }
@@ -80,8 +83,8 @@ class TreatyDatabase extends BaseDatabase {
     }
 
     async findByParty(nationId, permissions = ['public']) {
-        const treaties = await this.query([], { isActive: true }, permissions);
-        return treaties.filter(t => t.partyA === nationId || t.partyB === nationId);
+        const treaties = await this.query([], {}, permissions);
+        return treaties.filter(t => t.from === nationId || t.to === nationId);
     }
 
     async findActiveTreaties(permissions = ['public']) {
@@ -110,4 +113,3 @@ class TreatyDatabase extends BaseDatabase {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { TreatyDatabase };
 }
-

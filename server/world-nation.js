@@ -103,12 +103,6 @@ class NationManager {
     n.name = name;
     world.refresh(r);
     // Persist the account's new token balance and the nation's new names.
-    saveAccount(account).catch((err) =>
-      console.error("Failed to persist account after name change:", err.message),
-    );
-    saveNation(n).catch((err) =>
-      console.error("Failed to persist nation after name change:", err.message),
-    );
     // Market transaction audit log (write-before-ack, Req 6.5 / 8.3).
     const marketDb = world.marketDb || null;
     if (marketDb) {

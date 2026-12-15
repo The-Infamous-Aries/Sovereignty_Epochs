@@ -131,6 +131,11 @@ class DiplomacyManager {
         } catch(e) {
           console.error('Diplomacy: Treaty XP award failed:', e.message);
         }
+        if (d.accept !== true) {
+          // Rejected treaties leave the working set; the bridge mirror
+          // deletes the record. Local copy `t` above was only read.
+          delete world.state.treaties[t.id];
+        }
       } else {
         world.check(
           t.status === "active" || t.status === "pending",
@@ -144,6 +149,7 @@ class DiplomacyManager {
         if (world.aiManager?.notifyEvent) {
           world.aiManager.notifyEvent(world, "treatyBroken", { nationId: n.id, partnerId: t.from === n.id ? t.to : t.from });
         }
+        delete world.state.treaties[t.id];
       }
       return;
     }

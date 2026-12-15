@@ -62,11 +62,13 @@ function deserializeMapFields(data) {
 }
 
 class ForumDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
-            type: { type: 'string', required: true, indexed: true }, // 'article', 'comment', 'motion', 'vote', 'tip', 'report', 'notification'
-            authorId: { type: 'string', required: true, indexed: true },
+            type: { type: 'string', indexed: true }, // 'article', 'comment', 'motion', 'vote', 'tip', 'report', 'notification'
+            kind: { type: 'string', indexed: true },
+            authorId: { type: 'string', indexed: true },
+            author: { type: 'string', indexed: true },
             title: { type: 'string' },
             content: { type: 'string' },
             body: { type: 'string' }, // alias for content compatibility
@@ -114,7 +116,7 @@ class ForumDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('forum', schema);
+        super('forum', schema, options);
     }
 
     // ─── Insert/Update overrides (ensure Map fields are stored correctly) ─

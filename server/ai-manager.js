@@ -197,6 +197,18 @@ class AIManager {
    * On subsequent boots it just re-discovers the existing AI nation IDs.
    */
   seed(world) {
+    // Re-entrancy guard: seed() calls world.register() -> transact(), whose
+    // rollback path restores state. A nested seed must never recurse.
+    if (this._seeding) return;
+    this._seeding = true;
+    try {
+      this._seedInner(world);
+    } finally {
+      this._seeding = false;
+    }
+  }
+
+  _seedInner(world) {
     // Re-discover previously created AI nations (marked with account.isAI = true)
     for (const [id, account] of Object.entries(world.state.accounts || {})) {
       if (account.isAI) this.aiIds.add(id);

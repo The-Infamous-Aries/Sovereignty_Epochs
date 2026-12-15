@@ -3,33 +3,36 @@
  * Source of truth: server/world.js (messages array) + systems/Chat/messaging-system.js
  * Persisted to: saves/db/messages.json
  *
- * NOTE: server/world.js uses 'author' field, while messaging-system.js uses 'senderId'.
- * This database normalizes both to 'authorId' for consistency.
+ * Record field names are the live server names: author/channel/target/body/at
+ * (+ reactions). Legacy authorId/senderId/timestamp inputs map back to these.
  */
 
 const { BaseDatabase } = require('./base-database');
 
 class MessageDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
-            authorId: { type: 'string', required: true, indexed: true }, // normalized from 'author' (server) or 'senderId' (client)
+            author: { type: 'string', required: true, indexed: true },
+            authorId: { type: 'string', indexed: true }, // legacy alias (unused by bridge)
             channel: { type: 'string', required: true, indexed: true }, // 'world', 'alliance', 'private'
             target: { type: 'string', indexed: true }, // allianceId or recipient nationId
             body: { type: 'string', required: true }, // message content
             content: { type: 'string' }, // alias for body (client format)
+            at: { type: 'number', indexed: true },
             createdAt: { type: 'number', indexed: true },
             timestamp: { type: 'number', indexed: true }, // client format alias for createdAt
+            reactions: { type: 'object', default: {} },
             isActive: { type: 'boolean', default: true, indexed: true },
-            readBy: { type: 'array', default: [] }, // array of userIds who have read the message
-            attachments: { type: 'array', default: [] }, // array of {url, size, type}
+            readBy: { default: [] }, // array of userIds who have read the message
+            attachments: { default: [] }, // array of {url, size, type}
             version: { type: 'number', default: 1 }
         };
 
-        super('messages', schema);
+        super('messages', schema, options);
     }
 
-    // ─── Insert/Update overrides (normalize author/senderId → authorId) ─
+    // ─── Insert/Update overrides (map legacy names → live names) ──────────
 
     async insert(id, record) {
         const normalized = this._normalizeRecord({ ...record });
@@ -42,27 +45,27 @@ class MessageDatabase extends BaseDatabase {
     }
 
     _normalizeRecord(record) {
-        // Normalize 'author' (server format) → 'authorId'
-        if (record.author !== undefined && record.authorId === undefined) {
-            record.authorId = record.author;
-            delete record.author;
+        // Map legacy 'authorId'/'senderId' → live 'author'
+        if (record.author === undefined && record.authorId !== undefined) {
+            record.author = record.authorId;
         }
-        // Normalize 'senderId' (client format) → 'authorId'
-        if (record.senderId !== undefined && record.authorId === undefined) {
-            record.authorId = record.senderId;
-            delete record.senderId;
+        if (record.author === undefined && record.senderId !== undefined) {
+            record.author = record.senderId;
         }
-        // Normalize 'content' (client format) → 'body'
-        if (record.content !== undefined && record.body === undefined) {
+        delete record.authorId;
+        delete record.senderId;
+        // Map client 'content' → live 'body'
+        if (record.body === undefined && record.content !== undefined) {
             record.body = record.content;
-            delete record.content;
         }
-        // Normalize 'timestamp' (client format) → 'createdAt'
-        if (record.timestamp !== undefined && record.createdAt === undefined) {
-            record.createdAt = record.timestamp;
-            delete record.timestamp;
+        delete record.content;
+        // Map client 'timestamp' → live 'at'/'createdAt'
+        const ts = record.at !== undefined ? record.at : (record.createdAt !== undefined ? record.createdAt : record.timestamp);
+        if (ts !== undefined) {
+            if (record.at === undefined) record.at = ts;
+            if (record.createdAt === undefined) record.createdAt = ts;
         }
-        // Ensure isActive defaults to true
+        delete record.timestamp;
         if (record.isActive === undefined) {
             record.isActive = true;
         }
@@ -77,12 +80,13 @@ class MessageDatabase extends BaseDatabase {
 
         const message = {
             id,
-            authorId: messageData.authorId || messageData.author || messageData.senderId || null,
+            author: messageData.author || messageData.authorId || messageData.senderId || null,
             channel: messageData.channel, // 'world', 'alliance', 'private'
             target: messageData.target || null, // allianceId or recipient nationId
             body: messageData.body || messageData.content || '',
-            createdAt: messageData.createdAt || messageData.timestamp || now,
-            timestamp: messageData.createdAt || messageData.timestamp || now,
+            at: messageData.at || messageData.createdAt || messageData.timestamp || now,
+            createdAt: messageData.createdAt || messageData.at || messageData.timestamp || now,
+            reactions: messageData.reactions || {},
             isActive: true,
             readBy: messageData.readBy || [],
             attachments: messageData.attachments || [],
@@ -102,7 +106,7 @@ class MessageDatabase extends BaseDatabase {
     }
 
     async findByAuthor(authorId, permissions = ['public']) {
-        return this.findByIndex('authorId', authorId, permissions);
+        return this.findByIndex('author', authorId, permissions);
     }
 
     async findByTarget(target, permissions = ['public']) {
@@ -126,7 +130,7 @@ class MessageDatabase extends BaseDatabase {
             permissions
         );
         return messages
-            .filter(m => m.authorId === userId || m.target === userId)
+            .filter(m => m.author === userId || m.target === userId)
             .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
             .slice(0, limit);
     }

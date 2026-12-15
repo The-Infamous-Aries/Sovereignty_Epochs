@@ -28,13 +28,15 @@ const _lootSys = new LootSystem();
 const { NationManager } = require("./world-nation");
 const { MarketManager } = require("./world-market");
 const { CurrencyManager, worldBankRecord } = require("./world-currency");
+const { getDatabaseManager } = require("../core/database-manager");
+const bridge = require("../core/persistence-bridge");
+const { logger: persistLogger } = require("../core/persistence-logger");
 const { ViewManager } = require("./world-view");
 const { ActionDispatcher } = require("./world-actions");
 const research = require("./research");
 const rankings = require("./rankings");
 const { WarManager, ensure, sideOf, sidesDamage } = require("./world-war");
 const { SportsWrestlingManager } = require("./world-sports-wrestling");
-const { saveMessage, saveWar, saveWorldBank, saveAccount, saveNation } = require("../core/data-persistence");
 const { ResourceSystem } = require("../systems/Resource/resource-system.js");
 const { TradeAidSystem } = require("../systems/Resource/trade-aid-system.js");
 const { RelicSystem } = require("../systems/Resource/relics-system.js");
@@ -65,6 +67,11 @@ const scratchOffSystem = new ScratchOffSystem();
 const blackjackSystem = new BlackjackSystem();
 const gamblerDiceSystem = new GamblerDiceSystem();
 casinoSystem.init(sovereignWheelSystem, kenoSystem, scratchOffSystem, blackjackSystem, gamblerDiceSystem);
+// init() only initializes blackjack/gambler-dice; initialize the rest so the
+// world instance is the single authoritative casino for /api/fortune too.
+for (const sub of [sovereignWheelSystem, kenoSystem, scratchOffSystem]) {
+  try { sub.initialize?.(); } catch (e) { console.error("casino subsystem initialize failed:", e.message); }
+}
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const own = (object, key) =>
@@ -137,10 +144,22 @@ const CLAIM_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 class World {
   constructor({
     file = path.join(__dirname, "../saves/world.json"),
+    dbDir,
     now = Date.now,
   } = {}) {
     this.file = file;
     this.clock = now;
+    // Persistence bridge wiring: one DatabaseManager per resolved DB dir
+    // (EMPIRE_DB_DIR env > explicit dbDir > <meta dir>/db). Tests using temp
+    // meta files get an isolated temp DB dir automatically.
+    this.dbDir = path.resolve(
+      dbDir ||
+        process.env.EMPIRE_DB_DIR ||
+        (file ? path.join(path.dirname(path.resolve(file)), "db") : path.join(__dirname, "../saves/db")),
+    );
+    this.dbManager = getDatabaseManager(this.dbDir);
+    this.persistErrorCount = 0;
+    this._terminalWrites = [];
     this.rules = new Map();
     this.base = createRules();
     research.validate(this.base.research);
@@ -203,6 +222,7 @@ class World {
     // Market / Elite Tokens (market-elite-tokens, task 4.1)
     this.marketMgr = new MarketManager(this);
     // Backward-compat aliases: SportsWrestlingManager owns both sub-systems
+    this.sportsMgr = this.sportsWrestlingMgr;
     this.sports = this.sportsWrestlingMgr.sports;
     this.wrestling = this.sportsWrestlingMgr.wrestling;
     this.viewMgr = new ViewManager(this);
@@ -211,20 +231,25 @@ class World {
     this.hivemindManager = new HivemindManager();
 
     // -- Load save + run first tick -------------------------------------------
-    // restore() and advance() run last so all managers are available to them.
-    const saved =
-      file && fs.existsSync(file)
-        ? (() => {
-            try {
-              return JSON.parse(fs.readFileSync(file, "utf8"));
-            } catch (e) {
-              console.error("Failed to parse world save, starting fresh:", e.message);
-              return null;
-            }
-          })()
-        : null;
-    this.restore(
-      saved || {
+    // Presence contract: slim meta (this.file) and the domain DBs must agree.
+    // Both present → hydrate from DBs. Both absent → fresh seed. Exactly one
+    // side present → loud startup error (split-brain guard).
+    const metaPresent = !!(file && fs.existsSync(file));
+    let meta = null;
+    if (metaPresent) {
+      try {
+        meta = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
+      } catch (e) {
+        throw new Error(`[persistence] failed to parse world meta at ${file}: ${e.message}`);
+      }
+    }
+    const dbNonEmpty = bridge.dbIsNonEmpty(this.dbManager);
+    let initialState;
+    if (meta && dbNonEmpty) {
+      bridge.verify(this.dbManager);
+      initialState = bridge.hydrate(this.dbManager, meta);
+    } else if (!meta && !dbNonEmpty) {
+      initialState = {
         version: 1,
         startedAt: now(),
         lastProcessed: now(),
@@ -249,8 +274,17 @@ class World {
         citizens: {},
         grantLog: [],
         multiAccountFlags: [],
-      },
-    );
+      };
+    } else if (meta && !dbNonEmpty) {
+      throw new Error(
+        `[persistence] world meta present at ${file} but domain DBs are empty in ${this.dbDir} — refusing to boot (split-brain guard)`,
+      );
+    } else {
+      throw new Error(
+        `[persistence] domain DBs are non-empty in ${this.dbDir} but world meta is missing at ${file} — refusing to boot (split-brain guard)`,
+      );
+    }
+    this.restore(initialState);
     // ── One-time population seed migration ─────────────────────────────────────
     // Runs once to seed nations that were created before the new formula
     // (land × infra × age based, tech as multiplier) was introduced.
@@ -273,10 +307,20 @@ class World {
         if (seeded > 0) console.log(`popSeed migration: seeded population for ${seeded} nations`);
     }
     // ───────────────────────────────────────────────────────────────────────────
+    // Explicit initial flush: advance() may no-op when no deadline has
+    // passed, and seeded state must reach disk. Errors are logged and
+    // counted here (the next transact retries loudly).
+    try {
+      this.flushPersist();
+    } catch (e) {
+      this.persistErrorCount++;
+      persistLogger.error(`initial flush failed rev=${this.state.revision}: ${e.message}`);
+    }
     this.advance(now());
   }
-  restore(state) {
+  restore(state, options = {}) {
     check(state.version === 1, "Unsupported world save version");
+    this._terminalWrites = [];
     this.state = state;
     this.state.territories ||= {};
     // ── Map system boot: migrate legacy 51×51 saves or initialise a fresh world ──
@@ -290,6 +334,9 @@ class World {
     // ─────────────────────────────────────────────────────────────────────────
     this.state.electionVotes ||= {};
     this.state.aid ||= {};
+    this.state.sessions ||= {};
+    this.state.mapLoot ||= {};
+    this.state.globalWorld ||= {};
     this.state.citizens ||= {};
     this.state.bugReports ||= [];
     this.state.debugErrors ||= [];
@@ -315,13 +362,9 @@ class World {
     tradeAidSystem.restore(this.state.tradeAidSlots);
     relicSystem.restore(this.state.relics);
     this.relicSystem = relicSystem; // expose so world-view.js can read live activeRelics
-    // Market DB reference (market-elite-tokens, task 4.1)
-    try {
-      const { DatabaseManager_Instance } = require("../core/database-manager");
-      this.marketDb = DatabaseManager_Instance.get("market");
-    } catch (e) {
-      this.marketDb = null;
-    }
+    // Market DB reference (market-elite-tokens, task 4.1): same manager
+    // instance the bridge flushes through for this world's DB dir.
+    this.marketDb = this.dbManager ? this.dbManager.get("market") : null;
     if (!this.state.worldBank.seeded) {
       this.state.worldBank.seeded = true;
     }
@@ -359,9 +402,27 @@ class World {
       r.nation.relics = r.nation.relics || [];
       this.rules.set(id, r);
     }
-    for (const w of Object.values(state.wars)) ensure(w);
+    for (const w of Object.values(state.wars)) {
+      // Hydrated/snapshot participantStats arrives as a plain object;
+      // ensure() and war actions require a Map.
+      if (w.participantStats && !(w.participantStats instanceof Map)) {
+        w.participantStats = new Map(Object.entries(w.participantStats));
+      }
+      ensure(w);
+    }
     for (const r of this.rules.values()) this.refresh(r, state.lastProcessed);
     this.sportsWrestlingMgr.restore(state);
+    // Re-sync nation.wrestlingPromotion dual-store copies to the live engine
+    // promotion objects (wrestling.json is source of truth; createRules
+    // restored a separate serialized copy from nations.json).
+    {
+      const promos = this.sportsWrestlingMgr.wrestling?.promotions;
+      for (const [id, r] of this.rules) {
+        const promo = promos?.get(id);
+        if (promo) r.nation.wrestlingPromotion = promo;
+        else if (r.nation.wrestlingPromotion) delete r.nation.wrestlingPromotion;
+      }
+    }
     // Build per-account goal systems
     this.goalSystems = new Map();
     for (const [id, r] of this.rules) {
@@ -414,10 +475,15 @@ class World {
         }
       }
     }
-    // Seed / re-discover AI nations (must run after all rules are restored)
-    this.aiManager.seed(this);
-    // Seed / re-discover the Hive Mind alliance
-    this.hivemindManager.seed(this);
+    // Seed / re-discover AI nations (must run after all rules are restored).
+    // Skipped on transact rollback (options.seed === false): seeding calls
+    // register() -> transact(), so re-seeding from a rollback path recurses
+    // whenever the original failure was inside register/flush.
+    if (options.seed !== false) {
+      this.aiManager.seed(this);
+      // Seed / re-discover the Hive Mind alliance
+      this.hivemindManager.seed(this);
+    }
   }
   snapshot() {
     return clone({
@@ -442,15 +508,44 @@ class World {
       nations: Object.fromEntries(
         [...this.rules].map(([id, r]) => [id, r.snapshot()]),
       ),
+      // participantStats is a live Map; JSON clone would destroy it to {}.
+      // Persist as a plain object (restore() re-Maps it before ensure()).
+      wars: Object.fromEntries(
+        Object.entries(this.state.wars || {}).map(([id, w]) => [id, {
+          ...w,
+          participantStats: w.participantStats instanceof Map
+            ? Object.fromEntries(w.participantStats)
+            : w.participantStats,
+        }]),
+      ),
     });
   }
-  save() {
+  // Queue an explicit terminal LOG write (e.g. completed trade/aid) applied
+  // by the next bridge flush inside the current transact. Cleared on rollback.
+  queueTerminalWrite(domain, record) {
+    (this._terminalWrites ||= []).push({ domain, record });
+  }
+  flushPersist() {
+    if (!this.dbManager) return;
+    bridge.flush(this, this.dbManager, this.state.revision);
+    this.writeMeta();
+  }
+  writeMeta() {
     if (!this.file) return;
+    const meta = {
+      version: 1,
+      startedAt: this.state.startedAt,
+      day: this.state.day,
+      revision: this.state.revision,
+      lastProcessed: this.state.lastProcessed,
+      worldName: this.state.worldName,
+      migrations: this.state.migrations || {},
+    };
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.tmp`;
     const fd = fs.openSync(tmp, "w", 0o600);
     try {
-      fs.writeFileSync(fd, JSON.stringify(this.snapshot()));
+      fs.writeFileSync(fd, JSON.stringify(meta, null, 2));
       fs.fsyncSync(fd);
     } finally {
       fs.closeSync(fd);
@@ -470,16 +565,22 @@ class World {
       }
     }
   }
+  save() {
+    // Compat: full bridge flush + slim meta (commit marker written last).
+    if (typeof this.flushPersist === "function") this.flushPersist();
+  }
   transact(fn) {
     const previous = this.snapshot();
     try {
       const result = fn();
       rankings.record(this, this.processingAt ?? this.clock());
       this.state.revision++;
-      this.save();
+      // Stub-world harnesses may call transact via the prototype without a
+      // dbManager; flushPersist is a no-op then (no file writes).
+      if (typeof this.flushPersist === "function") this.flushPersist();
       return result;
     } catch (error) {
-      this.restore(previous);
+      this.restore(previous, { seed: false });
       throw error;
     }
   }
@@ -555,7 +656,11 @@ class World {
       r.casino = casinoSystem.getCasino(r.nation);
       if (existingId) {
         // Account already exists (OAuth / returning session user): link it.
-        this.state.accounts[id] = this.state.accounts[id] || {};
+        // Seed the working-set account from its DB record so bridge upserts
+        // never overwrite OAuth fields (email, googleId, ...) with a shell.
+        const dbAcct = this.dbManager?.get("accounts")?.data.get(id);
+        const { _rev, ...dbFields } = dbAcct || {};
+        this.state.accounts[id] = { ...dbFields, ...(this.state.accounts[id] || {}) };
         this.state.accounts[id].id = id;
         this.state.accounts[id].username = username;
         this.state.accounts[id].nationId = id;
@@ -574,9 +679,6 @@ class World {
       const now = this.clock();
       goalSys.lastReset = { daily: now - 1, weekly: now - 1, monthly: now - 1 };
       this.goalSystems.set(id, goalSys);
-      saveAccount(this.state.accounts[id]).catch(err =>
-        console.error('Failed to persist account on register:', err.message)
-      );
       return id;
     });
   }
@@ -985,15 +1087,18 @@ class World {
                 if (sender && sender.nation) sender.nation.money += aid.amount;
               }
               aid.status = aid.status === "accepted" ? "completed" : "returned";
+              this.queueTerminalWrite?.("trades", { ...aid, id: aid.id, kind: "aid" });
+              delete this.state.aid[aid.id];
             }
-          for (const treaty of Object.values(this.state.treaties)) {
+          for (const treaty of Object.entries(this.state.treaties)) {
+            const [treatyId, t] = treaty;
             if (
-              (treaty.status === "pending" && treaty.expiresAt <= at) ||
-              (treaty.status === "active" &&
-                treaty.endsAt &&
-                treaty.endsAt <= at)
+              (t.status === "pending" && t.expiresAt <= at) ||
+              (t.status === "active" &&
+                t.endsAt &&
+                t.endsAt <= at)
             )
-              treaty.status = "expired";
+              delete this.state.treaties[treatyId];
           }
           for (const r of this.rules.values()) {
             const n = r.nation;
@@ -1022,8 +1127,8 @@ class World {
             n.activeResearch = n.activeResearch.filter((task) => task.progress < task.goal);
           }
           for (const m of Object.values(this.state.motions)) {
-            if (m.status === "passed" && m.effectEndsAt <= at) {
-              m.status = "expired";
+            if (m.status === "passed" && m.effectEndsAt && m.effectEndsAt <= at) {
+              delete this.state.motions[m.id];
               continue;
             }
             if (!m.status.includes("voting") || m.endsAt > at) continue;
@@ -1104,6 +1209,9 @@ class World {
               if (m.type === "WORLD_NAME_CHANGE")
                 this.state.worldName = m.parameters.newWorldName;
             }
+            if (m.status === "failed") {
+              delete this.state.motions[m.id];
+            }
           }
           this.warMgr.process(this, at);
           for (const w of Object.values(this.state.wars)) {
@@ -1169,9 +1277,6 @@ class World {
               }
             }
             w.endsAt = at + 4 * HOUR;
-
-            // Persist war state change to database
-            saveWar(w).catch(err => console.error('Failed to persist war advance:', err.message));
           }
           if (this.state.startedAt + (this.state.day + 1) * HOUR <= at) {
             this.state.day++;
@@ -1182,15 +1287,6 @@ class World {
               this.currencyMgr.updateRates(this);
             } catch (e) {
               console.error("currencyMgr.updateRates failed:", e.message);
-            }
-            // Mirror the currency state to the worldbank database so rates
-            // and history survive restarts alongside the world save.
-            try {
-              saveWorldBank(worldBankRecord(this)).catch((e) =>
-                console.error("Failed to persist world bank currency rates:", e.message)
-              );
-            } catch (e) {
-              console.error("worldBankRecord failed:", e.message);
             }
             // Real-time relic spawn checks and expiry (runs every turn)
             {
@@ -1250,6 +1346,8 @@ class World {
                 const n = this.nation(offer.owner).nation;
                 if (offer.side === "buy") n.money += offer.amount * offer.price;
                 else n.resources[offer.resource] += offer.amount;
+                offer.status = "returned";
+                this.queueTerminalWrite?.("trades", { ...offer, kind: "offer" });
                 delete this.state.offers[offer.id];
               }
             this.diseaseMgr.rollGlobalDiseaseSpawn();

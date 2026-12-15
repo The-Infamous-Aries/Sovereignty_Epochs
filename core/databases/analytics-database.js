@@ -7,10 +7,11 @@
 const { BaseDatabase } = require('./base-database');
 
 class AnalyticsDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             type: { type: 'string', required: true, indexed: true },
+            kind: { type: 'string', indexed: true },
             timestamp: { type: 'number', indexed: true },
             nationId: { type: 'string', indexed: true },
             playerId: { type: 'string', indexed: true },
@@ -18,7 +19,7 @@ class AnalyticsDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('analytics', schema);
+        super('analytics', schema, options);
     }
 
     async logEvent(eventData) {

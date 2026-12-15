@@ -29,6 +29,17 @@ const HOUR = 3_600_000;
 function check(ok, message) {
   if (!ok) throw new Error(message);
 }
+// Sports snapshot nesting: manager.snapshot() yields
+// { sports: { randomState, data }, wrestling: {...} }, while bridge hydrate
+// yields { randomState, data } directly. Sports/world restore must accept
+// both — passing the nested shape made the Sports constructor see no
+// saved.data and silently start an EMPTY engine (rollback wiped all sports).
+function unwrapSports(savedSports) {
+  if (savedSports && savedSports.sports && savedSports.sports.data !== undefined) {
+    return savedSports.sports;
+  }
+  return savedSports;
+}
 function encode(value) {
   return JSON.parse(
     JSON.stringify(value, (_, v) =>
@@ -139,7 +150,7 @@ class Sports {
       check(n.money >= 10_000_000, "Team creation costs $10,000,000");
       n.money -= 10_000_000;
       e.createTeam({ nationId: id, sport: d.sport, teamName: d.name.trim() });
-      world.tutorialTaskProgress({ nation: n, player: {} }, 'ownSportsTeam', 1);
+      this.world.tutorialTaskProgress({ nation: n, player: {} }, 'ownSportsTeam', 1);
       return;
     }
     if (action === "teamBet") {
@@ -529,7 +540,7 @@ class Sports {
 class SportsWrestlingManager {
   constructor(world, saved = null) {
     this.world = world;
-    const sportsSaved = saved && saved.sports ? saved.sports : null;
+    const sportsSaved = saved && saved.sports ? unwrapSports(saved.sports) : null;
     const wrestlingSaved = saved && saved.wrestling ? saved.wrestling : null;
 
     // ── Sports sub-system (team leagues, seasons, drafts, betting) ──
@@ -630,11 +641,17 @@ class SportsWrestlingManager {
   restore(saved) {
     if (!saved) return;
     if (saved.sports) {
-      this.sports = new Sports(this.world, saved.sports);
+      this.sports = new Sports(this.world, unwrapSports(saved.sports));
     }
     if (saved.wrestling) {
       this.wrestling = new WrestlingSystem(this.world, saved.wrestling);
       this.wrestling.wrestlerSystem = new WrestlerSystem(this.wrestling);
+    }
+    // Keep World backward-compat aliases pointing at the live engines
+    // (world-view reads world.wrestling / world.sports directly).
+    if (this.world) {
+      this.world.sports = this.sports;
+      this.world.wrestling = this.wrestling;
     }
     this.world.sportsWrestling = this;
   }

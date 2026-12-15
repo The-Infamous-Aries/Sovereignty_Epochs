@@ -7,7 +7,7 @@
 const { BaseDatabase } = require('./base-database');
 
 class CitizenDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             nationId: { type: 'string', required: true, indexed: true },
@@ -41,19 +41,19 @@ class CitizenDatabase extends BaseDatabase {
             isMilitary: { type: 'boolean' },
             isRetired: { type: 'boolean' },
             relationshipStatus: { type: 'string' },
-            spouseIds: { type: 'array' },
-            partnerIds: { type: 'array' },
-            parentIds: { type: 'array' },
-            childIds: { type: 'array' },
+            spouseIds: {},
+            partnerIds: {},
+            parentIds: {},
+            childIds: {},
             born: { type: 'number' },
             birthTime: { type: 'number' },
-            lifeEvents: { type: 'array' },
-            achievements: { type: 'array' },
-            relationships: { type: 'array' },
+            lifeEvents: {},
+            achievements: {},
+            relationships: {},
             version: { type: 'number', default: 1 }
         };
 
-        super('citizens', schema);
+        super('citizens', schema, options);
     }
 
     /**

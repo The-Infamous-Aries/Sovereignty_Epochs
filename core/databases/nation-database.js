@@ -7,7 +7,7 @@
 const { BaseDatabase } = require('./base-database');
 
 class NationDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             playerId: { type: 'string', required: true, indexed: true },
@@ -82,8 +82,8 @@ class NationDatabase extends BaseDatabase {
             militaryUnits: { type: 'object', default: { soldiers: 0, tanks: 0, aircraft: 0, ships: 0, spies: 0, missiles: 0, nukes: 0 } },
             militaryBudget: { type: 'number', default: 0 },
             militaryMaintenanceDeficit: { type: 'boolean', default: false },
-            wars: { type: 'array', default: [] },
-            alliances: { type: 'array', default: [] },
+            wars: { default: [] },
+            alliances: { default: [] },
             totalArea: { type: 'number', default: 1000 },
 
             // Research
@@ -93,12 +93,12 @@ class NationDatabase extends BaseDatabase {
             researchProgress: { type: 'number', default: 0 },
 
             // Map / territory
-            territories: { type: 'array', default: [] },
-            cities: { type: 'array', default: [] },
+            territories: { default: [] },
+            cities: { default: [] },
 
             // Diplomacy
             relations: { type: 'object', default: {} },
-            treaties: { type: 'array', default: [] },
+            treaties: { default: [] },
             allianceId: { type: 'string', indexed: true },
             allianceRole: { type: 'string' },
 
@@ -109,8 +109,8 @@ class NationDatabase extends BaseDatabase {
 
             // Statistics
             statistics: { type: 'object', default: {} },
-            eventHistory: { type: 'array', default: [] },
-            achievements: { type: 'array', default: [] },
+            eventHistory: { default: [] },
+            achievements: { default: [] },
 
             // Sports teams & wonder effects
             sportsTeams: { type: 'object', default: {} },
@@ -149,7 +149,7 @@ class NationDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('nations', schema);
+        super('nations', schema, options);
     }
 
     /**

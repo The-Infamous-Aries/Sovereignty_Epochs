@@ -7,7 +7,7 @@
 const { BaseDatabase } = require('./base-database');
 
 class SessionDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             accountId: { type: 'string', required: true, indexed: true },
@@ -18,7 +18,7 @@ class SessionDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('sessions', schema);
+        super('sessions', schema, options);
     }
 
     async createSession(sessionData) {

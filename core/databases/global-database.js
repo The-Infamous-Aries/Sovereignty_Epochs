@@ -7,7 +7,7 @@
 const { BaseDatabase } = require('./base-database');
 
 class GlobalDatabase extends BaseDatabase {
-    constructor() {
+    constructor(options = {}) {
         const schema = {
             id: { type: 'string', required: true, indexed: true },
             saveVersion: { type: 'number', default: 1 },
@@ -42,7 +42,7 @@ class GlobalDatabase extends BaseDatabase {
             version: { type: 'number', default: 1 }
         };
 
-        super('global', schema);
+        super('global', schema, options);
     }
 
     async createGlobalState(globalData) {
