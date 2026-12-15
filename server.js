@@ -56,52 +56,15 @@ const grantAdminByEmail = (world, id) => {
   }
   return true;
 };
-const { saveSession, saveAccount, saveWorldBank, loadWorldBank, saveNation, wireAutoSave } = require("./core/data-persistence");
 const { handleQueryRoutes } = require("./server/query-routes");
 const { AdminManager, HttpError } = require("./server/admin-system.js");
 const TarotSystem = require("./systems/Other/tarot-system.js");
 const tarotSystem = new TarotSystem();
 tarotSystem.init();
 
-const CasinoSystem = require("./systems/Casino/casino-system.js");
-const KenoSystem = require("./systems/Casino/keno-system.js");
-const ScratchOffSystem = require("./systems/Casino/scratch-off-system.js");
-const SovereignWheelSystem = require("./systems/Casino/sovereign-wheel-system.js");
-const BlackjackSystem = require("./systems/Casino/cards/blackjack-system.js");
-const GamblerDiceSystem = require("./systems/Casino/dice/gambler-dice-system.js");
-
-const casinoSystem = new CasinoSystem();
-const kenoSystem = new KenoSystem();
-const scratchOffSystem = new ScratchOffSystem();
-const wheelSystem = new SovereignWheelSystem();
-const blackjackSystem = new BlackjackSystem();
-const gamblerDiceSystem = new GamblerDiceSystem();
-
-kenoSystem.initialize();
-scratchOffSystem.initialize();
-wheelSystem.initialize();
-blackjackSystem.initialize();
-gamblerDiceSystem.initialize();
-casinoSystem.init(wheelSystem, kenoSystem, scratchOffSystem, blackjackSystem, gamblerDiceSystem);
-
-// Build and cache the daily wheel so the client can render slice icons/order.
-casinoSystem.dailyWheel = wheelSystem.buildDailyWheel ? wheelSystem.buildDailyWheel() : [];
-
-// Load persisted World Bank lottery pool.
-(async () => {
-  try {
-    const savedBank = await loadWorldBank("world_bank");
-    if (savedBank && savedBank.lotteryPool !== undefined) {
-      casinoSystem.lotteryPool = savedBank.lotteryPool;
-      console.log(`Casino: Restored World Bank pool: $${casinoSystem.lotteryPool.toLocaleString()}`);
-    }
-  } catch (err) {
-    console.error('Casino: Failed to load World Bank pool:', err.message);
-  }
-})();
-
-// Wire auto-save for world bank and nation changes.
-wireAutoSave();
+// Casino: the single authoritative instance lives on the World
+// (world.casinoSystem) and is persisted by the persistence bridge to
+// casino.json. /api/fortune dispatches through it inside world.transact().
 
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // /api/fortune DISPATCHER
@@ -508,9 +471,6 @@ function buildAuthApp(world) {
               profilePicture: accountData.profilePicture || world.state.accounts[id]?.profilePicture || null,
             };
           });
-          saveAccount(world.state.accounts[id]).catch(err =>
-            console.error("Failed to persist OAuth account to world:", err.message)
-          );
           return id;
         };
       }
@@ -750,9 +710,6 @@ function createServer(options = {}) {
                 };
             }
         });
-        saveAccount(world.state.accounts[decoded.id]).catch(err =>
-            console.error('Failed to persist account on OAuth login:', err.message)
-        );
           // --- Suspension/ban gate ---
           const _oauthR = world.rules.get(decoded.id);
           const _oauthGate = adminMgr.checkLoginAllowed(_oauthR);
@@ -769,13 +726,6 @@ function createServer(options = {}) {
             };
           });
           const sessionId = hash(sessionToken);
-          saveSession({
-            id: sessionId,
-            accountId: decoded.id,
-            tokenHash: sessionId,
-            expires: world.clock() + 30 * DAY,
-            createdAt: Date.now(),
-          }).catch(err => console.error('Failed to persist session:', err.message));
           const secure =
             options.secureCookies || process.env.SECURE_COOKIES === "true";
           res.setHeader(
@@ -894,9 +844,6 @@ function createServer(options = {}) {
               // Auto-grant super_admin when the account email matches ADMIN_EMAILS
               grantAdminByEmail(world, id);
             });
-            saveAccount(world.state.accounts[id]).catch(err =>
-                console.error('Failed to persist account on nation creation:', err.message)
-            );
             const token = crypto.randomBytes(32).toString("hex");
             world.transact(() => {
               world.state.sessions ||= {};
@@ -978,16 +925,6 @@ function createServer(options = {}) {
             };
           });
             const sessionId = hash(token);
-            saveSession({
-              id: sessionId,
-              accountId: id,
-              tokenHash: sessionId,
-              expires: world.clock() + 30 * DAY,
-              createdAt: Date.now(),
-            }).catch(err => console.error('Failed to persist session:', err.message));
-            saveAccount(world.state.accounts[id]).catch(err =>
-                console.error('Failed to persist account on register/login:', err.message)
-            );
           const secure =
             options.secureCookies || process.env.SECURE_COOKIES === "true";
           res.setHeader(
@@ -1160,10 +1097,18 @@ function createServer(options = {}) {
 
           if (url.pathname === "/api/fortune" && req.method === "POST") {
             const { game, action, data: fortuneData } = data || {};
-            const nation = world.state.nations?.[auth.id];
+            const nation = world.rules?.get(auth.id)?.nation || world.state.nations?.[auth.id];
             if (!nation) return json(res, 401, { error: "No nation" });
             try {
-              const result = await fortuneDispatcher(game, action, fortuneData, nation, casinoSystem, world.rules?.get(auth.id)?.player);
+              // Route through the world's single casino instance inside a
+              // transact so the bridge flushes casino.json + nations.
+              // fortuneDispatcher is async but its dispatchers are sync:
+              // mutations land during the synchronous call.
+              let resultPromise;
+              world.transact(() => {
+                resultPromise = fortuneDispatcher(game, action, fortuneData, nation, world.casinoSystem, world.rules?.get(auth.id)?.player);
+              });
+              const result = await resultPromise;
               broadcast();
               // Award XP for fortune actions
               try {
@@ -1199,12 +1144,8 @@ function createServer(options = {}) {
               } catch (xpErr) {
                 console.error('XP award after fortune action failed:', xpErr.message);
               }
-              // Persist nation casino state (money, scratch-off cards, games stats, etc.)
-              saveNation(nation).catch(err => console.error('Auto-save nation after fortune action failed:', err.message));
-              // Persist World Bank lottery pool.
-              saveWorldBank({ id: "world_bank", lotteryPool: casinoSystem.getPool() }).catch(err =>
-                console.error('Auto-save world bank after fortune action failed:', err.message)
-              );
+              // Flush XP/tutorial mutations from the block above.
+              world.transact(() => {});
               return json(res, 200, result);
             } catch (err) {
               return json(res, 400, { error: err.message });
