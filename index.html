@@ -146,6 +146,7 @@
     <link rel="stylesheet" href="ui/components/tabs/fortune-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/population-tab.css">
     <link rel="stylesheet" href="ui/components/tabs/market-tab.css" />
+    <link rel="stylesheet" href="ui/components/tabs/settings-tab.css" />
     <link rel="stylesheet" href="ui/styles/player-skill-modal.css" />
 
     <!-- ─── Theme system (variables → base components → theme overrides) ─── -->
@@ -153,7 +154,6 @@
     <link rel="stylesheet" href="ui/styles/main.css" />
     <link rel="stylesheet" href="ui/styles/components.css" />
     <link rel="stylesheet" href="ui/styles/account-creation.css" />
-    <link rel="stylesheet" href="ui/styles/settings.css" />
     <link rel="stylesheet" href="ui/styles/themes/standard.css" />
     <link rel="stylesheet" href="ui/styles/themes/light.css" />
     <link rel="stylesheet" href="ui/styles/themes/dark.css" />
@@ -193,8 +193,8 @@
     <script defer src="ui/components/tabs/team-tab.js"></script>
     <script defer src="ui/components/tabs/promotion-tab.js"></script>
     <script defer src="ui/components/tabs/ruler-tab.js"></script>
+    <script defer src="ui/components/tabs/settings-tab.js"></script>
     <script defer src="ui/components/modals/promotion-modals.js"></script>
-    <script defer src="ui/components/modals/user-modals.js"></script>
     <script defer src="ui/components/modals/world-modals.js"></script>
     <script defer src="ui/components/modals/war-modals.js"></script>
     <script defer src="ui/components/modals/team-modals.js"></script>
@@ -202,8 +202,6 @@
     <script defer src="ui/components/modals/situations-modal.js"></script>
     <script defer src="ui/components/modals/map-modals.js"></script>
     <script defer src="ui/components/AccountCreation.js"></script>
-    <script defer src="ui/components/player-skill-modal.js"></script>
-    <script defer src="ui/components/modals/settings-modal.js"></script>
     <script defer src="ui/components/FlagRenderer.js"></script>
     <script defer src="ui/components/FlagDesigner.js"></script>
     <script defer src="ui/components/tabs/admin-tab.js"></script>
@@ -323,6 +321,7 @@
     <aside id="left-sidebar" class="sidebar sidebar-left">
       <nav class="bottom-tabs" id="bottom-tabs" aria-label="Main navigation">
         <button class="tab-btn" data-tab="ruler" data-icon="&#128081;" aria-current="false">Ruler</button>
+        <button class="tab-btn" data-tab="settings" data-icon="&#9881;" aria-current="false">Settings</button>
         <button class="tab-btn active" data-tab="nation" data-icon="&#127963;" aria-current="true">Nation</button>
         <button class="tab-btn" data-tab="alliance" data-icon="&#129309;">Alliance</button>
         <button class="tab-btn" data-tab="news" data-icon="&#128240;">News</button>
@@ -336,6 +335,7 @@
         <button class="tab-btn" data-tab="population" data-icon="&#128101;">Population</button>
         <button class="tab-btn" data-tab="buildings" data-icon="&#127959;">Buildings</button>
         <button class="tab-btn" data-tab="admin" data-icon="&#128295;" style="display:none;">Admin</button>
+        <button class="tab-btn" data-tab="market" data-icon="&#128142;">Market</button>
       </nav>
       <button class="sidebar-expand-btn" id="sidebar-expand-btn" aria-label="Toggle sidebar labels">
         <span class="expand-icon" id="expand-icon">&raquo;</span>
@@ -352,6 +352,7 @@
     <!-- ─── Tab content panels (overlay on the map) ─── -->
     <div id="tab-panels" class="tab-panels">
       <div class="tab-panel hidden" id="panel-ruler"></div>
+      <div class="tab-panel hidden" id="panel-settings"></div>
       <div class="tab-panel active" id="panel-nation"></div>
       <div class="tab-panel hidden" id="panel-alliance"></div>
       <div class="tab-panel hidden" id="panel-news"></div>
@@ -359,13 +360,13 @@
       <div class="tab-panel hidden" id="panel-world"></div>
       <div class="tab-panel hidden" id="panel-wars"></div>
       <div class="tab-panel hidden" id="panel-units"></div>
-      <div class="tab-panel hidden" id="panel-worldbank"></div>
       <div class="tab-panel hidden" id="panel-team"></div>
       <div class="tab-panel hidden" id="panel-promotion"></div>
       <div class="tab-panel hidden" id="panel-fortune"></div>
       <div class="tab-panel hidden" id="panel-population"></div>
       <div class="tab-panel hidden" id="panel-buildings"></div>
       <div class="tab-panel hidden" id="panel-admin"></div>
+      <div class="tab-panel hidden" id="panel-market"></div>
     </div>
 
     <!-- ─── Auth shell (shown only when not logged in) ─── -->

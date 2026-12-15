@@ -296,22 +296,22 @@ class PlayerClass {
         this.currentTitle = null;
 
         // ── Settings ─────────────────────────────────────────────────────────
+        // Canonical account settings (see ensureSettingsDefaults for the
+        // lazy migration of legacy saves). Images are NOT settings: the flag
+        // lives on nation.flag, culture picks on nation.nationalFood/Water/Pet,
+        // and Elite ruler/unit uploads in account.elite.cosmeticPrefs.
         this.settings = {
             notifications: { battles: true, trade: true, diplomacy: true, research: true, general: true },
-            ui:            { theme: 'standard', mapZoom: 1.0, showTutorial: true,
-                             textSize: 'normal', nameFont: 'system',
-                             nameColor: '#e9ecec', nameColorAccent: '#a8a8a8',
-                             musicEnabled: true, musicVolume: 0.35,
-                             cardSet: 'white-red',
-                             diceSet: 'red',
-                             diceColor: 'red',
-                             diceStyle: 'numbers' },
+            ui:            { theme: 'standard',
+                              textSize: 'normal', nameFont: 'system',
+                              nameColor: '#e9ecec', nameColorAccent: '#a8a8a8',
+                              musicEnabled: true, musicVolume: 35,
+                              reduceMotion: false,
+                              cardSet: 'white-red',
+                              diceType: 'red',
+                              diceStyle: 'digits' },
             privacy:       { showOnline: true, allowMessages: true, showStatistics: true, showWarStats: true, showPoliticsStats: true, showCasinoStats: true, showSportsStats: true, showWrestlingStats: true, showSocialStats: true, showOnLeaderboards: true },
-            customImages:  { flagImage: null,
-                             militaryUnits: { soldier: null, tank: null, aircraft: null, ships: null, spies: null, missiles: null, nukes: null },
-                             nationalFood: { type: 'pizza', text: '' },
-                             nationalWater: { type: 'water', text: '' },
-                             nationalPet: { type: 'none', text: '' } }
+            inventoryLayout: { reverseTierOrder: false }
         };
 
         // ── Active temporary effects ─────────────────────────────────────────
@@ -1204,21 +1204,91 @@ var out = {};
 
 // ─── Globals ──────────────────────────────────────────────────────────────────
 
-// Expose skill definitions and cost table for UI components
-window.SKILL_DEFS       = SKILL_DEFS;
-window.SKILL_COST_TABLE = SKILL_COST_TABLE;
-window.XP_GROWTH_FACTOR = XP_GROWTH_FACTOR;
-window.XP_BASE_PER_LEVEL = XP_BASE_PER_LEVEL;
-window.XP_LEVELS_PER_CYCLE = XP_LEVELS_PER_CYCLE;
+// Expose skill definitions and cost table for UI components. Guarded so the
+// server can require() this module in Node (settings migration lives here)
+// while the browser sandbox still gets its globals.
+if (typeof window !== 'undefined') {
+  window.SKILL_DEFS       = SKILL_DEFS;
+  window.SKILL_COST_TABLE = SKILL_COST_TABLE;
+  window.XP_GROWTH_FACTOR = XP_GROWTH_FACTOR;
+  window.XP_BASE_PER_LEVEL = XP_BASE_PER_LEVEL;
+  window.XP_LEVELS_PER_CYCLE = XP_LEVELS_PER_CYCLE;
 
-// Expose class so other systems (e.g. AI nations) can instantiate new instances
-window.PlayerClass = PlayerClass;
+  // Expose class so other systems (e.g. AI nations) can instantiate new instances
+  window.PlayerClass = PlayerClass;
+}
 
-// Create the singleton (replaced when a real player is loaded / created)
-var Player = new PlayerClass();
+// Create the singleton (replaced when a real player is loaded / created).
+// Skipped under plain Node require() (no EventBus/browser sandbox) so the
+// server can import ensureSettingsDefaults without instantiating the class.
+var Player = (typeof window !== 'undefined' && typeof EventBus !== 'undefined') ? new PlayerClass() : null;
+
+function ensureSettingsDefaults(player) {
+  if (!player) return player;
+  player.settings = player.settings || {};
+  const s = player.settings;
+  s.notifications = Object.assign({ battles: true, trade: true, diplomacy: true, research: true, general: true }, s.notifications || {});
+  s.privacy = Object.assign({ showOnline: true, allowMessages: true, showStatistics: true, showWarStats: true, showPoliticsStats: true, showCasinoStats: true, showSportsStats: true, showWrestlingStats: true, showSocialStats: true, showOnLeaderboards: true }, s.privacy || {});
+  s.ui = Object.assign({ theme: 'standard', textSize: 'normal', nameFont: 'system', nameColor: '#e9ecec', nameColorAccent: '#a8a8a8', musicEnabled: true, musicVolume: 35, cardSet: 'white-red', diceType: 'red', diceStyle: 'digits', reduceMotion: false }, s.ui || {});
+
+  // Canonical musicVolume is an integer 0–100. Legacy modal saves stored a
+  // 0–1 float; migrate fractional values only (integers 0–100 are canonical,
+  // and an integer 1 means 1%, not 100%).
+  if (typeof s.ui.musicVolume === 'number' && s.ui.musicVolume <= 1 && !Number.isInteger(s.ui.musicVolume)) {
+    s.ui.musicVolume = Math.round(s.ui.musicVolume * 100);
+  }
+  if (typeof s.ui.musicVolume === 'number') {
+    s.ui.musicVolume = Math.max(0, Math.min(100, Math.round(s.ui.musicVolume)));
+  } else {
+    s.ui.musicVolume = 35;
+  }
+
+  // Legacy dice vocab: casino diceSet/diceColor ∈ {red,blue,green,gold,
+  // silver,obsidian} have no asset folders for gold/silver/obsidian; map to
+  // the nearest diceType ∈ assets/images/Dice/ color folders.
+  const LEGACY_DICE_COLOR = { gold: 'yellow', silver: 'white', obsidian: 'black' };
+  const DICE_TYPES = ['white', 'black', 'blue', 'green', 'purple', 'red', 'yellow'];
+  const legacyDice = s.ui.diceType || s.ui.diceColor || s.ui.diceSet;
+  if (legacyDice) {
+    const mapped = LEGACY_DICE_COLOR[legacyDice] || legacyDice;
+    s.ui.diceType = DICE_TYPES.includes(mapped) ? mapped : 'red';
+  }
+  delete s.ui.diceColor;
+  delete s.ui.diceSet;
+  if (s.ui.diceStyle === 'numbers') s.ui.diceStyle = 'digits';
+  if (s.ui.diceStyle !== 'dots' && s.ui.diceStyle !== 'digits') s.ui.diceStyle = 'digits';
+
+  // Legacy modal card sets were TitleCase; canonical server vocab is lowercase.
+  const LEGACY_CARD_SETS = {
+    'Classic': 'classic', 'Dark': 'dark', 'Light': 'light', 'Artistic': 'artistic',
+    'Off-White': 'off-white', 'White & Red tinted': 'white-red', 'White & Red Tinted': 'white-red',
+  };
+  if (LEGACY_CARD_SETS[s.ui.cardSet]) s.ui.cardSet = LEGACY_CARD_SETS[s.ui.cardSet];
+  const CARD_SETS = ['artistic', 'classic', 'dark', 'light', 'off-white', 'white-red'];
+  if (!CARD_SETS.includes(s.ui.cardSet)) s.ui.cardSet = 'white-red';
+
+  // Dead/zombie keys from retired settings surfaces: flag/culture images were
+  // URL strings read by nobody (nation.flag + nation.national* are canonical),
+  // and mapZoom/showTutorial were never wired to state. Drop them lazily so
+  // legacy saves clean up on the next settings write without a save rewrite.
+  delete s.ui.flagImage;
+  delete s.ui.nationalFood;
+  delete s.ui.nationalWater;
+  delete s.ui.nationalPet;
+  delete s.ui.mapZoom;
+  delete s.ui.showTutorial;
+  delete s.customImages;
+
+  s.inventoryLayout = s.inventoryLayout || {};
+  if (typeof s.inventoryLayout.reverseTierOrder !== 'boolean') s.inventoryLayout.reverseTierOrder = false;
+  if (!s.inventoryLayout.categoryOrder || typeof s.inventoryLayout.categoryOrder !== 'object' || Array.isArray(s.inventoryLayout.categoryOrder)) {
+    s.inventoryLayout.categoryOrder = {};
+  }
+  return player;
+}
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { PlayerClass, Player, SKILL_DEFS, SKILL_COST_TABLE, XP_GROWTH_FACTOR, XP_BASE_PER_LEVEL, XP_LEVELS_PER_CYCLE };
+    module.exports = { PlayerClass, Player, SKILL_DEFS, SKILL_COST_TABLE, XP_GROWTH_FACTOR, XP_BASE_PER_LEVEL, XP_LEVELS_PER_CYCLE, ensureSettingsDefaults };
 }
 
 

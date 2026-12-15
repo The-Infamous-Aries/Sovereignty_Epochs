@@ -107,7 +107,7 @@ wireAutoSave();
 // /api/fortune DISPATCHER
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-async function fortuneDispatcher(game, action, data, nation, casinoSystem) {
+async function fortuneDispatcher(game, action, data, nation, casinoSystem, player) {
   switch (game) {
     case "scratchOff":
       return dispatchScratchOff(action, data, nation, casinoSystem);
@@ -116,9 +116,9 @@ async function fortuneDispatcher(game, action, data, nation, casinoSystem) {
     case "keno":
       return dispatchKeno(action, data, nation, casinoSystem);
     case "blackjack":
-      return dispatchBlackjack(action, data, nation, casinoSystem);
+      return dispatchBlackjack(action, data, nation, casinoSystem, player);
     case "gamblerDice":
-      return dispatchGamblerDice(action, data, nation, casinoSystem);
+      return dispatchGamblerDice(action, data, nation, casinoSystem, player);
     default:
       throw new Error(`Unknown casino game: ${game}`);
   }
@@ -268,9 +268,9 @@ function dispatchKeno(action, data, nation, casinoSystem) {
   }
 }
 
-function dispatchBlackjack(action, data, nation, casinoSystem) {
+function dispatchBlackjack(action, data, nation, casinoSystem, player) {
   const blackjackSystem = casinoSystem.blackjackSystem;
-  const cardSet = nation?.settings?.ui?.cardSet || 'Classic';
+  const cardSet = player?.settings?.ui?.cardSet || nation?.settings?.ui?.cardSet || 'white-red';
   switch (action) {
     case "getTables": {
       const tables = blackjackSystem.listTables();
@@ -357,9 +357,10 @@ function dispatchBlackjack(action, data, nation, casinoSystem) {
   }
 }
 
-function dispatchGamblerDice(action, data, nation, casinoSystem) {
+function dispatchGamblerDice(action, data, nation, casinoSystem, player) {
   const gamblerDiceSystem = casinoSystem.gamblerDiceSystem;
-  const diceType = nation?.settings?.ui?.diceType || 'white';
+  const diceType = player?.settings?.ui?.diceType || nation?.settings?.ui?.diceType || 'white';
+  const diceStyle = player?.settings?.ui?.diceStyle || nation?.settings?.ui?.diceStyle || 'digits';
   switch (action) {
     case "getTables": {
       const tables = gamblerDiceSystem.listTables();
@@ -373,7 +374,7 @@ function dispatchGamblerDice(action, data, nation, casinoSystem) {
       const table = gamblerDiceSystem.getPublicTable();
       const result = gamblerDiceSystem.joinTable(table, 0, nation.id, nation.id);
       if (!result.ok) throw new Error(result.reason);
-      return { ok: true, tableId: table.tableId, seat: result.seat, diceType };
+      return { ok: true, tableId: table.tableId, seat: result.seat, diceType, diceStyle };
     }
     case "setDieSize": {
       const { tableId, dieSize } = data || {};
@@ -443,7 +444,7 @@ function dispatchGamblerDice(action, data, nation, casinoSystem) {
       const { tableId } = data || {};
       const table = gamblerDiceSystem.getTable(tableId);
       if (!table) throw new Error("Table not found");
-      return { ok: true, tableState: gamblerDiceSystem.getTableState(table, diceType) };
+      return { ok: true, tableState: gamblerDiceSystem.getTableState(table, diceType), diceType, diceStyle };
     }
     default:
       throw new Error(`Unknown gambler dice action: ${action}`);
@@ -605,7 +606,7 @@ function createServer(options = {}) {
       );
     }
   };
-  const readBody = async (req) => {
+  const readBody = async (req, maxBytes = 64_000) => {
     check(
       req.headers["content-type"]?.split(";")[0] === "application/json",
       "JSON request required",
@@ -619,7 +620,7 @@ function createServer(options = {}) {
     const chunks = [];
     for await (const chunk of req) {
       length += chunk.length;
-      check(length <= 64_000, "Request too large");
+      check(length <= maxBytes, "Request too large");
       chunks.push(chunk);
     }
     const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
@@ -1072,7 +1073,7 @@ function createServer(options = {}) {
           rateLimit(req);
           let data;
           try {
-            data = await readBody(req);
+            data = await readBody(req, url.pathname === "/api/action" ? 512_000 : 64_000);
           } catch (err) {
             return json(res, 400, { error: err.message || "Invalid request" });
           }
@@ -1109,7 +1110,11 @@ function createServer(options = {}) {
             );
           if (url.pathname === "/api/action") {
             world.command(auth.id, data.action, data.data, data.requestId);
-            broadcast();
+            try {
+              broadcast();
+            } catch (err) {
+              console.error("Broadcast after action failed:", err.message);
+            }
             return json(res, 200, world.viewMgr.view(auth.id));
           }
 
@@ -1158,7 +1163,7 @@ function createServer(options = {}) {
             const nation = world.state.nations?.[auth.id];
             if (!nation) return json(res, 401, { error: "No nation" });
             try {
-              const result = await fortuneDispatcher(game, action, fortuneData, nation, casinoSystem);
+              const result = await fortuneDispatcher(game, action, fortuneData, nation, casinoSystem, world.rules?.get(auth.id)?.player);
               broadcast();
               // Award XP for fortune actions
               try {
@@ -1673,7 +1678,7 @@ function createServer(options = {}) {
           let uploadData;
           try { uploadData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
 
-          const ALLOWED_TYPES = ['soldier','tank','aircraft','ships','spies','missiles','nukes','rulerImage','flag'];
+           const ALLOWED_TYPES = ['soldier','tank','aircraft','ships','spies','missiles','nukes','rulerImage'];
           const { iconType, dataUrl } = uploadData || {};
 
           if (!ALLOWED_TYPES.includes(iconType)) return json(res, 400, { error: 'Invalid iconType' });
@@ -1867,6 +1872,7 @@ function createServer(options = {}) {
       );
       serve(req, res, real);
     } catch (error) {
+      console.error(`Request failed (${req.method} ${req.url}):`, error.message);
       if (!res.headersSent)
         json(res, 400, {
           error: error.code === "ENOENT" ? "File not found" : error.message,
