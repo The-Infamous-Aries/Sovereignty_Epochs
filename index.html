@@ -36,7 +36,6 @@
     <script defer src="assets/data/diseases/national-diseases.js"></script>
     <script defer src="assets/data/diseases/global-diseases.js"></script>
     <script defer src="assets/data/events/economic-events.js"></script>
-    <script defer src="assets/data/events/population-situations.js"></script>
     <script defer src="assets/data/events/nation-situations.js"></script>
     <script defer src="assets/data/events/military-situations.js"></script>
     <script defer src="assets/data/events/miracle-events.js"></script>
@@ -58,14 +57,12 @@
     <!-- ─── Entities (data models) ─── -->
     <script defer src="entities/Player.js"></script>
     <script defer src="assets/data/awards/military-war.js"></script>
-    <script defer src="assets/data/awards/population-citizen.js"></script>
     <script defer src="assets/data/awards/research-tech.js"></script>
     <script defer src="assets/data/awards/nation-player.js"></script>
     <script defer src="assets/data/awards/sports-tournament.js"></script>
     <script defer src="assets/data/awards/forum-message.js"></script>
     <script defer src="assets/data/awards/diplomacy-ties.js"></script>
     <script defer src="entities/AwardSystem.js"></script>
-    <script defer src="entities/Citizen.js"></script>
     <script defer src="entities/Nation.js"></script>
     <script defer src="entities/MilitaryUnit.js"></script>
     <script defer src="entities/Building.js"></script>
@@ -98,11 +95,6 @@
     <script defer src="systems/Resource/trade-aid-system.js"></script>
     <script defer src="systems/Nation/research-system.js"></script>
     <script defer src="systems/World/disease-system.js"></script>
-
-    <!-- ─── Population systems (population before citizen-ties) ─── -->
-    <script defer src="systems/Population/population-system.js"></script>
-    <script defer src="systems/Population/citizen-ties-system.js"></script>
-    <script defer src="systems/Population/citizen-job-system.js"></script>
 
     <!-- ─── World systems (edict before diplomacy, diplomacy before alliance) ─── -->
     <script defer src="systems/Nation/edict-system.js"></script>
@@ -144,10 +136,8 @@
     <link rel="stylesheet" href="ui/components/tabs/ruler-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/admin-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/fortune-tab.css" />
-    <link rel="stylesheet" href="ui/components/tabs/population-tab.css">
     <link rel="stylesheet" href="ui/components/tabs/market-tab.css" />
     <link rel="stylesheet" href="ui/components/tabs/settings-tab.css" />
-    <link rel="stylesheet" href="ui/styles/player-skill-modal.css" />
 
     <!-- ─── Theme system (variables → base components → theme overrides) ─── -->
     <link rel="stylesheet" href="ui/styles/theme-variables.css" />
@@ -178,13 +168,11 @@
     <script defer src="systems/Tutorial/tutorial-content.js"></script>
     <script defer src="systems/Tutorial/tutorial-tasks.js"></script>
     <script defer src="ui/live/tutorial.js"></script>
-    <script defer src="systems/Population/citizen-dialog-system.js"></script>
     <script defer src="ui/components/modals/nation-modals.js"></script>
     <script defer src="ui/components/modals/alliance-modals.js"></script>
     <script defer src="ui/components/modals/news-modals.js"></script>
     <script defer src="ui/components/tabs/nation-tab.js"></script>
     <script defer src="ui/components/tabs/buildings-tab.js"></script>
-    <script defer src="ui/components/tabs/population-tab.js"></script>
     <script defer src="ui/components/tabs/alliance-tab.js"></script>
     <script defer src="ui/components/tabs/news-tab.js"></script>
     <script defer src="ui/components/tabs/world-tab.js"></script>
@@ -332,7 +320,6 @@
         <button class="tab-btn" data-tab="team" data-icon="&#127942;">Team</button>
         <button class="tab-btn" data-tab="promotion" data-icon="&#129340;" style="display:none;">Promotion</button>
         <button class="tab-btn" data-tab="fortune" data-icon="&#127920;">Fortune</button>
-        <button class="tab-btn" data-tab="population" data-icon="&#128101;">Population</button>
         <button class="tab-btn" data-tab="buildings" data-icon="&#127959;">Buildings</button>
         <button class="tab-btn" data-tab="admin" data-icon="&#128295;" style="display:none;">Admin</button>
         <button class="tab-btn" data-tab="market" data-icon="&#128142;">Market</button>
@@ -363,7 +350,6 @@
       <div class="tab-panel hidden" id="panel-team"></div>
       <div class="tab-panel hidden" id="panel-promotion"></div>
       <div class="tab-panel hidden" id="panel-fortune"></div>
-      <div class="tab-panel hidden" id="panel-population"></div>
       <div class="tab-panel hidden" id="panel-buildings"></div>
       <div class="tab-panel hidden" id="panel-admin"></div>
       <div class="tab-panel hidden" id="panel-market"></div>

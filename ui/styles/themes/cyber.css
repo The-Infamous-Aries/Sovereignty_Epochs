@@ -1,0 +1,194 @@
+/**
+ * cyber.css — Cyber (Elite theme)
+ * Sovereignty Epochs Theme System
+ *
+ * Black chrome, hot magenta and electric cyan. Squared corners,
+ * hard neon glow, scanline texture, terminal headings.
+ * Applied via [data-theme="cyber"] (core/theme-registry.js).
+ */
+
+[data-theme="cyber"] {
+  color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
+  --bg:       #090912;
+  --surface:  #0e0e1c;
+  --raised:   #141422;
+  --border:   #5c1040;
+  --text:     #f8f0ff;
+  --muted:    #c8a0e0;
+  --accent:   #00e5ff;
+  --gold:     #ff0090;
+  --danger:   #ff2255;
+  --radius:   2px;
+
+  /* ═══ components.css / theme-variables system (B) ═══ */
+  --bg-primary:     #090912;
+  --bg-secondary:   #0e0e1c;
+  --bg-tertiary:    #141422;
+  --bg-quaternary:  #1c1c30;
+  --bg-overlay:     rgba(0, 0, 0, 0.86);
+  --bg-glass:       rgba(8, 6, 18, 0.92);
+  --bg-glass-hover: rgba(8, 6, 18, 0.97);
+
+  --text-primary:   #f8f0ff;
+  --text-secondary: #e0b0f0;
+  --text-tertiary:  #a070c0;
+  --text-inverse:   #090912;
+  --text-accent:    #ff0090;
+  --text-muted:     #503080;
+
+  --primary-color:   #e8006a;
+  --primary-hover:   #c8005a;
+  --primary-light:   rgba(232, 0, 106, 0.14);
+  --secondary-color: #00e5ff;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #ff0090;
+  --accent-hover:    #e8006a;
+  --success-color:   #06ffa5;
+  --success-light:   rgba(6, 255, 165, 0.12);
+  --warning-color:   #ffd600;
+  --warning-light:   rgba(255, 214, 0, 0.12);
+  --error-color:     #ff2255;
+  --error-light:     rgba(255, 34, 85, 0.14);
+  --info-color:      #00e5ff;
+  --info-light:      rgba(0, 229, 255, 0.14);
+
+  --border-color:   rgba(232, 0, 106, 0.28);
+  --border-light:   rgba(0, 229, 255, 0.12);
+  --border-hover:   rgba(0, 229, 255, 0.45);
+  --border-focus:   #00e5ff;
+  --border-accent:  rgba(255, 0, 144, 0.42);
+
+  --hover-bg:   rgba(232, 0, 106, 0.08);
+  --active-bg:  rgba(0, 229, 255, 0.12);
+  --focus-ring: rgba(0, 229, 255, 0.35);
+
+  --input-bg:          rgba(232, 0, 106, 0.08);
+  --input-border:      rgba(232, 0, 106, 0.32);
+  --input-focus:       #00e5ff;
+  --input-text:        #f8f0ff;
+  --input-placeholder: #a070c0;
+
+  --shadow-sm:   0 1px 3px  rgba(0, 0, 0, 0.75);
+  --shadow-md:   0 4px 8px  rgba(232, 0, 106, 0.15);
+  --shadow-lg:   0 10px 20px rgba(232, 0, 106, 0.18);
+  --shadow-xl:   0 20px 40px rgba(0, 0, 0, 0.85);
+  --shadow-glow: 0 0 20px rgba(255, 0, 144, 0.25);
+
+  --nav-bg:     linear-gradient(90deg, #050508 0%, #0e0e22 100%);
+  --nav-border: rgba(232, 0, 106, 0.35);
+  --nav-height: 56px;
+  --nav-text:   #f8f0ff;
+
+  --menu-bg:           rgba(5, 5, 14, 0.98);
+  --menu-border:       rgba(232, 0, 106, 0.28);
+  --menu-hover:        rgba(232, 0, 106, 0.12);
+  --menu-active-bg:    rgba(0, 229, 255, 0.12);
+  --menu-active-color: #00e5ff;
+  --menu-active-border:rgba(0, 229, 255, 0.50);
+  --menu-height: 72px;
+
+  --status-bg:    #020206;
+  --status-height: 22px;
+
+  --popup-bg:          rgba(5, 5, 14, 0.97);
+  --popup-border:      rgba(232, 0, 106, 0.32);
+  --popup-header-text: #ff0090;
+  --popup-height:      360px;
+
+  /* Map shell only (canvas colours untouched) */
+  --map-bg:            #040408;
+  --territory-stroke:  rgba(0, 229, 255, 0.45);
+  --water-color:       #00144d;
+  --land-base:         #0e0e1c;
+  --terrain-plains:    #e8006a;
+  --terrain-forest:    #06ffa5;
+  --terrain-hills:     #00e5ff;
+  --terrain-mountain:  #402040;
+  --terrain-swamp:     #201030;
+  --map-grid:          rgba(232, 0, 106, 0.08);
+  --map-hover:         rgba(0, 229, 255, 0.50);
+  --map-selected:      rgba(232, 0, 106, 0.55);
+  --map-control-bg:    rgba(4, 4, 12, 0.88);
+  --map-control-border:rgba(232, 0, 106, 0.38);
+
+  --scrollbar-track:       rgba(232, 0, 106, 0.05);
+  --scrollbar-thumb:       rgba(232, 0, 106, 0.32);
+  --scrollbar-thumb-hover: rgba(0, 229, 255, 0.45);
+
+  /* Typography: terminal headings, squared radii */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                 'Helvetica Neue', Arial, sans-serif;
+  --font-head: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  --heading-transform: uppercase;
+  --heading-letter-spacing: 0.10em;
+  --text-size-base: 1rem;
+  --text-size-sm:   0.875rem;
+  --text-size-lg:   1.125rem;
+  --text-size-xl:   1.25rem;
+  --text-size-2xl:  1.5rem;
+
+  --radius-sm:   0px;
+  --radius-md:   2px;
+  --radius-lg:   3px;
+  --radius-xl:   4px;
+  --radius-full: 9999px;
+
+  --disabled-opacity: 0.45;
+
+  --name-font:              var(--font-family);
+  --name-color:             var(--text-primary);
+  --nation-color-primary:   #e8006a;
+  --nation-color-secondary: #00e5ff;
+
+  /* ── Structural chrome tokens: squared neon hard edges ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: 0px;
+  --scrollbar-size: 12px;
+
+  --body-bg:        linear-gradient(180deg, #0b0618 0%, #090912 60%);
+  --userbar-bg:     repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.045) 0 2px, transparent 2px 4px),
+                   linear-gradient(90deg, #050508 0%, #0e0e22 55%, #160a24 100%);
+  --sidebar-bg:     repeating-linear-gradient(0deg, rgba(255, 0, 144, 0.03) 0 2px, transparent 2px 4px),
+                   linear-gradient(180deg, #0c0c1c 0%, #050508 100%);
+  --panel-bg:       repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.025) 0 2px, transparent 2px 4px),
+                   linear-gradient(180deg, rgba(10, 10, 24, 0.96) 0%, rgba(4, 4, 12, 0.97) 100%);
+  --card-bg:        #0e0e1c;
+  --card-border:    rgba(0, 229, 255, 0.35);
+  --card-shadow:    0 0 0 1px rgba(232, 0, 106, 0.12), 0 8px 22px rgba(0, 0, 0, 0.8), 0 0 18px rgba(0, 229, 255, 0.08);
+  --dialog-bg:      linear-gradient(180deg, #0d0d20 0%, #050510 100%);
+  --banner-bg:      linear-gradient(110deg, #141422 0%, #2a0535 55%, #0e0e1c 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(255, 0, 144, 0.55) 20%, rgba(0, 229, 255, 0.55) 80%, transparent);
+  --map-shell-bg:   linear-gradient(180deg, #0a0a18 0%, #040408 100%);
+
+  --chrome-border:  rgba(232, 0, 106, 0.50);
+  --chrome-shadow:  0 2px 20px rgba(255, 0, 144, 0.18);
+  --chrome-blur:    blur(8px);
+
+  --ub-slot-bg:     #141422;
+  --ub-slot-hover:  rgba(0, 229, 255, 0.12);
+  --ub-slot-radius: 2px;
+  --xp-bg:          linear-gradient(90deg, #e8006a, #ff0090, #00e5ff);
+
+  --tab-hover-bg:     rgba(232, 0, 106, 0.10);
+  --tab-btn-radius:   0px;
+  --tab-active-bg:    linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(232, 0, 106, 0.10) 100%);
+  --tab-active-color: #00e5ff;
+  --tab-active-shadow: 0 0 16px rgba(0, 229, 255, 0.35), inset 0 0 12px rgba(0, 229, 255, 0.12);
+
+  --btn-primary-bg:   linear-gradient(90deg, #e8006a 0%, #ff0090 100%);
+  --btn-primary-text: #ffffff;
+}
+
+/* Cyber extras: neon name glow */
+[data-theme="cyber"] .ub-ruler-name,
+[data-theme="cyber"] .ub-nation-name {
+  text-shadow: 0 0 8px rgba(255, 0, 144, 0.7);
+}
+[data-theme="cyber"] h1,
+[data-theme="cyber"] h2,
+[data-theme="cyber"] h3 {
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+}
