@@ -244,33 +244,38 @@ cost = nextTechLevel × (land / 100) × (infra / 100) × (population / 1000)
 
 ## 5. Citizen Jobs — Income
 
-Citizens are assigned jobs based on what buildings your nation has built. Their income depends on the tier of the building.
+**Every one of the 117 building types** (37 improvements, 41 projects, 39 wonders) creates specific jobs for your citizens. Jobs only appear for buildings your nation owns.
 
-**Income ranges by tier:**
+Jobs come in two levels (entry = level 1, management = level 2) across three tiers, with income based on building tier:
 
-| Tier | Building type | Income range (base) | Level 2 bonus |
+| Tier | Building Type | Base Income Range (annual) | Level 2 Bonus (annual) |
 |---|---|---|---|
 | 1 | Improvements | $25,000 – $50,000 | +$5,000 |
 | 2 | Projects | $75,000 – $100,000 | +$10,000 |
 | 3 | Wonders | $125,000 – $200,000 | +$15,000 |
 
-Level 2 is the management position for each building (e.g. Farm Manager vs Farmer).
-
 **Income modifier** applied to every citizen's base income:
 
 ```
 literacyMod  =  literacy × 0.01
-techMod      =  nationTech × 0.001
-happinessMod = (happiness − 50) × 0.005
-crimeMod     = −max(0, crime − 30) × 0.01
-diseaseMod   = −max(0, disease − 10) × 0.01
+techMod      =  effectiveTech × 0.001
+happinessMod =  (happiness − 50) × 0.005
+crimeMod     =  −max(0, crime − 20) × 0.01
+diseaseMod   =  −max(0, disease − 10) × 0.01
+govGdpMod    =  government.bonuses?.gdp || 0
+relGdpMod    =  religion.bonuses?.gdp || 0
+laborLawsMod =  nation.edictEffects?.laborLawsModifier || 0
 
-totalModifier = literacyMod + techMod + happinessMod + crimeMod + diseaseMod
+totalModifier = literacyMod + techMod + happinessMod + crimeMod + diseaseMod + govGdpMod + relGdpMod + laborLawsMod
 totalModifier = clamp(totalModifier, −0.9, +2.0)
 
 finalIncome = floor( baseIncome × (1 + totalModifier) )
 finalIncome = max(1000, finalIncome)    ← $1,000 minimum floor
 ```
+
+**Tax multiplier:** Tier 2+ jobs from Senior workers (if Senior labor laws active) have taxMultiplier = 0.5 (half taxable income). Otherwise 1.0.
+
+**Taxable wages** = Σ(job.totalIncome × job.taxMultiplier) across all job buckets.
 
 ---
 
@@ -278,17 +283,22 @@ finalIncome = max(1000, finalIncome)    ← $1,000 minimum floor
 
 ```
 unemploymentRate = 0.05  (5% base)
-                 + max(0, (40 − happiness)) × 0.002   ← +0.2% per point below 40 happiness
-                 + max(0, (crime − 30)) × 0.001        ← +0.1% per point above 30 crime
+                 + max(0, (50 − happiness)) × 0.002   ← +0.2% per point below 50 happiness
+                 + max(0, (crime − 20)) × 0.001        ← +0.1% per point above 20 crime
 
-unemploymentRate = min(0.90, unemploymentRate)
+unemploymentRate = clamp(unemploymentRate, 0.01, 0.50)
 ```
 
-**Job demand cap per job type:**
+**Job demand per building type:**
 ```
-capPerJobType = max(20, 75 − (totalBuildings − 1) × 4)
+capPerBuilding = basePercentage × count
+effectiveCap   = max(capPerBuilding × 0.2, capPerBuilding × 0.75)
 ```
-With 1 building: cap is 75%. Each additional building reduces it by 4 points, minimum 20%.
+Where `basePercentage` comes from JOB_DEFINITIONS (e.g., farm = 4%, hospital = 3%).
+
+Each building creates 2 job roles (level 1 and level 2) with their own literacy requirements and base percentage splits within the building's cap.
+
+Demand is filled from literacy pools (none/primary/secondary/higher) in descending order of literacy. Higher literacy workers can fill lower-literacy jobs.
 
 ---
 
@@ -466,87 +476,116 @@ Currency conversion between different currencies uses the World Bank exchange ra
 
 ## 13. Population
 
-Population is recalculated every turn.
+Population is recalculated every turn using a build-based formula with multiplicative factors.
 
+**Core build formula:**
 ```
-effectiveTech  = nation.tech + sharedTechnology
-techMultiplier = 1 + (effectiveTech × 0.1)
-ageFactor      = max(1, nationAgeDays / 30)
+C = (INITIAL_POPULATION / AGE_FACTOR_AT_FOUNDING) / (INITIAL_LAND^LAND_EXP × INITIAL_INFRA^INFRA_EXP × (1 + 0/TECH_DIVISOR) × initScale)
 
-basePop        = floor(land × infra × ageFactor)
-pop            = floor(basePop × techMultiplier)
-```
+where initScale = clamp(1 + SCALE_PER_DECADE × log10(INITIAL_POPULATION / 100000), 1, SCALE_CAP)
 
-Then apply growth multipliers on top of `pop`:
-
-```
-growthMultiplier = 1.0
-  + 0.10  (if Automobiles bonus active)
-  + 0.15  (if Basic Needs bonus active)
-  × populationEfficiency  (from happiness, see §21)
-
-finalPopulation = floor(pop × growthMultiplier)
-                - temporaryPopulationReductions (from military drafts)
+fullBuild = C × land^LAND_EXP × infra^INFRA_EXP × (1 + effectiveTech / TECH_DIVISOR) × scale
+scale     = clamp(1 + SCALE_PER_DECADE × log10(prevPop / 100000), 1, SCALE_CAP)
+effectiveTech = nation.tech + sharedTechnology
 ```
 
-**What this means in plain English:**
-- Tech 0 → population is just `land × infra × ageFactor` with no extra multiplier beyond ×1.
-- Tech 10 → techMultiplier = 2.0, so population doubles vs tech 0.
-- A brand-new nation has ageFactor = 1. After 30 real days ageFactor = 2 (doubles again). There is no cap.
-- Higher happiness raises populationEfficiency above 1.0, boosting population further.
+**Age factor:**
+```
+ageFactor(days) = AGE_FACTOR_AT_FOUNDING + AGE_CUT_PER_DAY × days          (days ≤ AGE_FULL_DAYS)
+                = 1.0 + AGE_GAIN_PER_DAY × (days - AGE_FULL_DAYS)          (days > AGE_FULL_DAYS, capped at AGE_GAIN_CAP)
+```
+
+Default values: `AGE_FACTOR_AT_FOUNDING = 0.70`, `AGE_CUT_PER_DAY = 0.01`, `AGE_FULL_DAYS = 30`, `AGE_GAIN_PER_DAY = 0.0001`, `AGE_GAIN_CAP = null` (uncapped).
+
+**Grace period (first 60 days):** All factors are neutralized to 1.0 for the first 30 days, then phase in linearly over days 30–60.
+
+**Multiplicative factors (all graced during grace period):**
+```
+fH = clamp(HAPPINESS_FACTOR.base + HAPPINESS_FACTOR.slope × happiness, ...HAPPINESS_FACTOR.clamp)
+   = clamp(0.80 + 0.004 × happiness, 0.80, 1.20)
+
+fD = clamp(DISEASE_FACTOR.base + DISEASE_FACTOR.slope × disease, ...DISEASE_FACTOR.clamp)
+   = clamp(1.0 - 0.003 × disease, 0.70, 1.15)
+
+fC = clamp(CRIME_FACTOR.base + CRIME_FACTOR.slope × crime, ...CRIME_FACTOR.clamp)
+   = clamp(1.0 - 0.002 × crime, 0.80, 1.10)
+
+fL = clamp(LITERACY_FACTOR.base + LITERACY_FACTOR.slope × literacy, ...LITERACY_FACTOR.clamp)
+   = clamp(0.85 + 0.003 × literacy, 0.85, 1.15)
+
+fFW = clamp(FOODWATER_BASE + FOODWATER_WEIGHT × foodRatio + FOODWATER_WEIGHT × waterRatio, FOODWATER_BASE, 1.0)
+    = clamp(0.70 + 0.15 × foodRatio + 0.15 × waterRatio, 0.70, 1.0)
+    (foodRatio/waterRatio = 0–1 based on production vs consumption; wonders can set to 1.0)
+
+fM = military factor based on weighted military units / prevPop:
+    weighted = Σ(militaryUnits[type] × MILITARY_WEIGHTS[type])
+    r = weighted / max(prevPop, 1)
+    if r < MILITARY_LOW (0.10): fM = 0.80 + 2.0 × r
+    else if r ≤ MILITARY_HIGH (0.45): fM = 1.0
+    else: fM = max(0.60, 1 - 0.8 × (r - 0.45))
+    clamped to [0.60, 1.0]
+    Weights: soldier=1, spy=2, tank=4, aircraft=6, missile=8, ship=10, nuke=20
+
+directProduct = product of all direct modifiers (government/religion populationGrowth, edicts birth/immigration, research growth, motions, zones, automobiles +10%, basicNeeds +15%)
+clamped to [0.25, 4.0]
+```
+
+**Final population:**
+```
+actualPop = floor( fullBuild × ageFactor × gH × gD × gC × gL × gFW × gM × gDirect - eventLossOffset )
+clamped to [POP_FLOOR (1000), POP_CEILING (1e15)]
+```
+
+Where `gX = gracedFactor(X, ageRealDays)` applies grace period phase-in.
 
 ---
 
 ## 14. Citizen Age Groups & Taxability
 
-Citizens age in real time (1 real day = 1 game day). Age groups, their real-day ranges, and whether they are taxable or military-eligible:
+Citizens are tracked in 11 aggregate age bands with deterministic progression. Age bands, their real-day ranges, and workforce/tax status:
 
-| Age Group | Real days old | Taxable | Military eligible |
-|---|---|---|---|
-| Newborn | 0–5 | No | No |
-| Infant | 5–12 | No | No |
-| Toddler | 12–20 | No | No |
-| Child | 20–35 | No | No |
-| Teen | 35–105 | Yes | Yes |
-| Young Adult | 105–175 | Yes | Yes |
-| Adult | 175–245 | Yes | Yes |
-| Middle Aged | 245–315 | Yes | Yes |
-| Older | 315–335 | Yes | Yes |
-| Senior | 335–355 | No | No |
-| Elderly | 355+ | No | No |
+| Age Group | Real days old | Workforce | Taxable | Reproductive |
+|---|---|---|---|---|
+| Newborn | 0–5 | No | No | No |
+| Infant | 5–12 | No | No | No |
+| Toddler | 12–20 | No | No | No |
+| Child | 20–35 | No | No | No |
+| Teen | 35–105 | Yes | Yes | No |
+| Young Adult | 105–175 | Yes | Yes | **Yes** |
+| Adult | 175–245 | Yes | Yes | **Yes** |
+| Middle Aged | 245–315 | Yes | Yes | **Yes** |
+| Older | 315–335 | Yes | Yes | No |
+| Senior | 335–355 | * | Half-tax* | No |
+| Elderly | 355+ | No | No | No |
+
+*Senior workforce and half-tax require "Seniors Work" research. Child workforce and full tax require "Child Labor" motion.
 
 **Base vital rates:**
-- Birth rate: 3.5% annually
-- Death rate: 1% annually
-- Migration rate: 0.5% annually
+- Birth rate: 3.5% annually (applied to reproductive cohorts only)
+- Death rate: 1% annually (age-weighted multipliers)
+- Migration: 0.5% annually (plug to match formula total)
 
-**Military penalty:** When more than **50%** of your military-eligible population is drafted, population growth is reduced by **50%**.
+**Education advancement:** Citizens advance education levels based on literacy gates:
+- Primary: literacy > 0, rate 1.0%/day
+- Secondary: literacy > 25, rate 0.5%/day  
+- Higher: literacy > 50, rate 0.2%/day
 
 ---
 
 ## 15. Literacy
 
-Literacy ranges from 0 to 200. It is calculated from your effective tech level (tech + shared tech, capped at 5,000 for the base calculation) plus building bonuses.
-
-**Base literacy from tech:**
-
-| Tech range | Formula |
-|---|---|
-| 0 – 50 | `(tech / 50) × 0.05` |
-| 51 – 1,000 | `0.05 + ((tech - 50) / 950) × 4.95` |
-| 1,001 – 2,000 | `5 + ((tech - 1,000) / 1,000) × 10` |
-| 2,001 – 3,000 | `15 + ((tech - 2,000) / 1,000) × 15` |
-| 3,001 – 4,000 | `30 + ((tech - 3,000) / 1,000) × 20` |
-| 4,001 – 5,000 | `50 + ((tech - 4,000) / 1,000) × 45` |
+Literacy ranges from 0 to 100. It is calculated from your effective tech level plus building bonuses.
 
 ```
-literacy = min(200,
-    baseLiteracy
-  + (improvementEffects.literacyBonus × 100)       ← Schools
-  + (projectEffects.universityLiteracyBonus × 100)  ← University
-  + (wonderEffects.universalEducationLiteracyBonus × 100)  ← Universal Education wonder
+literacy = min(100,
+    baseLiteracyFromTech
+  + improvementEffects.literacyBonus       ← Schools
+  + projectEffects.literacyBonus           ← Universities
+  + wonderEffects.literacyBonus            ← Universal Education wonder
 )
 ```
+
+Base literacy from tech uses a piecewise function capped at 100.
 
 ---
 
@@ -2419,7 +2458,7 @@ Tokens are purchased with real money. The bundles and what you receive:
 totalReceived = qty + bundleFree + max(0, floor((lifetimeBefore + qty) / 4) − floor(lifetimeBefore / 4) − bundleBaseFree)
 ```
 
-Gold subscription grants **+3 tokens/month** and **+30 days elite status/month**. Silver subscription grants **+1 token/month**. These never count toward the lifetime purchased counter.
+Gold subscription grants **+6 tokens/month** and **+30 days elite status/month**. Silver subscription grants **+2 tokens/month**. These never count toward the lifetime purchased counter.
 
 ### What 1 token buys (22 actions)
 
