@@ -332,6 +332,9 @@ var result = await gdApi("setDiceCount", { tableId: gdModalState.tableId, diceCo
   async setDiceStyle(diceStyle) {
     gdModalState.diceStyle = diceStyle;
     if (window.GamblerDiceModalRender) window.GamblerDiceModalRender();
+    if (window.command) {
+      await window.command("settings", { group: "ui", key: "diceStyle", value: diceStyle });
+    }
     return { ok: true };
   },
   async getBetMenu(dieSize, diceCount) {

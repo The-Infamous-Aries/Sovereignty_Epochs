@@ -1,0 +1,237 @@
+/* ════════════════════════════════════════════════════════════════════════
+   ADMIN TAB
+   ════════════════════════════════════════════════════════════════════════ */
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.admin-card-wide {
+  grid-column: 1 / -1;
+}
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.admin-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--raised);
+  border-bottom: 1px solid var(--border);
+}
+.admin-card-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-card-header .admin-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #14261c;
+  font-weight: 700;
+}
+.admin-table-wrap {
+  padding: 12px 16px;
+  overflow-x: auto;
+}
+.admin-loading {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 20px;
+  text-align: center;
+}
+.admin-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(0,0,0,0.2);
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.admin-badge.admin-type-bug { background: rgba(242,166,160,0.2); color: var(--danger); }
+.admin-badge.admin-type-issue { background: rgba(255,183,77,0.2); color: #fbbf24; }
+.admin-badge.admin-type-balance { background: rgba(166,211,178,0.2); color: var(--accent); }
+.admin-badge.admin-type-suggestion { background: rgba(137,197,247,0.2); color: #8cc7f7; }
+.admin-badge.admin-status-open { background: rgba(242,166,160,0.2); color: var(--danger); }
+.admin-badge.admin-status-resolved { background: rgba(166,211,178,0.2); color: var(--accent); }
+.admin-badge.admin-mod-warn { background: rgba(255,183,77,0.2); color: #fbbf24; }
+.admin-badge.admin-mod-suspend { background: rgba(242,166,160,0.2); color: var(--danger); }
+.admin-badge.admin-mod-ban { background: rgba(120,60,60,0.3); color: #d4a0a0; }
+
+.admin-report-row,
+.admin-error-row,
+.admin-query-row,
+.admin-mod-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.admin-report-row:last-child,
+.admin-error-row:last-child,
+.admin-query-row:last-child,
+.admin-mod-row:last-child {
+  border-bottom: none;
+}
+.admin-report-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-report-info strong {
+  color: var(--text);
+}
+.admin-report-meta {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.admin-bug-url {
+  color: var(--accent);
+  font-size: 10px;
+  word-break: break-all;
+  margin-top: 4px;
+}
+.admin-error-message {
+  font-weight: 700;
+  color: var(--danger);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+}
+.admin-error-meta {
+  color: var(--muted);
+  font-size: 10px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-query-text {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.admin-query-meta {
+  color: var(--muted);
+  font-size: 10px;
+  display: flex;
+  gap: 10px;
+}
+.admin-mod-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-mod-info strong {
+  color: var(--text);
+}
+.admin-mod-meta {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Moderation form */
+.admin-moderation-form {
+  padding: 12px 16px;
+  background: var(--raised);
+  border-top: 1px solid var(--border);
+}
+.admin-form-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.admin-moderation-history {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.admin-moderation-history h3 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Actions bar */
+.admin-actions-bar {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+/* Media queries */
+@media (max-width: 900px) {
+  .admin-grid { grid-template-columns: 1fr; }
+  .admin-card-wide { grid-column: 1; }
+  .admin-form-row { flex-direction: column; align-items: stretch; }
+  .admin-form-row > * { width: 100%; }
+}
+
+/* Sub-tab navigation */
+.admin-subtab-nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  background: var(--raised);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.admin-subtab-btn {
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s;
+}
+.admin-subtab-btn:hover { background: var(--raised); color: var(--text); }
+.admin-subtab-btn.active { background: var(--accent); color: #14261c; border-color: var(--accent); }
+.admin-tab-content { padding: 0 16px 16px; }
+.admin-overview .admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+.admin-stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.admin-stat-value { font-size: 22px; font-weight: 700; color: var(--text); margin-top: 4px; }
+.sandbox-textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; resize: vertical; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.sandbox-diff { margin-top: 12px; font-family: ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; }
+.admin-sandbox-warning { color: var(--warning, #fbbf24); margin-bottom: 12px; }
+.admin-sandbox { padding: 12px 16px; }

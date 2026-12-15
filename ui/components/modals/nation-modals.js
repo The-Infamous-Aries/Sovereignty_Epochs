@@ -110,11 +110,17 @@ var flagPreview = flagImg
 function flagDesignerModalContent(state) {
 var n = state.nation;
 var currentFlag = n.flag;
+var eliteActive = !!(state.market && state.market.elite && state.market.elite.active);
+var designLock = eliteActive ? '' : `<div class="modal-section">
+      <p class="muted">🔒 Saving a <strong>designed</strong> flag requires active Elite. Uploading a flag image is free for everyone.</p>
+      <button type="button" class="primary" onclick="window.openEliteMarket&&window.openEliteMarket()">Get Elite</button>
+    </div>`;
 
   return `<form method="dialog" id="flag-designer-modal-form">
     <div class="modal-eyebrow">Flag Designer</div>
     <h2 id="nation-dialog-title">Design Your Flag</h2>
     <p class="muted">Create a custom flag using patterns, symbols, and colors. You can also upload your own image.</p>
+    ${designLock}
 
     <div class="modal-section flag-designer-container">
       <h3>Flag Designer</h3>
@@ -307,11 +313,17 @@ var flagPreview = flagImg
 function flagDesignerModalContent(state) {
 var n = state.nation;
 var currentFlag = n.flag;
+var eliteActive = !!(state.market && state.market.elite && state.market.elite.active);
+var designLock = eliteActive ? '' : `<div class="modal-section">
+      <p class="muted">🔒 Saving a <strong>designed</strong> flag requires active Elite. Uploading a flag image is free for everyone.</p>
+      <button type="button" class="primary" onclick="window.openEliteMarket&&window.openEliteMarket()">Get Elite</button>
+    </div>`;
 
   return `<form method="dialog" id="flag-designer-modal-form">
     <div class="modal-eyebrow">Flag Designer</div>
     <h2 id="nation-dialog-title">Design Your Flag</h2>
     <p class="muted">Create a custom flag using patterns, symbols, and colors. You can also upload your own image.</p>
+    ${designLock}
 
     <div class="modal-section flag-designer-container">
       <h3>Flag Designer</h3>

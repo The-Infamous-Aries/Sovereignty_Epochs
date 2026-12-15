@@ -1163,10 +1163,18 @@ var r = 0, g = 0, b = 0;
      */
     getFlagData() {
         if (this.currentFlag.uploadedImage) {
-            // Convert canvas to data URL for uploaded images
+            // Encode as a compact JPEG (PNG data URLs routinely exceed the
+            // server request body limit and fail the save with a 400).
+            var outCanvas = document.createElement('canvas');
+            outCanvas.width = this.previewCanvas.width;
+            outCanvas.height = this.previewCanvas.height;
+            var outCtx = outCanvas.getContext('2d');
+            outCtx.fillStyle = '#ffffff';
+            outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+            outCtx.drawImage(this.currentFlag.uploadedImage, 0, 0, outCanvas.width, outCanvas.height);
             return {
                 type: 'uploaded',
-                data: this.previewCanvas.toDataURL('image/png')
+                data: outCanvas.toDataURL('image/jpeg', 0.82)
             };
         } else {
             // Return flag configuration
