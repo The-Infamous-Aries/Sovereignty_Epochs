@@ -1,5 +1,6 @@
 "use strict";
 const { saveAccount, saveNation } = require("../core/data-persistence");
+const { EliteSystemInstance } = require("../systems/Market/elite-system.js");
 const own = (object, key) =>
   typeof key === "string" && Object.hasOwn(object, key);
 function check(condition, message) {
@@ -274,12 +275,20 @@ class NationManager {
     check(type === "uploaded" || type === "designed", "Unknown flag type");
     if (type === "uploaded") {
       check(flagData && typeof flagData === "string", "Flag data required");
+      check(
+        flagData.startsWith("data:image/") && flagData.length <= 400_000,
+        "Flag image must be a data URL under 400KB",
+      );
       check(name && typeof name === "string", "Flag name required");
       n.flag = { type: "uploaded", data: flagData, name };
       world.refresh(r);
       return;
     }
-    const stripeCount = data.stripeCount || 1;
+     const accountId = r.nation.playerId || r.nation.id;
+     const account = world.state.accounts && world.state.accounts[accountId];
+     const elite = account ? account.elite : null;
+     check(EliteSystemInstance.isActive(elite, Date.now()), 'Elite required to save a designed flag');
+     const stripeCount = data.stripeCount || 1;
     const stripeOrientation = data.stripeOrientation || "horizontal";
       const colorOr = (v, fallback) =>
         typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;

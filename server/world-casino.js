@@ -5,6 +5,29 @@ function check(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// Canonical casino appearance settings live on player.settings.ui (the same
+// store the "settings" command writes and the client renders from).
+// nation.settings.ui is only a legacy mirror for the /api/fortune path in
+// server.js, which historically received just the nation object.
+function uiSettings(r) {
+  const player = (r && r.player) || {};
+  player.settings = player.settings || {};
+  player.settings.ui = player.settings.ui || {};
+  return player.settings.ui;
+}
+function mirrorUiSettings(r) {
+  const n = r && r.nation;
+  if (!n) return;
+  n.settings = n.settings || {};
+  n.settings.ui = Object.assign({}, n.settings.ui || {}, uiSettings(r));
+}
+function readUiSetting(r, key, fallback) {
+  const fromPlayer = r && r.player && r.player.settings && r.player.settings.ui ? r.player.settings.ui[key] : undefined;
+  if (fromPlayer !== undefined) return fromPlayer;
+  const fromNation = r && r.nation && r.nation.settings && r.nation.settings.ui ? r.nation.settings.ui[key] : undefined;
+  return fromNation !== undefined ? fromNation : fallback;
+}
+
 /**
  * Aggregate per-game casino stats into nation's statistics object
  * @param {Object} casino - CasinoClass instance
@@ -41,12 +64,10 @@ class CasinoManager {
 
   casinoSetCardSet(r, cardSet) {
     const world = this.world;
-    const n = r.nation;
     const validSets = ['artistic', 'classic', 'dark', 'light', 'off-white', 'white-red'];
     if (!validSets.includes(cardSet)) throw new Error('Invalid card set');
-    n.settings = n.settings || {};
-    n.settings.ui = n.settings.ui || {};
-    n.settings.ui.cardSet = cardSet;
+    uiSettings(r).cardSet = cardSet;
+    mirrorUiSettings(r);
     world.refresh(r);
     return { ok: true, cardSet };
   }
@@ -499,7 +520,7 @@ class CasinoManager {
     if (!table) {
       table = bjSys.getPublicTable();
     }
-    const cardSet = n.settings && n.settings.ui ? n.settings.ui.cardSet : 'white-red';
+    const cardSet = readUiSetting(r, 'cardSet', 'white-red');
     const state = bjSys.getTableState(table, cardSet);
     let seatIndex = -1;
     for (let i = 0; i < table.seats.length; i++) {
@@ -581,7 +602,7 @@ class CasinoManager {
     });
     gdSys.joinTable(table, 0, n.id, r.player.playerId);
     world.refresh(r);
-    return { ok: true, tableId: table.tableId, table: gdSys.getTableState(table, n.settings?.ui?.cardSet) };
+    return { ok: true, tableId: table.tableId, table: gdSys.getTableState(table, readUiSetting(r, 'diceType', 'white')) };
   }
 
   casinoDiceJoinTable(r, tableId, seatIndex) {
@@ -761,10 +782,11 @@ class CasinoManager {
     if (!table) {
       table = gdSys.getPublicTable();
     }
-    const diceSet = n.settings && n.settings.ui ? n.settings.ui.diceSet : 'red';
-    const diceColor = n.settings && n.settings.ui ? n.settings.ui.diceColor : 'red';
-    const diceStyle = n.settings && n.settings.ui ? n.settings.ui.diceStyle : 'numbers';
-    const state = gdSys.getTableState(table, { diceSet, diceColor, diceStyle });
+    const diceType = readUiSetting(r, 'diceType', 'red');
+    const diceStyleRaw = readUiSetting(r, 'diceStyle', 'digits');
+    const diceStyle = diceStyleRaw === 'numbers' ? 'digits' : diceStyleRaw;
+    const state = gdSys.getTableState(table, diceType);
+    if (state) { state.diceType = diceType; state.diceStyle = diceStyle; }
     return { ok: true, table: state };
   }
 
@@ -809,21 +831,18 @@ class CasinoManager {
     return { ok: false, reason: 'Cannot reset table while bets are pending' };
   }
 
-  casinoSetDiceSettings(r, diceSet, diceColor, diceStyle) {
+  casinoSetDiceSettings(r, diceType, diceStyle) {
     const world = this.world;
-    const n = r.nation;
-    const validSets = ['red', 'blue', 'green', 'gold', 'silver', 'obsidian'];
-    const validStyles = ['numbers', 'dots'];
-    if (diceSet && !validSets.includes(diceSet)) throw new Error('Invalid dice set');
-    if (diceColor && !validSets.includes(diceColor)) throw new Error('Invalid dice color');
+    const validTypes = ['white', 'black', 'blue', 'green', 'purple', 'red', 'yellow'];
+    const validStyles = ['dots', 'digits'];
+    if (diceType && !validTypes.includes(diceType)) throw new Error('Invalid dice type');
     if (diceStyle && !validStyles.includes(diceStyle)) throw new Error('Invalid dice style');
-    n.settings = n.settings || {};
-    n.settings.ui = n.settings.ui || {};
-    if (diceSet) n.settings.ui.diceSet = diceSet;
-    if (diceColor) n.settings.ui.diceColor = diceColor;
-    if (diceStyle) n.settings.ui.diceStyle = diceStyle;
+    const ui = uiSettings(r);
+    if (diceType) ui.diceType = diceType;
+    if (diceStyle) ui.diceStyle = diceStyle;
+    mirrorUiSettings(r);
     world.refresh(r);
-    return { ok: true, diceSet: n.settings.ui.diceSet, diceColor: n.settings.ui.diceColor, diceStyle: n.settings.ui.diceStyle };
+    return { ok: true, diceType: ui.diceType, diceStyle: ui.diceStyle };
   }
 }
 

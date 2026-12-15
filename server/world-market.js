@@ -682,7 +682,7 @@ class MarketManager {
       account.elite.cosmeticPrefs = {};
     }
     // Validate and apply each recognised cosmetic field
-    const allowed = ["nameFont", "nameColor", "chatColor", "theme", "militaryIcons", "rulerImage", "flag"];
+    const allowed = ["nameFont", "nameColor", "chatColor", "theme", "militaryIcons", "rulerImage"];
     for (const key of allowed) {
       if (Object.prototype.hasOwnProperty.call(prefs, key)) {
         if (key === "theme") {

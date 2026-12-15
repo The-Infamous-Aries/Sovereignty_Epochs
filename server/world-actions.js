@@ -535,8 +535,15 @@ class ActionDispatcher {
         return world.casinoMgr.casinoDiceResetTable(r, tableId);
       }
       case "casinoSetDiceSettings": {
-        const { diceSet, diceColor, diceStyle } = data;
-        return world.casinoMgr.casinoSetDiceSettings(r, diceSet, diceColor, diceStyle);
+        // Canonical keys are diceType/diceStyle (ui settings). Legacy callers
+        // sent diceSet/diceColor ∈ {red,blue,green,gold,silver,obsidian};
+        // gold/silver/obsidian map to the nearest Dice asset color.
+        const legacyDiceColor = { gold: 'yellow', silver: 'white', obsidian: 'black' };
+        let diceType = data.diceType || data.diceColor || data.diceSet;
+        if (diceType && legacyDiceColor[diceType]) diceType = legacyDiceColor[diceType];
+        let diceStyle = data.diceStyle;
+        if (diceStyle === 'numbers') diceStyle = 'digits';
+        return world.casinoMgr.casinoSetDiceSettings(r, diceType, diceStyle);
       }
       case "allianceCreate":
       case "allianceApply":
@@ -584,20 +591,27 @@ class ActionDispatcher {
       case "message":
         world.chatMgr.sendMessage(r, data);
         break;
-      case "settings": {
-        const { group, key } = data;
-        let value = data.value;
-        const UI_KEYS = new Set([
+       case "settings": {
+         const { group, key } = data;
+         let value = data.value;
+         try {
+           const { ensureSettingsDefaults } = require('../entities/Player');
+           ensureSettingsDefaults(r.player);
+         } catch (e) {}
+         const UI_KEYS = new Set([
           'musicEnabled', 'musicVolume', 'theme', 'textSize', 'reduceMotion',
-          'flagImage', 'nationalFood', 'nationalWater', 'nationalPet'
+          'nameFont', 'nameColor', 'nameColorAccent', 'diceType', 'diceStyle', 'cardSet'
         ]);
-        const CUSTOM_IMAGE_KEYS = new Set([
-          'flagImage', 'militaryUnits', 'nationalFood', 'nationalWater', 'nationalPet'
-        ]);
-        const INVENTORY_KEYS = new Set(['reverseTierOrder']);
+        const TEXT_SIZES = new Set(['small', 'normal', 'large', 'larger']);
+        const NAME_FONTS = new Set(['system', 'serif', 'monospace', 'cursive', 'fantasy', 'times', 'arial', 'verdana', 'trebuchet', 'gotham', 'palatino', 'garamond']);
+        const DICE_TYPES = new Set(['white', 'black', 'blue', 'green', 'purple', 'red', 'yellow']);
+        const DICE_STYLES = new Set(['dots', 'digits']);
+        const CARD_SETS = new Set(['artistic', 'classic', 'dark', 'light', 'off-white', 'white-red']);
+        const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+        const INVENTORY_KEYS = new Set(['reverseTierOrder', 'categoryOrder']);
 
         check(
-          ['notifications', 'privacy', 'ui', 'customImages', 'inventory'].includes(group),
+          ['notifications', 'privacy', 'ui', 'inventory'].includes(group),
           'Invalid setting group'
         );
 
@@ -608,6 +622,7 @@ class ActionDispatcher {
             own(r.player.settings[group], key),
             'Invalid setting key'
           );
+          check(typeof value === 'boolean', 'Invalid boolean setting');
         } else if (group === 'ui') {
           check(UI_KEYS.has(key), 'Invalid setting key');
           if (key === 'musicVolume') {
@@ -615,6 +630,27 @@ class ActionDispatcher {
               Number.isInteger(value) && value >= 0 && value <= 100,
               'musicVolume must be an integer 0–100'
             );
+          }
+          if (key === 'textSize') {
+            check(TEXT_SIZES.has(value), 'Invalid textSize');
+          }
+          if (key === 'nameColor' || key === 'nameColorAccent') {
+            check(typeof value === 'string' && COLOR_RE.test(value), 'Invalid color');
+          }
+          if (key === 'nameFont') {
+            check(NAME_FONTS.has(value), 'Invalid nameFont');
+          }
+          if (key === 'musicEnabled' || key === 'reduceMotion') {
+            check(typeof value === 'boolean', 'Invalid boolean setting');
+          }
+          if (key === 'diceType') {
+            check(DICE_TYPES.has(value), 'Invalid diceType');
+          }
+          if (key === 'diceStyle') {
+            check(DICE_STYLES.has(value), 'Invalid diceStyle');
+          }
+          if (key === 'cardSet') {
+            check(CARD_SETS.has(value), 'Invalid cardSet');
           }
           if (key === 'theme') {
             // Theme registry is the single source of truth. Elite themes
@@ -630,20 +666,27 @@ class ActionDispatcher {
             check(verdict.ok, verdict.error || 'Invalid theme');
             value = verdict.key;
           }
-        } else if (group === 'customImages') {
-          check(CUSTOM_IMAGE_KEYS.has(key), 'Invalid setting key');
         } else if (group === 'inventory') {
           check(INVENTORY_KEYS.has(key), 'Invalid setting key');
+          if (key === 'reverseTierOrder') {
+            check(typeof value === 'boolean', 'Invalid boolean setting');
+          }
+          if (key === 'categoryOrder') {
+            check(value && typeof value === 'object' && !Array.isArray(value), 'categoryOrder must be an object');
+            const categoryEntries = Object.entries(value);
+            check(categoryEntries.length <= 32, 'categoryOrder has too many categories');
+            for (const [cat, ids] of categoryEntries) {
+              check(typeof cat === 'string' && cat.length > 0 && cat.length <= 64, 'Invalid categoryOrder category');
+              check(Array.isArray(ids) && ids.length <= 512, 'categoryOrder values must be arrays of item ids');
+              check(ids.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 128), 'Invalid categoryOrder item id');
+            }
+          }
         }
 
         // Route to correct location
         if (group === 'inventory') {
           r.player.settings.inventoryLayout = r.player.settings.inventoryLayout || {};
           r.player.settings.inventoryLayout[key] = value;
-        } else if (group === 'customImages') {
-          // customImages keys are stored on player.settings.customImages
-          r.player.settings.customImages = r.player.settings.customImages || {};
-          r.player.settings.customImages[key] = value;
         } else {
           r.player.settings[group] = r.player.settings[group] || {};
           r.player.settings[group][key] = value;

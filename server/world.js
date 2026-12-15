@@ -455,7 +455,20 @@ class World {
     } finally {
       fs.closeSync(fd);
     }
-    fs.renameSync(tmp, this.file);
+    // On Windows the rename can transiently fail with EPERM/EBUSY while the
+    // target is briefly locked (editor/antivirus); retry a few times instead
+    // of failing the whole transaction.
+    let renames = 0;
+    for (;;) {
+      try {
+        fs.renameSync(tmp, this.file);
+        break;
+      } catch (err) {
+        renames++;
+        if (renames >= 5 || !["EPERM", "EBUSY", "EACCES"].includes(err.code)) throw err;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
+      }
+    }
   }
   transact(fn) {
     const previous = this.snapshot();

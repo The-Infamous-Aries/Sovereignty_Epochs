@@ -50,7 +50,6 @@ function eliteEntry(account, now) {
           militaryIcons: { ...(served.militaryIcons || {}) },
           iconCount: Object.keys(served.militaryIcons || {}).length,
           rulerImage: served.rulerImage ?? null,
-          flag: served.flag ?? null,
         }
       : null,
     // Public tenure (Req 7.7): "1 year 2 months" style label.
