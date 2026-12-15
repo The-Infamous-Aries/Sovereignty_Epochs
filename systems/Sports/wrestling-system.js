@@ -1527,7 +1527,8 @@ var wrestler = {
             rivalries: [],
         };
 
-nation.money -= wrestler.salary;
+        var wrestlerId = playerId;
+        nation.money -= wrestler.salary;
         promotion.roster[wrestlerId] = true;
         this.wrestlers.set(wrestlerId, wrestler);
         
