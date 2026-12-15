@@ -1,0 +1,179 @@
+/**
+ * arctic.css — Arctic (Elite theme)
+ * Sovereignty Epochs Theme System
+ *
+ * Frosted ice white and glacier blue. Bright frosted-glass
+ * panels, crisp pale borders, soft frozen radii.
+ * Applied via [data-theme="arctic"] (core/theme-registry.js).
+ */
+
+[data-theme="arctic"] {
+  color-scheme: light;
+
+  /* ═══ game.css system (A) ═══ */
+  --bg:       #f0f6fe;
+  --surface:  #ffffff;
+  --raised:   #e8f2fd;
+  --border:   #c8dff0;
+  --text:     #0c1e38;
+  --muted:    #6090b0;
+  --accent:   #0ea5e9;
+  --gold:     #7fb3d9;
+  --danger:   #dc2626;
+  --radius:   12px;
+
+  /* ═══ components.css / theme-variables system (B) ═══ */
+  --bg-primary:     #f0f6fe;
+  --bg-secondary:   #ffffff;
+  --bg-tertiary:    #e8f2fd;
+  --bg-quaternary:  #daeaf8;
+  --bg-overlay:     rgba(10, 40, 80, 0.60);
+  --bg-glass:       rgba(240, 248, 255, 0.94);
+  --bg-glass-hover: rgba(240, 248, 255, 0.99);
+
+  --text-primary:   #0c1e38;
+  --text-secondary: #2a5070;
+  --text-tertiary:  #6090b0;
+  --text-inverse:   #f0f6fe;
+  --text-accent:    #0284c7;
+  --text-muted:     #b0cce0;
+
+  --primary-color:   #0ea5e9;
+  --primary-hover:   #0284c7;
+  --primary-light:   rgba(14, 165, 233, 0.10);
+  --secondary-color: #38bdf8;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #0284c7;
+  --accent-hover:    #0369a1;
+  --success-color:   #059669;
+  --success-light:   rgba(5, 150, 105, 0.10);
+  --warning-color:   #d97706;
+  --warning-light:   rgba(217, 119, 6, 0.10);
+  --error-color:     #dc2626;
+  --error-light:     rgba(220, 38, 38, 0.10);
+  --info-color:      #0ea5e9;
+  --info-light:      rgba(14, 165, 233, 0.10);
+
+  --border-color:   #c8dff0;
+  --border-light:   #daeaf8;
+  --border-hover:   #a0c8e8;
+  --border-focus:   #0ea5e9;
+  --border-accent:  rgba(2, 132, 199, 0.30);
+
+  --hover-bg:   rgba(14, 165, 233, 0.06);
+  --active-bg:  rgba(14, 165, 233, 0.12);
+  --focus-ring: rgba(14, 165, 233, 0.22);
+
+  --input-bg:          #ffffff;
+  --input-border:      #b8d8ee;
+  --input-focus:       #0ea5e9;
+  --input-text:        #0c1e38;
+  --input-placeholder: #80b0cc;
+
+  --shadow-sm: 0 1px 2px  rgba(10, 40, 80, 0.08);
+  --shadow-md: 0 4px 8px  rgba(10, 40, 80, 0.12);
+  --shadow-lg: 0 10px 20px rgba(10, 40, 80, 0.14);
+  --shadow-xl: 0 20px 40px rgba(10, 40, 80, 0.18);
+
+  --nav-bg:     linear-gradient(90deg, #ffffff 0%, #e8f2fd 100%);
+  --nav-border: rgba(14, 165, 233, 0.30);
+  --nav-height: 56px;
+  --nav-text:   #0c1e38;
+
+  --menu-bg:           rgba(240, 248, 255, 0.98);
+  --menu-border:       #c8dff0;
+  --menu-hover:        rgba(14, 165, 233, 0.07);
+  --menu-active-bg:    rgba(14, 165, 233, 0.12);
+  --menu-active-color: #0284c7;
+  --menu-active-border:rgba(14, 165, 233, 0.35);
+  --menu-height: 72px;
+
+  --status-bg:    #e8f2fd;
+  --status-height: 22px;
+
+  --popup-bg:          rgba(255, 255, 255, 0.98);
+  --popup-border:      #c8dff0;
+  --popup-header-text: #0284c7;
+  --popup-height:      360px;
+
+  /* Map shell only (canvas colours untouched) */
+  --map-bg:            #d8eef8;
+  --territory-stroke:  #2a5070;
+  --water-color:       #3b82f6;
+  --land-base:         #daeaf8;
+  --terrain-plains:    #8a9fbc;
+  --terrain-forest:    #6b8fa0;
+  --terrain-hills:     #b9c8d4;
+  --terrain-mountain:  #a9b4c0;
+  --terrain-swamp:     #9db0bc;
+  --map-grid:          rgba(40, 100, 160, 0.08);
+  --map-hover:         rgba(2, 132, 199, 0.45);
+  --map-selected:      rgba(14, 165, 233, 0.55);
+  --map-control-bg:  rgba(240, 248, 255, 0.92);
+  --map-control-border:#b8d8ee;
+
+  --scrollbar-track:       rgba(14, 165, 233, 0.05);
+  --scrollbar-thumb:       rgba(14, 165, 233, 0.28);
+  --scrollbar-thumb-hover: rgba(2, 132, 199, 0.48);
+
+  /* Typography: clean system type, soft frozen radii */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                 'Helvetica Neue', Arial, sans-serif;
+  --font-head: var(--font-family);
+  --heading-transform: none;
+  --heading-letter-spacing: 0.01em;
+  --text-size-base: 1rem;
+  --text-size-sm:   0.875rem;
+  --text-size-lg:   1.125rem;
+  --text-size-xl:   1.25rem;
+  --text-size-2xl:  1.5rem;
+
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   22px;
+  --radius-full: 9999px;
+
+  --disabled-opacity: 0.45;
+
+  --name-font:              var(--font-family);
+  --name-color:             var(--text-primary);
+  --nation-color-primary:   #0ea5e9;
+  --nation-color-secondary: #0284c7;
+
+  /* ── Structural chrome tokens: frosted glass frames ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: 8px;
+  --scrollbar-size: 12px;
+
+  --body-bg:        linear-gradient(180deg, #ffffff 0%, var(--bg) 55%, #dcecf9 100%);
+  --userbar-bg:     linear-gradient(90deg, rgba(255, 255, 255, 0.94) 0%, rgba(232, 242, 253, 0.94) 100%);
+  --sidebar-bg:     linear-gradient(180deg, #ffffff 0%, #e8f2fd 100%);
+  --panel-bg:       linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(232, 242, 253, 0.96) 100%);
+  --card-bg:        #ffffff;
+  --card-border:    #c8dff0;
+  --card-shadow:    0 8px 20px rgba(10, 40, 80, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --dialog-bg:      rgba(255, 255, 255, 0.98);
+  --banner-bg:      linear-gradient(110deg, #ffffff 0%, #daeaf8 60%, #ffffff 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(14, 165, 233, 0.45) 20%, rgba(56, 189, 248, 0.40) 80%, transparent);
+  --map-shell-bg:   linear-gradient(180deg, #eaf4fd 0%, #d8eef8 100%);
+
+  --chrome-border:  rgba(14, 165, 233, 0.35);
+  --chrome-shadow:  0 2px 14px rgba(10, 40, 80, 0.10);
+  --chrome-blur:    blur(18px) saturate(1.4);
+
+  --ub-slot-bg:     #ffffff;
+  --ub-slot-hover:  rgba(14, 165, 233, 0.08);
+  --ub-slot-radius: 12px;
+  --xp-bg:          linear-gradient(90deg, #0284c7, #38bdf8);
+
+  --tab-hover-bg:     rgba(14, 165, 233, 0.07);
+  --tab-btn-radius:   8px;
+  --tab-active-bg:    rgba(14, 165, 233, 0.12);
+  --tab-active-color: #0284c7;
+  --tab-active-shadow: inset 0 0 10px rgba(14, 165, 233, 0.08);
+
+  --btn-primary-bg:   linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  --btn-primary-text: #ffffff;
+}

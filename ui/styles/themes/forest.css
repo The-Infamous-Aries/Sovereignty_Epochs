@@ -1,0 +1,183 @@
+/**
+ * forest.css — Forest (Elite theme)
+ * Sovereignty Epochs Theme System
+ *
+ * Deep green canopy, bark brown and fresh leaf. Soft organic
+ * corners, serif headings, dappled radial light.
+ * Applied via [data-theme="forest"] (core/theme-registry.js).
+ */
+
+[data-theme="forest"] {
+  color-scheme: dark;
+
+  /* ═══ game.css system (A) ═══ */
+  --bg:       #0e1f0e;
+  --surface:  #122012;
+  --raised:   #192c19;
+  --border:   #2a5a2a;
+  --text:     #e8f5e8;
+  --muted:    #88c488;
+  --accent:   #4ade80;
+  --gold:     #d4a373;
+  --danger:   #f87171;
+  --radius:   12px;
+
+  /* ═══ components.css / theme-variables system (B) ═══ */
+  --bg-primary:     #0e1f0e;
+  --bg-secondary:   #122012;
+  --bg-tertiary:    #192c19;
+  --bg-quaternary:  #213521;
+  --bg-overlay:     rgba(0, 0, 0, 0.82);
+  --bg-glass:       rgba(10, 22, 10, 0.92);
+  --bg-glass-hover: rgba(10, 22, 10, 0.97);
+
+  --text-primary:   #e8f5e8;
+  --text-secondary: #a3d9a3;
+  --text-tertiary:  #6bbf6b;
+  --text-inverse:   #0e1f0e;
+  --text-accent:    #86efac;
+  --text-muted:     #4a7a4a;
+
+  --primary-color:   #22c55e;
+  --primary-hover:   #16a34a;
+  --primary-light:   rgba(34, 197, 94, 0.14);
+  --secondary-color: #a16207;
+  --faction-color:   var(--primary-color);
+  --accent-color:    #22c55e;
+  --accent-hover:    #16a34a;
+  --success-color:   #4ade80;
+  --success-light:   rgba(74, 222, 128, 0.14);
+  --warning-color:   #facc15;
+  --warning-light:   rgba(250, 204, 21, 0.14);
+  --error-color:     #f87171;
+  --error-light:     rgba(248, 113, 113, 0.14);
+  --info-color:      #34d399;
+  --info-light:      rgba(52, 211, 153, 0.14);
+
+  --border-color:   rgba(34, 197, 94, 0.28);
+  --border-light:   rgba(34, 197, 94, 0.12);
+  --border-hover:   rgba(212, 163, 115, 0.45);
+  --border-focus:   #22c55e;
+  --border-accent:  rgba(212, 163, 115, 0.40);
+
+  --hover-bg:   rgba(34, 197, 94, 0.08);
+  --active-bg:  rgba(34, 197, 94, 0.16);
+  --focus-ring: rgba(34, 197, 94, 0.30);
+
+  --input-bg:          rgba(34, 197, 94, 0.08);
+  --input-border:      rgba(34, 197, 94, 0.30);
+  --input-focus:       #22c55e;
+  --input-text:        #e8f5e8;
+  --input-placeholder: #6bbf6b;
+
+  --shadow-sm:   0 1px 3px  rgba(0, 0, 0, 0.55);
+  --shadow-md:   0 4px 8px  rgba(10, 40, 10, 0.35);
+  --shadow-lg:   0 10px 20px rgba(10, 40, 10, 0.40);
+  --shadow-xl:   0 20px 40px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 0 20px rgba(34, 197, 94, 0.22);
+
+  --nav-bg:     linear-gradient(90deg, #071007 0%, #102010 100%);
+  --nav-border: rgba(212, 163, 115, 0.30);
+  --nav-height: 56px;
+  --nav-text:   #e8f5e8;
+
+  --menu-bg:           rgba(7, 16, 7, 0.97);
+  --menu-border:       rgba(34, 197, 94, 0.22);
+  --menu-hover:        rgba(34, 197, 94, 0.10);
+  --menu-active-bg:    rgba(34, 197, 94, 0.16);
+  --menu-active-color: #86efac;
+  --menu-active-border:rgba(74, 222, 128, 0.40);
+  --menu-height: 72px;
+
+  --status-bg:    #050d05;
+  --status-height: 22px;
+
+  --popup-bg:          rgba(8, 18, 8, 0.97);
+  --popup-border:      rgba(34, 197, 94, 0.24);
+  --popup-header-text: #86efac;
+  --popup-height:      360px;
+
+  /* Map shell only (canvas colours untouched) */
+  --map-bg:            #0a180a;
+  --territory-stroke:  rgba(212, 163, 115, 0.45);
+  --water-color:       #14532d;
+  --land-base:         #122012;
+  --terrain-plains:    #3f7a3a;
+  --terrain-forest:    #234d2a;
+  --terrain-hills:     #6b5a3a;
+  --terrain-mountain:  #374151;
+  --terrain-swamp:     #2d4a2d;
+  --map-grid:          rgba(74, 222, 128, 0.06);
+  --map-hover:         rgba(212, 163, 115, 0.50);
+  --map-selected:      rgba(74, 222, 128, 0.55);
+  --map-control-bg:    rgba(6, 16, 6, 0.88);
+  --map-control-border:rgba(34, 197, 94, 0.30);
+
+  --scrollbar-track:       rgba(34, 197, 94, 0.05);
+  --scrollbar-thumb:       rgba(34, 197, 94, 0.28);
+  --scrollbar-thumb-hover: rgba(212, 163, 115, 0.45);
+
+  /* Typography: soft serif headings, generous radii */
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                 'Helvetica Neue', Arial, sans-serif;
+  --font-head: Georgia, 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --heading-transform: none;
+  --heading-letter-spacing: 0.02em;
+  --text-size-base: 1rem;
+  --text-size-sm:   0.875rem;
+  --text-size-lg:   1.125rem;
+  --text-size-xl:   1.25rem;
+  --text-size-2xl:  1.5rem;
+
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   22px;
+  --radius-full: 9999px;
+
+  --disabled-opacity: 0.45;
+
+  --name-font:              var(--font-family);
+  --name-color:             var(--text-primary);
+  --nation-color-primary:   #22c55e;
+  --nation-color-secondary: #a16207;
+
+  /* ── Structural chrome tokens: bark-and-leaf soft frames ── */
+  --border-width: 1px;
+  --border-style: solid;
+  --input-radius: 8px;
+  --scrollbar-size: 12px;
+
+  --body-bg:        radial-gradient(ellipse at 50% -10%, #1d3a1d 0%, #0e1f0e 60%);
+  --userbar-bg:     radial-gradient(ellipse at 15% 0%, rgba(74, 222, 128, 0.14) 0%, transparent 55%),
+                   radial-gradient(ellipse at 85% 0%, rgba(212, 163, 115, 0.10) 0%, transparent 55%),
+                   linear-gradient(90deg, #071007 0%, #102010 100%);
+  --sidebar-bg:     linear-gradient(180deg, #122012 0%, #0a180a 100%);
+  --panel-bg:       radial-gradient(ellipse at 50% -5%, rgba(74, 222, 128, 0.08) 0%, transparent 50%),
+                   linear-gradient(180deg, rgba(18, 32, 18, 0.96) 0%, rgba(8, 18, 8, 0.97) 100%);
+  --card-bg:        #122012;
+  --card-border:    rgba(74, 222, 128, 0.30);
+  --card-shadow:    0 8px 20px rgba(4, 16, 4, 0.55), inset 0 1px 0 rgba(134, 239, 172, 0.08);
+  --dialog-bg:      linear-gradient(180deg, #142614 0%, #0a180a 100%);
+  --banner-bg:      linear-gradient(110deg, #192c19 0%, #2d4a1e 55%, #122012 100%);
+  --frame-grad:     linear-gradient(180deg, transparent, rgba(74, 222, 128, 0.5) 20%, rgba(212, 163, 115, 0.45) 80%, transparent);
+  --map-shell-bg:   radial-gradient(ellipse at 50% 40%, #14261a 0%, #0a180a 75%);
+
+  --chrome-border:  rgba(212, 163, 115, 0.38);
+  --chrome-shadow:  0 2px 16px rgba(4, 16, 4, 0.6);
+  --chrome-blur:    blur(12px);
+
+  --ub-slot-bg:     #192c19;
+  --ub-slot-hover:  rgba(74, 222, 128, 0.12);
+  --ub-slot-radius: 10px;
+  --xp-bg:          linear-gradient(90deg, #16a34a, #4ade80, #d4a373);
+
+  --tab-hover-bg:     rgba(34, 197, 94, 0.10);
+  --tab-btn-radius:   8px;
+  --tab-active-bg:    linear-gradient(90deg, rgba(34, 197, 94, 0.20) 0%, rgba(212, 163, 115, 0.10) 100%);
+  --tab-active-color: #86efac;
+  --tab-active-shadow: inset 0 0 12px rgba(34, 197, 94, 0.18), 0 0 12px rgba(34, 197, 94, 0.12);
+
+  --btn-primary-bg:   linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  --btn-primary-text: #f0fdf4;
+}
