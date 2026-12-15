@@ -222,6 +222,41 @@ const nations = [...world.rules.values()].map((other) => {
     snapshot.nation.zoneShares = n.zoneShares || { Industrial: 0, Residential: 0, Commercial: 0, Military: 0, Conservation: 0 };
     snapshot.nation.freeRelocation = n.freeRelocation || 0;
 
+    // Demographics & Jobs data for own nation (P1 population formula)
+    snapshot.nation.demographics = n.demographics ? {
+      ageCounts: { ...n.demographics.ageCounts },
+      educationCounts: { ...n.demographics.educationCounts },
+      version: n.demographics.version,
+      lastTurn: n.demographics.lastTurn,
+      eventLossOffset: n.demographics.eventLossOffset || 0,
+      lastStep: n.demographics.lastStep || { birthsPerDay: 0, deathsPerDay: 0, migrationPerDay: 0 }
+    } : null;
+    snapshot.nation.jobs = n.jobs ? {
+      workforce: n.jobs.workforce,
+      employed: n.jobs.employed,
+      unemployed: n.jobs.unemployed,
+      students: n.jobs.students,
+      retired: n.jobs.retired,
+      dependents: n.jobs.dependents,
+      unemploymentRate: n.jobs.unemploymentRate,
+      totalWages: n.jobs.totalWages,
+      taxableWages: n.jobs.taxableWages,
+      buckets: n.jobs.buckets
+    } : null;
+    snapshot.nation.populationGrowth = n.populationGrowth ? {
+      fullBuild: n.populationGrowth.fullBuild,
+      ageRealDays: n.populationGrowth.ageRealDays,
+      ageFactor: n.populationGrowth.ageFactor,
+      phase: n.populationGrowth.phase,
+      graceDaysLeft: n.populationGrowth.graceDaysLeft,
+      factors: n.populationGrowth.factors,
+      military: n.populationGrowth.military,
+      foodRatio: n.populationGrowth.foodRatio,
+      waterRatio: n.populationGrowth.waterRatio,
+      directSources: n.populationGrowth.directSources,
+      forecastPerDay: n.populationGrowth.forecastPerDay
+    } : null;
+
     return {
       revision: world.state.revision,
       serverTime: world.clock(),

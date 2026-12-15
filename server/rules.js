@@ -178,7 +178,7 @@ function createRules(day = 0, saved) {
     (function injectNationSystemMethods() {
       var ns = new NationSystem();
       var methodsToInject = [
-        'calculatePopulation', 'calculateLiteracy', 'calculatePollution',
+        'calculateLiteracy', 'calculatePollution',
         'calculateDisease', 'calculateCrime', 'calculateHappiness',
         'calculateEnvironment', 'calculateDerivedEffects', 'calculateEconomy',
         'calculateDailyMaintenanceCosts', 'updateMilitaryStrength',

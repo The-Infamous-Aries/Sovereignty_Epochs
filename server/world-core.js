@@ -8,6 +8,7 @@ const { syncRelations, sharedTechnology } = require("./world-diplomacy");
 const research = require("./research");
 const rankings = require("./rankings");
 const { saveAccount } = require("../core/data-persistence");
+const { calculatePopulation, stepDemographics, calculateJobs, seedDemographics, JOB_DEFINITIONS } = require("./world-demographics");
 
 class WorldCore {
   constructor(world) {
@@ -84,6 +85,8 @@ class WorldCore {
       r.player.factionKey = nationData.factionKey;
       r.player.factionJoinDate = world.clock();
       r.nation.loans = [];
+      // Initialize demographics with founding population
+      r.nation.demographics = seedDemographics(100000);
       world.casinoSystem.ensureCasino(r.nation);
       r.casino = world.casinoSystem.getCasino(r.nation);
       if (existingId) {
@@ -186,6 +189,7 @@ class WorldCore {
         return out;
       })(),
       unitUpkeep: world.unitUpkeep,
+      jobDefinitions: JOB_DEFINITIONS,
       situationDefinitions: (() => {
         const root = path.resolve(__dirname, "..", "assets", "data", "events");
         const loadSituations = (filename) => {
@@ -218,7 +222,6 @@ class WorldCore {
           }
         };
         return {
-          ...loadSituations("population-situations.js"),
           ...loadSituations("nation-situations.js"),
           ...loadSituations("military-situations.js"),
         };
@@ -384,13 +387,9 @@ class WorldCore {
         (gov.bonuses.populationGrowth || 0) +
         (rel.bonuses.populationGrowth || 0)
     );
-    n.calculatePopulation();
-    n.population = Math.floor(
-      n.population *
-        growth *
-        (1 + re.growth / 100) *
-        n.motionModifiers.population,
-    );
+    // Use new formula-based population calculation (P1)
+    const ctx = { currentTurn: this.world.state.day };
+    calculatePopulation(n, ctx);
     n.calculateEconomy();
     n.taxableIncome = Math.floor(
       n.taxableIncome *

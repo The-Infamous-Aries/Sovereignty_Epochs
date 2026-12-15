@@ -48,6 +48,7 @@ const KenoSystem = require("../systems/Casino/keno-system.js");
 const ScratchOffSystem = require("../systems/Casino/scratch-off-system.js");
 const BlackjackSystem = require("../systems/Casino/cards/blackjack-system.js");
 const GamblerDiceSystem = require("../systems/Casino/dice/gambler-dice-system.js");
+const { stepDemographics, calculateJobs } = require("./world-demographics");
 const { AIManager } = require("./ai-manager.js");
 const { HivemindManager } = require("./hivemind-manager.js");
 const { EQUIPMENT_WORLD_BANK_PRICES } = require("../assets/data/equipment/chests.js");
@@ -1372,6 +1373,12 @@ class World {
     relicSystem.applyBoosts(n, r.player);
     n.processTemporaryEffects();
     this.refresh(r);
+    // Step demographics: age cohorts, births/deaths, job allocation (P1)
+    if (n.demographics) {
+      const ctx = { currentTurn: this.state.turn, population: n.population };
+      stepDemographics(n, ctx);
+      calculateJobs(n);
+    }
     if (n.motionModifiers.techSharing) {
       const sharing = n.motionModifiers.techSharing;
       n.tech += Math.max(
