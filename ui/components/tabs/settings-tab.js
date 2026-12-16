@@ -54,6 +54,7 @@ var SUBTABS = [
   { key: "privacy", label: "Privacy & Session" },
   { key: "casino", label: "Casino" },
   { key: "images", label: "Images & Profile" },
+  { key: "api", label: "API Access" },
 ];
 
 var TEXT_SIZES = [
@@ -446,6 +447,336 @@ function renderImages(state, elite) {
     </div>`);
 }
 
+function renderApi(state, settings) {
+  var apiKeys = state.apiKeys || [];
+  var keyInfo = apiKeys[0] || {};
+  var isBlocked = !!keyInfo.blocked;
+  var keyPrefix = keyInfo.prefix || 'none';
+  var fullKey = keyInfo.key || null; // only present when showOnce
+  var queryPrivacy = settings.queryPrivacy || {};
+
+  // Privacy grid categories with their fields
+  // Only nations, sports teams, and wrestling can be privacy-toggled.
+  // Alliances, wars, treaties, motions, world, aid, relics domains are globally accessible.
+  var privacyGrid = [
+    {
+      category: 'basic',
+      label: 'Nation — Basic Info',
+      desc: 'Nation name, ruler, score, last active — always visible, cannot be hidden.',
+      fields: [
+        { key: 'id', label: 'Nation ID' },
+        { key: 'name', label: 'Nation Name' },
+        { key: 'ruler', label: 'Ruler' },
+        { key: 'score', label: 'Score' },
+        { key: 'lastActive', label: 'Last Active' },
+      ],
+      locked: true,
+    },
+    {
+      category: 'population',
+      label: 'Nation — Statistics',
+      desc: 'Population, happiness, crime, disease, pollution, literacy rate.',
+      fields: [
+        { key: 'population', label: 'Population' },
+        { key: 'happiness', label: 'Happiness' },
+        { key: 'crime', label: 'Crime' },
+        { key: 'disease', label: 'Disease' },
+        { key: 'pollution', label: 'Pollution' },
+        { key: 'literacyRate', label: 'Literacy Rate' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'resources',
+      label: 'Nation — Resources & Land',
+      desc: 'Resources, land, infrastructure, technology.',
+      fields: [
+        { key: 'resources', label: 'Resources' },
+        { key: 'land', label: 'Land' },
+        { key: 'infra', label: 'Infrastructure' },
+        { key: 'tech', label: 'Technology' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'militaryUnits',
+      label: 'Nation — Military Units',
+      desc: 'Detailed military unit breakdowns.',
+      fields: [
+        { key: 'soldiers', label: 'Soldiers' },
+        { key: 'tanks', label: 'Tanks' },
+        { key: 'aircraft', label: 'Aircraft' },
+        { key: 'ships', label: 'Ships' },
+        { key: 'spies', label: 'Spies' },
+        { key: 'missiles', label: 'Missiles' },
+        { key: 'nukes', label: 'Nukes' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'economy',
+      label: 'Nation — Economy',
+      desc: 'GDP, money, tax rate, tax revenue, budget, debt.',
+      fields: [
+        { key: 'gdp', label: 'GDP' },
+        { key: 'money', label: 'Money' },
+        { key: 'taxRate', label: 'Tax Rate' },
+        { key: 'taxRevenue', label: 'Tax Revenue' },
+        { key: 'budget', label: 'Budget' },
+        { key: 'debt', label: 'Debt' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'relics',
+      label: 'Nation — Relics',
+      desc: 'Held relics and relic boosts. (Relic domain itself is always public — this only hides your nation’s relic holdings.)',
+      fields: [
+        { key: 'relics', label: 'Relics' },
+        { key: 'relicBoosts', label: 'Relic Boosts' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'alliance',
+      label: 'Nation — Alliance',
+      desc: 'Alliance ID, role, alliances, wars, treaties, friends, foes. (Alliances/wars/treaties domains are always public — this only hides your nation’s alliance connections.)',
+      fields: [
+        { key: 'allianceId', label: 'Alliance ID' },
+        { key: 'allianceRole', label: 'Alliance Role' },
+        { key: 'alliances', label: 'Alliances' },
+        { key: 'wars', label: 'Wars' },
+        { key: 'treaties', label: 'Treaties' },
+        { key: 'friends', label: 'Friends' },
+        { key: 'foes', label: 'Foes' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'playerData',
+      label: 'Nation — Player Data',
+      desc: 'Player ID, last login, equipment. (Owner/alliance government only anyway.)',
+      fields: [
+        { key: 'playerId', label: 'Player ID' },
+        { key: 'lastLogin', label: 'Last Login' },
+        { key: 'equipment', label: 'Equipment' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'sports_stats',
+      label: 'Sports Teams — Stats',
+      desc: 'Wins, losses, draws, fans, fan loyalty.',
+      fields: [
+        { key: 'wins', label: 'Wins' },
+        { key: 'losses', label: 'Losses' },
+        { key: 'draws', label: 'Draws' },
+        { key: 'fans', label: 'Fans' },
+        { key: 'fanLoyalty', label: 'Fan Loyalty' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'sports_tournaments',
+      label: 'Sports Teams — Tournaments',
+      desc: 'Championships, tournaments won, world tournaments won.',
+      fields: [
+        { key: 'championships', label: 'Championships' },
+        { key: 'tournamentsWon', label: 'Tournaments Won' },
+        { key: 'worldTournamentsWon', label: 'World Tournaments Won' },
+        { key: 'tournamentsEntered', label: 'Tournaments Entered' },
+        { key: 'worldTournamentsEntered', label: 'World Tournaments Entered' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'sports_players',
+      label: 'Sports Teams — Players',
+      desc: 'Player roster details (name, position, level, XP, games played, stats, etc.).',
+      fields: [
+        { key: 'name', label: 'Player Name' },
+        { key: 'position', label: 'Position' },
+        { key: 'level', label: 'Level' },
+        { key: 'xp', label: 'XP' },
+        { key: 'potential', label: 'Potential' },
+        { key: 'gamesPlayed', label: 'Games Played' },
+        { key: 'careerStats', label: 'Career Stats' },
+        { key: 'attributes', label: 'Attributes' },
+        { key: 'salary', label: 'Salary' },
+        { key: 'morale', label: 'Morale' },
+        { key: 'isInjured', label: 'Injury Status' },
+        { key: 'isRetired', label: 'Retirement Status' },
+        { key: 'isDrafted', label: 'Draft Status' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'sports_economy',
+      label: 'Sports Teams — Economy',
+      desc: 'Team revenue and expenses.',
+      fields: [
+        { key: 'revenue', label: 'Revenue' },
+        { key: 'expenses', label: 'Expenses' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'wrestling_stats',
+      label: 'Wrestling — Promotion Stats',
+      desc: 'Fans, max fans ever, championships, statistics.',
+      fields: [
+        { key: 'fans', label: 'Fans' },
+        { key: 'maxFansEver', label: 'Max Fans Ever' },
+        { key: 'championships', label: 'Championships' },
+        { key: 'statistics', label: 'Statistics' },
+      ],
+      locked: false,
+    },
+    {
+      category: 'wrestling_wrestler',
+      label: 'Wrestling — Wrestler Details',
+      desc: 'Wrestler attributes (strength, agility, endurance, charisma, level, XP, matches, wins, losses, salary, alignment, gimmick, etc.).',
+      fields: [
+        { key: 'gender', label: 'Gender' },
+        { key: 'wrestlerType', label: 'Wrestler Type' },
+        { key: 'strength', label: 'Strength' },
+        { key: 'agility', label: 'Agility' },
+        { key: 'endurance', label: 'Endurance' },
+        { key: 'charisma', label: 'Charisma' },
+        { key: 'level', label: 'Level' },
+        { key: 'xp', label: 'XP' },
+        { key: 'potential', label: 'Potential' },
+        { key: 'morale', label: 'Morale' },
+        { key: 'happiness', label: 'Happiness' },
+        { key: 'matchesWrestled', label: 'Matches Wrestled' },
+        { key: 'wins', label: 'Wins' },
+        { key: 'losses', label: 'Losses' },
+        { key: 'fansGainedTotal', label: 'Fans Gained' },
+        { key: 'personalFans', label: 'Personal Fans' },
+        { key: 'contractWeeksRemaining', label: 'Contract Weeks' },
+        { key: 'salary', label: 'Salary' },
+        { key: 'alignment', label: 'Alignment' },
+        { key: 'gimmick', label: 'Gimmick' },
+        { key: 'isInjured', label: 'Injured' },
+        { key: 'isRetired', label: 'Retired' },
+        { key: 'isDrafted', label: 'Drafted' },
+      ],
+      locked: false,
+    },
+  ];
+
+  var apiKeyHtml = '';
+  if (!keyInfo.prefix || keyInfo.prefix === 'none') {
+    apiKeyHtml = '<p class="muted">No API key found. Your key is auto-generated when your account is created.</p>';
+  } else {
+    var keyDisplay = fullKey ? `<code style="background:var(--bg);padding:12px;border-radius:4px;font-size:0.85rem;word-break:break-all;display:block;margin-top:8px;">${esc(fullKey)}</code>` :
+      `<code style="background:var(--bg);padding:4px 8px;border-radius:4px;font-size:0.85rem;">${esc(keyPrefix)}…</code>`;
+    var blockedBadge = isBlocked
+      ? '<span class="badge" style="background:#dc2626;color:#fff;">BLOCKED</span>'
+      : '<span class="badge" style="background:#16a34a;color:#fff;">ACTIVE</span>';
+    apiKeyHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div class="settings-item-label">Your API Key</div>
+          <div class="settings-item-desc muted">Single key auto-generated for your account. Used in the X-API-Key header.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="text-align:right;">
+            <div style="font-weight:500;">${esc(keyPrefix)}…</div>
+            ${blockedBadge}
+          </div>
+          ${fullKey ? keyDisplay : ''}
+          ${!fullKey && !isBlocked ? '<button class="secondary" data-action="revealApiKey" style="padding:6px 12px;">Reveal Full Key</button>' : ''}
+        </div>
+      </div>`;
+  }
+
+  var privacyGridHtml = privacyGrid.map(function(group) {
+    if (group.locked) {
+      var rows = group.fields.map(function(f) {
+        return toggleRow(f.label, f.desc || '', 'privacy', f.category + '.' + f.key, queryPrivacy[f.category] && queryPrivacy[f.category][f.key] !== false);
+      }).join('');
+      return section(group.label + ' (Always Visible)', '<p class="muted" style="font-size:12px;margin-bottom:12px;">' + esc(group.desc) + '</p>' + rows);
+    }
+    var categoryEnabled = queryPrivacy[group.category] !== false;
+    var rows = group.fields.map(function(f) {
+      var fieldEnabled = queryPrivacy[group.category] !== false &&
+        (queryPrivacy[group.category] && typeof queryPrivacy[group.category] === 'object'
+          ? queryPrivacy[group.category][f.key] !== false
+          : true);
+      return toggleRow(f.label, '', 'privacy', group.category + '.' + f.key, fieldEnabled);
+    }).join('');
+    var masterToggle = toggleRow(group.label, group.desc, 'privacy', group.category, categoryEnabled);
+    return section(group.label, '<p class="muted" style="font-size:12px;margin-bottom:12px;">' + esc(group.desc) + '</p>' + masterToggle + rows);
+  }).join('');
+
+  var permDesc = [
+    { key: 'public', label: 'Public Data', desc: 'Always included. Basic nation info.' },
+    { key: 'game_data', label: 'Game Data', desc: 'Population, happiness, resources, etc.' },
+    { key: 'military_data', label: 'Military Data', desc: 'Detailed military unit breakdowns.' },
+    { key: 'econ', label: 'Economic Data', desc: 'Economic statistics.' },
+    { key: 'player_data', label: 'Player Data', desc: 'Owner/alliance government only.' },
+  ];
+
+  return `
+  ${section("⚠️ READ-ONLY API Access — Disclaimer", `
+    <div style="background:var(--warning-bg, #fff3cd);border:1px solid var(--warning-border, #ffc107);border-radius:8px;padding:16px;margin-bottom:16px;color:var(--warning-text, #856404);">
+      <strong>⚠️ IMPORTANT: This API is READ-ONLY</strong>
+      <p style="margin:8px 0 0 0;">The Query API <strong>only allows READING game data</strong>. You <strong>CANNOT</strong> mutate, modify, delete, or change ANY game state through the API.</p>
+      <p style="margin:8px 0 0 0;"><strong>All queries are logged and audited.</strong> Admins can block your API key if it is abused.</p>
+    </div>
+  `)}
+  ${section("Your API Key", apiKeyHtml)}
+  ${section("Query Privacy Grid", `
+    <p class="muted" style="font-size:12px;margin-bottom:12px;">Control which data categories other API clients can query for your nation. <strong>Reciprocal:</strong> if you hide a category for yourself, you also cannot query that category for other nations.</p>
+    ${privacyGridHtml}
+  `)}
+  ${section("API Key Permissions", `
+    <p class="muted" style="font-size:12px;margin-bottom:12px;">Your key's permissions are determined by your nation's alliance status. You cannot change them per-key.</p>
+    ${permDesc.map(function(p) {
+      return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <input type="checkbox" disabled checked>
+        <div><div style="font-weight:500;">${esc(p.label)}</div><div class="settings-item-desc muted" style="font-size:0.8rem;">${esc(p.desc)}</div></div>
+      </div>`;
+    }).join('')}
+  `)}
+  ${section("API Endpoints", `
+    <p class="muted" style="font-size:12px;margin-bottom:12px;">Use your API key in the <code>X-API-Key</code> header or as <code>api_key</code> query parameter.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+      <div class="card" style="padding:12px;">
+        <div class="settings-item-label">Execute Query</div>
+        <div class="settings-item-desc muted"><code>POST /api/query</code></div>
+        <pre style="background:var(--bg);padding:8px;border-radius:4px;font-size:0.75rem;overflow:auto;margin-top:8px;">{ "query": "{ nations { id name population } where: { id: \"nation_123\" } limit: 10 }", "apiKey": "your_key_here" }</pre>
+      </div>
+      <div class="card" style="padding:12px;">
+        <div class="settings-item-label">Get Schema</div>
+        <div class="settings-item-desc muted"><code>GET /api/query/schema</code></div>
+        <div class="settings-item-desc muted" style="margin-top:8px;">Returns all queryable domains, fields, types, and required permissions.</div>
+      </div>
+      <div class="card" style="padding:12px;">
+        <div class="settings-item-label">Audit Log (Admin)</div>
+        <div class="settings-item-desc muted"><code>GET /api/query/audit</code></div>
+        <div class="settings-item-desc muted" style="margin-top:8px;">View query audit log. Requires admin permission.</div>
+      </div>
+    </div>
+    <div class="settings-actions" style="margin-top:12px;">
+      <a href="/docs/Query.md" target="_blank" rel="noopener" class="primary">📖 Full Documentation</a>
+    </div>
+  `)}
+  <script>
+    (function() {
+      // Handle reveal full key
+      document.querySelectorAll('[data-action="revealApiKey"]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          if (window.G && window.G.fn && window.G.fn.command) {
+            window.G.fn.command('revealApiKey', {});
+          }
+        });
+      });
+    })();
+  </script>`;
+}
+
 /* ══ Main render ══ */
 
 function render(state, catalog, activeSubTab) {
@@ -468,6 +799,7 @@ function render(state, catalog, activeSubTab) {
     case "privacy": content = renderPrivacy(state, settings); break;
     case "casino": content = renderCasino(ui); break;
     case "images": content = renderImages(state, elite); break;
+    case "api": content = renderApi(state, settings); break;
     default: content = renderDisplay(state, ui, elite); break;
   }
 
