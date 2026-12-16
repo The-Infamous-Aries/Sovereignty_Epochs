@@ -62,8 +62,6 @@ From **[🏗️ Build Your Nation](#-build-your-nation)** and **[👥 Manage You
 - [👥 Manage Your Citizens](#manage-your-citizens)
   - [The Life Cycle](#the-life-cycle)
   - [Jobs & Income](#jobs-and-income)
-  - [Relationships & Families](#relationships-and-families)
-  - [Talk to Your Citizens](#talk-to-your-citizens)
 - [💰 Economy & World Bank](#economy-and-world-bank)
   - [World Bank Currencies](#world-bank-currencies)
   - [Loans & Interest](#loans-and-interest)
@@ -242,7 +240,7 @@ Every period hands you **10 goals** across war, treaties, forum, relationships, 
 
 ### Tutorial
 
-Guided tasks walk you through every tab — Buildings, Economy, Military, Sports, Promotion, War, Diplomacy, Nation, Alliance, World, Social, News, Fortune, and more. Complete action tasks (build an improvement, declare war, propose a treaty, join an alliance, vote on a motion, send a message, post news, get a tarot reading, play every casino game) and reading tasks (view each tab) to earn 100 XP per task. Finish all 26 tasks for a completion reward of $50M, 5,000 XP, all seven resources, and the "Tutorial Complete" award.
+Guided tasks walk you through every tab — Buildings, Economy, Military, Sports, Promotion, War, Diplomacy, Nation, Alliance, World, Social, News, Fortune, and more. Complete action tasks (build an improvement, declare war, propose a treaty, join an alliance, vote on a motion, send a message, post news, get a tarot reading, play every casino game) and reading tasks (view each tab) to earn 100 XP per task. Finish all 40 tasks for a completion reward of $50M, 5,000 XP, all seven resources, and the "Tutorial Complete" award.
 
 ---
 
@@ -757,7 +755,7 @@ Your population isn't just a stat — it's thousands of individual lives. Citize
 
 ### The Life Cycle
 
-Citizens age in real-time days through 12 life stages: newborn, infant, toddler, child, teen, young adult, adult, middle-aged, older, senior, and elderly. A full lifespan runs roughly 365+ days. Births happen naturally based on nation happiness, disease, pollution, and environment — every death triggers a replacement birth two turns later. Population density across your territories drives crime, disease, and happiness: crowd too many people into too little land and conditions worsen.
+Citizens age in real-time days through 11 life stages: newborn, infant, toddler, child, teen, young adult, adult, middle-aged, older, senior, and elderly. A full lifespan runs roughly 365+ days. Births happen naturally based on nation happiness, disease, pollution, and environment — every death triggers a replacement birth two turns later. Population density across your territories drives crime, disease, and happiness: crowd too many people into too little land and conditions worsen.
 
 | Stat | Base Rate | What Affects It |
 |:---|:---:|:---|
@@ -770,31 +768,20 @@ Military enlistment pulls citizens from your workforce — young adults first, t
 
 ### Jobs & Income
 
-Every building type (improvement, project, or wonder) creates jobs for your citizens. Jobs come in two levels — entry and management — across three tiers:
+**Every one of the 117 building types** (37 improvements, 41 projects, 39 wonders) creates specific jobs for your citizens. The Nation tab's **People** section shows two views:
+
+- **Demographics tab** — age distribution across all 11 bands, education levels (none/primary/secondary/higher), and summary cards (population, workforce, dependents, literacy, age factor)
+- **Jobs tab** — employment status (employed, students, retired, unemployed, dependents) and detailed job breakdown by building type
+
+Jobs come in two levels (entry and management) across three tiers, with income based on building tier:
 
 | Tier | Building Type | Base Income Range | Example Jobs |
 |:---|:---|:---:|:---|
-| Tier 1 | Improvements | $25,000 – $50,000 | Farmer → Farm Manager, Teacher → Principal, Officer → Sergeant |
-| Tier 2 | Projects | $75,000 – $100,000 | Professor → Dean, Missile Technician → Silo Commander, Doctor → Medical Director |
-| Tier 3 | Wonders | $125,000 – $200,000 | Librarian → Chief Archivist, Nuclear Technician → Nuclear Program Director, Coach → General Manager |
+| Tier 1 | Improvements | $25,000 – $50,000 | Farmer → Farm Manager, Teacher → Principal, Officer → Sergeant, Steel Worker → Mill Supervisor |
+| Tier 2 | Projects | $75,000 – $100,000 | Professor → Dean, Missile Technician → Silo Commander, Doctor → Medical Director, Extraction Technician → Extraction Director |
+| Tier 3 | Wonders | $125,000 – $200,000 | Librarian → Chief Archivist, Nuclear Technician → Nuclear Program Director, Coach → General Manager, Core Tap Engineer → Planetary Extraction Director |
 
-Higher-level jobs require minimum literacy (0–100 scale). Final income is your base pay modified by literacy (+1% per point), technology (+0.1% per tech level), happiness, crime, and disease. Unemployment rises when national happiness drops below 40 or crime exceeds 30. Citizens keep their jobs day-to-day, can upgrade to higher tiers as literacy grows, and lose their job only if its building is destroyed.
-
-### Relationships & Families
-
-Citizens form relationships based on age and circumstance:
-
-- **Teens:** 50% chance each turn to start dating another eligible teen.
-- **Young adults:** Dating couples have a 50% chance each turn to marry or break up; married couples face divorce (much rarer than breakups).
-- **Relationship types:** Straight monogamy, gay monogamy, straight polygamy (3–4 people, mixed gender), and gay polygamy (3–4 people, all same gender).
-- **Marriage:** Straight couples only; female reproductive age 15–45, male 15–60. Newborns are generated from married couples based on your nation's birth rate.
-- **Family tree:** Mother/Father, Son/Daughter, Brother/Sister, Grandfather/Grandmother, and Cousin relationships are all tracked. Breakups and divorces end the romantic link but preserve family roles; widows and widowers are marked when a spouse dies.
-
-### Talk to Your Citizens
-
-The citizen dialog system lets you speak with any person in your nation. The ruler opens with a government-weighted greeting (a Liberal Democracy says "Citizen," a Military Junta says "Report," an Authoritarian regime says "Subject"), then asks about the citizen's job or status. The citizen answers based on their lowest stat — happiness, health, wealth, or education — colored by your government and religion. An authoritarian subject with low loyalty says "I dare not complain — …", while a theocratic believer says "By divine grace, …". Each answer includes a reason for the low stat and a suggestion to fix it, such as building hospitals, schools, or police stations.
-
-Keep them happy, keep them working, and they'll build your empire with you. Neglect them, and they'll leave — or worse, turn against you.
+Each job has a literacy requirement (0–100 scale). Higher-level jobs require higher literacy. Final income is your base pay modified by literacy (+1% per point), technology (+0.1% per tech level), happiness, crime, disease, and government/religion GDP bonuses. Unemployment rises when national happiness drops below 50 or crime exceeds 20. Citizens keep their jobs day-to-day, can upgrade to higher tiers as literacy grows, and lose their job only if its building is destroyed.
 
 ---
 

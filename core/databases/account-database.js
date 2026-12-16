@@ -56,6 +56,10 @@ class AccountDatabase extends BaseDatabase {
             isActive: { type: 'boolean', default: true, indexed: true },
             isAdmin: { type: 'boolean', default: false, indexed: true },
             nationId: { type: 'string', indexed: true },
+            // ─── Notification channels ─────────────────────────────────────
+            discordDmEnabled: { type: 'boolean', default: true },
+            phoneNumber: { type: 'string', indexed: true },
+            phoneVerified: { type: 'boolean', default: false },
             // ─── Market / monetary fields (market-elite-tokens, Req 8.1) ──
             tokens: { type: 'number', default: 0, validate: isNonNegInt },
             purchasedCounter: { type: 'number', default: 0, validate: isNonNegInt },
@@ -113,6 +117,19 @@ class AccountDatabase extends BaseDatabase {
     }
 
     /**
+     * Lazily initialize the notification fields on a (possibly legacy)
+     * account record. Missing fields get their defaults.
+     */
+    ensureNotificationFields(account) {
+        if (!account || typeof account !== 'object') return account;
+
+        account.discordDmEnabled ??= true;
+        account.phoneNumber ??= null;
+        account.phoneVerified ??= false;
+        return account;
+    }
+
+    /**
      * Post-read lazy migration pass: runs after loadData() has hydrated every
      * record, so legacy accounts are upgraded before any purchase/spend/grant
      * can be processed. Persisted only when at least one record changed.
@@ -124,6 +141,7 @@ class AccountDatabase extends BaseDatabase {
         for (const [id, record] of this.data) {
             before.set(id, JSON.stringify(record));
             this.ensureMarketFields(record);
+            this.ensureNotificationFields(record);
             if (JSON.stringify(record) !== before.get(id)) {
                 changed = true;
                 this.updateIndexes(id, record);
@@ -157,6 +175,9 @@ class AccountDatabase extends BaseDatabase {
             isActive: true,
             isAdmin: accountData.isAdmin || false,
             nationId: accountData.nationId || null,
+            discordDmEnabled: true,
+            phoneNumber: null,
+            phoneVerified: false,
             version: 1
         };
 
@@ -200,6 +221,7 @@ class AccountDatabase extends BaseDatabase {
      */
     async insert(id, record) {
         this.ensureMarketFields(record);
+        this.ensureNotificationFields(record);
         return await super.insert(id, record);
     }
 
@@ -208,12 +230,16 @@ class AccountDatabase extends BaseDatabase {
         const record = this.data.get(id);
         if (!record) return null;
         this.ensureMarketFields(record);
+        this.ensureNotificationFields(record);
         return super.findById(id, permissions);
     }
 
     findByIndex(field, value, permissions = ['public']) {
         const results = super.findByIndex(field, value, permissions);
-        for (const record of results) this.ensureMarketFields(record);
+        for (const record of results) {
+            this.ensureMarketFields(record);
+            this.ensureNotificationFields(record);
+        }
         return results;
     }
 

@@ -34,6 +34,7 @@ const { RelicsDatabase } = require('./databases/relics-database');
 const { CasinoDatabase } = require('./databases/casino-database');
 const { WrestlingDatabase } = require('./databases/wrestling-database');
 const { SportsMetaDatabase } = require('./databases/sports-meta-database');
+const { NotificationDatabase } = require('./databases/notification-database');
 
 const SPORTS = ['basketball', 'hockey', 'soccer', 'football'];
 
@@ -78,6 +79,7 @@ class DatabaseManager {
         this.databases.set('accounts', new AccountDatabase(opts));
         this.databases.set('sessions', new SessionDatabase(opts));
         this.databases.set('market', new MarketDatabase(opts));
+        this.databases.set('notifications', new NotificationDatabase(opts));
 
         console.log(`Database Manager: ${this.databases.size} domain databases initialized (${this.dir})`);
     }
@@ -297,6 +299,7 @@ if (typeof module !== 'undefined' && module.exports) {
         CasinoDatabase,
         WrestlingDatabase,
         SportsMetaDatabase,
+        NotificationDatabase,
         BaseDatabase
     };
 }

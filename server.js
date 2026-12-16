@@ -523,10 +523,42 @@ function createServer(options = {}) {
     new World({
       file: process.env.WORLD_FILE || path.join(root, "saves/world.json"),
     });
+  
+  // Initialize Discord bot for DM notifications
+  let discordClient = null;
+  if (process.env.DISCORD_BOT_TOKEN) {
+    const { Client, GatewayIntentBits } = require('discord.js');
+    discordClient = new Client({
+      intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.DirectMessages,
+        GatewayIntentBits.MessageContent
+      ]
+    });
+    discordClient.login(process.env.DISCORD_BOT_TOKEN).catch(err => {
+      console.error('Failed to login Discord bot:', err.message);
+    });
+    // Set Discord client on notification service
+    if (world.notificationService) {
+      world.notificationService.setDiscordClient(discordClient);
+    }
+  } else {
+    console.log('Discord bot token not set — Discord DM notifications disabled');
+  }
+  
   const adminMgr = new AdminManager(world, { root: path.resolve(__dirname) });
   const clients = new Set(),
     limits = new Map();
   let fatalError = null;
+
+  // SSE notification push for real-time in-game notifications
+  world.pushNotificationToAccount = (accountId, notification) => {
+    for (const c of clients) {
+      if (c.id === accountId) {
+        c.res.write(`event: notification\ndata: ${JSON.stringify({ notification })}\n\n`);
+      }
+    }
+  };
 
   // Build the Express auth sub-app once per server instance
   const authApp = buildAuthApp(world);
@@ -546,7 +578,7 @@ function createServer(options = {}) {
     });
     res.end(JSON.stringify(value));
   };
-  const broadcast = () => {
+  const broadcast = async () => {
     for (const c of clients) {
       if (
         !world.state.sessions?.[c.key] ||
@@ -561,8 +593,9 @@ function createServer(options = {}) {
         clients.delete(c);
         continue;
       }
+      const view = await world.viewMgr.view(c.id);
       c.res.write(
-        `event: state\ndata: ${JSON.stringify(world.viewMgr.view(c.id))}\n\n`,
+        `event: state\ndata: ${JSON.stringify(view)}\n\n`,
       );
     }
   };
@@ -648,7 +681,7 @@ function createServer(options = {}) {
             error:
               "World processing is retrying after an error. Actions resume when processing recovers.",
           });
-        if (world.advance(world.clock())) broadcast();
+        if (world.advance(world.clock())) await broadcast();
 
         // â”€â”€ /api/player-status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Called by LoginSystem after OAuth sign-in.  Checks whether this JWT
@@ -732,7 +765,7 @@ function createServer(options = {}) {
             "Set-Cookie",
             `session=${sessionToken}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure ? "; Secure" : ""}`,
           );
-          broadcast();
+          await broadcast();
           adminMgr.recordIp(decoded.id, clientIp(req), 'oauth_login');
           // If this OAuth account has no nation yet, hand off to the nation
           // setup flow instead of trying to view a nonexistent nation.
@@ -749,7 +782,7 @@ function createServer(options = {}) {
               },
             });
           }
-          return json(res, 200, world.viewMgr.view(decoded.id));
+          return json(res, 200, await world.viewMgr.view(decoded.id));
         }
 
         // â”€â”€ /api/check-nation-name â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -857,8 +890,8 @@ function createServer(options = {}) {
               "Set-Cookie",
               `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure ? "; Secure" : ""}`,
             );
-            broadcast();
-            const fullState = world.viewMgr.view(accountId);
+            await broadcast();
+            const fullState = await world.viewMgr.view(accountId);
             return json(res, 200, { success: true, ...fullState, hasNation: true });
           } catch (err) {
             return json(res, 400, { error: err.message || "Failed to found nation" });
@@ -931,9 +964,9 @@ function createServer(options = {}) {
             "Set-Cookie",
             `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure ? "; Secure" : ""}`,
           );
-          broadcast();
+          await broadcast();
           adminMgr.recordIp(id, clientIp(req), url.pathname === '/api/register' ? 'register' : 'login');
-          return json(res, 200, { success: true, ...world.viewMgr.view(id), hasNation: true });
+          return json(res, 200, { success: true, ...await world.viewMgr.view(id), hasNation: true });
         }
         // ── POST /api/payments/webhook ─────────────────────────────────────────
         // Raw-body webhook from Stripe — must come BEFORE session auth so the
@@ -980,7 +1013,7 @@ function createServer(options = {}) {
               },
             });
           }
-          return json(res, 200, world.viewMgr.view(auth.id));
+          return json(res, 200, await world.viewMgr.view(auth.id));
         }
         if (url.pathname === "/api/events" && req.method === "GET") {
           check(
@@ -1000,8 +1033,9 @@ function createServer(options = {}) {
             ?.slice(8);
           const client = { id: auth.id, key: hash(cookie), res };
           clients.add(client);
+          const view = await world.viewMgr.view(auth.id);
           res.write(
-            `event: state\ndata: ${JSON.stringify(world.viewMgr.view(auth.id))}\n\n`,
+            `event: state\ndata: ${JSON.stringify(view)}\n\n`,
           );
           req.on("close", () => clients.delete(client));
           return;
@@ -1036,7 +1070,7 @@ function createServer(options = {}) {
               "Set-Cookie",
               "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0",
             );
-            broadcast();
+            await broadcast();
             return json(res, 200, { ok: true });
           }
           if (url.pathname === "/api/quote")
@@ -1048,11 +1082,11 @@ function createServer(options = {}) {
           if (url.pathname === "/api/action") {
             world.command(auth.id, data.action, data.data, data.requestId);
             try {
-              broadcast();
+              await broadcast();
             } catch (err) {
               console.error("Broadcast after action failed:", err.message);
             }
-            return json(res, 200, world.viewMgr.view(auth.id));
+            return json(res, 200, await world.viewMgr.view(auth.id));
           }
 
           if (url.pathname === "/api/citizens" && req.method === "POST") {
@@ -1064,7 +1098,7 @@ function createServer(options = {}) {
             }
             try {
               world.command(auth.id, "saveCitizens", { citizens }, crypto.randomUUID());
-              broadcast();
+              await broadcast();
               return json(res, 200, { ok: true, saved: citizens.length });
             } catch (err) {
               return json(res, 400, { error: err.message || "Failed to save citizens" });
@@ -1109,7 +1143,7 @@ function createServer(options = {}) {
                 resultPromise = fortuneDispatcher(game, action, fortuneData, nation, world.casinoSystem, world.rules?.get(auth.id)?.player);
               });
               const result = await resultPromise;
-              broadcast();
+              await broadcast();
               // Award XP for fortune actions
               try {
                 const r = world.rules?.get(auth.id);
@@ -1179,7 +1213,7 @@ function createServer(options = {}) {
                   world.state.bugReports = world.state.bugReports.slice(0, 500);
               });
               adminMgr.bumpAdminNotifications(1);
-              broadcast();
+              await broadcast();
               return json(res, 200, { success: true, reportId: report.id });
             } catch (err) {
               return json(res, 400, { error: err.message || "Failed to submit report" });
@@ -1190,18 +1224,18 @@ function createServer(options = {}) {
             if (!isAdminMod()) return json(res, 403, { error: "Admin required" });
             const clear = url.searchParams.get("clear");
             world.transact(() => {
-              if (clear === "resolved") {
-                const before = (world.state.bugReports || []).length;
-                world.state.bugReports = (world.state.bugReports || []).filter(
-                  (r) => r.status !== "resolved",
-                );
-                broadcast();
-                return json(res, 200, {
-                  success: true,
-                  cleared: before - (world.state.bugReports || []).length,
-                  reports: world.state.bugReports,
-                });
-              }
+          if (clear === "resolved") {
+            const before = (world.state.bugReports || []).length;
+            world.state.bugReports = (world.state.bugReports || []).filter(
+              (r) => r.status !== "resolved",
+            );
+            broadcast();
+            return json(res, 200, {
+              success: true,
+              cleared: before - (world.state.bugReports || []).length,
+              reports: world.state.bugReports,
+            });
+          }
             });
             return json(res, 400, { error: "Invalid clear parameter" });
           }
@@ -1224,7 +1258,7 @@ function createServer(options = {}) {
                 if (world.state.debugErrors.length > 200)
                   world.state.debugErrors = world.state.debugErrors.slice(0, 200);
               });
-              broadcast();
+              await broadcast();
               return json(res, 200, { success: true });
             } catch (err) {
               return json(res, 400, { error: err.message || "Failed to record error" });
@@ -1248,7 +1282,7 @@ function createServer(options = {}) {
                 reason: data.reason,
                 durationDays,
               });
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1260,7 +1294,7 @@ function createServer(options = {}) {
           if (url.pathname === "/api/admin/roles" && req.method === "POST") {
             try {
               const result = await adminMgr.setRole(auth.id, data);
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1271,7 +1305,7 @@ function createServer(options = {}) {
           if (url.pathname === "/api/admin/grant" && req.method === "POST") {
             try {
               const result = await adminMgr.grant(auth.id, data);
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1282,7 +1316,7 @@ function createServer(options = {}) {
           if (url.pathname === "/api/admin/karen" && req.method === "POST") {
             try {
               const result = await adminMgr.karenSet(auth.id, data.targetId, data.note, false);
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1293,11 +1327,57 @@ function createServer(options = {}) {
           if (url.pathname === "/api/admin/notifications/read" && req.method === "POST") {
             try {
               const result = await adminMgr.notificationsRead(auth.id);
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
               return json(res, 500, { error: err.message || "Admin action failed" });
+            }
+          }
+
+          // ─── Notification API ──────────────────────────────────────────────
+          if (url.pathname === "/api/notifications" && req.method === "GET") {
+            try {
+              const limit = Math.min(parseInt(url.searchParams.get("limit") || "50", 10), 200);
+              const offset = parseInt(url.searchParams.get("offset") || "0", 10);
+              const unreadOnly = url.searchParams.get("unreadOnly") === "true";
+              const notifications = await world.notificationService.getNotifications(auth.id, { limit, offset, unreadOnly });
+              const unreadCount = await world.notificationService.getUnreadCount(auth.id);
+              return json(res, 200, { success: true, notifications, unreadCount });
+            } catch (err) {
+              return json(res, 500, { error: err.message || "Failed to fetch notifications" });
+            }
+          }
+
+          if (url.pathname === "/api/notifications/unread-count" && req.method === "GET") {
+            try {
+              const count = await world.notificationService.getUnreadCount(auth.id);
+              return json(res, 200, { success: true, count });
+            } catch (err) {
+              return json(res, 500, { error: err.message || "Failed to fetch unread count" });
+            }
+          }
+
+          if (url.pathname === "/api/notifications/read" && req.method === "POST") {
+            try {
+              const { ids } = data;
+              if (!Array.isArray(ids) || ids.length === 0) {
+                return json(res, 400, { error: "ids array required" });
+              }
+              await world.notificationService.markRead(auth.id, ids);
+              const count = await world.notificationService.getUnreadCount(auth.id);
+              return json(res, 200, { success: true, count });
+            } catch (err) {
+              return json(res, 500, { error: err.message || "Failed to mark notifications read" });
+            }
+          }
+
+          if (url.pathname === "/api/notifications/read-all" && req.method === "POST") {
+            try {
+              await world.notificationService.markAllRead(auth.id);
+              return json(res, 200, { success: true, count: 0 });
+            } catch (err) {
+              return json(res, 500, { error: err.message || "Failed to mark all notifications read" });
             }
           }
 
@@ -1306,7 +1386,7 @@ function createServer(options = {}) {
             const flagId = decodeURIComponent(url.pathname.split("/")[4]);
             try {
               const result = await adminMgr.dismissFlag(auth.id, flagId);
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1339,7 +1419,7 @@ function createServer(options = {}) {
             const targetId = decodeURIComponent(url.pathname.split("/").pop());
             try {
               const result = await adminMgr.getModerationHistory(auth.id, targetId);
-              broadcast();
+              await broadcast();
               return json(res, 200, result);
             } catch (err) {
               if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1396,7 +1476,7 @@ function createServer(options = {}) {
           }
           try {
             const result = await adminMgr.bugStatusUpdate(auth.id, reportId, patchData.status);
-            broadcast();
+            await broadcast();
             return json(res, 200, result);
           } catch (err) {
             if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1407,7 +1487,7 @@ function createServer(options = {}) {
           const targetId = decodeURIComponent(url.pathname.split("/")[4]);
           try {
             const result = await adminMgr.karenSet(auth.id, targetId, "", true);
-            broadcast();
+            await broadcast();
             return json(res, 200, result);
           } catch (err) {
             if (err instanceof HttpError) return json(res, err.status, { error: err.message });
@@ -1609,7 +1689,7 @@ function createServer(options = {}) {
           let mktData;
           try { mktData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
           world.marketMgr.setCosmetics(auth.id, mktData.prefs || {});
-          broadcast();
+          await broadcast();
           return json(res, 200, { ok: true });
         }
 
@@ -1667,7 +1747,7 @@ function createServer(options = {}) {
           }
           if (world.marketMgr) world.marketMgr.setCosmetics(auth.id, newPrefs);
 
-          broadcast();
+          await broadcast();
           return json(res, 200, { ok: true, url: fileUrl });
         }
 
@@ -1695,7 +1775,7 @@ function createServer(options = {}) {
             return json(res, 400, { error: 'grantType must be tokens or eliteDays' });
           }
           if (world.marketDb) world.marketDb.logManualGrant({ adminId: auth.id, targetId, grantType, amount, ts: new Date().toISOString() });
-          broadcast();
+          await broadcast();
           return json(res, 200, { ok: true });
         }
 

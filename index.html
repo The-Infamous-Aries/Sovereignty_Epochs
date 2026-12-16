@@ -8,7 +8,7 @@
     <link id="favicon" rel="icon" type="image/png" />
     <link rel="stylesheet" href="ui/live/game.css" />
 
-    <!-- ─── Core foundation (loaded first — no dependencies) ─── -->
+    <!-- ─── Layer 1 · Core foundation (no dependencies) ─── -->
     <script defer src="core/config.js"></script>
     <script defer src="core/theme-registry.js"></script>
     <script defer src="core/colors.js"></script>
@@ -20,19 +20,23 @@
     <script defer src="core/data-integration.js"></script>
     <script defer src="core/ai-nations.js"></script>
     <script defer src="core/backup-system.js"></script>
+    <script defer src="core/aid-system.js"></script>
+    <script defer src="core/data-manager.js"></script>
 
-    <!-- ─── Equipment data files ─── -->
+    <!-- ─── Layer 2 · Data files — equipment ─── -->
     <script defer src="assets/data/equipment/rarity-tiers.js"></script>
     <script defer src="assets/data/equipment/sets.js"></script>
     <script defer src="assets/data/equipment/items.js"></script>
     <script defer src="assets/data/equipment/chests.js"></script>
     <script defer src="assets/data/equipment/loot-tables.js"></script>
 
-    <!-- ─── Data files (research, diseases, events) ─── -->
+    <!-- ─── Layer 2 · Data files — research ─── -->
     <script defer src="assets/data/research/economy-research.js"></script>
     <script defer src="assets/data/research/healthcare-research.js"></script>
     <script defer src="assets/data/research/war-research.js"></script>
     <script defer src="assets/data/research/research-index.js"></script>
+
+    <!-- ─── Layer 2 · Data files — diseases & events ─── -->
     <script defer src="assets/data/diseases/national-diseases.js"></script>
     <script defer src="assets/data/diseases/global-diseases.js"></script>
     <script defer src="assets/data/events/economic-events.js"></script>
@@ -42,7 +46,7 @@
     <script defer src="assets/data/events/disaster-events.js"></script>
     <script defer src="assets/data/events/sports-events.js"></script>
 
-    <!-- ─── Wrestling & Sports data ─── -->
+    <!-- ─── Layer 2 · Data files — wrestling & sports ─── -->
     <script defer src="assets/data/wrestling/names.js"></script>
     <script defer src="assets/data/wrestling/finishers.js"></script>
     <script defer src="assets/data/wrestling/signatures.js"></script>
@@ -51,17 +55,16 @@
     <script defer src="assets/data/Sports/traits.js"></script>
     <script defer src="assets/data/Sports/injuries.js"></script>
 
-    <!-- ─── Data integration system (consumes data file globals) ─── -->
-    <script defer src="systems/data-integration-system.js"></script>
-
-    <!-- ─── Entities (data models) ─── -->
-    <script defer src="entities/Player.js"></script>
+    <!-- ─── Layer 2 · Data files — awards (consumed by entities/AwardSystem) ─── -->
     <script defer src="assets/data/awards/military-war.js"></script>
     <script defer src="assets/data/awards/research-tech.js"></script>
     <script defer src="assets/data/awards/nation-player.js"></script>
     <script defer src="assets/data/awards/sports-tournament.js"></script>
     <script defer src="assets/data/awards/forum-message.js"></script>
     <script defer src="assets/data/awards/diplomacy-ties.js"></script>
+
+    <!-- ─── Layer 3 · Entities (data models) ─── -->
+    <script defer src="entities/Player.js"></script>
     <script defer src="entities/AwardSystem.js"></script>
     <script defer src="entities/Nation.js"></script>
     <script defer src="entities/MilitaryUnit.js"></script>
@@ -71,12 +74,16 @@
     <script defer src="entities/Team.js"></script>
     <script defer src="entities/HiveMindAI.js"></script>
     <script defer src="entities/GlobalWorld.js"></script>
-    <script defer src="core/aid-system.js"></script>
 
-    <!-- ─── Equipment loot system ─── -->
+    <!-- ─── Layer 4 · Systems (game logic) ─── -->
+
+    <!-- ─── Systems — data integration (consumes Layer 2 data) ─── -->
+    <script defer src="systems/data-integration-system.js"></script>
+
+    <!-- ─── Systems — equipment loot ─── -->
     <script defer src="systems/Equipment/equipment-loot-system.js"></script>
 
-    <!-- ─── Core systems (time, government, religion, motion, events, messaging) ─── -->
+    <!-- ─── Systems — nation foundation (time · government · religion · events · messaging) ─── -->
     <script defer src="systems/time-system.js"></script>
     <script defer src="systems/Nation/government-system.js"></script>
     <script defer src="systems/Nation/religion-system.js"></script>
@@ -84,32 +91,38 @@
     <script defer src="systems/nation-system.js"></script>
     <script defer src="systems/Chat/messaging-system.js"></script>
 
-    <!-- ─── Gameplay systems ─── -->
+    <!-- ─── Systems — economy ─── -->
     <script defer src="systems/Nation/economy-system.js"></script>
+
+    <!-- ─── Systems — Buildings (improvements · projects · wonders · buildings) ─── -->
     <script defer src="systems/Building/improvements-system.js"></script>
     <script defer src="systems/Building/projects-system.js"></script>
     <script defer src="systems/Building/wonders-system.js"></script>
     <script defer src="systems/Building/buildings-system.js"></script>
+
+    <!-- ─── Systems — resources, research & disease ─── -->
     <script defer src="systems/World/world-bank-system.js"></script>
     <script defer src="systems/Resource/resource-system.js"></script>
     <script defer src="systems/Resource/trade-aid-system.js"></script>
     <script defer src="systems/Nation/research-system.js"></script>
     <script defer src="systems/World/disease-system.js"></script>
 
-    <!-- ─── World systems (edict before diplomacy, diplomacy before alliance) ─── -->
+    <!-- ─── Systems — world, diplomacy & alliances (edict → diplomacy → alliance) ─── -->
     <script defer src="systems/Nation/edict-system.js"></script>
     <script defer src="systems/War/diplomacy-system.js"></script>
     <script defer src="systems/War/alliance-system.js"></script>
     <script defer src="systems/World/world-forum-system.js"></script>
-    <script defer src="systems/World/world-lottery-system.js"></script>
     <script defer src="systems/World/motion-system.js"></script>
 
-    <!-- ─── War systems (war-terms before war) ─── -->
+    <!-- ─── Systems — Casino (client lottery; systems/Casino/* are server-only Node modules, intentionally not loaded) ─── -->
+    <script defer src="systems/World/world-lottery-system.js"></script>
+
+    <!-- ─── Systems — war (war-terms → war) ─── -->
     <script defer src="systems/War/war-terms-system.js"></script>
     <script defer src="systems/War/war-system.js"></script>
     <script defer src="systems/World/global-system.js"></script>
 
-    <!-- ─── Other systems ─── -->
+    <!-- ─── Systems — sports, forum & XP ─── -->
     <script defer src="systems/Sports/draft-system.js"></script>
     <script defer src="systems/Sports/team-player-system.js"></script>
     <script defer src="systems/Sports/ai-team-system.js"></script>
@@ -119,9 +132,12 @@
     <script defer src="systems/Chat/forum-system.js"></script>
     <script defer src="systems/XP/xp-goals-system.js"></script>
 
-    <!-- ─── Game engine (instantiates all systems at runtime) ─── -->
+    <!-- ─── Systems — tutorial data (consumed by ui/live/tutorial.js) ─── -->
+    <script defer src="systems/Tutorial/tutorial-content.js"></script>
+    <script defer src="systems/Tutorial/tutorial-tasks.js"></script>
+
+    <!-- ─── Engine bootstrap (instantiates systems at load — must follow Layer 4) ─── -->
     <script defer src="core/game-engine.js"></script>
-    <script defer src="core/data-manager.js"></script>
 
     <!-- Map system scripts removed in task 1.5 (dynamic-map-world-rework) — replaced by canvas renderer in task 10 -->
     <link rel="stylesheet" href="ui/components/tabs/nation-tab.css" />
@@ -161,16 +177,15 @@
     <!-- ─── Structural chrome layer (must load after theme files) ─── -->
     <link rel="stylesheet" href="ui/styles/theme-chrome.css" />
 
-    <!-- ─── UI (game.js last — depends on all systems) ─── -->
+    <!-- ─── Layer 5 · UI — presentation services ─── -->
+
+    <!-- ─── UI — live services (assets · music · presentation · tutorial) ─── -->
     <script defer src="ui/live/assets.js"></script>
     <script defer src="ui/live/music.js"></script>
     <script defer src="ui/live/presentation.js"></script>
-    <script defer src="systems/Tutorial/tutorial-content.js"></script>
-    <script defer src="systems/Tutorial/tutorial-tasks.js"></script>
     <script defer src="ui/live/tutorial.js"></script>
-    <script defer src="ui/components/modals/nation-modals.js"></script>
-    <script defer src="ui/components/modals/alliance-modals.js"></script>
-    <script defer src="ui/components/modals/news-modals.js"></script>
+
+    <!-- ─── UI components — tabs ─── -->
     <script defer src="ui/components/tabs/nation-tab.js"></script>
     <script defer src="ui/components/tabs/buildings-tab.js"></script>
     <script defer src="ui/components/tabs/alliance-tab.js"></script>
@@ -182,6 +197,12 @@
     <script defer src="ui/components/tabs/promotion-tab.js"></script>
     <script defer src="ui/components/tabs/ruler-tab.js"></script>
     <script defer src="ui/components/tabs/settings-tab.js"></script>
+    <script defer src="ui/components/tabs/market-tab.js"></script>
+
+    <!-- ─── UI components — modals ─── -->
+    <script defer src="ui/components/modals/nation-modals.js"></script>
+    <script defer src="ui/components/modals/alliance-modals.js"></script>
+    <script defer src="ui/components/modals/news-modals.js"></script>
     <script defer src="ui/components/modals/promotion-modals.js"></script>
     <script defer src="ui/components/modals/world-modals.js"></script>
     <script defer src="ui/components/modals/war-modals.js"></script>
@@ -189,26 +210,73 @@
     <script defer src="ui/components/modals/bugreport-modal.js"></script>
     <script defer src="ui/components/modals/situations-modal.js"></script>
     <script defer src="ui/components/modals/map-modals.js"></script>
-    <script defer src="ui/components/AccountCreation.js"></script>
-    <script defer src="ui/components/FlagRenderer.js"></script>
-    <script defer src="ui/components/FlagDesigner.js"></script>
-    <script defer src="ui/components/tabs/admin-tab.js"></script>
+    <script defer src="ui/components/modals/market-modals.js"></script>
+
+    <!-- ─── UI components — Casino (Fortune tab + fortune/casino game modals) ─── -->
     <script defer src="ui/components/tabs/fortune-tab.js"></script>
     <script defer src="ui/components/modals/fortune-modals.js"></script>
-    <script defer src="ui/components/tabs/market-tab.js"></script>
-    <script defer src="ui/components/modals/market-modals.js"></script>
     <script defer src="ui/components/modals/scratch-off-modal.js"></script>
     <script defer src="ui/components/modals/wheel-modal.js"></script>
     <script defer src="ui/components/modals/keno-modal.js"></script>
     <script defer src="ui/components/modals/blackjack-modal.js"></script>
     <script defer src="ui/components/modals/gambler-dice-modal.js"></script>
     <script defer src="ui/components/modals/tarot-modal.js"></script>
-    <!-- ─── Admin pure modules (files created in tasks 8.1 and 9.1) ─── -->
+
+    <!-- ─── UI components — Admin ─── -->
+    <script defer src="ui/components/tabs/admin-tab.js"></script>
     <script defer src="ui/admin/gating.js"></script>
     <script defer src="ui/admin/diff.js"></script>
+
+    <!-- ─── UI components — shared widgets (pre-game) ─── -->
+    <script defer src="ui/components/AccountCreation.js"></script>
+    <script defer src="ui/components/FlagRenderer.js"></script>
+    <script defer src="ui/components/FlagDesigner.js"></script>
+
+    <!-- ─── Layer 5 · UI — game bundle (registry → modules → handlers → game.js) ─── -->
+
+    <!-- ─── Game bundle — registry ─── -->
+    <script defer src="ui/live/game/ui-state.js"></script>
+
+    <!-- ─── Game bundle — modules ─── -->
+    <script defer src="ui/live/game/ui-helpers.js"></script>
+    <script defer src="ui/live/game/theme-settings.js"></script>
+    <script defer src="ui/live/game/notices-confirm.js"></script>
+    <script defer src="ui/live/game/music-control.js"></script>
+    <script defer src="ui/live/game/topbar.js"></script>
+    <script defer src="ui/live/game/sidebar-tabs.js"></script>
+    <script defer src="ui/live/game/clock-title.js"></script>
+    <script defer src="ui/live/game/charts.js"></script>
+    <script defer src="ui/live/game/skills-editnation-modals.js"></script>
+    <script defer src="ui/live/game/tutorial-modal.js"></script>
+
+    <!-- ─── Game bundle — handlers (registration order = dispatch order; do not reorder) ─── -->
+    <script defer src="ui/live/game/handlers/navigation.js"></script>
+    <script defer src="ui/live/game/handlers/map.js"></script>
+    <script defer src="ui/live/game/handlers/modals.js"></script>
+    <script defer src="ui/live/game/handlers/fortune.js"></script>
+    <script defer src="ui/live/game/handlers/news.js"></script>
+    <script defer src="ui/live/game/handlers/nation.js"></script>
+    <script defer src="ui/live/game/handlers/promotion.js"></script>
+    <script defer src="ui/live/game/handlers/flags.js"></script>
+    <script defer src="ui/live/game/handlers/wars.js"></script>
+    <script defer src="ui/live/game/handlers/settings-market.js"></script>
+    <script defer src="ui/live/game/handlers/admin.js"></script>
+    <script defer src="ui/live/game/handlers/misc.js"></script>
+
+    <!-- ─── Game bundle — actions & forms ─── -->
+    <script defer src="ui/live/game/citizens-sync.js"></script>
+    <script defer src="ui/live/game/admin-actions.js"></script>
+    <script defer src="ui/live/game/dev-trade.js"></script>
+    <script defer src="ui/live/game/page-enhance.js"></script>
+    <script defer src="ui/live/game/form-validation.js"></script>
+
+    <!-- ─── Game bundle — core ─── -->
     <script defer src="ui/live/game.js"></script>
+
+    <!-- ─── UI components — shared widgets (post-game, after game.js) ─── -->
     <script defer src="ui/components/FlagDisplay.js"></script>
     <script defer src="ui/components/MessagingBubble.js"></script>
+
   </head>
   <body>
     <a href="#workspace" class="skip-link">Skip to game content</a>
@@ -301,7 +369,18 @@
         </div>
 
         <div class="ub-div"></div>
-        <button class="ub-slot ub-bug-btn" id="ub-bug-btn" data-action="openBugReport" aria-label="Report a bug" title="Report a bug or issue">🐛</button>
+        <span class="ub-actions">
+          <!-- Notification bell -->
+          <div class="ub-slot ub-slot--toggle ub-notification-bell" id="ub-notifications" aria-label="Notifications">
+            <button class="ub-bell-btn" id="ub-bell-btn" aria-label="Open notifications" aria-expanded="false">
+              <span class="bell-icon">🔔</span>
+              <span class="bell-badge" id="ub-bell-badge" aria-hidden="true">0</span>
+            </button>
+            <div class="ub-dropdown" id="ub-notifications-drop" role="menu"></div>
+          </div>
+          <button class="ub-slot ub-tutorial-btn" id="ub-tutorial-btn" data-action="openTutorial" aria-label="Tutorial for this tab" title="Tutorial for this tab">?</button>
+          <button class="ub-slot ub-bug-btn" id="ub-bug-btn" data-action="openBugReport" aria-label="Report a bug" title="Report a bug or issue">🐛</button>
+        </span>
 
       </div>
     </header>

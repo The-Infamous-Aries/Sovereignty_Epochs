@@ -1227,7 +1227,43 @@ function ensureSettingsDefaults(player) {
   if (!player) return player;
   player.settings = player.settings || {};
   const s = player.settings;
-  s.notifications = Object.assign({ battles: true, trade: true, diplomacy: true, research: true, general: true }, s.notifications || {});
+  s.notifications = Object.assign({ 
+    battles: true, 
+    trade: true, 
+    diplomacy: true, 
+    research: true, 
+    general: true,
+    // New comprehensive notification types
+    warDeclared: true,
+    warRoundEnd: true,
+    warEnded: true,
+    treatyProposed: true,
+    treatyDecided: true,
+    aidReceived: true,
+    aidDecided: true,
+    situationSpawned: true,
+    situationResolved: true,
+    researchCompleted: true,
+    electionEvent: true,
+    allianceEvent: true,
+    messageReceived: true,
+    // Per-type channel toggles (In-Game, Discord)
+    channels: {
+      warDeclared:       { inGame: true, discord: true },
+      warRoundEnd:       { inGame: true, discord: false },
+      warEnded:          { inGame: true, discord: true },
+      treatyProposed:    { inGame: true, discord: true },
+      treatyDecided:     { inGame: true, discord: true },
+      aidReceived:       { inGame: true, discord: false },
+      aidDecided:        { inGame: true, discord: false },
+      situationSpawned:  { inGame: true, discord: false },
+      situationResolved: { inGame: true, discord: false },
+      researchCompleted: { inGame: true, discord: false },
+      electionEvent:     { inGame: true, discord: false },
+      allianceEvent:     { inGame: true, discord: true },
+      messageReceived:   { inGame: true, discord: false },
+    }
+  }, s.notifications || {});
   s.privacy = Object.assign({ showOnline: true, allowMessages: true, showStatistics: true, showWarStats: true, showPoliticsStats: true, showCasinoStats: true, showSportsStats: true, showWrestlingStats: true, showSocialStats: true, showOnLeaderboards: true }, s.privacy || {});
   s.ui = Object.assign({ theme: 'standard', textSize: 'normal', nameFont: 'system', nameColor: '#e9ecec', nameColorAccent: '#a8a8a8', musicEnabled: true, musicVolume: 35, cardSet: 'white-red', diceType: 'red', diceStyle: 'digits', reduceMotion: false }, s.ui || {});
 
