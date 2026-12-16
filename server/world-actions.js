@@ -863,37 +863,55 @@ class ActionDispatcher {
         goalSys.refreshGoals(period);
         break;
       }
-      case "collectTaxes": {
-        const stacked = Math.floor(n.stackedTaxes || 0);
-        check(stacked > 0, "No taxes to collect");
-        n.money += stacked;
-        n.totalTaxEarned = (n.totalTaxEarned || 0) + stacked;
-        n.stackedTaxes = 0;
-        n.stackedTaxesTurns = 0;
-        n.lastTaxInterestRate = 0;
-        tutorialTaskProgress(world, r.nation.id, "collectTaxes", 1);
+      case "blockApiKey": {
+        // Admin command: block an API key for a target nation
+        const { targetNationId } = data;
+        check(typeof targetNationId === 'string' && targetNationId.length > 0, 'Invalid targetNationId');
+        check(r.player.isAdmin === true || r.nation.adminLevel >= 1, 'Admin permission required');
+
+        const { DatabaseManager_Instance } = require('../core/database-manager');
+        const accountDb = DatabaseManager_Instance.get('accounts');
+        if (!accountDb) throw new Error('Account database not available');
+
+        const account = accountDb.findById(targetNationId, ['admin']);
+        if (!account) throw new Error('Account not found for target nation');
+        if (!account.apiKey) throw new Error('Target account has no API key');
+
+        account.apiKeyBlocked = true;
+        accountDb.update(targetNationId, account).catch(() => {});
         break;
       }
-      case "payBills": {
-        const stackedDue = Math.floor(n.stackedBills || 0);
-        check(stackedDue > 0 || n.militaryMaintenanceDeficit, "No bills due");
-        check(n.money >= stackedDue, "Insufficient funds to pay bills");
-        n.money -= stackedDue;
-        n.stackedBills = 0;
-        n.stackedBillsTurns = 0;
-        n.lastBillInterestRate = 0;
-        n.militaryMaintenanceDeficit = false;
-        tutorialTaskProgress(world, r.nation.id, "payBills", 1);
+      case "unblockApiKey": {
+        // Admin command: unblock an API key for a target nation
+        const { targetNationId } = data;
+        check(typeof targetNationId === 'string' && targetNationId.length > 0, 'Invalid targetNationId');
+        check(r.player.isAdmin === true || r.nation.adminLevel >= 1, 'Admin permission required');
+
+        const { DatabaseManager_Instance } = require('../core/database-manager');
+        const accountDb = DatabaseManager_Instance.get('accounts');
+        if (!accountDb) throw new Error('Account database not available');
+
+        const account = accountDb.findById(targetNationId, ['admin']);
+        if (!account) throw new Error('Account not found for target nation');
+        if (!account.apiKey) throw new Error('Target account has no API key');
+
+        account.apiKeyBlocked = false;
+        accountDb.update(targetNationId, account).catch(() => {});
         break;
       }
-      case "map:claimLoot": {
-        check(
-          typeof data.lootId === "string" && data.lootId.length > 0,
-          "Loot id required",
-        );
-        const lootSys = world._lootSys || new (require("./world-map-loot").LootSystem)();
-        const result = lootSys.claim(world.state, r, data.lootId);
-        check(result.ok, result.reason || "Loot claim failed");
+      case "revealApiKey": {
+        // Set the showOnce flag so the full API key is returned in the next view
+        const accountId = r.nation.playerId || r.nation.id;
+        const { DatabaseManager_Instance } = require('../core/database-manager');
+        const accountDb = DatabaseManager_Instance.get('accounts');
+        if (!accountDb) throw new Error('Account database not available');
+
+        const account = accountDb.findById(accountId, ['admin']);
+        if (!account) throw new Error('Account not found');
+        if (!account.apiKey) throw new Error('Account has no API key');
+
+        account.apiKeyShowOnce = true;
+        accountDb.update(accountId, account).catch(() => {});
         break;
       }
       default:

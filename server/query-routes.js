@@ -2,9 +2,11 @@
  * Query Routes - Express-style route handlers for the Query System API.
  *
  * Endpoints:
- *   POST   /api/query        - Execute a GraphQL-like query
- *   GET    /api/query/schema - Get the full schema with permissions
- *   GET    /api/query/audit  - Get the query audit log (admin only)
+ *   POST   /api/query              - Execute a GraphQL-like query
+ *   GET    /api/query/schema       - Get the full schema with permissions
+ *   GET    /api/query/audit        - Get the query audit log (admin only)
+ *   POST   /api/query/admin/block  - Block an API key (admin level 1+)
+ *   POST   /api/query/admin/unblock - Unblock an API key (admin level 1+)
  *
  * These are designed to be mounted in server.js's /api/ request handler.
  */
@@ -39,6 +41,16 @@ async function handleQueryRoutes(req, res, world, DatabaseManager_Instance) {
     // ── GET /api/query/audit ─────────────────────────────────────────
     if (pathname === '/api/query/audit' && req.method === 'GET') {
         return await handleAuditLog(req, res, world);
+    }
+
+    // ── POST /api/query/admin/block ──────────────────────────────────
+    if (pathname === '/api/query/admin/block' && req.method === 'POST') {
+        return await handleBlockApiKey(req, res, world);
+    }
+
+    // ── POST /api/query/admin/unblock ────────────────────────────────
+    if (pathname === '/api/query/admin/unblock' && req.method === 'POST') {
+        return await handleUnblockApiKey(req, res, world);
     }
 
     return false;
@@ -89,6 +101,17 @@ async function handleExecuteQuery(req, res, world, DatabaseManager_Instance) {
         res.writeHead(403, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: 'No nation associated with this account' }));
         return true;
+    }
+
+    // Check if the API key is blocked
+    const accountDb = DatabaseManager_Instance.get('accounts');
+    if (accountDb) {
+        const account = accountDb.findById(accountId, ['admin']);
+        if (account && account.apiKeyBlocked) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'API key is blocked' }));
+            return true;
+        }
     }
 
     // Build context for the query system
@@ -160,6 +183,172 @@ async function handleAuditLog(req, res, world) {
     return true;
 }
 
+/**
+ * POST /api/query/admin/block - Block an API key (admin level 1+).
+ */
+async function handleBlockApiKey(req, res, world) {
+    const session = getSession(req, world);
+    if (!session) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Authentication required' }));
+        return true;
+    }
+
+    const accountId = session.id;
+    const nationId = getNationIdFromAccount(world, accountId);
+    if (!nationId) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'No nation associated with this account' }));
+        return true;
+    }
+
+    const nation = world.state.nations?.[nationId];
+    if (!nation || !isNationAdmin(nation)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Admin permission required' }));
+        return true;
+    }
+
+    let body;
+    try {
+        const chunks = [];
+        for await (const chunk of req) {
+            chunks.push(chunk);
+        }
+        body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+    } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Invalid request body' }));
+        return true;
+    }
+
+    const { targetNationId } = body;
+    if (!targetNationId || typeof targetNationId !== 'string') {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'targetNationId is required' }));
+        return true;
+    }
+
+    const { DatabaseManager_Instance } = require('../core/database-manager');
+    const accountDb = DatabaseManager_Instance.get('accounts');
+    if (!accountDb) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Account database not available' }));
+        return true;
+    }
+
+    try {
+        const account = accountDb.findById(targetNationId, ['admin']);
+        if (!account) {
+            res.writeHead(404, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Account not found for target nation' }));
+            return true;
+        }
+        if (!account.apiKey) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Target account has no API key' }));
+            return true;
+        }
+
+        account.apiKeyBlocked = true;
+        await accountDb.update(targetNationId, account);
+
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+            success: true,
+            message: 'API key blocked',
+            targetNationId,
+        }));
+    } catch (error) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: error.message }));
+    }
+    return true;
+}
+
+/**
+ * POST /api/query/admin/unblock - Unblock an API key (admin level 1+).
+ */
+async function handleUnblockApiKey(req, res, world) {
+    const session = getSession(req, world);
+    if (!session) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Authentication required' }));
+        return true;
+    }
+
+    const accountId = session.id;
+    const nationId = getNationIdFromAccount(world, accountId);
+    if (!nationId) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'No nation associated with this account' }));
+        return true;
+    }
+
+    const nation = world.state.nations?.[nationId];
+    if (!nation || !isNationAdmin(nation)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Admin permission required' }));
+        return true;
+    }
+
+    let body;
+    try {
+        const chunks = [];
+        for await (const chunk of req) {
+            chunks.push(chunk);
+        }
+        body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+    } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Invalid request body' }));
+        return true;
+    }
+
+    const { targetNationId } = body;
+    if (!targetNationId || typeof targetNationId !== 'string') {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'targetNationId is required' }));
+        return true;
+    }
+
+    const { DatabaseManager_Instance } = require('../core/database-manager');
+    const accountDb = DatabaseManager_Instance.get('accounts');
+    if (!accountDb) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Account database not available' }));
+        return true;
+    }
+
+    try {
+        const account = accountDb.findById(targetNationId, ['admin']);
+        if (!account) {
+            res.writeHead(404, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Account not found for target nation' }));
+            return true;
+        }
+        if (!account.apiKey) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Target account has no API key' }));
+            return true;
+        }
+
+        account.apiKeyBlocked = false;
+        await accountDb.update(targetNationId, account);
+
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+            success: true,
+            message: 'API key unblocked',
+            targetNationId,
+        }));
+    } catch (error) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: error.message }));
+    }
+    return true;
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────
 
 function getSession(req, world) {
@@ -196,6 +385,7 @@ function buildQueryContext(world, accountId, nationId, apiKey) {
             nationId,
             nationData: {},
             allianceData: { allianceId: null, role: null, protects: [], isExtensionOf: [] },
+            requesterQueryPrivacy: {},
         };
     }
 
@@ -229,11 +419,23 @@ function buildQueryContext(world, accountId, nationId, apiKey) {
     const permissions = apiKeyObj ? apiKeyObj.permissions : ['public'];
     const prefix = apiKey.substring(0, 8);
 
+    // Get querying account's query privacy settings for reciprocal enforcement
+    let requesterQueryPrivacy = {};
+    const { DatabaseManager_Instance } = require('../core/database-manager');
+    const accountDb = DatabaseManager_Instance.get('accounts');
+    if (accountDb) {
+        const requesterAccount = accountDb.findById(accountId, ['admin']);
+        if (requesterAccount && requesterAccount.queryPrivacy) {
+            requesterQueryPrivacy = requesterAccount.queryPrivacy;
+        }
+    }
+
     return {
         apiKey: { permissions, prefix },
         nationId,
         nationData: nation,
         allianceData,
+        requesterQueryPrivacy,
     };
 }
 

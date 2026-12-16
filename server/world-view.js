@@ -282,6 +282,35 @@ const nations = [...world.rules.values()].map((other) => {
       rankings: rankings.view(world, id),
       nation: snapshot.nation,
       player: snapshot.player,
+      apiKeys: (() => {
+        // Single API key per account (auto-generated on account creation)
+        const accountId = id;
+        const account = world.state.accounts?.[accountId];
+        if (!account || !account.apiKey) return [];
+        const prefix = account.apiKey.substring(0, 8);
+        const keyData = {
+          id: 'api_key',
+          prefix,
+          permissions: ['public'],
+          description: 'Default API key',
+          createdAt: account.joinDate || 0,
+          lastUsedAt: null,
+          active: !account.apiKeyBlocked,
+          blocked: !!account.apiKeyBlocked,
+        };
+        // Include full key once if showOnce flag is set
+        if (account.apiKeyShowOnce && account.apiKey) {
+          keyData.key = account.apiKey;
+          // Clear the showOnce flag
+          account.apiKeyShowOnce = false;
+          const { DatabaseManager_Instance } = require('../core/database-manager');
+          const accountDb = DatabaseManager_Instance.get('accounts');
+          if (accountDb) {
+            accountDb.update(accountId, account).catch(() => {});
+          }
+        }
+        return [keyData];
+      })(),
       tutorialTasks: (() => {
         const ts = world.state.tutorialState?.[id];
         if (!ts) return null;
