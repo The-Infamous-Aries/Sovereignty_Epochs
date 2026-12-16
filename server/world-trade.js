@@ -163,6 +163,36 @@ class TradeManager {
     try {
       world.awardXP(r, 'sendAid', 1);
     } catch (e) {}
+    
+    // Create aid received notification for target
+    if (world.notificationService) {
+      const targetAccount = world.state.accounts?.[toNationId];
+      if (targetAccount) {
+        const fromNation = n;
+        const items = [];
+        if (sending.money) items.push(`$${sending.money.toLocaleString()}`);
+        if (sending.resources) {
+          for (const [key, value] of Object.entries(sending.resources)) {
+            if (key === 'money') continue;
+            if (typeof value === 'object') {
+              for (const [stage, amount] of Object.entries(value)) {
+                if (amount > 0) items.push(`${amount} ${key} (${stage})`);
+              }
+            } else if (value > 0) {
+              items.push(`${value} ${key}`);
+            }
+          }
+        }
+        const itemText = items.length > 0 ? items.join(', ') : 'resources';
+        world.notificationService.create(targetAccount.id, 'aidReceived', {
+          title: 'Foreign Aid Received',
+          body: `${fromNation.name} has sent you aid: ${itemText}.`,
+          entityType: 'aid',
+          entityId: result.slotId
+        });
+      }
+    }
+    
     world.refresh(r);
   }
 
@@ -178,6 +208,22 @@ class TradeManager {
         world.awardXP(r, 'receiveAid', 1);
       } catch (e) {}
     }
+    
+    // Create aid decided notification for sender
+    if (world.notificationService && slot) {
+      const senderAccount = world.state.accounts?.[slot.fromNationId];
+      if (senderAccount) {
+        const targetNation = n;
+        const actionText = accept === true ? 'accepted' : 'rejected';
+        world.notificationService.create(senderAccount.id, 'aidDecided', {
+          title: `Aid ${actionText.charAt(0).toUpperCase() + actionText.slice(1)}`,
+          body: `${targetNation.name} has ${actionText} your aid offer.`,
+          entityType: 'aid',
+          entityId: slotId
+        });
+      }
+    }
+    
     world.refresh(r);
   }
 

@@ -580,45 +580,6 @@ var EDICT_CATEGORIES = {
             }
         }
     },
-
-    // ══════════════════════════════════════════════════════════════════════════════════════════════
-    // 16. FAMILY NAME LAWS
-    // ══════════════════════════════════════════════════════════════════════════════════════════════
-    familyNameLaws: {
-        name: 'Family Name Laws',
-        description: 'Determines which last name is kept when couples marry (works with polygamy).',
-        stances: {
-            spouseA: {
-                name: 'Spouse A / Male-preference if same sex',
-                description: 'Take Spouse A\'s last name; if same-sex, prefer the male partner\'s last name.',
-                effects: {
-                    familyNameRule: 'spouseA'
-                }
-            },
-            spouseB: {
-                name: 'Spouse B / Female-preference if same sex',
-                description: 'Take Spouse B\'s last name; if same-sex, prefer the female partner\'s last name.',
-                effects: {
-                    familyNameRule: 'spouseB'
-                }
-            },
-            random: {
-                name: 'Random',
-                description: 'Randomly choose which partner\'s last name to keep.',
-                effects: {
-                    familyNameRule: 'random'
-                }
-            },
-            hyphenate: {
-                name: 'Hyphenate',
-                description: 'Hyphenate both last names on marriage.',
-                effects: {
-                    familyNameRule: 'hyphenate'
-                }
-            }
-        }
-    },
-
     laborLaws: {
         name: 'Labor Laws',
         description: 'Determines working hours, pay, and citizen happiness.',
@@ -667,8 +628,7 @@ var DEFAULT_EDICTS = {
     militaryProcurement: 'standard',
     gambling: 'regulated',
     censorship: 'slightlyCensored',
-    laborLaws: 'nineToFive',
-    familyNameLaws: 'spouseA'
+    laborLaws: 'nineToFive'
 };
 
 class EdictSystem {
@@ -984,7 +944,6 @@ var ed = nation.edictEffects;
             if (e.censorshipHappinessModifier !== undefined) ed.censorshipHappinessModifier += e.censorshipHappinessModifier;
             if (e.censorshipCrimeModifier !== undefined) ed.censorshipCrimeModifier += e.censorshipCrimeModifier;
             if (e.censorshipImmigrationModifier !== undefined) ed.censorshipImmigrationModifier += e.censorshipImmigrationModifier;
-            if (e.familyNameRule !== undefined) ed.familyNameRule = e.familyNameRule;
         });
         // ── Synergies (stacking, hidden until unlocked) ──
         if (!nation.edictSynergies) nation.edictSynergies = [];
@@ -1043,18 +1002,15 @@ var ed = nation.edictEffects;
             if (e.militaryCostModifier !== undefined) ed.militaryCostModifier += e.militaryCostModifier;
             if (e.upkeepModifier !== undefined) { ed.infrastructureUpkeepModifier += e.upkeepModifier; ed.improvementUpkeepModifier += e.upkeepModifier; }
             if (e.immigrationModifier !== undefined) ed.immigrationModifier += e.immigrationModifier;
-            if (e.maxSpouses !== undefined) ed.maxSpouses = Math.max(ed.maxSpouses, e.maxSpouses);
             if (e.criminalKillChance !== undefined) ed.criminalKillChance = Math.max(ed.criminalKillChance, e.criminalKillChance);
             if (e.criminalBecomeExChance !== undefined) ed.criminalBecomeExChance = Math.max(ed.criminalBecomeExChance, e.criminalBecomeExChance);
             if (e.exCriminalReoffendChance !== undefined) ed.exCriminalReoffendChance = Math.min(ed.exCriminalReoffendChance, e.exCriminalReoffendChance);
-            if (e.relationshipRestriction !== undefined) ed.relationshipRestriction = e.relationshipRestriction;
             if (e.landCostModifier !== undefined) ed.landCostModifier += e.landCostModifier;
             if (e.infraCostModifier !== undefined) ed.infraCostModifier += e.infraCostModifier;
             if (e.citizenIncomeModifier !== undefined) ed.citizenIncomeModifier += e.citizenIncomeModifier;
             if (e.censorshipHappinessModifier !== undefined) ed.censorshipHappinessModifier += e.censorshipHappinessModifier;
             if (e.censorshipCrimeModifier !== undefined) ed.censorshipCrimeModifier += e.censorshipCrimeModifier;
             if (e.censorshipImmigrationModifier !== undefined) ed.censorshipImmigrationModifier += e.censorshipImmigrationModifier;
-            if (e.familyNameRule !== undefined) ed.familyNameRule = e.familyNameRule;
             if (e.infrastructureUpkeepModifier !== undefined) ed.infrastructureUpkeepModifier += e.infrastructureUpkeepModifier;
             if (e.improvementUpkeepModifier !== undefined) ed.improvementUpkeepModifier += e.improvementUpkeepModifier;
             if (e.militaryEffectivenessModifier !== undefined) ed.militaryEffectivenessModifier += e.militaryEffectivenessModifier;

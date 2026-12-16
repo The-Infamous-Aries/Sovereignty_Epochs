@@ -619,9 +619,11 @@ class ActionDispatcher {
 
         if (group === 'notifications' || group === 'privacy') {
           // Key must already exist on the player's settings object
+          // Support nested channel keys like "warDeclared.channels.inGame"
+          const isChannelKey = key.includes('.channels.');
           check(
             r.player.settings?.[group] !== undefined &&
-            own(r.player.settings[group], key),
+            (own(r.player.settings[group], key) || isChannelKey),
             'Invalid setting key'
           );
           check(typeof value === 'boolean', 'Invalid boolean setting');
@@ -814,8 +816,9 @@ class ActionDispatcher {
         // Validate task completion
         let complete = false;
         if (task.trigger === "readTab") {
-          const secs = tutorialContent.filter((e) => e.tab === task.tab && e.section);
-          complete = secs.length > 0 && secs.every((s) => !!ts.seen[s.id]);
+          const entries = tutorialContent.filter((e) => e.tab === task.tab);
+          const ids = entries.map((e) => e.id);
+          complete = ids.length > 0 && ids.every((id) => !!ts.seen[id]);
         } else if (task.trigger === "playCasinoGames") {
           complete = Array.isArray(ts.casinoGamesPlayed) && ts.casinoGamesPlayed.length >= 5;
         } else {

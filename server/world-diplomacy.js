@@ -131,6 +131,35 @@ class DiplomacyManager {
         } catch(e) {
           console.error('Diplomacy: Treaty XP award failed:', e.message);
         }
+        
+        // Create treaty decided notification for both parties
+        if (world.notificationService) {
+          const fromAccount = world.state.accounts?.[t.from];
+          const toAccount = world.state.accounts?.[t.to];
+          const treatyTypeLabel = t.type.charAt(0).toUpperCase() + t.type.slice(1).replace(/_/g, ' ');
+          const actionText = d.accept === true ? 'accepted' : 'rejected';
+          const fromNation = world.nation(t.from).nation;
+          const toNation = world.nation(t.to).nation;
+          
+          if (fromAccount) {
+            world.notificationService.create(fromAccount.id, 'treatyDecided', {
+              title: `${treatyTypeLabel} ${actionText.charAt(0).toUpperCase() + actionText.slice(1)}`,
+              body: `${toNation.name} has ${actionText} your ${t.type} treaty proposal.`,
+              entityType: 'treaty',
+              entityId: t.id
+            });
+          }
+          if (toAccount && !d.accept) {
+            // Only notify target on rejection (they already know they accepted)
+            world.notificationService.create(toAccount.id, 'treatyDecided', {
+              title: `${treatyTypeLabel} Rejected`,
+              body: `You rejected the ${t.type} treaty from ${fromNation.name}.`,
+              entityType: 'treaty',
+              entityId: t.id
+            });
+          }
+        }
+        
         if (d.accept !== true) {
           // Rejected treaties leave the working set; the bridge mirror
           // deletes the record. Local copy `t` above was only read.
@@ -149,6 +178,25 @@ class DiplomacyManager {
         if (world.aiManager?.notifyEvent) {
           world.aiManager.notifyEvent(world, "treatyBroken", { nationId: n.id, partnerId: t.from === n.id ? t.to : t.from });
         }
+        
+        // Create treaty cancelled notification for the other party
+        if (world.notificationService) {
+          const otherId = t.from === n.id ? t.to : t.from;
+          const otherAccount = world.state.accounts?.[otherId];
+          const thisNation = n;
+          const otherNation = world.nation(otherId).nation;
+          const treatyTypeLabel = t.type.charAt(0).toUpperCase() + t.type.slice(1).replace(/_/g, ' ');
+          
+          if (otherAccount) {
+            world.notificationService.create(otherAccount.id, 'treatyDecided', {
+              title: `${treatyTypeLabel} Cancelled`,
+              body: `${thisNation.name} has cancelled the ${t.type} treaty with your nation.`,
+              entityType: 'treaty',
+              entityId: t.id
+            });
+          }
+        }
+        
         delete world.state.treaties[t.id];
       }
       return;
@@ -269,6 +317,20 @@ class DiplomacyManager {
       };
       // Award XP for proposing a treaty
       try { world.awardXP(r, 'proposeTreaty', 1); world.tutorialTaskProgress(r, 'proposeTreaty', 1); } catch(e) { console.error('Diplomacy: Propose treaty XP failed:', e.message); }
+      
+      // Create treaty proposed notification for target
+      if (world.notificationService) {
+        const targetAccount = world.state.accounts?.[other.id];
+        if (targetAccount) {
+          const treatyTypeLabel = d.type.charAt(0).toUpperCase() + d.type.slice(1).replace(/_/g, ' ');
+          world.notificationService.create(targetAccount.id, 'treatyProposed', {
+            title: `${treatyTypeLabel} Proposed`,
+            body: `${n.name} has proposed a ${d.type} treaty with your nation.`,
+            entityType: 'treaty',
+            entityId: id
+          });
+        }
+      }
     }
   }
 
@@ -366,6 +428,32 @@ class DiplomacyManager {
           this.world.tutorialTaskProgress({ nation: other, player: { _awardExperience: () => {} } }, 'joinAlliance', 1);
           if (world.aiManager?.notifyEvent && a.founder) {
             world.aiManager.notifyEvent(world, "allianceMemberJoined", { nationId: a.founder });
+          }
+          
+          // Create alliance event notification for applicant (accepted)
+          if (world.notificationService) {
+            const applicantAccount = world.state.accounts?.[d.target];
+            if (applicantAccount) {
+              world.notificationService.create(applicantAccount.id, 'allianceEvent', {
+                title: 'Alliance Application Accepted',
+                body: `Your application to join ${a.name} has been accepted!`,
+                entityType: 'alliance',
+                entityId: a.id
+              });
+            }
+          }
+        } else {
+          // Create alliance event notification for applicant (rejected)
+          if (world.notificationService) {
+            const applicantAccount = world.state.accounts?.[d.target];
+            if (applicantAccount) {
+              world.notificationService.create(applicantAccount.id, 'allianceEvent', {
+                title: 'Alliance Application Rejected',
+                body: `Your application to join ${a.name} was rejected.`,
+                entityType: 'alliance',
+                entityId: a.id
+              });
+            }
           }
         }
         a.applications = a.applications.filter((x) => x !== d.target);
@@ -486,6 +574,18 @@ class DiplomacyManager {
             !world.hasPermission(a, d.target, "all"),
           "Cannot remove this member",
         );
+        // Create alliance event notification for kicked member
+        if (world.notificationService) {
+          const kickedAccount = world.state.accounts?.[d.target];
+          if (kickedAccount) {
+            world.notificationService.create(kickedAccount.id, 'allianceEvent', {
+              title: 'Removed from Alliance',
+              body: `You have been removed from ${a.name}.`,
+              entityType: 'alliance',
+              entityId: a.id
+            });
+          }
+        }
         delete a.members[d.target];
         world.nation(d.target).nation.allianceId = null;
         if (world.aiManager?.notifyEvent && a.founder) {
@@ -497,6 +597,19 @@ class DiplomacyManager {
           a.founder !== id || Object.keys(a.members).length === 1,
           "Transfer leadership before leaving",
         );
+        // Create alliance event notification for founder if member leaves
+        if (world.notificationService && a.founder !== id) {
+          const founderAccount = world.state.accounts?.[a.founder];
+          const leavingNation = n;
+          if (founderAccount) {
+            world.notificationService.create(founderAccount.id, 'allianceEvent', {
+              title: 'Member Left Alliance',
+              body: `${leavingNation.name} has left ${a.name}.`,
+              entityType: 'alliance',
+              entityId: a.id
+            });
+          }
+        }
         if (Object.keys(a.members).length === 1) {
           n.money += a.treasury;
           delete world.state.alliances[a.id];

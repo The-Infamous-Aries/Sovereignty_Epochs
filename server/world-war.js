@@ -545,6 +545,20 @@ class WarManager {
         console.error("War: XP award failed:", e.message);
       }
       invite(world, world.state.wars[id]);
+      
+      // Create war declared notification for defender
+      if (world.notificationService) {
+        const targetAccount = world.state.accounts?.[target.id];
+        if (targetAccount) {
+          world.notificationService.create(targetAccount.id, 'warDeclared', {
+            title: 'War Declared Against You',
+            body: `${n.name} has declared war on your nation!`,
+            entityType: 'war',
+            entityId: id
+          });
+        }
+      }
+      
       return;
     }
     const w = preview

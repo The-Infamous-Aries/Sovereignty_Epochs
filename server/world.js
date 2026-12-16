@@ -42,6 +42,7 @@ const { TradeAidSystem } = require("../systems/Resource/trade-aid-system.js");
 const { RelicSystem } = require("../systems/Resource/relics-system.js");
 const { EdictSystem } = require("../systems/Nation/edict-system.js");
 const { EquipmentLootSystem } = require("../systems/Equipment/equipment-loot-system.js");
+const { NotificationService } = require("../server/notification-service.js");
 const CasinoSystem = require("../systems/Casino/casino-system.js");
 const SovereignWheelSystem = require("../systems/Casino/sovereign-wheel-system.js");
 const KenoSystem = require("../systems/Casino/keno-system.js");
@@ -222,6 +223,9 @@ class World {
     this.currencyMgr = new CurrencyManager(this);
     // Market / Elite Tokens (market-elite-tokens, task 4.1)
     this.marketMgr = new MarketManager(this);
+    // Notification system
+    this.notificationDb = this.dbManager.get('notifications');
+    this.notificationService = new NotificationService(this);
     // Backward-compat aliases: SportsWrestlingManager owns both sub-systems
     this.sportsMgr = this.sportsWrestlingMgr;
     this.sports = this.sportsWrestlingMgr.sports;
@@ -230,6 +234,9 @@ class World {
     this.actionMgr = new ActionDispatcher(this, categories);
     this.aiManager = new AIManager();
     this.hivemindManager = new HivemindManager();
+
+    // SSE notification push callback (set by server.js)
+    this.pushNotificationToAccount = null;
 
     // -- Load save + run first tick -------------------------------------------
     // Presence contract: slim meta (this.file) and the domain DBs must agree.
@@ -485,6 +492,60 @@ class World {
       // Seed / re-discover the Hive Mind alliance
       this.hivemindManager.seed(this);
     }
+    
+    // Set up notification event listeners
+    this.setupNotificationListeners();
+  }
+  
+  setupNotificationListeners() {
+    const EventBus = require('../core/event-system.js').EventBus;
+    const self = this;
+    
+    // Situation spawned
+    EventBus.on('situation_spawned', (data) => {
+      const { event: instance, definition, type } = data;
+      if (!instance.nationId || !self.notificationService) return;
+      const account = self.state.accounts?.[instance.nationId];
+      if (account) {
+        const situationTypeLabel = type.charAt(0).toUpperCase() + type.slice(1);
+        self.notificationService.create(account.id, 'situationSpawned', {
+          title: `${situationTypeLabel} Situation`,
+          body: `A new situation has arisen: ${definition.title || definition.name || 'Unknown situation'}.`,
+          entityType: 'situation',
+          entityId: instance.id
+        });
+      }
+    });
+    
+    // Situation resolved
+    EventBus.on('situation_resolved', (data) => {
+      const { event: instance, definition } = data;
+      if (!instance.nationId || !self.notificationService) return;
+      const account = self.state.accounts?.[instance.nationId];
+      if (account) {
+        self.notificationService.create(account.id, 'situationResolved', {
+          title: 'Situation Resolved',
+          body: `The situation "${definition.title || definition.name || 'Unknown situation'}" has been resolved.`,
+          entityType: 'situation',
+          entityId: instance.id
+        });
+      }
+    });
+    
+    // Research completed
+    EventBus.on('research_completed_notification', (data) => {
+      const { nationId, research } = data;
+      if (!nationId || !self.notificationService || !research) return;
+      const account = self.state.accounts?.[nationId];
+      if (account) {
+        self.notificationService.create(account.id, 'researchCompleted', {
+          title: 'Research Completed',
+          body: `Your researchers have completed: ${research.name || research.id}.`,
+          entityType: 'research',
+          entityId: research.id
+        });
+      }
+    });
   }
   snapshot() {
     return clone({
@@ -1023,14 +1084,41 @@ class World {
     if (this.nextDeadline() > now) return false;
     try {
       this.transact(() => {
+        // Daily cleanup of old read notifications (once per day)
+        if (!this.state.lastNotificationCleanup || now - this.state.lastNotificationCleanup > 24 * 60 * 60 * 1000) {
+          this.state.lastNotificationCleanup = now;
+          if (this.notificationService) {
+            this.notificationService.cleanupOldRead().catch(e => console.error('Notification cleanup failed:', e.message));
+          }
+        }
         while (this.nextDeadline() <= now) {
           const at = this.nextDeadline();
           this.state.lastProcessed = at;
           this.processingAt = at;
           this.sportsWrestlingMgr.process(at);
           const election = this.state.election;
-          if (election.status === "scheduled" && election.opensAt <= at)
+          if (election.status === "scheduled" && election.opensAt <= at) {
             election.status = "voting";
+            // Election started - notify all eligible voters
+            if (this.notificationService) {
+              for (const [faction, c] of Object.entries(this.congress(at))) {
+                for (const voterId of Object.keys(this.state.electionVotes)) {
+                  const voterRule = this.rules.get(voterId);
+                  if (voterRule && voterRule.nation.factionKey === faction && voterRule.nation.projects.broadcasting) {
+                    const account = this.state.accounts?.[voterId];
+                    if (account) {
+                      this.notificationService.create(account.id, 'electionEvent', {
+                        title: 'Election Voting Opened',
+                        body: `Congress elections for ${faction} have opened. Cast your vote!`,
+                        entityType: 'election',
+                        entityId: election.id || 'congress'
+                      });
+                    }
+                  }
+                }
+              }
+            }
+          }
           if (election.status === "voting" && election.endsAt <= at) {
             // Track votes cast
             for (const [voterId, targets] of Object.entries(this.state.electionVotes)) {
@@ -1073,8 +1161,41 @@ class World {
                 });
               } catch(e) {}
             }
-            this.state.electionVotes = {};
-            election.opensAt += 30 * HOUR;
+              this.state.electionVotes = {};
+              // Election ended - notify all eligible voters of results
+              if (this.notificationService) {
+                for (const [faction, c] of Object.entries(this.congress(at))) {
+                  const representatives = election.representatives[faction] || [];
+                  const repNames = representatives.map(id => this.rules.get(id)?.nation?.name).filter(Boolean).join(', ') || 'None';
+                  for (const voterId of Object.keys(this.state.electionVotes)) {
+                    const voterRule = this.rules.get(voterId);
+                    if (voterRule && voterRule.nation.factionKey === faction && voterRule.nation.projects.broadcasting) {
+                      const account = this.state.accounts?.[voterId];
+                      if (account) {
+                        this.notificationService.create(account.id, 'electionEvent', {
+                          title: 'Election Results',
+                          body: `Congress election for ${faction} has ended. Elected: ${repNames}.`,
+                          entityType: 'election',
+                          entityId: election.id || 'congress'
+                        });
+                      }
+                    }
+                  }
+                  // Also notify the elected representatives
+                  for (const repId of representatives) {
+                    const repAccount = this.state.accounts?.[repId];
+                    if (repAccount) {
+                      this.notificationService.create(repAccount.id, 'electionEvent', {
+                        title: 'Elected to Congress!',
+                        body: `You have been elected as a representative for ${faction}!`,
+                        entityType: 'election',
+                        entityId: election.id || 'congress'
+                      });
+                    }
+                  }
+                }
+              }
+              election.opensAt += 30 * HOUR;
             election.endsAt = election.opensAt + DAY;
             election.status = "scheduled";
           }
@@ -1261,6 +1382,26 @@ class World {
                     turnsRemaining: won ? 72 : 48,
                   });
                 }
+                
+                // Create war ended notification for all participants
+                if (this.notificationService) {
+                  for (const id of w.participants) {
+                    const account = this.state.accounts?.[id];
+                    if (account) {
+                      const accountNation = this.rules.get(id)?.nation;
+                      const resultText = w.result === "Draw" 
+                        ? "The war ended in a draw."
+                        : (w.result === id ? "You won the war!" : "You lost the war.");
+                      this.notificationService.create(account.id, 'warEnded', {
+                        title: 'War Ended',
+                        body: `${accountNation?.name || 'Your nation'}: ${resultText}`,
+                        entityType: 'war',
+                        entityId: w.id
+                      });
+                    }
+                  }
+                }
+                
                 // Notify AI system of war outcome
                 if (this.aiManager?.notifyEvent) {
                   if (w.result !== 'Draw') {
@@ -1275,6 +1416,21 @@ class World {
                 w.damage = Object.fromEntries(
                   w.participants.map((id) => [id, 0]),
                 );
+                
+                // Create war round end notification for all participants
+                if (this.notificationService) {
+                  for (const id of w.participants) {
+                    const account = this.state.accounts?.[id];
+                    if (account) {
+                      this.notificationService.create(account.id, 'warRoundEnd', {
+                        title: `War Round ${w.round - 1} Ended`,
+                        body: `Round ${w.round - 1} of your war has concluded. Round ${w.round} begins in 4 hours.`,
+                        entityType: 'war',
+                        entityId: w.id
+                      });
+                    }
+                  }
+                }
               }
             }
             w.endsAt = at + 4 * HOUR;

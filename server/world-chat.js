@@ -72,6 +72,19 @@ class ChatManager {
       const targetNation = world.nation(data.target);
       if (targetNation) {
         targetNation.nation.statistics.privateMessagesReceived = (targetNation.nation.statistics.privateMessagesReceived || 0) + 1;
+        
+        // Create message received notification for target
+        if (world.notificationService) {
+          const targetAccount = world.state.accounts?.[data.target];
+          if (targetAccount) {
+            world.notificationService.create(targetAccount.id, 'messageReceived', {
+              title: 'New Private Message',
+              body: `${n.name} sent you a private message.`,
+              entityType: 'message',
+              entityId: newMsg.id
+            });
+          }
+        }
       }
     }
     world.tutorialTaskProgress(r, 'sendMessage', 1);

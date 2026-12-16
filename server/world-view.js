@@ -93,7 +93,7 @@ class ViewManager {
     this.world = world;
   }
 
-  view(id) {
+  async view(id) {
     const world = this.world;
     const r = world.nation(id),
       n = r.nation;
@@ -222,40 +222,46 @@ const nations = [...world.rules.values()].map((other) => {
     snapshot.nation.zoneShares = n.zoneShares || { Industrial: 0, Residential: 0, Commercial: 0, Military: 0, Conservation: 0 };
     snapshot.nation.freeRelocation = n.freeRelocation || 0;
 
-    // Demographics & Jobs data for own nation (P1 population formula)
-    snapshot.nation.demographics = n.demographics ? {
-      ageCounts: { ...n.demographics.ageCounts },
-      educationCounts: { ...n.demographics.educationCounts },
-      version: n.demographics.version,
-      lastTurn: n.demographics.lastTurn,
-      eventLossOffset: n.demographics.eventLossOffset || 0,
-      lastStep: n.demographics.lastStep || { birthsPerDay: 0, deathsPerDay: 0, migrationPerDay: 0 }
-    } : null;
-    snapshot.nation.jobs = n.jobs ? {
-      workforce: n.jobs.workforce,
-      employed: n.jobs.employed,
-      unemployed: n.jobs.unemployed,
-      students: n.jobs.students,
-      retired: n.jobs.retired,
-      dependents: n.jobs.dependents,
-      unemploymentRate: n.jobs.unemploymentRate,
-      totalWages: n.jobs.totalWages,
-      taxableWages: n.jobs.taxableWages,
-      buckets: n.jobs.buckets
-    } : null;
-    snapshot.nation.populationGrowth = n.populationGrowth ? {
-      fullBuild: n.populationGrowth.fullBuild,
-      ageRealDays: n.populationGrowth.ageRealDays,
-      ageFactor: n.populationGrowth.ageFactor,
-      phase: n.populationGrowth.phase,
-      graceDaysLeft: n.populationGrowth.graceDaysLeft,
-      factors: n.populationGrowth.factors,
-      military: n.populationGrowth.military,
-      foodRatio: n.populationGrowth.foodRatio,
-      waterRatio: n.populationGrowth.waterRatio,
-      directSources: n.populationGrowth.directSources,
-      forecastPerDay: n.populationGrowth.forecastPerDay
-    } : null;
+    // Demographics & Jobs data for own nation only (D11)
+    if (on.id === id) {
+      snapshot.nation.demographics = n.demographics ? {
+        ageCounts: { ...n.demographics.ageCounts },
+        educationCounts: { ...n.demographics.educationCounts },
+        version: n.demographics.version,
+        lastTurn: n.demographics.lastTurn,
+        eventLossOffset: n.demographics.eventLossOffset || 0,
+        lastStep: n.demographics.lastStep || { birthsPerDay: 0, deathsPerDay: 0, migrationPerDay: 0 }
+      } : null;
+      snapshot.nation.jobs = n.jobs ? {
+        workforce: n.jobs.workforce,
+        employed: n.jobs.employed,
+        unemployed: n.jobs.unemployed,
+        students: n.jobs.students,
+        retired: n.jobs.retired,
+        dependents: n.jobs.dependents,
+        unemploymentRate: n.jobs.unemploymentRate,
+        totalWages: n.jobs.totalWages,
+        taxableWages: n.jobs.taxableWages,
+        buckets: n.jobs.buckets
+      } : null;
+      snapshot.nation.populationGrowth = n.populationGrowth ? {
+        fullBuild: n.populationGrowth.fullBuild,
+        ageRealDays: n.populationGrowth.ageRealDays,
+        ageFactor: n.populationGrowth.ageFactor,
+        phase: n.populationGrowth.phase,
+        graceDaysLeft: n.populationGrowth.graceDaysLeft,
+        factors: n.populationGrowth.factors,
+        military: n.populationGrowth.military,
+        foodRatio: n.populationGrowth.foodRatio,
+        waterRatio: n.populationGrowth.waterRatio,
+        directSources: n.populationGrowth.directSources,
+        forecastPerDay: n.populationGrowth.forecastPerDay
+      } : null;
+    } else {
+      snapshot.nation.demographics = null;
+      snapshot.nation.jobs = null;
+      snapshot.nation.populationGrowth = null;
+    }
 
     return {
       revision: world.state.revision,
@@ -491,9 +497,11 @@ const nations = [...world.rules.values()].map((other) => {
             : [],
       },
       globalWorld:         world.diseaseMgr.computeGlobalWorld(),
-      notifications: this.getNotifications(id),
+      notifications: await this.getPersistentNotifications(id),
       adminNotificationCount: world.state.accounts?.[id]?.pendingAdminNotifs || 0,
       goals: goalsSlice(world.goalSystems.get(id)),
+      // Discord server invite link for notification DMs
+      discordLink: process.env.DISCORD_LINK || null,
       // Market/Elite self-only slice (Task 9.1, Req 9.2, 10.2, 10.3).
       // lifetimeSpendUsdCents is ONLY present in this owner payload;
       // it is intentionally absent from all per-nation entries and
@@ -582,6 +590,23 @@ const nations = [...world.rules.values()].map((other) => {
     }
 
     return notifications.sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+  }
+
+  async getPersistentNotifications(accountId) {
+    const world = this.world;
+    if (!world.notificationService) return [];
+    
+    const notifications = await world.notificationService.getNotifications(accountId, { limit: 50 });
+    return notifications.map(n => ({
+      id: n.id,
+      type: n.type,
+      title: n.title,
+      description: n.body,
+      startedAt: n.createdAt,
+      read: n.read,
+      entityType: n.entityType,
+      entityId: n.entityId
+    }));
   }
 }
 
