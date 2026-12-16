@@ -337,7 +337,7 @@ var CURRENCY_DEF = {
 };
 
 function heading(title, subtitle, kicker = "World") {
-  return `<header class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><button data-help-topic="world">Help with this page</button></header>`;
+  return `<header class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div></header>`;
 }
 function subnav(name, items, active) {
   return `<div class="subnav" role="group" aria-label="${esc(name)}">${Object.entries(

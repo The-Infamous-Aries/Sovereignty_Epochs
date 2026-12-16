@@ -317,7 +317,7 @@ var filteredUserActive = filterWarsBySelection(categories.userActive, state, fil
 var filteredAllies = filterWarsBySelection(categories.allies, state, filterType, filterValue);
 var filteredOpposition = filterWarsBySelection(categories.opposition, state, filterType, filterValue);
 var filteredNonTies = filterWarsBySelection(categories.nonTies, state, filterType, filterValue);
-var heading = `<header class="page-heading"><div><div class="eyebrow">Global Conflict</div><h1>Active Wars</h1><p>All active wars in the world, grouped by your nation's relationships.</p></div><button data-help-topic="wars">Help with this page</button></header>`;
+  var heading = `<header class="page-heading"><div><div class="eyebrow">Global Conflict</div><h1>Active Wars</h1><p>All active wars in the world, grouped by your nation's relationships.</p></div></header>`;
 
   // Filter controls
 var filterBar = `

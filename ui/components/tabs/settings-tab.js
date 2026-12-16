@@ -100,12 +100,29 @@ var CARD_SETS = [
 ];
 
 var NOTIFICATION_KEYS = [
-  { key: "battles", label: "Battle updates", desc: "New engagements and changes to your wars." },
-  { key: "trade", label: "Trade updates", desc: "Changes to the world exchange." },
-  { key: "diplomacy", label: "Diplomatic proposals", desc: "New treaties from other nations." },
-  { key: "research", label: "Research completion", desc: "When your researchers complete a project." },
-  { key: "general", label: "Messages & general updates", desc: "New messages and activity in the world." },
+  { key: "warDeclared", label: "War Declared", desc: "A war has been declared involving your nation.", channels: ["inGame", "discord"] },
+  { key: "warRoundEnd", label: "War Round Ended", desc: "A war round has concluded.", channels: ["inGame"] },
+  { key: "warEnded", label: "War Ended", desc: "A war you're involved in has ended.", channels: ["inGame", "discord"] },
+  { key: "treatyProposed", label: "Treaty Proposed", desc: "Another nation proposed a treaty with you.", channels: ["inGame", "discord"] },
+  { key: "treatyDecided", label: "Treaty Decided", desc: "A treaty proposal was accepted or rejected.", channels: ["inGame", "discord"] },
+  { key: "aidReceived", label: "Foreign Aid Received", desc: "Another nation sent you aid.", channels: ["inGame"] },
+  { key: "aidDecided", label: "Aid Offer Decided", desc: "Your aid offer was accepted or rejected.", channels: ["inGame"] },
+  { key: "situationSpawned", label: "Situation Arisen", desc: "A new situation requires your attention.", channels: ["inGame"] },
+  { key: "situationResolved", label: "Situation Resolved", desc: "A situation has been resolved.", channels: ["inGame"] },
+  { key: "researchCompleted", label: "Research Completed", desc: "A research project has finished.", channels: ["inGame"] },
+  { key: "electionEvent", label: "Election Events", desc: "Congress voting opened or results announced.", channels: ["inGame"] },
+  { key: "allianceEvent", label: "Alliance Events", desc: "Applications, joins, kicks, or leadership changes.", channels: ["inGame", "discord"] },
+  { key: "messageReceived", label: "Private Messages", desc: "You received a private message.", channels: ["inGame"] },
 ];
+
+// Legacy keys for backwards compat (mapped to new keys on server)
+var LEGACY_NOTIFICATION_MAP = {
+  battles: "warEnded",
+  trade: "trade",
+  diplomacy: "treatyProposed",
+  research: "researchCompleted",
+  general: "messageReceived",
+};
 
 var PRIVACY_KEYS = [
   { key: "showOnLeaderboards", label: "Show on Public Leaderboards", desc: "Opt out of all public leaderboard rankings" },
@@ -268,11 +285,69 @@ function renderAudio(ui) {
     <button id="music-resume" class="section" hidden>Resume music</button>`);
 }
 
-function renderNotifications(settings) {
+function renderNotifications(settings, discordLink) {
   var notifications = settings.notifications || {};
-  return section("Notifications", NOTIFICATION_KEYS.map((item) =>
-    toggleRow(item.label, item.desc, "notifications", item.key, notifications[item.key] !== false)
-  ).join(""));
+  var channels = notifications.channels || {};
+  var hasDiscord = !!(settings.discordId || (settings.discordDmEnabled && settings.discordId));
+  
+  var rows = '<p class="muted" style="font-size:12px;margin-bottom:12px;">Configure which notifications you receive and through which channels. Discord DMs require linking your Discord account first.</p>';
+  
+  // Channel header
+  rows += '<div class="notification-channels-header">';
+  rows += '<div class="settings-item-label">Notification Type</div>';
+  rows += '<div class="settings-item-label" style="text-align:center;">In-Game</div>';
+  rows += '<div class="settings-item-label" style="text-align:center;">Discord DM</div>';
+  rows += '</div>';
+  
+  NOTIFICATION_KEYS.forEach(function(item) {
+    var enabled = notifications[item.key] !== false;
+    var ch = channels[item.key] || { inGame: true, discord: hasDiscord };
+    var inGameChecked = enabled && ch.inGame !== false;
+    var discordChecked = enabled && ch.discord === true && hasDiscord;
+    var discordDisabled = !hasDiscord;
+    
+    rows += '<div class="settings-item notification-row' + (discordDisabled ? ' discord-disabled' : '') + '">';
+    rows += '<div style="flex:1;min-width:0;">';
+    rows += '<div class="settings-item-label">' + esc(item.label) + '</div>';
+    rows += '<div class="settings-item-desc muted">' + esc(item.desc) + '</div>';
+    rows += '</div>';
+    rows += '<div class="settings-toggle" style="text-align:center;">';
+    rows += '<label><input type="checkbox" ' + (inGameChecked ? 'checked' : '') + ' data-action="settingsToggle" data-payload=\'' + esc(JSON.stringify({ group: "notifications", key: item.key + ".channels.inGame", value: true })) + '\'></label>';
+    rows += '</div>';
+    rows += '<div class="settings-toggle" style="text-align:center;">';
+    if (discordDisabled) {
+      rows += '<label class="disabled" title="Link your Discord account to enable"><input type="checkbox" disabled> <span style="opacity:0.5;">✗</span></label>';
+    } else {
+      rows += '<label><input type="checkbox" ' + (discordChecked ? 'checked' : '') + ' data-action="settingsToggle" data-payload=\'' + esc(JSON.stringify({ group: "notifications", key: item.key + ".channels.discord", value: true })) + '\'></label>';
+    }
+    rows += '</div>';
+    rows += '</div>';
+  });
+  
+  // Global Discord opt-in
+  var dmEnabled = settings.discordDmEnabled !== false && hasDiscord;
+  rows += '<div class="settings-item" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">';
+  rows += '<div style="flex:1;min-width:0;">';
+  rows += '<div class="settings-item-label">Enable Discord DMs</div>';
+  rows += '<div class="settings-item-desc muted">Master toggle for all Discord direct message notifications. Requires linked Discord account.</div>';
+  rows += '</div>';
+  rows += '<label class="settings-toggle"><input type="checkbox" ' + (dmEnabled ? 'checked' : '') + (hasDiscord ? '' : ' disabled') + ' data-action="settingsToggle" data-payload=\'' + esc(JSON.stringify({ group: "notifications", key: "discordDmEnabled", value: true })) + '\'> <span>' + (hasDiscord ? 'Enable' : 'Link Discord first') + '</span></label>';
+  rows += '</div>';
+  
+  // Discord server requirement notice
+  rows += '<div class="settings-item" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">';
+  rows += '<div style="flex:1;min-width:0;">';
+  rows += '<div class="settings-item-label">Discord Server Required</div>';
+  rows += '<div class="settings-item-desc muted">For Discord DM notifications to work, you must join our Discord server. The bot can only DM users who share a server with it.</div>';
+  rows += '</div>';
+  if (discordLink) {
+    rows += '<div class="settings-actions" style="margin-top:8px;"><a href="' + esc(discordLink) + '" target="_blank" rel="noopener" class="primary">Join Discord Server</a></div>';
+  } else {
+    rows += '<div class="settings-item-desc muted" style="margin-top:8px;">Discord server link not configured.</div>';
+  }
+  rows += '</div>';
+  
+  return section("Notifications", rows);
 }
 
 function renderPrivacy(state, settings) {
@@ -361,6 +436,13 @@ function renderImages(state, elite) {
         <div class="settings-item-desc muted">${esc(eliteStatus)}${prefs.rulerImage ? " Ruler image set." : ""}${iconCount ? ` ${iconCount} military icon${iconCount === 1 ? "" : "s"} set.` : ""}</div>
       </div>
       <button onclick="window.openEliteMarket&&window.openEliteMarket()">Open Market › Cosmetics</button>
+    </div>
+    <div class="settings-item" style="align-items:flex-start;margin-top:8px;">
+      <div>
+        <div class="settings-item-label">Discord Link</div>
+        <div class="settings-item-desc muted">${settings.discordId ? `Linked as <strong>${esc(settings.discordUsername || 'Unknown')}</strong>` : 'Not linked — link in Market > Cosmetics to enable Discord DM notifications'}</div>
+      </div>
+      ${settings.discordId ? '' : '<button data-jump-tab="market">Open Market to link</button>'}
     </div>`);
 }
 
@@ -382,7 +464,7 @@ function render(state, catalog, activeSubTab) {
   switch (activeSubTab) {
     case "display": content = renderDisplay(state, ui, elite); break;
     case "audio": content = renderAudio(ui); break;
-    case "notifications": content = renderNotifications(settings); break;
+    case "notifications": content = renderNotifications(settings, state.discordLink); break;
     case "privacy": content = renderPrivacy(state, settings); break;
     case "casino": content = renderCasino(ui); break;
     case "images": content = renderImages(state, elite); break;
