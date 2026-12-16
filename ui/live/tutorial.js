@@ -4,8 +4,9 @@
   var content = root.EmpiresTutorialContent || [];
   var tasks = root.EmpiresTutorialTasks || [];
 
-  // Group entries by tab
+  var _entriesByTabCache = null;
   function entriesByTab() {
+    if (_entriesByTabCache) return _entriesByTabCache;
     var map = {};
     content.forEach(function (e) {
       if (!e.tab) return;
@@ -13,12 +14,21 @@
       if (e.section) map[e.tab].sections.push(e);
       else map[e.tab].tab = e;
     });
+    _entriesByTabCache = map;
     return map;
   }
   function tabSections(tab) { return (entriesByTab()[tab] || {}).sections || []; }
   function tabEntry(tab) { return (entriesByTab()[tab] || {}).tab || null; }
 
-  // Client state
+  function buildSequence(tab) {
+    var group = entriesByTab()[tab];
+    if (!group) return [];
+    var seq = [];
+    if (group.tab) seq.push(group.tab);
+    group.sections.forEach(function (s) { seq.push(s); });
+    return seq;
+  }
+
   function loadState() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (e) { return { seen: {} }; }
   }
@@ -26,74 +36,48 @@
   var state = loadState();
   state.seen = state.seen || {};
 
-  // Task progress synced from server (set via setTaskProgress / setTasksData)
-  var taskProgress = {}; // trigger -> count
-  var claimedTasks = {};   // taskId -> true
+  var taskProgress = {};
+  var claimedTasks = {};
   var tutorialComplete = false;
 
-  // ── Escape HTML ──
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, function (c) {
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
     });
   }
 
-  // ── Popup: Ok button marks read, dismisses ──
-  function showPopup(entry) {
-    if (!entry || state.seen[entry.id]) return;
-    var popup = entry.popup || {};
-    var modal = document.createElement("div");
-    modal.className = "tutorial-popup-overlay";
-    var bulletsHtml = (popup.bullets || []).map(function (b) {
-      return '<li>' + escapeHtml(b) + '</li>';
-    }).join("");
-    modal.innerHTML =
-      '<div class="tutorial-popup">' +
-      '<button class="tutorial-close" aria-label="Close">&#215;</button>' +
-      '<h2 class="tutorial-title">' + escapeHtml(popup.title || entry.id) + '</h2>' +
-      (bulletsHtml ? '<ul class="tutorial-bullets">' + bulletsHtml + '</ul>' : '') +
-      (popup.tryThis ? '<p class="tutorial-try"><strong>Try this:</strong> ' + escapeHtml(popup.tryThis) + '</p>' : '') +
-      '<button class="tutorial-ok" data-entry-id="' + escapeHtml(entry.id) + '">Ok</button>' +
-      '</div>';
-    document.body.appendChild(modal);
-    state.seen[entry.id] = true;
+  function markSeen(entryId) {
+    if (!entryId || state.seen[entryId]) return;
+    state.seen[entryId] = true;
     saveState(state);
-    // Notify server that this entry was read
     if (typeof root.command === "function") {
-      root.command("tutorialRead", { entryId: entry.id }).catch(function () {});
-    }
-    var closeBtn = modal.querySelector(".tutorial-close");
-    if (closeBtn) {
-      closeBtn.addEventListener("click", function () { modal.remove(); });
-    }
-    var okBtn = modal.querySelector(".tutorial-ok");
-    if (okBtn) {
-      okBtn.addEventListener("click", function () { modal.remove(); });
+      var p = root.command("tutorialRead", { entryId: entryId });
+      if (p && typeof p.catch === "function") p.catch(function () {});
     }
   }
 
-  function showTabPopups(tab) {
-    var group = entriesByTab()[tab];
-    if (!group) return;
-    var te = group.tab;
-    if (te) showPopup(te);
-    group.sections.forEach(function (s) { showPopup(s); });
+  function hasSeen(entryId) {
+    return !!state.seen[entryId];
   }
 
-  // ── Task helpers ──
   function findTask(taskId) {
     return tasks.find(function (t) { return t.id === taskId; }) || null;
   }
+
   function taskCurrentProgress(task) {
     if (task.trigger === "readTab") {
-      // Reading task: complete when all sections of the tab are seen
-      var secs = tabSections(task.tab);
-      if (secs.length === 0) return state.seen[task.id] ? 1 : 0;
-      var seenCount = secs.filter(function (s) { return !!state.seen[s.id]; }).length;
-      return seenCount >= secs.length ? 1 : 0;
+      var group = entriesByTab()[task.tab];
+      if (!group) return 0;
+      var ids = [];
+      if (group.tab) ids.push(group.tab.id);
+      group.sections.forEach(function (s) { ids.push(s.id); });
+      if (ids.length === 0) return 0;
+      var seenCount = ids.filter(function (id) { return !!state.seen[id]; }).length;
+      return seenCount >= ids.length ? 1 : 0;
     }
     return taskProgress[task.trigger] || 0;
   }
+
   function taskIsComplete(task) {
     return taskCurrentProgress(task) >= task.target;
   }
@@ -105,14 +89,12 @@
     return tasks.every(function (t) { return taskIsComplete(t); });
   }
 
-  // ── Expose trigger for server/client wiring ──
   function trigger(action, multiplier) {
     if (!action) return;
     multiplier = multiplier || 1;
     taskProgress[action] = (taskProgress[action] || 0) + multiplier;
   }
 
-  // ── Set data from server (task progress, claimed, complete) ──
   function setTasksData(data) {
     if (!data) return;
     if (data.taskProgress) taskProgress = data.taskProgress;
@@ -121,15 +103,15 @@
     if (data.tutorialComplete !== undefined) tutorialComplete = data.tutorialComplete;
   }
 
-  // ── Set full tutorial state from server view ──
   function setTutorialState(tutorialTasks) {
     if (!tutorialTasks) return;
     setTasksData(tutorialTasks);
   }
 
-  // ── Public API ──
   root.EmpiresTutorial = {
-    showTabPopups: showTabPopups,
+    buildSequence: buildSequence,
+    markSeen: markSeen,
+    hasSeen: hasSeen,
     trigger: trigger,
     setTasksData: setTasksData,
     setTutorialState: setTutorialState,
@@ -141,26 +123,4 @@
     allTasksFinished: allTasksFinished,
     state: state,
   };
-
-  // ── Auto-show popups on tab click ──
-  function init() {
-    document.addEventListener("click", function (ev) {
-      var btn = ev.target.closest && ev.target.closest("[data-tab]");
-      if (!btn) return;
-      var tab = btn.getAttribute("data-tab");
-      setTimeout(function () { showTabPopups(tab); }, 60);
-    });
-    setTimeout(function () {
-      var active = document.querySelector(".tab-btn.active");
-      if (active) {
-        showTabPopups(active.getAttribute("data-tab"));
-      }
-    }, 800);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
 })(globalThis);
