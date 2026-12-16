@@ -72,6 +72,72 @@ const FIELD_PERMISSIONS = {
         nemesis: 'game_data',
         playerId: 'player_data',
         lastLogin: 'player_data',
+        relics: 'game_data',
+        relicBoosts: 'game_data',
+        military: 'public',
+        statistics: 'game_data',
+        governmentType: 'public',
+        wonderEffects: 'public',
+        resourceWonderEffects: 'game_data',
+        activeResourceBonuses: 'game_data',
+        flag: 'public',
+        capitalCity: 'public',
+        motto: 'public',
+        founded: 'public',
+        foundedDay: 'public',
+        sharedTechnology: 'public',
+        mapBlocks: 'public',
+        stability: 'public',
+        reputation: 'public',
+        taxRate: 'public',
+        taxableIncome: 'public',
+        taxRevenue: 'public',
+        totalTaxEarned: 'public',
+        budget: 'public',
+        debt: 'public',
+        gdp: 'public',
+        edictUnlocked: 'public',
+        edicts: 'public',
+        edictChangeDates: 'public',
+        edictFreePassUsed: 'public',
+        edictEffects: 'public',
+        edictSynergies: 'public',
+        discoveredSynergies: 'public',
+        synergyDays: 'public',
+        improvementEffects: 'public',
+        diplomaticRelations: 'public',
+        buildingUpkeep: 'public',
+        projectEffects: 'public',
+        baseAttack: 'public',
+        baseDefense: 'public',
+        militaryStrength: 'public',
+        militaryBudget: 'public',
+        militaryMaintenanceDeficit: 'public',
+        wars: 'public',
+        alliances: 'public',
+        totalArea: 'public',
+        researchPoints: 'public',
+        technologies: 'public',
+        currentResearch: 'public',
+        researchProgress: 'public',
+        cities: 'public',
+        relations: 'public',
+        allianceId: 'public',
+        allianceRole: 'public',
+        policies: 'public',
+        demandTimer: 'public',
+        eventHistory: 'public',
+        achievements: 'public',
+        sportsTeams: 'public',
+        nationalFood: 'public',
+        nationalWater: 'public',
+        nationalPet: 'public',
+        factionKey: 'public',
+        factionColor: 'public',
+        nationStats: 'game_data',
+        isActive: 'public',
+        isCongress: 'public',
+        version: 'public',
     },
     alliances: {
         id: 'public',
@@ -83,6 +149,11 @@ const FIELD_PERMISSIONS = {
         diplomaticStance: 'public',
         nations: 'public',
         treasury: 'none', // never exposed
+        skills: 'game_data',
+        statistics: 'game_data',
+        color: 'public',
+        protects: 'game_data',
+        isExtensionOf: 'game_data',
         'nations.id': 'public',
         'nations.name': 'public',
         'nations.ruler': 'public',
@@ -118,6 +189,8 @@ const FIELD_PERMISSIONS = {
         'nations.bestFriend': 'game_data',
         'nations.nemesis': 'game_data',
         'nations.equipment': 'player_data',
+        'nations.relics': 'game_data',
+        'nations.relicBoosts': 'game_data',
     },
     treaties: {
         id: 'public',
@@ -133,9 +206,13 @@ const FIELD_PERMISSIONS = {
         'parties.partyA': 'public',
         'parties.partyA.nationId': 'public',
         'parties.partyA.nationName': 'public',
+        'parties.partyA.ruler': 'public',
+        'parties.partyA.allianceId': 'public',
         'parties.partyB': 'public',
         'parties.partyB.nationId': 'public',
         'parties.partyB.nationName': 'public',
+        'parties.partyB.ruler': 'public',
+        'parties.partyB.allianceId': 'public',
     },
     wars: {
         id: 'public',
@@ -150,12 +227,16 @@ const FIELD_PERMISSIONS = {
         'sideA.nations[].name': 'public',
         'sideA.damages': 'public',
         'sideA.losses': 'public',
+        'sideA.unitsLost': 'public',
+        'sideA.unitsKilled': 'public',
         sideB: 'public',
         'sideB.nations': 'public',
         'sideB.nations[].id': 'public',
         'sideB.nations[].name': 'public',
         'sideB.damages': 'public',
         'sideB.losses': 'public',
+        'sideB.unitsLost': 'public',
+        'sideB.unitsKilled': 'public',
         peaceTerms: 'public',
         endedAt: 'public',
     },
@@ -173,6 +254,36 @@ const FIELD_PERMISSIONS = {
         'stadium.fanExperience': 'public',
         'stadium.concessions': 'public',
         'stadium.technologyCenter': 'public',
+        // Team-level game & tournament stats
+        'stats.wins': 'public',
+        'stats.losses': 'public',
+        'stats.draws': 'public',
+        'stats.championships': 'public',
+        'stats.tournamentsEntered': 'public',
+        'stats.tournamentsWon': 'public',
+        'stats.worldTournamentsEntered': 'public',
+        'stats.worldTournamentsWon': 'public',
+        // Sports players (roster) sub-fields
+        'players.id': 'public',
+        'players.name': 'public',
+        'players.age': 'public',
+        'players.position': 'public',
+        'players.sport': 'public',
+        'players.level': 'public',
+        'players.xp': 'public',
+        'players.potential': 'public',
+        'players.gamesPlayed': 'public',
+        'players.gamesStarted': 'public',
+        'players.careerStats': 'public',
+        'players.attributes': 'public',
+        'players.salary': 'public',
+        'players.morale': 'public',
+        'players.isInjured': 'public',
+        'players.injuryDaysLeft': 'public',
+        'players.injuryType': 'public',
+        'players.isRetired': 'public',
+        'players.isDrafted': 'public',
+        'players.joinedDate': 'public',
         players: 'public',
         roster: 'public',
         subs: 'public',
@@ -186,7 +297,7 @@ const FIELD_PERMISSIONS = {
         'nation.id': 'public',
         'nation.name': 'public',
     },
-    players: {
+    users: {
         id: 'player_data',
         username: 'player_data',
         level: 'player_data',
@@ -222,6 +333,13 @@ const FIELD_PERMISSIONS = {
         totalNations: 'public',
         nationsAtWar: 'public',
         nationsAtPeace: 'public',
+        nextSpawn1At: 'public',
+        nextSpawn2At: 'public',
+        cycleStartedAt: 'public',
+        spawn1Fired: 'public',
+        spawn2Fired: 'public',
+        lastSpawnedRelicId: 'public',
+        lastSpawnAt: 'public',
     },
     worldbank: {
         id: 'public',
@@ -246,10 +364,328 @@ const FIELD_PERMISSIONS = {
         createdAt: 'public',
         status: 'public',
     },
+    relics: {
+        // Relic definitions (static, all public)
+        id: 'public',
+        name: 'public',
+        category: 'public',
+        icon: 'public',
+        boost: 'public',
+        description: 'public',
+        // Active relics
+        holderNationId: 'public',
+        acquiredAtDay: 'public',
+        expiresAt: 'public',
+        weeksTotal: 'public',
+        weeksRemaining: 'public',
+        // Spawn schedule
+        nextSpawn1At: 'public',
+        nextSpawn2At: 'public',
+        cycleStartedAt: 'public',
+        spawn1Fired: 'public',
+        spawn2Fired: 'public',
+        lastSpawnedRelicId: 'public',
+        lastSpawnAt: 'public',
+    },
+    wrestling: {
+        // Promotions (kind: 'promotion')
+        id: 'public',
+        kind: 'public',
+        name: 'public',
+        fans: 'public',
+        maxFansEver: 'public',
+        isActive: 'public',
+        airingDay: 'public',
+        foundedDay: 'public',
+        ticketPrice: 'public',
+        arena: 'public',
+        championships: 'public',
+        statistics: 'public',
+        lastShowDay: 'public',
+        lastMonthlyPpvDay: 'public',
+        airingDayChangedDay: 'public',
+        // Wrestlers (kind: 'wrestler')
+        wrestlerId: 'public',
+        gender: 'public',
+        wrestlerType: 'public',
+        strength: 'public',
+        agility: 'public',
+        endurance: 'public',
+        charisma: 'public',
+        level: 'public',
+        xp: 'public',
+        potential: 'public',
+        morale: 'public',
+        happiness: 'public',
+        matchesWrestled: 'public',
+        wins: 'public',
+        losses: 'public',
+        fansGainedTotal: 'public',
+        personalFans: 'public',
+        contractWeeksRemaining: 'public',
+        salary: 'public',
+        alignment: 'public',
+        gimmick: 'public',
+        crowdReaction: 'public',
+        isInjured: 'public',
+        injuryWeeksLeft: 'public',
+        injuryType: 'public',
+        isRetired: 'public',
+        isDrafted: 'public',
+        tagTeamId: 'public',
+        signatureMove: 'public',
+        finisherMove: 'public',
+        moveSet: 'public',
+        // Meta
+        massPpvCycleDay: 'public',
+    },
+    motions: {
+        id: 'public',
+        kind: 'public',
+        status: 'public',
+        type: 'public',
+        title: 'public',
+        body: 'public',
+        author: 'public',
+        faction: 'public',
+        scope: 'public',
+        parameters: 'public',
+        votes: 'public',
+        createdAt: 'public',
+        endsAt: 'public',
+        threshold: 'public',
+        effectEndsAt: 'public',
+    },
 };
 
 // Domains that are completely excluded from the query API
 const BLOCKED_DOMAINS = new Set(['accounts', 'sessions']);
+
+// ─── Privacy Category Mapping ──────────────────────────────────────────
+// Maps query fields to privacy categories for reciprocal privacy enforcement.
+// If a user toggles off a category for themselves, they can't query it for others.
+// If a target toggles off a category, others can't query it for that target.
+
+const FIELD_PRIVACY_CATEGORY = {
+    // ── Nations domain: privacy applies to non-basic fields ──
+    'nations.id': 'basic',
+    'nations.name': 'basic',
+    'nations.ruler': 'basic',
+    'nations.score': 'basic',
+    'nations.lastActive': 'basic',
+    'nations.population': 'population',
+    'nations.happiness': 'happiness',
+    'nations.crime': 'crime',
+    'nations.disease': 'disease',
+    'nations.pollution': 'pollution',
+    'nations.literacyRate': 'literacyRate',
+    'nations.resources': 'resources',
+    'nations.land': 'land',
+    'nations.infra': 'infra',
+    'nations.tech': 'tech',
+    'nations.militaryUnits': 'militaryUnits',
+    'nations.militaryUnits.soldiers': 'militaryUnits',
+    'nations.militaryUnits.tanks': 'militaryUnits',
+    'nations.militaryUnits.aircraft': 'militaryUnits',
+    'nations.militaryUnits.ships': 'militaryUnits',
+    'nations.militaryUnits.spies': 'militaryUnits',
+    'nations.militaryUnits.missiles': 'militaryUnits',
+    'nations.militaryUnits.nukes': 'militaryUnits',
+    'nations.gdp': 'economy',
+    'nations.money': 'economy',
+    'nations.taxRate': 'economy',
+    'nations.taxRevenue': 'economy',
+    'nations.budget': 'economy',
+    'nations.debt': 'economy',
+    'nations.relics': 'relics',
+    'nations.relicBoosts': 'relics',
+    'nations.allianceId': 'alliance',
+    'nations.allianceRole': 'alliance',
+    'nations.alliances': 'alliance',
+    'nations.wars': 'alliance',
+    'nations.treaties': 'alliance',
+    'nations.friends': 'alliance',
+    'nations.foes': 'alliance',
+    'nations.playerId': 'playerData',
+    'nations.lastLogin': 'playerData',
+    'nations.equipment': 'playerData',
+
+    // ── Sports domain: privacy applies to team stats/players ──
+    'sports.id': 'sports_basic',
+    'sports.teamName': 'sports_basic',
+    'sports.sport': 'sports_basic',
+    'sports.nationId': 'sports_basic',
+    'sports.leagueId': 'sports_basic',
+    'sports.fans': 'sports_stats',
+    'sports.fanLoyalty': 'sports_stats',
+    'sports.revenue': 'sports_economy',
+    'sports.expenses': 'sports_economy',
+    'sports.stats.wins': 'sports_stats',
+    'sports.stats.losses': 'sports_stats',
+    'sports.stats.draws': 'sports_stats',
+    'sports.stats.championships': 'sports_tournaments',
+    'sports.stats.tournamentsEntered': 'sports_tournaments',
+    'sports.stats.tournamentsWon': 'sports_tournaments',
+    'sports.stats.worldTournamentsEntered': 'sports_tournaments',
+    'sports.stats.worldTournamentsWon': 'sports_tournaments',
+    'sports.players': 'sports_players',
+    'sports.players.id': 'sports_players',
+    'sports.players.name': 'sports_players',
+    'sports.players.age': 'sports_players',
+    'sports.players.position': 'sports_players',
+    'sports.players.level': 'sports_players',
+    'sports.players.xp': 'sports_players',
+    'sports.players.potential': 'sports_players',
+    'sports.players.gamesPlayed': 'sports_players',
+    'sports.players.gamesStarted': 'sports_players',
+    'sports.players.careerStats': 'sports_players',
+    'sports.players.attributes': 'sports_players',
+    'sports.players.salary': 'sports_players',
+    'sports.players.morale': 'sports_players',
+    'sports.players.isInjured': 'sports_players',
+    'sports.players.isRetired': 'sports_players',
+    'sports.players.isDrafted': 'sports_players',
+    'sports.injuries': 'sports_players',
+
+    // ── Wrestling domain: privacy applies to promotions/wrestlers ──
+    'wrestling.id': 'wrestling_basic',
+    'wrestling.kind': 'wrestling_basic',
+    'wrestling.name': 'wrestling_basic',
+    'wrestling.fans': 'wrestling_stats',
+    'wrestling.maxFansEver': 'wrestling_stats',
+    'wrestling.isActive': 'wrestling_basic',
+    'wrestling.statistics': 'wrestling_stats',
+    'wrestling.championships': 'wrestling_stats',
+    'wrestling.wrestlerId': 'wrestling_wrestler',
+    'wrestling.gender': 'wrestling_wrestler',
+    'wrestling.wrestlerType': 'wrestling_wrestler',
+    'wrestling.strength': 'wrestling_wrestler',
+    'wrestling.agility': 'wrestling_wrestler',
+    'wrestling.endurance': 'wrestling_wrestler',
+    'wrestling.charisma': 'wrestling_wrestler',
+    'wrestling.level': 'wrestling_wrestler',
+    'wrestling.xp': 'wrestling_wrestler',
+    'wrestling.potential': 'wrestling_wrestler',
+    'wrestling.morale': 'wrestling_wrestler',
+    'wrestling.happiness': 'wrestling_wrestler',
+    'wrestling.matchesWrestled': 'wrestling_wrestler',
+    'wrestling.wins': 'wrestling_wrestler',
+    'wrestling.losses': 'wrestling_wrestler',
+    'wrestling.fansGainedTotal': 'wrestling_wrestler',
+    'wrestling.personalFans': 'wrestling_wrestler',
+    'wrestling.contractWeeksRemaining': 'wrestling_wrestler',
+    'wrestling.salary': 'wrestling_wrestler',
+    'wrestling.alignment': 'wrestling_wrestler',
+    'wrestling.gimmick': 'wrestling_wrestler',
+    'wrestling.isInjured': 'wrestling_wrestler',
+    'wrestling.injuryWeeksLeft': 'wrestling_wrestler',
+    'wrestling.injuryType': 'wrestling_wrestler',
+    'wrestling.isRetired': 'wrestling_wrestler',
+    'wrestling.isDrafted': 'wrestling_wrestler',
+};
+
+// Basic fields are always visible and cannot be toggled (domain-agnostic)
+const BASIC_FIELDS = new Set(['id', 'name', 'teamName', 'ruler', 'score', 'lastActive']);
+
+// Cache for target account query privacy lookups (per request)
+const targetPrivacyCache = new Map();
+
+function clearTargetPrivacyCache() {
+    targetPrivacyCache.clear();
+}
+
+/**
+ * Get the query privacy settings for a target nation's account.
+ * Cached per request to avoid repeated DB lookups.
+ */
+async function getTargetQueryPrivacy(targetNationId) {
+    if (targetPrivacyCache.has(targetNationId)) {
+        return targetPrivacyCache.get(targetNationId);
+    }
+    try {
+        const { getDatabaseManager } = require('./database-manager');
+        const accountDb = getDatabaseManager().get('accounts');
+        if (!accountDb) {
+            targetPrivacyCache.set(targetNationId, {});
+            return {};
+        }
+        const account = accountDb.findById(targetNationId, ['admin']);
+        const privacy = account && account.queryPrivacy ? account.queryPrivacy : {};
+        targetPrivacyCache.set(targetNationId, privacy);
+        return privacy;
+    } catch (error) {
+        targetPrivacyCache.set(targetNationId, {});
+        return {};
+    }
+}
+
+/**
+ * Check if a field is allowed for a target nation based on the target's privacy settings.
+ * Uses getPrivacyCategory to map (domain, fieldName) → privacy category key.
+ * Categories can be booleans (whole category on/off) or objects (per-field toggles).
+ * Returns false if the target has disabled this category and the field is not basic.
+ */
+function isTargetFieldAllowed(domain, fieldName, targetPrivacy) {
+    // Basic fields are always visible
+    if (BASIC_FIELDS.has(fieldName)) return true;
+    if (!targetPrivacy || typeof targetPrivacy !== 'object') return true;
+
+    const category = getPrivacyCategory(domain, fieldName);
+    if (!category) return true; // No privacy category = globally accessible
+
+    const categoryValue = targetPrivacy[category];
+    if (categoryValue === undefined) return true;
+
+    // Category is a boolean (e.g., population: true)
+    if (typeof categoryValue === 'boolean') return categoryValue !== false;
+
+    // Category is an object with per-field toggles (e.g., militaryUnits: { soldiers: true })
+    if (typeof categoryValue === 'object' && !Array.isArray(categoryValue)) {
+        const parts = fieldName.split('.');
+        const subField = parts[parts.length - 1];
+        if (categoryValue[subField] === undefined) return true;
+        return categoryValue[subField] !== false;
+    }
+
+    return true;
+}
+
+/**
+ * Check if the requester is allowed to query a field category based on their own privacy settings.
+ * Reciprocal: if the requester toggled off a category for themselves, they can't query it for others.
+ */
+function isRequesterFieldAllowed(domain, fieldName, requesterQueryPrivacy) {
+    // Basic fields are always visible
+    if (BASIC_FIELDS.has(fieldName)) return true;
+    if (!requesterQueryPrivacy || typeof requesterQueryPrivacy !== 'object') return true;
+
+    const category = getPrivacyCategory(domain, fieldName);
+    if (!category) return true; // No privacy category = globally accessible
+
+    const categoryValue = requesterQueryPrivacy[category];
+    if (categoryValue === undefined) return true;
+
+    if (typeof categoryValue === 'boolean') return categoryValue !== false;
+
+    if (typeof categoryValue === 'object' && !Array.isArray(categoryValue)) {
+        const parts = fieldName.split('.');
+        const subField = parts[parts.length - 1];
+        if (categoryValue[subField] === undefined) return true;
+        return categoryValue[subField] !== false;
+    }
+
+    return true;
+}
+
+/**
+ * Map a field name to its privacy category key.
+ * For nested fields like militaryUnits.soldiers, checks the full dot key.
+ * Returns null if the field has no privacy category (globally accessible).
+ */
+function getPrivacyCategory(domain, fieldName) {
+    const dotKey = `${domain}.${fieldName}`;
+    return FIELD_PRIVACY_CATEGORY[dotKey] || null;
+}
 
 // ─── Query Parser ──────────────────────────────────────────────────────
 
@@ -382,8 +818,8 @@ class QueryParser {
     }
 
     /**
-     * Parse a full query including where/limit/offset clauses.
-     * Format: { domain { fields } where: { ... } limit: N offset: N }
+     * Parse a full query including where/limit/offset clauses per domain.
+     * Format: { domain { fields } where: { ... } limit: N offset: N, domain2 { fields } where: { ... } limit: N }
      */
     static parseFull(queryString) {
         const result = { domains: [] };
@@ -422,7 +858,41 @@ class QueryParser {
             return outerContent.slice(depthStart, pos - 1).trim();
         }
 
-        // Parse domain blocks: domainName { fields }
+        function parseWhereClause(content, startIdx) {
+            // content starts after "where:"
+            let depth = 1;
+            let whereEnd = 0;
+            while (whereEnd < content.length && depth > 0) {
+                if (content[whereEnd] === '{') depth++;
+                else if (content[whereEnd] === '}') depth--;
+                whereEnd++;
+            }
+            const whereContent = content.slice(1, whereEnd - 1).trim();
+            const filters = QueryParser.parseFilters(whereContent);
+            return { filters, end: startIdx + 6 + whereEnd };
+        }
+
+        function parseLimitOffset(content, startIdx) {
+            let limit = 50;
+            let offset = 0;
+            let end = startIdx;
+
+            const limitMatch = content.slice(startIdx).match(/^limit:\s*(\d+)/);
+            if (limitMatch) {
+                limit = parseInt(limitMatch[1], 10);
+                end += limitMatch[0].length;
+            }
+
+            const offsetMatch = content.slice(end).match(/^offset:\s*(\d+)/);
+            if (offsetMatch) {
+                offset = parseInt(offsetMatch[1], 10);
+                end += offsetMatch[0].length;
+            }
+
+            return { limit, offset, end };
+        }
+
+        // Parse domain blocks: domainName { fields } [where: { ... }] [limit: N] [offset: N]
         while (pos < len) {
             skipWhitespace();
             if (pos >= len) break;
@@ -438,49 +908,40 @@ class QueryParser {
 
             const innerContent = readSelectionSet();
             const fields = QueryParser.parseFields(innerContent);
+
+            // After the domain's field selection, check for where/limit/offset for THIS domain
+            const domainStartPos = pos;
+            let domainFilters = {};
+            let domainLimit = 50;
+            let domainOffset = 0;
+
+            // Parse where clause for this domain
+            const afterFields = outerContent.slice(domainStartPos).trim();
+            const whereIdx = afterFields.indexOf('where:');
+            if (whereIdx !== -1 && whereIdx < 50) { // Only look for where: near the domain
+                const whereResult = parseWhereClause(afterFields.slice(whereIdx + 6).trim(), domainStartPos + whereIdx + 6);
+                domainFilters = whereResult.filters;
+                pos = whereResult.end;
+            }
+
+            // Parse limit/offset for this domain
+            skipWhitespace();
+            const limitOffsetResult = parseLimitOffset(outerContent, pos);
+            domainLimit = limitOffsetResult.limit;
+            domainOffset = limitOffsetResult.offset;
+            pos = limitOffsetResult.end;
+
             result.domains.push({
                 domain: domainName,
                 fields,
-                filters: {},
-                limit: 50,
-                offset: 0,
+                filters: domainFilters,
+                limit: domainLimit,
+                offset: domainOffset,
             });
-        }
 
-        // The remaining content may contain where/limit/offset
-        const remaining = outerContent.slice(pos).trim();
-
-        // Parse where: { ... } with proper brace matching
-        const whereIdx = remaining.indexOf('where:');
-        if (whereIdx !== -1) {
-            const afterWhere = remaining.slice(whereIdx + 6).trim();
-            if (afterWhere.startsWith('{')) {
-                // Find matching closing brace
-                let depth = 1;
-                let whereEnd = 1;
-                while (whereEnd < afterWhere.length && depth > 0) {
-                    if (afterWhere[whereEnd] === '{') depth++;
-                    else if (afterWhere[whereEnd] === '}') depth--;
-                    whereEnd++;
-                }
-                const whereContent = afterWhere.slice(1, whereEnd - 1).trim();
-                const filters = QueryParser.parseFilters(whereContent);
-                if (result.domains.length > 0) {
-                    result.domains[0].filters = filters;
-                }
-            }
-        }
-
-        // Parse limit: N
-        const limitMatch = remaining.match(/limit:\s*(\d+)/);
-        if (limitMatch && result.domains.length > 0) {
-            result.domains[0].limit = parseInt(limitMatch[1], 10);
-        }
-
-        // Parse offset: N
-        const offsetMatch = remaining.match(/offset:\s*(\d+)/);
-        if (offsetMatch && result.domains.length > 0) {
-            result.domains[0].offset = parseInt(offsetMatch[1], 10);
+            // Skip comma if present
+            skipWhitespace();
+            if (outerContent[pos] === ',') pos++;
         }
 
         return result;
@@ -672,13 +1133,18 @@ class PermissionChecker {
 /**
  * Filter fields from a record based on permission and nested field selection.
  * Handles dot-notation permission keys (e.g., "militaryUnits.soldiers").
+ * Also enforces target privacy (target's toggles) and reciprocal privacy
+ * (requester's own toggles apply to queries about others).
  */
 function filterFields(record, selectedFields, permissionChecker, domain, context = {}) {
     if (!record) return null;
 
+    const targetQueryPrivacy = context.targetQueryPrivacy || {};
+    const requesterQueryPrivacy = context.requesterQueryPrivacy || {};
+    const targetNationId = record.id;
+
     const result = {};
     const targetAllianceId = record.allianceId;
-    const targetNationId = record.id;
 
     for (const field of selectedFields) {
         const fieldName = field.name;
@@ -723,6 +1189,17 @@ function filterFields(record, selectedFields, permissionChecker, domain, context
 
         if (!permissionChecker.hasPermission(requiredPerm)) continue;
 
+        // ── Privacy checks ──
+        // Target privacy: if the target disabled this category, block it
+        if (!isTargetFieldAllowed(domain, fieldName, targetQueryPrivacy[targetNationId])) {
+            continue;
+        }
+        // Reciprocal privacy: if the requester disabled this category for themselves,
+        // they cannot query it for others either
+        if (!isRequesterFieldAllowed(domain, fieldName, requesterQueryPrivacy)) {
+            continue;
+        }
+
         // Handle nested fields
         if (subFields.length > 0) {
             const nestedResult = {};
@@ -737,6 +1214,15 @@ function filterFields(record, selectedFields, permissionChecker, domain, context
                 if (nestedPerm === 'none') continue;
 
                 if (!permissionChecker.hasPermission(nestedPerm)) continue;
+
+                // Privacy checks for nested sub-fields
+                const subFieldName = `${fieldName}.${subField.name}`;
+                if (!isTargetFieldAllowed(domain, subFieldName, targetQueryPrivacy[targetNationId])) {
+                    continue;
+                }
+                if (!isRequesterFieldAllowed(domain, subFieldName, requesterQueryPrivacy)) {
+                    continue;
+                }
 
                 if (record[fieldName] && record[fieldName][subField.name] !== undefined) {
                     nestedResult[subField.name] = record[fieldName][subField.name];
@@ -763,6 +1249,7 @@ function getNestedDomain(parentDomain, fieldName) {
     const nestedMap = {
         nations: {
             militaryUnits: 'nations',
+            relics: 'relics',
         },
         alliances: {
             nations: 'nations',
@@ -871,9 +1358,24 @@ class QueryExecutor {
                 records = [];
             }
 
+            // Pre-load target privacy settings for all records (parallel)
+            const targetPrivacyMap = {};
+            if (domain === 'nations' && records.length > 0) {
+                const targetIds = [...new Set(records.map(r => r.id).filter(Boolean))];
+                await Promise.all(targetIds.map(async (tid) => {
+                    targetPrivacyMap[tid] = await getTargetQueryPrivacy(tid);
+                }));
+            }
+
+            // Clear the per-request cache after processing this domain
+            clearTargetPrivacyCache();
+
             // Apply field filtering and permission checks
             const filtered = records.map((record) =>
-                filterFields(record, domainQuery.fields, permissionChecker, domain)
+                filterFields(record, domainQuery.fields, permissionChecker, domain, {
+                    targetQueryPrivacy: targetPrivacyMap,
+                    requesterQueryPrivacy: context.requesterQueryPrivacy || {},
+                })
             ).filter(Boolean);
 
             // Apply limit/offset
@@ -931,6 +1433,25 @@ const queryExecutor = new QueryExecutor();
  * @returns {Object} { success, data, metadata }
  */
 async function executeQuery(queryString, context) {
+    // Defense in depth: check if the API key is blocked
+    if (context && context.nationId) {
+        try {
+            const { getDatabaseManager } = require('./database-manager');
+            const accountDb = getDatabaseManager().get('accounts');
+            if (accountDb) {
+                const account = accountDb.findById(context.nationId, ['admin']);
+                if (account && account.apiKeyBlocked) {
+                    return {
+                        success: false,
+                        error: 'API key is blocked',
+                    };
+                }
+            }
+        } catch (error) {
+            // If we can't check, allow the query to proceed (routes also check)
+        }
+    }
+
     const parsed = QueryParser.parseFull(queryString);
     const result = await queryExecutor.executeSafe(parsed, context);
 
@@ -956,13 +1477,42 @@ async function executeQuery(queryString, context) {
  */
 function getSchema() {
     const schema = {};
+    const { getDatabaseManager } = require('./database-manager');
+    const dbManager = getDatabaseManager();
+    
     for (const [domain, fields] of Object.entries(FIELD_PERMISSIONS)) {
+        const db = dbManager.get(domain);
+        const dbSchema = db?.schema || {};
+        
         schema[domain] = {
             fields: Object.entries(fields).reduce((acc, [field, perm]) => {
+                // Determine field type from database schema or infer from field name
+                let type = 'string';
+                const schemaField = dbSchema[field];
+                if (schemaField) {
+                    type = schemaField.type;
+                } else if (field.endsWith('Id') || field.endsWith('id') || field === 'id') {
+                    type = 'string'; // IDs are strings (UUIDs)
+                } else if (field.includes('At') || field.includes('Date') || field === 'createdAt' || field === 'updatedAt' || field === 'expiresAt' || field === 'lastLogin' || field === 'joinDate' || field === 'founded' || field === 'lastActive') {
+                    type = 'number'; // timestamps
+                } else if (field.startsWith('is') || field.startsWith('has') || field.startsWith('can') || field === 'active' || field === 'isActive' || field === 'spawn1Fired' || field === 'spawn2Fired' || field === 'emailVerified') {
+                    type = 'boolean';
+                } else if (field.includes('Count') || field.includes('Count') || field === 'memberCount' || field === 'totalNations' || field === 'nationsAtWar' || field === 'nationsAtPeace' || field === 'level' || field === 'score' || field === 'weeksTotal' || field === 'weeksRemaining' || field === 'turns' || field === 'day' || field === 'gameDay' || field === 'version') {
+                    type = 'number';
+                } else if (field.includes('Rate') || field.includes('Mult') || field.includes('Rate') || field.includes('Percent') || field === 'taxRate' || field === 'happiness' || field === 'crime' || field === 'disease' || field === 'pollution' || field === 'literacyRate') {
+                    type = 'number';
+                } else if (field === 'money' || field === 'gdp' || field === 'debt' || field === 'budget' || field === 'amount' || field === 'balance' || field === 'revenue' || field === 'expenses' || field === 'pool' || field === 'interestRates' || field === 'loanRates') {
+                    type = 'number';
+                } else if (field === 'resources' || field === 'militaryUnits' || field === 'improvements' || field === 'projects' || field === 'wonders' || field === 'technologies' || field === 'skills' || field === 'legendarySkills' || field === 'achievements' || field === 'titles' || field === 'settings' || field === 'statistics' || field === 'edicts' || field === 'edictEffects' || field === 'relicBoosts' || field === 'nationStats' || field === 'relics' || field === 'activeResourceBonuses' || field === 'wonderEffects' || field === 'resourceWonderEffects' || field === 'governmentType' || field === 'policies' || field === 'relations' || field === 'diplomaticRelations' || field === 'buildingUpkeep' || field === 'projectEffects' || field === 'military' || field === 'territories' || field === 'cities' || field === 'wars' || field === 'alliances' || field === 'treaties' || field === 'friends' || field === 'foes' || field === 'equipment' || field === 'flag' || field === 'stadium' || field === 'parties' || field === 'nations' || field === 'players' || field === 'roster' || field === 'subs' || field === 'lotteryWinners' || field === 'cosmeticPrefs' || field === 'elite' || field === 'subscription') {
+                    type = 'object';
+                } else if (field === 'technologies' || field === 'wars' || field === 'alliances' || field === 'treaties' || field === 'friends' || field === 'foes' || field === 'cities' || field === 'territories' || field === 'players' || field === 'roster' || field === 'subs' || field === 'activeResourceBonuses' || field === 'edictSynergies' || field === 'discoveredSynergies') {
+                    type = 'array';
+                }
+                
                 acc[field] = {
-                    type: typeof field === 'string' ? 'string' : 'mixed',
+                    type,
                     permission: perm,
-                    restricted: false,
+                    restricted: perm === 'none',
                 };
                 return acc;
             }, {}),

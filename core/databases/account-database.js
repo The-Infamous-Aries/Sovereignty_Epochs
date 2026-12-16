@@ -55,7 +55,18 @@ class AccountDatabase extends BaseDatabase {
             lastLogin: { type: 'number' },
             isActive: { type: 'boolean', default: true, indexed: true },
             isAdmin: { type: 'boolean', default: false, indexed: true },
+            adminLevel: { type: 'number', default: 0, indexed: true },
             nationId: { type: 'string', indexed: true },
+            // ─── API Key (single per account, auto-generated) ──────────────────
+            apiKey: { type: 'string', indexed: true },
+            apiKeyBlocked: { type: 'boolean', default: false, indexed: true },
+            apiKeyShowOnce: { type: 'boolean', default: false },
+            // ─── Privacy Settings (what others can query for this nation) ──────
+            queryPrivacy: {
+                type: 'object',
+                default: null,
+                validate: (v) => v === null || typeof v === 'object'
+            },
             // ─── Notification channels ─────────────────────────────────────
             discordDmEnabled: { type: 'boolean', default: true },
             phoneNumber: { type: 'string', indexed: true },
@@ -130,6 +141,83 @@ class AccountDatabase extends BaseDatabase {
     }
 
     /**
+     * Default query privacy settings - all categories enabled by default.
+     * Users can toggle off categories to hide their data from others.
+     * If a category is disabled, they also cannot query that category for others.
+     */
+    ensureQueryPrivacyFields(account) {
+        if (!account || typeof account !== 'object') return account;
+
+        const defaultPrivacy = {
+            // Public info (always visible, cannot be toggled)
+            basic: true, // id, name, ruler, score, lastActive
+            
+            // Nation stats (game_data permission)
+            population: true,
+            happiness: true,
+            crime: true,
+            disease: true,
+            pollution: true,
+            literacyRate: true,
+            resources: true,
+            land: true,
+            infra: true,
+            tech: true,
+            
+            // Military (military_data permission)
+            militaryUnits: {
+                soldiers: true,
+                tanks: true,
+                aircraft: true,
+                ships: true,
+                spies: true,
+                missiles: true,
+                nukes: true,
+            },
+            
+            // Economy (econ permission)
+            economy: true,
+            
+            // Relics
+            relics: true,
+            
+            // Alliance info
+            alliance: true,
+            
+            // Player data (player_data permission - owner/alliance gov only)
+            playerData: true,
+
+            // Sports teams
+            sports_stats: true,
+            sports_tournaments: true,
+            sports_players: true,
+            sports_economy: true,
+
+            // Wrestling
+            wrestling_stats: true,
+            wrestling_wrestler: true,
+        };
+
+        account.queryPrivacy = account.queryPrivacy || {};
+        
+        // Merge with defaults (preserve user choices, add new fields)
+        for (const [key, value] of Object.entries(defaultPrivacy)) {
+            if (account.queryPrivacy[key] === undefined) {
+                account.queryPrivacy[key] = value;
+            } else if (typeof value === 'object' && typeof account.queryPrivacy[key] === 'object') {
+                // Deep merge for nested objects like militaryUnits
+                for (const [subKey, subValue] of Object.entries(value)) {
+                    if (account.queryPrivacy[key][subKey] === undefined) {
+                        account.queryPrivacy[key][subKey] = subValue;
+                    }
+                }
+            }
+        }
+        
+        return account;
+    }
+
+    /**
      * Post-read lazy migration pass: runs after loadData() has hydrated every
      * record, so legacy accounts are upgraded before any purchase/spend/grant
      * can be processed. Persisted only when at least one record changed.
@@ -142,6 +230,15 @@ class AccountDatabase extends BaseDatabase {
             before.set(id, JSON.stringify(record));
             this.ensureMarketFields(record);
             this.ensureNotificationFields(record);
+            this.ensureQueryPrivacyFields(record);
+            // Ensure API key exists for legacy accounts
+            if (!record.apiKey) {
+                const { randomBytes } = require('node:crypto');
+                record.apiKey = randomBytes(32).toString('hex');
+                record.apiKeyBlocked = false;
+                record.apiKeyShowOnce = true;
+                changed = true;
+            }
             if (JSON.stringify(record) !== before.get(id)) {
                 changed = true;
                 this.updateIndexes(id, record);
@@ -201,6 +298,50 @@ class AccountDatabase extends BaseDatabase {
             throw new Error('Local accounts require a passwordHash');
         }
 
+        // Generate API key for new account
+        const { randomBytes } = require('node:crypto');
+        account.apiKey = randomBytes(32).toString('hex');
+        account.apiKeyBlocked = false;
+        account.apiKeyShowOnce = true;
+        
+        // Default query privacy settings (all enabled)
+        account.queryPrivacy = {
+            basic: true,
+            population: true,
+            happiness: true,
+            crime: true,
+            disease: true,
+            pollution: true,
+            literacyRate: true,
+            resources: true,
+            land: true,
+            infra: true,
+            tech: true,
+            militaryUnits: {
+                soldiers: true,
+                tanks: true,
+                aircraft: true,
+                ships: true,
+                spies: true,
+                missiles: true,
+                nukes: true,
+            },
+            economy: true,
+            relics: true,
+            alliance: true,
+            playerData: true,
+
+            // Sports teams
+            sports_stats: true,
+            sports_tournaments: true,
+            sports_players: true,
+            sports_economy: true,
+
+            // Wrestling
+            wrestling_stats: true,
+            wrestling_wrestler: true,
+        };
+
         return await this.insert(id, account);
     }
 
@@ -222,6 +363,13 @@ class AccountDatabase extends BaseDatabase {
     async insert(id, record) {
         this.ensureMarketFields(record);
         this.ensureNotificationFields(record);
+        this.ensureQueryPrivacyFields(record);
+        // Ensure API key exists
+        if (!record.apiKey) {
+            const { randomBytes } = require('node:crypto');
+            record.apiKey = randomBytes(32).toString('hex');
+            record.apiKeyBlocked = false;
+        }
         return await super.insert(id, record);
     }
 
@@ -231,6 +379,7 @@ class AccountDatabase extends BaseDatabase {
         if (!record) return null;
         this.ensureMarketFields(record);
         this.ensureNotificationFields(record);
+        this.ensureQueryPrivacyFields(record);
         return super.findById(id, permissions);
     }
 
@@ -239,6 +388,7 @@ class AccountDatabase extends BaseDatabase {
         for (const record of results) {
             this.ensureMarketFields(record);
             this.ensureNotificationFields(record);
+            this.ensureQueryPrivacyFields(record);
         }
         return results;
     }
