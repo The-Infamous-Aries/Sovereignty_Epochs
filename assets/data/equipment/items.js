@@ -136,107 +136,116 @@ var EQUIPMENT_ITEMS = {
 
   // ── Guns (named '{SetName} {WeaponType}', tied to ALL their sets) ─────────
   gun: {
-    // Wood — no tied sets (generic)
-    wood_rifle:     { name: 'Wood Rifle',     asset: 'Gun_Wood_Rifle.png',     slot: 'weapon', category: 'gun', set: 'wood', tiedSets: null },
-    wood_pistol:    { name: 'Wood Pistol',    asset: 'Gun_Wood_Pistol.png',    slot: 'weapon', category: 'gun', set: 'wood', tiedSets: null },
-    wood_shotgun:   { name: 'Wood Shotgun',   asset: 'Gun_Wood_Shotgun.png',   slot: 'weapon', category: 'gun', set: 'wood', tiedSets: null },
-    wood_smg:       { name: 'Wood SMG',       asset: 'Gun_Wood_SMG.png',       slot: 'weapon', category: 'gun', set: 'wood', tiedSets: null },
-    wood_sniper:    { name: 'Wood Sniper',    asset: 'Gun_Wood_Sniper.png',    slot: 'weapon', category: 'gun', set: 'wood', tiedSets: null },
+    // Tier 1 — tied to armor: Elven, protective: Caution Suit (3), clothing: Solar Cultist (8)
+    tier1_assaultRifle:   { name: 'Tier 1 Assault Rifle',   asset: 'Guns/1_AssaultRifle.png',   slot: 'weapon', category: 'gun', set: '1', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    tier1_pdw:            { name: 'Tier 1 PDW',             asset: 'Guns/1_PDW.png',            slot: 'weapon', category: 'gun', set: '1', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    tier1_scattergun:     { name: 'Tier 1 Scattergun',      asset: 'Guns/1_Scattergun.png',     slot: 'weapon', category: 'gun', set: '1', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    tier1_shotgun:        { name: 'Tier 1 Shotgun',         asset: 'Guns/1_Shotgun.png',        slot: 'weapon', category: 'gun', set: '1', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    tier1_tacticalRifle:  { name: 'Tier 1 Tactical Rifle',  asset: 'Guns/1_TacticalRifle.png',  slot: 'weapon', category: 'gun', set: '1', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
 
-    // RustyIron — tied to ClothingSet6 (Verdant Bard), ClothingSet8 (Solar Cultist)
-    // Named after first tied set: Verdant Bard
-    rustyiron_pistol:  { name: 'Verdant Bard Pistol',  asset: 'Gun_RustyIron_Pistol.png',  slot: 'weapon', category: 'gun', set: 'rustyiron', tiedSets: { clothing: ['6','8'] } },
-    rustyiron_shotgun: { name: 'Verdant Bard Shotgun', asset: 'Gun_RustyIron_Shotgun.png', slot: 'weapon', category: 'gun', set: 'rustyiron', tiedSets: { clothing: ['6','8'] } },
-    rustyiron_smg:     { name: 'Verdant Bard SMG',     asset: 'Gun_RustyIron_SMG.png',     slot: 'weapon', category: 'gun', set: 'rustyiron', tiedSets: { clothing: ['6','8'] } },
-    rustyiron_sniper:  { name: 'Verdant Bard Sniper',  asset: 'Gun_RustyIron_Sniper.png',  slot: 'weapon', category: 'gun', set: 'rustyiron', tiedSets: { clothing: ['6','8'] } },
-    rustyiron_revolver:{ name: 'Verdant Bard Revolver',asset: 'Gun_RustyIron_Revolver.png',slot: 'weapon', category: 'gun', set: 'rustyiron', tiedSets: { clothing: ['6','8'] } },
+    // Tier 2 — tied to armor: Volcanic, protective: Bloodline Containment (4), clothing: Autumn Runner (3)
+    tier2_battleRifle:    { name: 'Tier 2 Battle Rifle',    asset: 'Guns/2_BattleRifle.png',    slot: 'weapon', category: 'gun', set: '2', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    tier2_bullpupShotgun: { name: 'Tier 2 Bullpup Shotgun', asset: 'Guns/2_BullpupShotgun.png', slot: 'weapon', category: 'gun', set: '2', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    tier2_flakCannon:     { name: 'Tier 2 Flak Cannon',     asset: 'Guns/2_FlakCannon.png',     slot: 'weapon', category: 'gun', set: '2', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    tier2_railgun:        { name: 'Tier 2 Railgun',         asset: 'Guns/2_Railgun.png',        slot: 'weapon', category: 'gun', set: '2', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    tier2_smg:            { name: 'Tier 2 SMG',             asset: 'Guns/2_SMG.png',            slot: 'weapon', category: 'gun', set: '2', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
 
-    // Iron — no tied sets (generic)
-    iron_shotgun:   { name: 'Iron Shotgun',   asset: 'Gun_Iron_Shotgun.png',   slot: 'weapon', category: 'gun', set: 'iron', tiedSets: null },
-    iron_smg:       { name: 'Iron SMG',       asset: 'Gun_Iron_SMG.png',       slot: 'weapon', category: 'gun', set: 'iron', tiedSets: null },
-    iron_sniper:    { name: 'Iron Sniper',    asset: 'Gun_Iron_Sniper.png',    slot: 'weapon', category: 'gun', set: 'iron', tiedSets: null },
-    iron_revolver:  { name: 'Iron Revolver',  asset: 'Gun_Iron_Revolver.png',  slot: 'weapon', category: 'gun', set: 'iron', tiedSets: null },
+    // Tier 3 — tied to armor: Steel & Iron & Scifi, protective: Obsidian Responder (1), clothing: Crimson Fez (7)
+    tier3_autoPistol:     { name: 'Tier 3 Auto Pistol',     asset: 'Guns/3_AutoPistol.png',     slot: 'weapon', category: 'gun', set: '3', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier3_heavyLauncher:  { name: 'Tier 3 Heavy Launcher',  asset: 'Guns/3_HeavyLauncher.png',  slot: 'weapon', category: 'gun', set: '3', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier3_precisionRifle: { name: 'Tier 3 Precision Rifle', asset: 'Guns/3_PrecisionRifle.png', slot: 'weapon', category: 'gun', set: '3', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier3_revolver:       { name: 'Tier 3 Revolver',        asset: 'Guns/3_Revolver.png',       slot: 'weapon', category: 'gun', set: '3', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier3_tacticalCarbine:{ name: 'Tier 3 Tactical Carbine',asset: 'Guns/3_TacticalCarbine.png',slot: 'weapon', category: 'gun', set: '3', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
 
-    // Stone — no tied sets (generic)
-    stone_smg:      { name: 'Stone SMG',      asset: 'Gun_Stone_SMG.png',      slot: 'weapon', category: 'gun', set: 'stone', tiedSets: null },
-    stone_sniper:   { name: 'Stone Sniper',   asset: 'Gun_Stone_Sniper.png',   slot: 'weapon', category: 'gun', set: 'stone', tiedSets: null },
-    stone_revolver: { name: 'Stone Revolver', asset: 'Gun_Stone_Revolver.png', slot: 'weapon', category: 'gun', set: 'stone', tiedSets: null },
-    stone_carbine:  { name: 'Stone Carbine',  asset: 'Gun_Stone_Carbine.png',  slot: 'weapon', category: 'gun', set: 'stone', tiedSets: null },
+    // Tier 4 — tied to armor: Advanced & Crystal, protective: Obsidian Responder (1), clothing: Amethyst Feline (1), Monochrome Chill (2)
+    tier4_compactPDW:     { name: 'Tier 4 Compact PDW',     asset: 'Guns/4_CompactPDW.png',     slot: 'weapon', category: 'gun', set: '4', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    tier4_heavyCarbine:   { name: 'Tier 4 Heavy Carbine',   asset: 'Guns/4_HeavyCarbine.png',   slot: 'weapon', category: 'gun', set: '4', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    tier4_heavyPistol:    { name: 'Tier 4 Heavy Pistol',    asset: 'Guns/4_HeavyPistol.png',    slot: 'weapon', category: 'gun', set: '4', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    tier4_heavyScattergun:{ name: 'Tier 4 Heavy Scattergun',asset: 'Guns/4_HeavyScattergun.png',slot: 'weapon', category: 'gun', set: '4', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    tier4_lightPistol:    { name: 'Tier 4 Light Pistol',    asset: 'Guns/4_LightPistol.png',    slot: 'weapon', category: 'gun', set: '4', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
 
-    // Steel — tied to Protective1 (Obsidian Responder), ClothingSet9 (Midnight Shinobi)
-    steel_sniper:   { name: 'Obsidian Responder Sniper',   asset: 'Gun_Steel_Sniper.png',   slot: 'weapon', category: 'gun', set: 'steel', tiedSets: { protective: ['1'], clothing: ['9'] } },
-    steel_revolver: { name: 'Obsidian Responder Revolver', asset: 'Gun_Steel_Revolver.png', slot: 'weapon', category: 'gun', set: 'steel', tiedSets: { protective: ['1'], clothing: ['9'] } },
-    steel_carbine:  { name: 'Obsidian Responder Carbine',  asset: 'Gun_Steel_Carbine.png',  slot: 'weapon', category: 'gun', set: 'steel', tiedSets: { protective: ['1'], clothing: ['9'] } },
-    steel_launcher: { name: 'Obsidian Responder Launcher', asset: 'Gun_Steel_Launcher.png', slot: 'weapon', category: 'gun', set: 'steel', tiedSets: { protective: ['1'], clothing: ['9'] } },
-    steel_crossbow: { name: 'Obsidian Responder Crossbow', asset: 'Gun_Steel_Crossbow.png', slot: 'weapon', category: 'gun', set: 'steel', tiedSets: { protective: ['1'], clothing: ['9'] } },
+    // Tier 5 — tied to armor: Stone & Nature, protective: Acidic Quarantine (2), clothing: Dragonfruit Mariachi (5), Verdant Bard (6)
+    tier5_assualtRifle:   { name: 'Tier 5 Assault Rifle',   asset: 'Guns/5_AssualtRifle.png',   slot: 'weapon', category: 'gun', set: '5', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    tier5_dmr:            { name: 'Tier 5 DMR',             asset: 'Guns/5_DMR.png',            slot: 'weapon', category: 'gun', set: '5', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    tier5_handCannon:     { name: 'Tier 5 Hand Cannon',     asset: 'Guns/5_HandCannon.png',     slot: 'weapon', category: 'gun', set: '5', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    tier5_railgun:        { name: 'Tier 5 Railgun',         asset: 'Guns/5_Railgun.png',        slot: 'weapon', category: 'gun', set: '5', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    tier5_submachineGun:  { name: 'Tier 5 Submachine Gun',  asset: 'Guns/5_SubmachineGun.png',  slot: 'weapon', category: 'gun', set: '5', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
 
-    // Nature — tied to Protective2 (Acidic Quarantine), ClothingSet5 (Dragonfruit Mariachi)
-    nature_revolver: { name: 'Acidic Quarantine Revolver', asset: 'Gun_Nature_Revolver.png', slot: 'weapon', category: 'gun', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5'] } },
-    nature_carbine:  { name: 'Acidic Quarantine Carbine',  asset: 'Gun_Nature_Carbine.png',  slot: 'weapon', category: 'gun', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5'] } },
-    nature_launcher: { name: 'Acidic Quarantine Launcher',asset: 'Gun_Nature_Launcher.png',slot: 'weapon', category: 'gun', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5'] } },
-    nature_mg:       { name: 'Acidic Quarantine MG',       asset: 'Gun_Nature_MachineGun.png',slot: 'weapon', category: 'gun', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5'] } },
+    // Tier 6 — tied to armor: Advanced & Crystal, protective: Bloodline Containment (2), clothing: Tidal Shutter (10), Cobalt Ninja (4)
+    tier6_assultRifle:    { name: 'Tier 6 Assault Rifle',   asset: 'Guns/6_AssultRifle.png',    slot: 'weapon', category: 'gun', set: '6', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    tier6_battleRifle:    { name: 'Tier 6 Battle Rifle',    asset: 'Guns/6_BattleRifle.png',    slot: 'weapon', category: 'gun', set: '6', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    tier6_handCannon:     { name: 'Tier 6 Hand Cannon',     asset: 'Guns/6_HandCannon.png',     slot: 'weapon', category: 'gun', set: '6', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    tier6_sniper:         { name: 'Tier 6 Sniper',          asset: 'Guns/6_Sniper.png',         slot: 'weapon', category: 'gun', set: '6', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    tier6_submachineGun:  { name: 'Tier 6 Submachine Gun',  asset: 'Guns/6_SubmachineGun.png',  slot: 'weapon', category: 'gun', set: '6', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
 
-    // Elven — tied to Protective3 (Caution Suit), ClothingSet3 (Autumn Runner)
-    elven_carbine:  { name: 'Caution Suit Carbine',  asset: 'Gun_Elven_Carbine.png',  slot: 'weapon', category: 'gun', set: 'elven', tiedSets: { protective: ['3'], clothing: ['3'] } },
-    elven_launcher: { name: 'Caution Suit Launcher', asset: 'Gun_Elven_Launcher.png', slot: 'weapon', category: 'gun', set: 'elven', tiedSets: { protective: ['3'], clothing: ['3'] } },
-    elven_mg:       { name: 'Caution Suit MG',       asset: 'Gun_Elven_MachineGun.png',slot: 'weapon', category: 'gun', set: 'elven', tiedSets: { protective: ['3'], clothing: ['3'] } },
+    // Tier 7 — tied to armor: Wood & RustyIron, protective: Bloodline Containment (4), clothing: Solar Cultist (8)
+    tier7_battleRifle:    { name: 'Tier 7 Battle Rifle',    asset: 'Guns/7_BattleRifle.png',    slot: 'weapon', category: 'gun', set: '7', tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
+    tier7_dmr:            { name: 'Tier 7 DMR',             asset: 'Guns/7_DMR.png',            slot: 'weapon', category: 'gun', set: '7', tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
+    tier7_railgun:        { name: 'Tier 7 Railgun',         asset: 'Guns/7_Railgun.png',        slot: 'weapon', category: 'gun', set: '7', tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
+    tier7_sniper:         { name: 'Tier 7 Sniper',          asset: 'Guns/7_Sniper.png',         slot: 'weapon', category: 'gun', set: '7', tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
+    tier7_tacticalCarbine:{ name: 'Tier 7 Tactical Carbine',asset: 'Guns/7_TacticalCarbine.png',slot: 'weapon', category: 'gun', set: '7', tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
 
-    // Crystal — tied to ClothingSet1 (Amethyst Feline)
-    crystal_launcher: { name: 'Amethyst Feline Launcher', asset: 'Gun_Crystal_Launcher.png', slot: 'weapon', category: 'gun', set: 'crystal', tiedSets: { clothing: ['1'] } },
-    crystal_mg:       { name: 'Amethyst Feline MG',     asset: 'Gun_Crystal_MachineGun.png', slot: 'weapon', category: 'gun', set: 'crystal', tiedSets: { clothing: ['1'] } },
-    crystal_crossbow: { name: 'Amethyst Feline Crossbow', asset: 'Gun_Crystal_Crossbow.png', slot: 'weapon', category: 'gun', set: 'crystal', tiedSets: { clothing: ['1'] } },
-
-    // Volcanic — tied to Protective4 (Bloodline Containment), ClothingSet7 (Crimson Fez)
-    volcanic_mg:    { name: 'Bloodline Containment MG',    asset: 'Gun_Volcanic_MachineGun.png', slot: 'weapon', category: 'gun', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['7'] } },
-    volcanic_crossbow: { name: 'Bloodline Containment Crossbow', asset: 'Gun_Volcanic_Crossbow.png', slot: 'weapon', category: 'gun', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['7'] } },
-    volcanic_rifle: { name: 'Bloodline Containment Rifle', asset: 'Gun_Volcanic_Rifle.png', slot: 'weapon', category: 'gun', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['7'] } },
-
-    // SciFi — tied to ClothingSet2 (Monochrome Chill)
-    scifi_crossbow: { name: 'Monochrome Chill Crossbow', asset: 'Gun_SciFi_Crossbow.png', slot: 'weapon', category: 'gun', set: 'scifi', tiedSets: { clothing: ['2'] } },
-    scifi_rifle:    { name: 'Monochrome Chill Rifle',    asset: 'Gun_SciFi_Rifle.png',    slot: 'weapon', category: 'gun', set: 'scifi', tiedSets: { clothing: ['2'] } },
-    scifi_pistol:   { name: 'Monochrome Chill Pistol',   asset: 'Gun_SciFi_Pistol.png',   slot: 'weapon', category: 'gun', set: 'scifi', tiedSets: { clothing: ['2'] } },
-
-    // Advanced — tied to ClothingSet4 (Cobalt Ninja), ClothingSet10 (Tidal Shutter)
-    advanced_rifle:   { name: 'Cobalt Ninja Rifle',   asset: 'Gun_Advanced_Rifle.png',   slot: 'weapon', category: 'gun', set: 'advanced', tiedSets: { clothing: ['4','10'] } },
-    advanced_pistol:  { name: 'Cobalt Ninja Pistol',  asset: 'Gun_Advanced_Pistol.png',  slot: 'weapon', category: 'gun', set: 'advanced', tiedSets: { clothing: ['4','10'] } },
-    advanced_shotgun: { name: 'Cobalt Ninja Shotgun', asset: 'Gun_Advanced_Shotgun.png', slot: 'weapon', category: 'gun', set: 'advanced', tiedSets: { clothing: ['4','10'] } },
-    advanced_crossbow:{ name: 'Cobalt Ninja Crossbow',asset: 'Gun_Advanced_Crossbow.png',slot: 'weapon', category: 'gun', set: 'advanced', tiedSets: { clothing: ['4','10'] } },
+    // Tier 8 — tied to armor: Steel & Iron & Scifi, protective: Obsidian Responder (1), clothing: Crimson Fez (7)
+    tier8_bullpupAssultRifle: { name: 'Tier 8 Bullpup Assault Rifle', asset: 'Guns/8_BullpupAssultRifle.png', slot: 'weapon', category: 'gun', set: '8', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier8_heavyAssualtRifle:  { name: 'Tier 8 Heavy Assault Rifle',   asset: 'Guns/8_HeavyAssualtRifle.png',  slot: 'weapon', category: 'gun', set: '8', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier8_heavyShotgun:       { name: 'Tier 8 Heavy Shotgun',         asset: 'Guns/8_HeavyShotgun.png',       slot: 'weapon', category: 'gun', set: '8', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier8_railPistol:         { name: 'Tier 8 Rail Pistol',           asset: 'Guns/8_RailPistol.png',         slot: 'weapon', category: 'gun', set: '8', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    tier8_sniper:               { name: 'Tier 8 Sniper',              asset: 'Guns/8_Sniper.png',               slot: 'weapon', category: 'gun', set: '8', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
   },
 
   // ── Melee items (named '{SetName} {WeaponType}', tied to ALL their sets) ───
   melee: {
-    // Tier 1 — Nature — tied to Protective2 (Acidic Quarantine), ClothingSet5 (Dragonfruit Mariachi), ClothingSet6 (Verdant Bard)
-    nature_kriss:     { name: 'Acidic Quarantine Kriss',     asset: 'Melee/1-kriss.png',     slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5','6'] } },
-    nature_dagger:    { name: 'Acidic Quarantine Dagger',    asset: 'Melee/1-dagger.png',    slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5','6'] } },
-    nature_polesword: { name: 'Acidic Quarantine Polesword', asset: 'Melee/1-polesword.png', slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5','6'] } },
-    nature_sword:     { name: 'Acidic Quarantine Sword',     asset: 'Melee/1-sword.png',     slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { protective: ['2'], clothing: ['5','6'] } },
+    // Tier 1 — Nature — tied to Protective2 (Acidic Quarantine), ClothingSet5 (Dragonfruit Mariachi), ClothingSet6 (Verdant Bard), Armor Stone & Nature
+    nature_kriss:     { name: 'Acidic Quarantine Kriss',     asset: 'Melee/1-kriss.png',     slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    nature_shiv:      { name: 'Acidic Quarantine Shiv',      asset: 'Melee/1-shiv.png',      slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    nature_polesword: { name: 'Acidic Quarantine Polesword', asset: 'Melee/1-polesword.png', slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    nature_switchblade: { name: 'Acidic Quarantine Switchblade', asset: 'Melee/1-switchblade.png', slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    nature_sword:     { name: 'Acidic Quarantine Sword',     asset: 'Melee/1-sword.png',     slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
+    nature_dagger:    { name: 'Acidic Quarantine Dagger',    asset: 'Melee/1-dagger.png',    slot: 'weapon', category: 'melee', set: 'nature', tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5','6'] } },
 
-    // Tier 2 — SciFi — tied to ClothingSet10 (Tidal Shutter), ClothingSet4 (Cobalt Ninja)
-    scifi_switchblade: { name: 'Tidal Shutter Switchblade', asset: 'Melee/2-switchblade.png', slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { clothing: ['10','4'] } },
-    scifi_hammer:      { name: 'Tidal Shutter Hammer',     asset: 'Melee/2-hammer.png',     slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { clothing: ['10','4'] } },
-    scifi_nunchucks:   { name: 'Tidal Shutter Nunchucks',  asset: 'Melee/2-nunchucks.png',  slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { clothing: ['10','4'] } },
-    scifi_knife:       { name: 'Tidal Shutter Knife',      asset: 'Melee/2-knife.png',      slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { clothing: ['10','4'] } },
+    // Tier 2 — SciFi — tied to ClothingSet10 (Tidal Shutter), ClothingSet4 (Cobalt Ninja), Armor Advanced & Crystal, Protective2 (Acidic Quarantine)
+    scifi_hammer:      { name: 'Tidal Shutter Hammer',     asset: 'Melee/2-hammer.png',     slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    scifi_katana:      { name: 'Tidal Shutter Katana',     asset: 'Melee/2-katana.png',     slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    scifi_knife:       { name: 'Tidal Shutter Knife',      asset: 'Melee/2-knife.png',      slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    scifi_nunchucks:   { name: 'Tidal Shutter Nunchucks',  asset: 'Melee/2-nunchucks.png',  slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    scifi_pickaxe:     { name: 'Tidal Shutter Pickaxe',    asset: 'Melee/2-pickaxe.png',    slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
+    scifi_sword:       { name: 'Tidal Shutter Sword',      asset: 'Melee/2-sword.png',      slot: 'weapon', category: 'melee', set: 'scifi', tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10','4'] } },
 
-    // Tier 3 — Volcanic — tied to Protective4 (Bloodline Containment), ClothingSet3 (Autumn Runner)
-    volcanic_pickaxe:  { name: 'Bloodline Containment Pickaxe',  asset: 'Melee/3-pickaxe.png',  slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['3'] } },
-    volcanic_katana:   { name: 'Bloodline Containment Katana',   asset: 'Melee/3-katana.png',   slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['3'] } },
-    volcanic_shiv:     { name: 'Bloodline Containment Shiv',     asset: 'Melee/3-shiv.png',     slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['3'] } },
-    volcanic_sawsword: { name: 'Bloodline Containment Sawsword', asset: 'Melee/3-sawsword.png', slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { protective: ['4'], clothing: ['3'] } },
+    // Tier 3 — Volcanic — tied to Protective4 (Bloodline Containment), ClothingSet3 (Autumn Runner), Armor Volcanic
+    volcanic_axe:      { name: 'Bloodline Containment Axe',      asset: 'Melee/3-axe.png',      slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    volcanic_dagger:   { name: 'Bloodline Containment Dagger',   asset: 'Melee/3-dagger.png',   slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    volcanic_hammer:   { name: 'Bloodline Containment Hammer',   asset: 'Melee/3-hammer.png',   slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    volcanic_katana:   { name: 'Bloodline Containment Katana',   asset: 'Melee/3-katana.png',   slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    volcanic_shiv:     { name: 'Bloodline Containment Shiv',     asset: 'Melee/3-shiv.png',     slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    volcanic_switchblade: { name: 'Bloodline Containment Switchblade', asset: 'Melee/3-switchblade.png', slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
+    volcanic_sawsword: { name: 'Bloodline Containment Sawsword', asset: 'Melee/3-sawsword.png', slot: 'weapon', category: 'melee', set: 'volcanic', tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
 
-    // Tier 4 — Crystal — tied to ClothingSet1 (Amethyst Feline), ClothingSet2 (Monochrome Chill)
-    crystal_axe:   { name: 'Amethyst Feline Axe',   asset: 'Melee/4-axe.png',   slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { clothing: ['1','2'] } },
-    crystal_sabre: { name: 'Amethyst Feline Sabre', asset: 'Melee/4-sabre.png', slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { clothing: ['1','2'] } },
-    crystal_cutlas:{ name: 'Amethyst Feline Cutlas',asset: 'Melee/4-cutlas.png',slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { clothing: ['1','2'] } },
-    crystal_baton: { name: 'Amethyst Feline Baton', asset: 'Melee/4-baton.png', slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { clothing: ['1','2'] } },
+    // Tier 4 — Crystal — tied to ClothingSet1 (Amethyst Feline), ClothingSet2 (Monochrome Chill), Armor Advanced & Crystal, Protective1 (Obsidian Responder)
+    crystal_bat:   { name: 'Amethyst Feline Bat',   asset: 'Melee/4-bat.png',   slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    crystal_baton: { name: 'Amethyst Feline Baton', asset: 'Melee/4-baton.png', slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    crystal_cutlas:{ name: 'Amethyst Feline Cutlas',asset: 'Melee/4-cutlas.png',slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    crystal_dagger:{ name: 'Amethyst Feline Dagger',asset: 'Melee/4-dagger.png',slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    crystal_polesword: { name: 'Amethyst Feline Polesword', asset: 'Melee/4-polesword.png', slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
+    crystal_sabre: { name: 'Amethyst Feline Sabre', asset: 'Melee/4-sabre.png', slot: 'weapon', category: 'melee', set: 'crystal', tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1','2'] } },
 
-    // Tier 5 — RustyIron — tied to Elven (Armor), Protective3 (Caution Suit), ClothingSet8 (Solar Cultist)
+    // Tier 5 — RustyIron — tied to Elven Armor, Protective3 (Caution Suit), ClothingSet8 (Solar Cultist)
+    rusty_axe:       { name: 'Caution Suit Axe',       asset: 'Melee/5-axe.png',       slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
     rusty_cleaver:   { name: 'Caution Suit Cleaver',   asset: 'Melee/5-cleaver.png',   slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    rusty_spike:     { name: 'Caution Suit Spike',     asset: 'Melee/5-spike.png',     slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    rusty_dagger:    { name: 'Caution Suit Dagger',    asset: 'Melee/5-dagger.png',    slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    rusty_katana:    { name: 'Caution Suit Katana',    asset: 'Melee/5-katana.png',    slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    rusty_nunchucks: { name: 'Caution Suit Nunchucks', asset: 'Melee/5-nunchucks.png', slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
     rusty_pole:      { name: 'Caution Suit Pole',      asset: 'Melee/5-pole.png',      slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    rusty_longsword: { name: 'Caution Suit Longsword', asset: 'Melee/5-longsword.png', slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    rusty_shiv:      { name: 'Caution Suit Shiv',      asset: 'Melee/5-shiv.png',      slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    rusty_spike:     { name: 'Caution Suit Spike',     asset: 'Melee/5-spike.png',     slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
+    rusty_sword:     { name: 'Caution Suit Sword',     asset: 'Melee/5-sword.png',     slot: 'weapon', category: 'melee', set: 'rustyiron', tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
 
-    // Tier 6 — Advanced — tied to Protective1 (Obsidian Responder), ClothingSet7 (Crimson Fez)
-    advanced_bat: { name: 'Obsidian Responder Bat', asset: 'Melee/6-bat.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { protective: ['1'], clothing: ['7'] } },
+    // Tier 6 — Advanced — tied to Armor Steel & Iron & Scifi, Protective1 (Obsidian Responder), ClothingSet7 (Crimson Fez), ClothingSet9 (Midnight Shinobi)
+    advanced_cleaver: { name: 'Obsidian Responder Cleaver', asset: 'Melee/6-cleaver.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    advanced_dagger: { name: 'Obsidian Responder Dagger', asset: 'Melee/6-dagger.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    advanced_katana: { name: 'Obsidian Responder Katana', asset: 'Melee/6-katana.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    advanced_longsword: { name: 'Obsidian Responder Longsword', asset: 'Melee/6-longsword.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    advanced_shiv: { name: 'Obsidian Responder Shiv', asset: 'Melee/6-shiv.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+    advanced_sword: { name: 'Obsidian Responder Sword', asset: 'Melee/6-sword.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
   },
 
   // ── Tools (9 icons) ───────────────────────────────────────────────────────
@@ -259,14 +268,14 @@ var EQUIPMENT_GUN_TYPES = ['Rifle','Pistol','Shotgun','SMG','Sniper','Revolver',
 // Armor material list (11 materials)
 var EQUIPMENT_ARMOR_MATERIALS = ['Wood','RustyIron','Iron','Stone','Steel','Nature','Elven','Crystal','Volcanic','SciFi','Advanced'];
 
-// Melee type list by tier (only files present under assets/images/Equipment/Melee/)
+// Melee type list by tier (all files present under assets/images/Equipment/Melee/)
 var EQUIPMENT_MELEE_TYPES = {
-  1: ['Kriss','Dagger','Polesword','Sword'],        // Nature
-  2: ['Switchblade','Hammer','Nunchucks','Knife'],   // SciFi
-  3: ['Pickaxe','Katana','Shiv','Sawsword'],         // Volcanic
-  4: ['Axe','Sabre','Cutlas','Baton'],               // Crystal
-  5: ['Cleaver','Spike','Pole','Longsword'],         // RustyIron
-  6: ['Bat'],                                        // Advanced
+  1: ['Dagger','Kriss','Polesword','Switchblade','Sword','Shiv'],        // Nature
+  2: ['Hammer','Katana','Knife','Nunchucks','Pickaxe','Sword'],   // SciFi
+  3: ['Axe','Dagger','Hammer','Katana','Shiv','Sawsword','Switchblade'],         // Volcanic
+  4: ['Bat','Baton','Cutlas','Dagger','Polesword','Sabre'],               // Crystal
+  5: ['Axe','Cleaver','Dagger','Katana','Nunchucks','Pole','Shiv','Spike','Sword'],         // RustyIron
+  6: ['Cleaver','Dagger','Katana','Longsword','Shiv','Sword'],                                        // Advanced
 };
 
 // Browser/Node safe export

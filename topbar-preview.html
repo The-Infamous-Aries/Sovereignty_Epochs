@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top Bar Preview — Sovereignty Epochs</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d1117;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px 60px;
+    gap: 28px;
+    color: #e2e8f0;
+  }
+
+  h1 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #334155;
+    font-weight: 700;
+    align-self: flex-start;
+    max-width: 1300px;
+    width: 100%;
+  }
+
+  .preview-wrap {
+    width: 100%;
+    max-width: 1300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ─── THE BAR ─── */
+  .user-bar {
+    width: 100%;
+    height: 44px;
+    background: rgba(10,12,16,0.98);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 5px;
+    overflow: visible;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.7);
+  }
+
+  .ub-slots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .ub-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.09);
+    font-size: 11.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    position: relative;
+    height: 30px;
+    color: #e2e8f0;
+  }
+
+  .ub-slot--toggle {
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .ub-slot--toggle:hover {
+    border-color: rgba(251,191,36,0.55);
+    background: rgba(255,255,255,0.08);
+  }
+  .ub-slot--toggle.open {
+    border-color: rgba(251,191,36,0.85);
+    background: rgba(251,191,36,0.07);
+  }
+
+  .ub-flag {
+    width: 24px;
+    height: 16px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .ub-ruler-name {
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+
+  .ub-xp-bar {
+    width: 40px;
+    height: 3px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .ub-xp-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  .ub-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+    border-radius: 2px;
+    image-rendering: auto;
+  }
+
+  /* animated keys render larger so animation is visible */
+  .ub-icon-key {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: auto;
+  }
+
+  .ub-label {
+    font-size: 10px;
+    color: #64748b;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .ub-val {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+  }
+  .ub-val--base  { color: #fbbf24; }
+  .ub-val--above { color: #22c55e; }
+  .ub-val--below { color: #ef4444; }
+  .ub-val--dim   { color: #2d3748; }
+
+  .ub-chevron {
+    font-size: 8px;
+    color: #475569;
+    line-height: 1;
+    margin-left: -1px;
+    transition: transform 0.18s;
+  }
+  .ub-slot--toggle.open .ub-chevron { transform: rotate(180deg); }
+
+  .ub-div {
+    width: 1px;
+    height: 20px;
+    background: rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+
+  /* ─── DROPDOWN ─── */
+  .ub-dropdown {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    min-width: 200px;
+    background: #12161e;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    box-shadow: 0 24px 56px rgba(0,0,0,0.75);
+    z-index: 999;
+    padding: 5px;
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .ub-dropdown.visible { display: flex; }
+
+  .ub-drop-header {
+    padding: 5px 8px 7px;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: #475569;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 3px;
+  }
+
+  .ub-drow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: default;
+    transition: background 0.1s;
+  }
+  .ub-drow:hover { background: rgba(255,255,255,0.04); }
+
+  .ub-drow img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: auto;
+  }
+  .ub-drow img.key-drop {
+    width: 24px;
+    height: 24px;
+    image-rendering: auto;
+  }
+
+  .ub-drow-label { flex: 1; color: #94a3b8; }
+  .ub-drow-val   { font-weight: 700; font-variant-numeric: tabular-nums; color: #e2e8f0; }
+
+  .ub-drow--best { background: rgba(251,191,36,0.07) !important; }
+  .ub-drow--best .ub-drow-label { color: #fbbf24; }
+  .ub-drow--best .ub-drow-val   { color: #fbbf24; }
+
+  /* ─── STATE LABELS ─── */
+  .state-row  { display: flex; flex-direction: column; gap: 7px; }
+  .state-tag  { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #334155; font-weight: 700; padding-left: 4px; }
+
+  /* ─── NOTE ─── */
+  .note {
+    background: rgba(59,130,246,0.07);
+    border: 1px solid rgba(59,130,246,0.18);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 11.5px;
+    color: #93c5fd;
+    max-width: 1300px;
+    width: 100%;
+    line-height: 1.65;
+  }
+  .note strong { color: #bfdbfe; }
+  .note code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 3px; font-size: 10.5px; }
+</style>
+</head>
+<body>
+
+<h1>Top Bar Preview — Sovereignty Epochs · All icons from assets/images/ · Click ▾ slots to open dropdowns</h1>
+
+<div class="preview-wrap">
+
+  <!-- ══════════════════════════════════════════════════════
+       BAR 1: Blue faction · Currency above base · Food heavy
+       ══════════════════════════════════════════════════════ -->
+  <div class="state-row">
+    <div class="state-tag">① Blue Faction · Aurel above base (green) · Pizza most-held food · Beer most-held water · Kingdom Key (key2) most held</div>
+    <div class="user-bar">
+      <div class="ub-slots">
+
+        <!-- 1 · Nation -->
+        <div class="ub-slot">
+          <canvas class="ub-flag" id="flag1" width="24" height="16"></canvas>
+          <span class="ub-val">Empire of Valdris</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 2 · Ruler + XP -->
+        <div class="ub-slot">
+          <span class="ub-ruler-name" style="color:#3b82f6">Lord Ryden</span>
+          <div class="ub-xp-bar">
+            <div class="ub-xp-fill" style="width:62%;background:#3b82f6"></div>
+          </div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 3 · Population -->
+        <div class="ub-slot">
+          <span class="ub-label">Pop</span>
+          <span class="ub-val">2.4M</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 4 · Currency (aurel, above base = green) -->
+        <div class="ub-slot ub-slot--toggle" id="s-cur1" onclick="toggle(this,'d-cur1')">
+          <img class="ub-icon" src="assets/images/Currency/aurel.png" alt="aurel">
+          <span class="ub-val ub-val--above">107</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-cur1">
+            <div class="ub-drop-header">Currency Rates</div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Currency/aurel.png" alt="aurel"><span class="ub-drow-label">Aurel (nation) ★</span><span class="ub-drow-val ub-val--above">107</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/velt.png" alt="velt"><span class="ub-drow-label">Velt</span><span class="ub-drow-val ub-val--above">103</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/krona.png" alt="krona"><span class="ub-drow-label">Krona</span><span class="ub-drow-val ub-val--base">100</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/drachma.png" alt="drachma"><span class="ub-drow-label">Drachma</span><span class="ub-drow-val ub-val--below">91</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/sovereign.png" alt="sovereign"><span class="ub-drow-label">Sovereign</span><span class="ub-drow-val ub-val--above">112</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/talon.png" alt="talon"><span class="ub-drow-label">Talon</span><span class="ub-drow-val ub-val--base">100</span></div>
+          </div>
+        </div>
+
+        <!-- 5 · Money -->
+        <div class="ub-slot">
+          <img class="ub-icon" src="assets/images/Currency/aurel.png" alt="money">
+          <span class="ub-val">48.2M</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 6 · Food (pizza most held → slot shows pizza) -->
+        <div class="ub-slot ub-slot--toggle" id="s-food1" onclick="toggle(this,'d-food1')">
+          <img class="ub-icon" src="assets/images/Food/pizza.png" alt="pizza">
+          <span class="ub-val">24</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-food1">
+            <div class="ub-drop-header">Food Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Food/burger.png" alt=""><span class="ub-drow-label">Burger</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/cake.png" alt=""><span class="ub-drow-label">Cake</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/cookie.png" alt=""><span class="ub-drow-label">Cookie</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/donut.png" alt=""><span class="ub-drow-label">Donut</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/hotdog.png" alt=""><span class="ub-drow-label">Hotdog</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Food/pizza.png" alt=""><span class="ub-drow-label">Pizza ★ most</span><span class="ub-drow-val">9</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/ramen.png" alt=""><span class="ub-drow-label">Ramen</span><span class="ub-drow-val">4</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/salad.png" alt=""><span class="ub-drow-label">Salad</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/steak.png" alt=""><span class="ub-drow-label">Steak</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/sushi.png" alt=""><span class="ub-drow-label">Sushi</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/taco.png" alt=""><span class="ub-drow-label">Taco</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+        <!-- 7 · Water (beer most held → slot shows beer) -->
+        <div class="ub-slot ub-slot--toggle" id="s-water1" onclick="toggle(this,'d-water1')">
+          <img class="ub-icon" src="assets/images/Water/beer.png" alt="beer">
+          <span class="ub-val">17</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-water1">
+            <div class="ub-drop-header">Water Inventory</div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Water/beer.png" alt=""><span class="ub-drow-label">Beer ★ most</span><span class="ub-drow-val">7</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/coffee.png" alt=""><span class="ub-drow-label">Coffee</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/energy-drink.png" alt=""><span class="ub-drow-label">Energy Drink</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/juice.png" alt=""><span class="ub-drow-label">Juice</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/liquor.png" alt=""><span class="ub-drow-label">Liquor</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/milk.png" alt=""><span class="ub-drow-label">Milk</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/milkshake.png" alt=""><span class="ub-drow-label">Milkshake</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/smoothie.png" alt=""><span class="ub-drow-label">Smoothie</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/soda.png" alt=""><span class="ub-drow-label">Soda</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/water.png" alt=""><span class="ub-drow-label">Water</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/wine.png" alt=""><span class="ub-drow-label">Wine</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- 8 · Keys (key2 = Kingdom Key = Key 13 GREY, most held) -->
+        <div class="ub-slot ub-slot--toggle" id="s-keys1" onclick="toggle(this,'d-keys1')">
+          <img class="ub-icon-key key-anim" id="slot-key1"
+               src="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame0000.png"
+               data-frames="27" data-base="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame"
+               alt="Kingdom Key">
+          <span class="ub-val">3</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-keys1">
+            <div class="ub-drop-header">Key Inventory</div>
+            <!-- key1 = Key 15 BRONZE -->
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame0000.png"
+                   data-frames="48" data-base="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame" alt="">
+              <span class="ub-drow-label">Frontier Key</span><span class="ub-drow-val">1</span>
+            </div>
+            <!-- key2 = Key 13 GREY (most held) -->
+            <div class="ub-drow ub-drow--best">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame0000.png"
+                   data-frames="27" data-base="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame" alt="">
+              <span class="ub-drow-label">Kingdom Key ★ most</span><span class="ub-drow-val">2</span>
+            </div>
+            <!-- key3 = Key 6 SILVER -->
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame0000.png"
+                   data-frames="12" data-base="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame" alt="">
+              <span class="ub-drow-label">Empire Key</span><span class="ub-drow-val ub-val--dim">0</span>
+            </div>
+            <!-- key4 = Key 5 GOLD -->
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png"
+                   data-frames="18" data-base="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame" alt="">
+              <span class="ub-drow-label">Sovereign Key</span><span class="ub-drow-val ub-val--dim">0</span>
+            </div>
+            <!-- key5 = Key 12 GOLD -->
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame0000.png"
+                   data-frames="21" data-base="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame" alt="">
+              <span class="ub-drow-label">Skeleton Key</span><span class="ub-drow-val ub-val--dim">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9 · Chests (chest2 = Kingdom Vault most held) -->
+        <div class="ub-slot ub-slot--toggle" id="s-chests1" onclick="toggle(this,'d-chests1')">
+          <img class="ub-icon" src="assets/images/Equipment/chest2.png" alt="chest2">
+          <span class="ub-val">1</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-chests1">
+            <div class="ub-drop-header">Chest Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest1.png" alt=""><span class="ub-drow-label">Frontier Cache</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Equipment/chest2.png" alt=""><span class="ub-drow-label">Kingdom Vault ★ most</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest3.png" alt=""><span class="ub-drow-label">Empire Chest</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest4.png" alt=""><span class="ub-drow-label">Sovereign Treasury</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       BAR 2: Red faction · Currency below base · High keys
+       ══════════════════════════════════════════════════════ -->
+  <div class="state-row">
+    <div class="state-tag">② Red Faction · Aurel below base (red) · Steak most-held food · Juice most-held water · Sovereign Key (key4) most held · Empire Chest most held</div>
+    <div class="user-bar">
+      <div class="ub-slots">
+
+        <div class="ub-slot">
+          <canvas class="ub-flag" id="flag2" width="24" height="16"></canvas>
+          <span class="ub-val">Crimson Pact</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot">
+          <span class="ub-ruler-name" style="color:#ef4444">Lady Moran</span>
+          <div class="ub-xp-bar"><div class="ub-xp-fill" style="width:88%;background:#ef4444"></div></div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot">
+          <span class="ub-label">Pop</span>
+          <span class="ub-val">891K</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot ub-slot--toggle" id="s-cur2" onclick="toggle(this,'d-cur2')">
+          <img class="ub-icon" src="assets/images/Currency/aurel.png" alt="aurel">
+          <span class="ub-val ub-val--below">87</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-cur2">
+            <div class="ub-drop-header">Currency Rates</div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Currency/aurel.png" alt=""><span class="ub-drow-label">Aurel (nation) ★</span><span class="ub-drow-val ub-val--below">87</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/velt.png" alt=""><span class="ub-drow-label">Velt</span><span class="ub-drow-val ub-val--below">93</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/krona.png" alt=""><span class="ub-drow-label">Krona</span><span class="ub-drow-val ub-val--base">100</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/drachma.png" alt=""><span class="ub-drow-label">Drachma</span><span class="ub-drow-val ub-val--above">108</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/sovereign.png" alt=""><span class="ub-drow-label">Sovereign</span><span class="ub-drow-val ub-val--below">95</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/talon.png" alt=""><span class="ub-drow-label">Talon</span><span class="ub-drow-val ub-val--above">104</span></div>
+          </div>
+        </div>
+
+        <div class="ub-slot">
+          <img class="ub-icon" src="assets/images/Currency/aurel.png" alt="money">
+          <span class="ub-val">3.1M</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot ub-slot--toggle" id="s-food2" onclick="toggle(this,'d-food2')">
+          <img class="ub-icon" src="assets/images/Food/steak.png" alt="steak">
+          <span class="ub-val">6</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-food2">
+            <div class="ub-drop-header">Food Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Food/burger.png" alt=""><span class="ub-drow-label">Burger</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/cake.png" alt=""><span class="ub-drow-label">Cake</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/cookie.png" alt=""><span class="ub-drow-label">Cookie</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/donut.png" alt=""><span class="ub-drow-label">Donut</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/hotdog.png" alt=""><span class="ub-drow-label">Hotdog</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/pizza.png" alt=""><span class="ub-drow-label">Pizza</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/ramen.png" alt=""><span class="ub-drow-label">Ramen</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/salad.png" alt=""><span class="ub-drow-label">Salad</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Food/steak.png" alt=""><span class="ub-drow-label">Steak ★ most</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/sushi.png" alt=""><span class="ub-drow-label">Sushi</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/taco.png" alt=""><span class="ub-drow-label">Taco</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+        <div class="ub-slot ub-slot--toggle" id="s-water2" onclick="toggle(this,'d-water2')">
+          <img class="ub-icon" src="assets/images/Water/juice.png" alt="juice">
+          <span class="ub-val">4</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-water2">
+            <div class="ub-drop-header">Water Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Water/beer.png" alt=""><span class="ub-drow-label">Beer</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/coffee.png" alt=""><span class="ub-drow-label">Coffee</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/energy-drink.png" alt=""><span class="ub-drow-label">Energy Drink</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Water/juice.png" alt=""><span class="ub-drow-label">Juice ★ most</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/liquor.png" alt=""><span class="ub-drow-label">Liquor</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/milk.png" alt=""><span class="ub-drow-label">Milk</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/milkshake.png" alt=""><span class="ub-drow-label">Milkshake</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/smoothie.png" alt=""><span class="ub-drow-label">Smoothie</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/soda.png" alt=""><span class="ub-drow-label">Soda</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/water.png" alt=""><span class="ub-drow-label">Water</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/wine.png" alt=""><span class="ub-drow-label">Wine</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- key4 = Key 5 GOLD, most held -->
+        <div class="ub-slot ub-slot--toggle" id="s-keys2" onclick="toggle(this,'d-keys2')">
+          <img class="ub-icon-key key-anim" id="slot-key2"
+               src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png"
+               data-frames="18" data-base="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame"
+               alt="Sovereign Key">
+          <span class="ub-val">9</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-keys2">
+            <div class="ub-drop-header">Key Inventory</div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame0000.png"
+                   data-frames="48" data-base="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame" alt="">
+              <span class="ub-drow-label">Frontier Key</span><span class="ub-drow-val">2</span>
+            </div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame0000.png"
+                   data-frames="27" data-base="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame" alt="">
+              <span class="ub-drow-label">Kingdom Key</span><span class="ub-drow-val">1</span>
+            </div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame0000.png"
+                   data-frames="12" data-base="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame" alt="">
+              <span class="ub-drow-label">Empire Key</span><span class="ub-drow-val">2</span>
+            </div>
+            <div class="ub-drow ub-drow--best">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png"
+                   data-frames="18" data-base="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame" alt="">
+              <span class="ub-drow-label">Sovereign Key ★ most</span><span class="ub-drow-val">4</span>
+            </div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame0000.png"
+                   data-frames="21" data-base="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame" alt="">
+              <span class="ub-drow-label">Skeleton Key</span><span class="ub-drow-val ub-val--dim">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- chest3 most held -->
+        <div class="ub-slot ub-slot--toggle" id="s-chests2" onclick="toggle(this,'d-chests2')">
+          <img class="ub-icon" src="assets/images/Equipment/chest3.png" alt="chest3">
+          <span class="ub-val">3</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-chests2">
+            <div class="ub-drop-header">Chest Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest1.png" alt=""><span class="ub-drow-label">Frontier Cache</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest2.png" alt=""><span class="ub-drow-label">Kingdom Vault</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Equipment/chest3.png" alt=""><span class="ub-drow-label">Empire Chest ★ most</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest4.png" alt=""><span class="ub-drow-label">Sovereign Treasury</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       BAR 3: Green faction · Sovereign currency · Lots of keys+chests
+       ══════════════════════════════════════════════════════ -->
+  <div class="state-row">
+    <div class="state-tag">③ Green Faction · Sovereign currency above base (green) · Ramen + Wine most held · key5 Skeleton Key most held · Sovereign Treasury most held</div>
+    <div class="user-bar">
+      <div class="ub-slots">
+
+        <div class="ub-slot">
+          <canvas class="ub-flag" id="flag3" width="24" height="16"></canvas>
+          <span class="ub-val">Verdant Republic</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot">
+          <span class="ub-ruler-name" style="color:#22c55e">Chancellor Voss</span>
+          <div class="ub-xp-bar"><div class="ub-xp-fill" style="width:35%;background:#22c55e"></div></div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot">
+          <span class="ub-label">Pop</span>
+          <span class="ub-val">5.7M</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- sovereign currency -->
+        <div class="ub-slot ub-slot--toggle" id="s-cur3" onclick="toggle(this,'d-cur3')">
+          <img class="ub-icon" src="assets/images/Currency/sovereign.png" alt="sovereign">
+          <span class="ub-val ub-val--above">114</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-cur3">
+            <div class="ub-drop-header">Currency Rates</div>
+            <div class="ub-drow"><img src="assets/images/Currency/aurel.png" alt=""><span class="ub-drow-label">Aurel</span><span class="ub-drow-val ub-val--base">100</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/velt.png" alt=""><span class="ub-drow-label">Velt</span><span class="ub-drow-val ub-val--above">105</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/krona.png" alt=""><span class="ub-drow-label">Krona</span><span class="ub-drow-val ub-val--below">97</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/drachma.png" alt=""><span class="ub-drow-label">Drachma</span><span class="ub-drow-val ub-val--below">88</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Currency/sovereign.png" alt=""><span class="ub-drow-label">Sovereign (nation) ★</span><span class="ub-drow-val ub-val--above">114</span></div>
+            <div class="ub-drow"><img src="assets/images/Currency/talon.png" alt=""><span class="ub-drow-label">Talon</span><span class="ub-drow-val ub-val--above">102</span></div>
+          </div>
+        </div>
+
+        <div class="ub-slot">
+          <img class="ub-icon" src="assets/images/Currency/sovereign.png" alt="money">
+          <span class="ub-val">120.5M</span>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <div class="ub-slot ub-slot--toggle" id="s-food3" onclick="toggle(this,'d-food3')">
+          <img class="ub-icon" src="assets/images/Food/ramen.png" alt="ramen">
+          <span class="ub-val">31</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-food3">
+            <div class="ub-drop-header">Food Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Food/burger.png" alt=""><span class="ub-drow-label">Burger</span><span class="ub-drow-val">4</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/cake.png" alt=""><span class="ub-drow-label">Cake</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/cookie.png" alt=""><span class="ub-drow-label">Cookie</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/donut.png" alt=""><span class="ub-drow-label">Donut</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/hotdog.png" alt=""><span class="ub-drow-label">Hotdog</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/pizza.png" alt=""><span class="ub-drow-label">Pizza</span><span class="ub-drow-val">5</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Food/ramen.png" alt=""><span class="ub-drow-label">Ramen ★ most</span><span class="ub-drow-val">8</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/salad.png" alt=""><span class="ub-drow-label">Salad</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/steak.png" alt=""><span class="ub-drow-label">Steak</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/sushi.png" alt=""><span class="ub-drow-label">Sushi</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Food/taco.png" alt=""><span class="ub-drow-label">Taco</span><span class="ub-drow-val ub-val--dim">0</span></div>
+          </div>
+        </div>
+
+        <div class="ub-slot ub-slot--toggle" id="s-water3" onclick="toggle(this,'d-water3')">
+          <img class="ub-icon" src="assets/images/Water/wine.png" alt="wine">
+          <span class="ub-val">19</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-water3">
+            <div class="ub-drop-header">Water Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Water/beer.png" alt=""><span class="ub-drow-label">Beer</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/coffee.png" alt=""><span class="ub-drow-label">Coffee</span><span class="ub-drow-val">3</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/energy-drink.png" alt=""><span class="ub-drow-label">Energy Drink</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/juice.png" alt=""><span class="ub-drow-label">Juice</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/liquor.png" alt=""><span class="ub-drow-label">Liquor</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/milk.png" alt=""><span class="ub-drow-label">Milk</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/milkshake.png" alt=""><span class="ub-drow-label">Milkshake</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/smoothie.png" alt=""><span class="ub-drow-label">Smoothie</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/soda.png" alt=""><span class="ub-drow-label">Soda</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Water/water.png" alt=""><span class="ub-drow-label">Water</span><span class="ub-drow-val ub-val--dim">0</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Water/wine.png" alt=""><span class="ub-drow-label">Wine ★ most</span><span class="ub-drow-val">5</span></div>
+          </div>
+        </div>
+
+        <div class="ub-div"></div>
+
+        <!-- key5 = Key 12 GOLD, most held -->
+        <div class="ub-slot ub-slot--toggle" id="s-keys3" onclick="toggle(this,'d-keys3')">
+          <img class="ub-icon-key key-anim" id="slot-key3"
+               src="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame0000.png"
+               data-frames="21" data-base="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame"
+               alt="Skeleton Key">
+          <span class="ub-val">14</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-keys3">
+            <div class="ub-drop-header">Key Inventory</div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame0000.png"
+                   data-frames="48" data-base="assets/images/Equipment/Keys/Key 15/BRONZE/Key 15 - BRONZE - frame" alt="">
+              <span class="ub-drow-label">Frontier Key</span><span class="ub-drow-val">1</span>
+            </div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame0000.png"
+                   data-frames="27" data-base="assets/images/Equipment/Keys/Key 13/GREY/Key 13 - GREY - frame" alt="">
+              <span class="ub-drow-label">Kingdom Key</span><span class="ub-drow-val">2</span>
+            </div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame0000.png"
+                   data-frames="12" data-base="assets/images/Equipment/Keys/Key 6/SILVER/Key 6 - SILVER - frame" alt="">
+              <span class="ub-drow-label">Empire Key</span><span class="ub-drow-val">3</span>
+            </div>
+            <div class="ub-drow">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame0000.png"
+                   data-frames="18" data-base="assets/images/Equipment/Keys/Key 5/GOLD/Key 5 - GOLD - frame" alt="">
+              <span class="ub-drow-label">Sovereign Key</span><span class="ub-drow-val">2</span>
+            </div>
+            <div class="ub-drow ub-drow--best">
+              <img class="key-drop key-anim" src="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame0000.png"
+                   data-frames="21" data-base="assets/images/Equipment/Keys/Key 12/GOLD/Key 12 - GOLD - frame" alt="">
+              <span class="ub-drow-label">Skeleton Key ★ most</span><span class="ub-drow-val">6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- chest4 most held -->
+        <div class="ub-slot ub-slot--toggle" id="s-chests3" onclick="toggle(this,'d-chests3')">
+          <img class="ub-icon" src="assets/images/Equipment/chest4.png" alt="chest4">
+          <span class="ub-val">9</span>
+          <span class="ub-chevron">▾</span>
+          <div class="ub-dropdown" id="d-chests3">
+            <div class="ub-drop-header">Chest Inventory</div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest1.png" alt=""><span class="ub-drow-label">Frontier Cache</span><span class="ub-drow-val">1</span></div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest2.png" alt=""><span class="ub-drow-label">Kingdom Vault</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow"><img src="assets/images/Equipment/chest3.png" alt=""><span class="ub-drow-label">Empire Chest</span><span class="ub-drow-val">2</span></div>
+            <div class="ub-drow ub-drow--best"><img src="assets/images/Equipment/chest4.png" alt=""><span class="ub-drow-label">Sovereign Treasury ★ most</span><span class="ub-drow-val">4</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.preview-wrap -->
+
+<div class="note" style="max-width:1300px;width:100%">
+  <strong>Real assets preview.</strong>
+  Currency, food, water, chest icons are your actual PNGs from <code>assets/images/</code>.
+  Keys 1–5 are fully animated using their real frame sequences — the same logic <code>startKeyAnim()</code> uses in the game.
+  Flags are drawn on &lt;canvas&gt; matching the <code>FlagDisplay</code> component (faction color fallback shown here).
+  The <strong>★ most</strong> row in each dropdown is whichever type the player holds the most of — that type's icon drives the slot button.
+</div>
+
+<script>
+  // ── Flag rendering (faction-color fill, same as FlagDisplay fallback) ──
+  function drawFlag(id, color1, color2) {
+    var c = document.getElementById(id);
+    if (!c) return;
+    var ctx = c.getContext('2d');
+    var w = c.width, h = c.height;
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, color1);
+    g.addColorStop(1, color2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // small star
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    var cx = w/2, cy = h/2, r = Math.min(w,h)*0.22;
+    for (var i = 0; i < 5; i++) {
+      var a = (i * 4 * Math.PI / 5) - Math.PI/2;
+      var b = (i * 4 * Math.PI / 5 + 2*Math.PI/5) - Math.PI/2;
+      if (i === 0) ctx.moveTo(cx + r*Math.cos(a), cy + r*Math.sin(a));
+      else ctx.lineTo(cx + r*Math.cos(a), cy + r*Math.sin(a));
+      ctx.lineTo(cx + (r*0.4)*Math.cos(b), cy + (r*0.4)*Math.sin(b));
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  drawFlag('flag1', '#1d4ed8', '#93c5fd');
+  drawFlag('flag2', '#dc2626', '#fca5a5');
+  drawFlag('flag3', '#15803d', '#86efac');
+
+  // ── Dropdown toggle ──
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.ub-slot--toggle')) {
+      document.querySelectorAll('.ub-dropdown.visible').forEach(function(d) {
+        d.classList.remove('visible');
+        var s = d.closest('.ub-slot--toggle');
+        if (s) s.classList.remove('open');
+      });
+    }
+  });
+  function toggle(slot, dropId) {
+    var drop = document.getElementById(dropId);
+    var wasOpen = drop.classList.contains('visible');
+    document.querySelectorAll('.ub-dropdown.visible').forEach(function(d) {
+      d.classList.remove('visible');
+      var s = d.closest('.ub-slot--toggle');
+      if (s) s.classList.remove('open');
+    });
+    if (!wasOpen) {
+      drop.classList.add('visible');
+      slot.classList.add('open');
+    }
+  }
+
+  // ── Animated key frame cycling ──
+  // Uses data-frames (frame count) and data-base (path prefix) on each img.key-anim
+  // Frame filename format: {base}0000.png, 0001.png etc.
+  var KEY_SPEED = 90; // ms per frame
+  function pad(n) { return n < 10 ? '000'+n : n < 100 ? '00'+n : n < 1000 ? '0'+n : ''+n; }
+
+  function animKeys() {
+    var now = Date.now();
+    document.querySelectorAll('img.key-anim').forEach(function(img) {
+      var frames = parseInt(img.dataset.frames, 10);
+      var base   = img.dataset.base;
+      if (!frames || !base) return;
+      var idx = Math.floor((now / KEY_SPEED) % frames);
+      var cur = parseInt(img.dataset.cur || '0', 10);
+      if (idx !== cur) {
+        img.dataset.cur = idx;
+        img.src = base + pad(idx) + '.png';
+      }
+    });
+    requestAnimationFrame(animKeys);
+  }
+  requestAnimationFrame(animKeys);
+</script>
+</body>
+</html>

@@ -8,38 +8,39 @@
  *       floor( XP_BASE_PER_LEVEL × XP_GROWTH_FACTOR^(N-1) × legendaryLevel )
  *     where XP_BASE_PER_LEVEL ≈ 234, XP_GROWTH_FACTOR = 1.025, legendaryLevel starts at 1
  *   • Level 1→2 costs ~234 XP (legendaryLevel 1), ~468 XP after first legendary, etc.
- *   • At level 70 the player may voluntarily "Go Legendary" (no auto-trigger).
- *     This resets level to 1 and increments legendaryLevel (2, 3, 4 …).
+ *   • At level 70 the player keeps all progress (no skill reset). Continue leveling
+ *     past 70; every 10 levels after 70 grants 1 permanent legendary point.
  *
  * ── SKILL POINTS ──────────────────────────────────────────────────────────────
  *   • Start at 0 unallocated skill points
  *   • Gain 3 skill points per level → 207 total at level 70
  *   • +3 bonus skill points at each icon milestone (levels 10, 20, 30, 40, 50, 60, 70) → +21 total
  *   • Total spendable pool per cycle: ~228 points
- *   • Can max exactly 4 of 16 skills (4 × 55 = 220) with ~8 left for a 5th partial
+ *   • Can max exactly 4 of 11 skills (4 × 55 = 220) with ~8 left for a 5th partial
  *
  * ── SKILL COST TABLE (per-skill, 10 levels, total = 55 points) ────────────────
  *   Level:  1   2   3   4   5   6   7   8   9  10
  *   Cost:   1   2   3   4   5   6   7   8   9  10
  *   Total:                           55
  *
- * ── 16 SKILLS ─────────────────────────────────────────────────────────────────
- *   Attack          +75  flat per level   (max  750)
- *   Defense         +75  flat per level   (max  750)
- *   Block           +50  flat per level   (max  500)
- *   Evade           +5%  per level        (max  50%)  [NEW]
- *   Aim             +5%  per level        (max  50%)
- *   Crit Chance     +5%  per level        (max  50%)
- *   Crit Damage     +40% per level        (max 400%) [roll-based 1x to 5x]
- *   Luck            +3   flat per level   (max   30) [chance-to-trigger]
- *   Energy          +10  flat per level   (max  100) [base 100 → 200 total]
- *   Intuition       +5   flat per level   (max   50) [base 100 → 150 total]
- *   Taxation        +3.5% per level       (max  35%)
- *   Intelligence    +3.5% per level       (max  35%) [NEW - XP/tech]
- *   Diplomacy       +10% per level        (max 100%) [treaty length]
- *   Production      +5%  per level        (max  50%) [NEW - raw resources]
- *   Stewardship     +2.5% per level       (max  25%) [NEW - build/upkeep cost]
- *   Discipline      +2.5% per level       (max  25%) [NEW - unit caps/cost]
+ * ── 11 SKILLS ─────────────────────────────────────────────────────────────────
+ *   Military (Offensive):
+ *   Attack          +75  flat per level   (max  750)  Raw damage
+ *   Aim             +5%   per level       (max  50%)  Hit accuracy
+ *   Critical        +5% chance + +30% dmg (max 50%/300%) Crit chance AND damage (merged)
+ *   Military (Defensive):
+ *   Defense         +75  flat per level   (max  750)  Flat damage reduction
+ *   Parry           +5% reflect + 7.5% block (max 50%/75%) Block+Parry merged
+ *   Military/Foreign:
+ *   Discipline      +2.5% per level       (max  25%)  Unit caps / cost reduction
+ *   Economy:
+ *   Taxation        +3.5% per level       (max  35%)  Tax rate on citizen income
+ *   Production      +5%   per level       (max  50%)  Raw resource production
+ *   Intelligence    +3.5% per level       (max  35%)  XP gain + tech for literacy
+ *   Stewardship     +2.5% per level       (max  25%)  Build/upkeep cost reduction
+ *   Diplomacy       +10% per level        (max 100%)  Treaty length multiplier
+ *
+ * Removed: Energy, Intuition, Evade, Critical Damage, Critical Chance, Block
  */
 
 // ─── Skill Definitions ────────────────────────────────────────────────────────
@@ -52,7 +53,7 @@ var SKILL_DEFS = {
         unit: '',              // '' = flat number, '%' = percentage
         maxLevels: 10,
         maxValue: 750,
-        category: 'combat'
+        category: 'military'
     },
     defense: {
         name: 'Defense',
@@ -62,7 +63,7 @@ var SKILL_DEFS = {
         unit: '',
         maxLevels: 10,
         maxValue: 750,
-        category: 'combat'
+        category: 'military'
     },
     aim: {
         name: 'Aim',
@@ -72,7 +73,17 @@ var SKILL_DEFS = {
         unit: '%',
         maxLevels: 10,
         maxValue: 50,
-        category: 'combat'
+        category: 'military'
+    },
+    critical: {
+        name: 'Critical',
+        description: 'Critical hit chance AND damage combined (merged from Critical Chance + Critical Damage). Applies to attacks and parry reflections.',
+        icon: 'assets/images/Skills/critical.png',
+        perLevel: 5,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 50,
+        category: 'military'
     },
     luck: {
         name: 'Luck',
@@ -84,79 +95,19 @@ var SKILL_DEFS = {
         maxValue: 30,
         category: 'passive'
     },
-    criticalDamage: {
-        name: 'Critical Damage',
-        description: 'Percent multiplier on critical hit damage roll.',
-        icon: 'assets/images/Skills/critical-damage.png',
-        perLevel: 40,
-        unit: '%',
-        maxLevels: 10,
-        maxValue: 400,
-        category: 'combat'
-    },
-    criticalChance: {
-        name: 'Critical Chance',
-        description: 'Probability of landing a critical hit each attack.',
-        icon: 'assets/images/Skills/critical-chance.png',
-        perLevel: 5,
-        unit: '%',
-        maxLevels: 10,
-        maxValue: 50,
-        category: 'combat'
-    },
-    block: {
-        name: 'Block',
-        description: 'Flat damage negated when a block triggers.',
-        icon: 'assets/images/Skills/block.png',
-        perLevel: 50,
-        unit: '',
-        maxLevels: 10,
-        maxValue: 500,
-        category: 'combat'
-    },
     parry: {
         name: 'Parry',
-        description: 'Chance to parry an incoming attack, negating damage.',
+        description: 'Chance to reflect an incoming attack back at the attacker. Block amount is % of Defense (merged from Block + Parry).',
         icon: 'assets/images/Skills/parry.png',
-        perLevel: 50,
-        unit: '',
-        maxLevels: 10,
-        maxValue: 500,
-        category: 'combat'
-    },
-    evade: {
-        name: 'Evade',
-        description: 'Chance to skip energy/intuition cost on actions.',
-        icon: 'assets/images/Skills/evade.png',
         perLevel: 5,
         unit: '%',
         maxLevels: 10,
         maxValue: 50,
-        category: 'combat'
-    },
-    energy: {
-        name: 'Energy',
-        description: 'Maximum action energy available each turn / day.',
-        icon: 'assets/images/Skills/energy.png',
-        perLevel: 10,
-        unit: '',
-        maxLevels: 10,
-        maxValue: 100,
-        category: 'resource'
-    },
-    intuition: {
-        name: 'Intuition',
-        description: 'Pool for launching missile, nuke, and spy operations.',
-        icon: 'assets/images/Skills/intuition.png',
-        perLevel: 5,
-        unit: '',
-        maxLevels: 10,
-        maxValue: 50,
-        category: 'resource'
+        category: 'military'
     },
     taxation: {
         name: 'Taxation',
-        description: 'Increases effective tax revenue collected per cycle.',
+        description: 'Tax rate applied to citizen income each turn (per-day revenue).',
         icon: 'assets/images/Skills/taxation.png',
         perLevel: 3.5,
         unit: '%',
@@ -166,13 +117,13 @@ var SKILL_DEFS = {
     },
     intelligence: {
         name: 'Intelligence',
-        description: 'XP gained and technology level efficiency.',
+        description: 'XP gain bonus and effective tech multiplier for literacy rate.',
         icon: 'assets/images/Skills/intelligence.png',
         perLevel: 3.5,
         unit: '%',
         maxLevels: 10,
         maxValue: 35,
-        category: 'nation'
+        category: 'economy'
     },
     diplomacy: {
         name: 'Diplomacy',
@@ -182,11 +133,11 @@ var SKILL_DEFS = {
         unit: '%',
         maxLevels: 10,
         maxValue: 100,
-        category: 'nation'
+        category: 'economy'
     },
     production: {
         name: 'Production',
-        description: 'Raw resource production bonus, stacks with mine stacking.',
+        description: 'Raw resource production bonus on mined resources.',
         icon: 'assets/images/Skills/production.png',
         perLevel: 5,
         unit: '%',
@@ -202,7 +153,7 @@ var SKILL_DEFS = {
         unit: '%',
         maxLevels: 10,
         maxValue: 25,
-        category: 'nation'
+        category: 'economy'
     },
     discipline: {
         name: 'Discipline',
@@ -212,7 +163,7 @@ var SKILL_DEFS = {
         unit: '%',
         maxLevels: 10,
         maxValue: 25,
-        category: 'combat'
+        category: 'military'
     }
 };
 
@@ -285,10 +236,6 @@ class PlayerClass {
             treatiesSigned:       0,
             spyMissions:          0
         };
-
-        // ── Energy & Intuition Systems ───────────────────────────────────────
-        this.currentEnergy = 100;      // Current energy available
-        this.currentIntuition = 100;   // Current intuition available
 
         // ── Achievements / Titles ────────────────────────────────────────────
         this.achievements = new Set();
@@ -418,26 +365,38 @@ var oldLevel = this.level;
         // Diplomacy skill gives a small XP multiplier (each level = +0.5%)
 var diplomacyBonus = 1 + (this.getSkillValue('diplomacy') * 0.05);
 
+        // Intelligence skill adds % XP on all goals/actions
+var intelligenceBonus = 1 + this.getSkillValue('intelligence');
+
         // Relic: Mirror of Selfishness — XP +33%
 var relicXpMult = this.relicXpMult || 1;
-var finalAmount = Math.floor(amount * diplomacyBonus * relicXpMult);
+var finalAmount = Math.floor(amount * diplomacyBonus * intelligenceBonus * relicXpMult);
 
         this.experience      += finalAmount;
         this.totalExperience += finalAmount;
 
-        // Level-up loop — stops at XP_LEVELS_PER_CYCLE (legendary gate)
-        // Regular levels award 3 skill points; +3 bonus at each icon milestone (10,20,30,40,50,60,70)
-        // Level 1 → 70 = 69 level-ups × 3 pts = 207 + 21 milestone = ~228 total normal points
-        while (this.level < XP_LEVELS_PER_CYCLE && this.experience >= this.experienceToNext) {
+        // Level-up loop
+        // Levels 1–70: award 3 normal skill points per level (+3 at milestones 10,20,30,40,50,60,70)
+        // After level 70: no normal skill points
+        // Every 10 levels after 70 (80, 90, 100…): award 1 legendary point
+        while (this.experience >= this.experienceToNext) {
             this.experience      -= this.experienceToNext;
             this.level           += 1;
 
-            // Every level awards 3 skill points
-            this.unallocatedSkillPoints += 3;
-
-            // Bonus skill points at each icon milestone (every 10 levels)
-            if (this.level % 10 === 0) {
+            // Award normal skill points only up to level 70
+            if (this.level <= XP_LEVELS_PER_CYCLE) {
                 this.unallocatedSkillPoints += 3;
+
+                // Bonus skill points at each icon milestone (every 10 levels, up to 70)
+                if (this.level % 10 === 0 && this.level <= XP_LEVELS_PER_CYCLE) {
+                    this.unallocatedSkillPoints += 3;
+                }
+            }
+
+            // Award legendary points every 10 levels after 70 (80, 90, 100…)
+            if (this.level > XP_LEVELS_PER_CYCLE && this.level % 10 === 0) {
+                this.unallocatedLegendarySkillPoints += 1;
+                console.log(`⭐ Legendary point at level ${this.level}! Total: ${this.unallocatedLegendarySkillPoints}`);
             }
 
             this.experienceToNext = this._calcXpToNext(this.level);
@@ -449,7 +408,7 @@ var finalAmount = Math.floor(amount * diplomacyBonus * relicXpMult);
                 player:        this.serialize()
             });
 
-            console.log(`Level up → ${this.level}  (${this.unallocatedSkillPoints} unspent skill pts)`);
+            console.log(`Level up → ${this.level}  (${this.unallocatedSkillPoints} unspent skill pts, ${this.unallocatedLegendarySkillPoints} legendary pts)`);
         }
 
         // Flag legendary eligibility
@@ -489,12 +448,9 @@ var finalAmount = Math.floor(amount * diplomacyBonus * relicXpMult);
 
     /**
      * Player voluntarily goes Legendary at level XP_LEVELS_PER_CYCLE (70).
-     * - legendaryLevel increments (2, 3, 4…)
-     * - level resets to 1, experience resets to 0
-     * - unallocatedSkillPoints resets to 0 (fresh run)
-     * - +1 unallocatedLegendarySkillPoints awarded (never reset)
-     * - Skill LEVELS reset to 0, but legendaryBonusPts are preserved
-     * - pointsSpent resets to 0 so they can re-spend normal pts
+     * Does NOT reset any progress — keeps level, XP, skill levels, and points.
+     * Increments legendaryLevel and awards +1 permanent legendary skill point.
+     * After level 70, continue leveling; every 10 levels grants another legendary point.
      */
     goLegendary() {
         if (!this.canGoLegendary) {
@@ -504,21 +460,10 @@ var finalAmount = Math.floor(amount * diplomacyBonus * relicXpMult);
 
         this.legendaryLevel           += 1;
         this.totalLegendaryLevels     += 1;
-        this.level                     = 1;
-        this.experience                = 0;
-        this.canGoLegendary            = false;
-        this.unallocatedSkillPoints    = 0;
         this.unallocatedLegendarySkillPoints += 1; // +1 permanent legendary point per cycle
 
         // Recalculate XP curve with new legendaryLevel multiplier
-        this.experienceToNext = this._calcXpToNext(1);
-
-        // Reset normal skill levels (but keep legendary bonus points)
-        Object.keys(this.skills).forEach(key => {
-            this.skills[key].level       = 0;
-            this.skills[key].pointsSpent = 0;
-            // legendaryBonusPts stays intact
-        });
+        this.experienceToNext = this._calcXpToNext(this.level);
 
         EventBus.emit('player_went_legendary', {
             legendaryLevel: this.legendaryLevel,
@@ -700,12 +645,8 @@ var raw         = totalLevels * def.perLevel;
 var aliasMap = {
             diplomacy:    'diplomacy',
             economics:    'taxation',
-            research:     'intuition',
-            construction: 'energy',
-            warfare:      'attack',
-            trade:        'taxation',
-            leadership:   'intuition'
-            // intelligence → aim alias removed; intelligence is now its own skill
+            warfare:      'attack'
+            // energy, intuition, evade, criticalDamage, criticalChance, block removed
         };
 var resolved = aliasMap[skillKey.toLowerCase()] || skillKey.toLowerCase();
         return this.getSkillValue(resolved);
@@ -734,11 +675,8 @@ var defenseVal = this.getSkillValue('defense');
         // Diplomacy improves relations (reputation bonus kept as secondary effect)
         nation.reputationBonus = (nation.reputationBonus || 0) + Math.round(this.getSkillValue('diplomacy') * 100);
 
-        // Intuition boosts research (kept as secondary effect; primary use is launch cost)
-        nation.researchBonus = (nation.researchBonus || 0) + this.getSkillValue('intuition');
-
-        // Energy increases action capacity
-        nation.actionEnergy = (nation.actionEnergy || 100) + this.getSkillValue('energy');
+        // Intelligence stored for XP/tech literacy (applied in calculateEconomy / calculateLiteracy)
+        nation.intelligenceBonus = this.getSkillValue('intelligence');
 
         // Luck stored for event system (probabilistic boost checked per-action)
         nation.luckBonus = this.getSkillValue('luck');
@@ -778,13 +716,6 @@ var equipStatBonus = window.EquipmentSystem?.getClothingStatBonus?.(nation) || {
             // Apply clothing set stat bonus to nation
             nation.equipmentStatBonus = nation.equipmentStatBonus || {};
             nation.equipmentStatBonus[statKey] = (nation.equipmentStatBonus[statKey] || 0) + percentBonus / 100;
-            // Special handling for Energy and Intuition (not standard nation stats)
-            if (statKey === 'energy') {
-                nation.actionEnergy = (nation.actionEnergy || 100) + (nation.actionEnergy || 100) * (percentBonus / 100);
-            }
-            if (statKey === 'intuition') {
-                nation.researchBonus = (nation.researchBonus || 0) + percentBonus / 100;
-            }
         }
 
         // Stewardship bonus stored for building/project/wonder cost reduction
@@ -795,94 +726,20 @@ var stewardshipVal = this.getSkillValue('stewardship');
     }
 
     /**
-     * Get current energy
-     */
-    getCurrentEnergy() {
-        return this.currentEnergy;
-    }
-
-    /**
-     * Get maximum energy based on skill
-     */
-    getMaxEnergy() {
-var baseEnergy = 100;
-var energySkill = this.getSkillValue('energy');
-        return baseEnergy + energySkill;
-    }
-
-    /**
-     * Consume energy for actions
-     */
-    consumeEnergy(amount) {
-        if (this.currentEnergy < amount) {
-            throw new Error(`Insufficient energy: need ${amount}, have ${this.currentEnergy}`);
-        }
-        this.currentEnergy -= amount;
-        return true;
-    }
-
-    /**
-     * Regenerate energy (called hourly)
-     */
-    regenerateEnergy() {
-var maxEnergy = this.getMaxEnergy();
-var regenAmount = Math.floor(maxEnergy * 0.10); // 10% per hour
-        this.currentEnergy = Math.min(maxEnergy, this.currentEnergy + regenAmount);
-        return regenAmount;
-    }
-
-    /**
-     * Get current intuition
-     */
-    getCurrentIntuition() {
-        return this.currentIntuition;
-    }
-
-    /**
-     * Get maximum intuition based on skill
-     */
-    getMaxIntuition() {
-var baseIntuition = 100;
-var intuitionSkill = this.getSkillValue('intuition');
-        return baseIntuition + intuitionSkill;
-    }
-
-    /**
-     * Consume intuition for actions
-     */
-    consumeIntuition(amount) {
-        if (this.currentIntuition < amount) {
-            throw new Error(`Insufficient intuition: need ${amount}, have ${this.currentIntuition}`);
-        }
-        this.currentIntuition -= amount;
-        return true;
-    }
-
-    /**
-     * Regenerate intuition (called hourly, slower than energy)
-     */
-    regenerateIntuition() {
-var maxIntuition = this.getMaxIntuition();
-var regenAmount = Math.floor(maxIntuition * 0.10); // 10% per hour
-        this.currentIntuition = Math.min(maxIntuition, this.currentIntuition + regenAmount);
-        return regenAmount;
-    }
-
-    /**
      * Combat damage calculation helper (used by battle / military systems).
      * Returns { damage, isCrit, isParried, isMiss, evaded }
      *
      * Combat flow:
      * 1. Aim determines hit/miss (misses cannot crit)
      * 2. Crit chance determines if hit is critical
-     * 3. Crit damage rolls between 1x and (1 + critDamage/100) on crit
+     * 3. Crit damage rolls between 1x and (1 + critDamageMax) on crit
      * 4. Luck: chance (luck/100) to apply a (luck/100)% boost to damage
-     * 5. Evade handled at action level (world.js), not here
      */
     calcCombatResult(baseDamage) {
 var attack       = this.getSkillValue('attack');
-var critChance   = this.getSkillValue('criticalChance'); // 0..1
-var critDamageMax = this.getSkillValue('criticalDamage'); // 0..1 (max bonus)
+var critSkill    = this.getSkillValue('critical'); // 0..1 (chance)
+var critLevel    = this.skills.critical ? this.skills.critical.level + this.skills.critical.legendaryBonusPts : 0;
+var critDamageMax = critLevel * 0.30; // 30% damage per level, max 300%
 var aimBonus     = this.getSkillValue('aim');             // 0..1
 var luck         = this.getSkillValue('luck');            // 0..1 flat (0-30)
 
@@ -918,7 +775,7 @@ var militaryBonus = 1.0;
         }
 
         // Critical hit roll — include equipment crit chance
-var totalCritChance = critChance + equipCritChance;
+var totalCritChance = critSkill + equipCritChance;
 var critRoll = Math.random();
 var isCrit   = critRoll < totalCritChance;
 
@@ -940,39 +797,63 @@ var totalLuck = luck + (equipBonus.luck || 0);
 
     /**
      * Defense calculation helper (used by battle / military systems).
-     * Returns { reduced, blocked, parried, evaded }
+     * Returns { reduced, blocked, parried, evaded, counterDamage }
      *
      * Defense flow:
-     * 1. Evade: chance to skip action entirely (handled at action level, not here)
-     * 2. Block: chance based on Block skill + luck modifier, reduces damage
-     * 3. Defense value always subtracts from incoming damage
-     * Parry removed — folded into Block rework.
+     * 1. Defense value always subtracts from incoming damage
+     * 2. Parry: chance to reflect damage back at attacker; block amount = % of Defense
+     * 3. Critical applies to parry reflections
      */
     calcDefenseResult(incomingDamage) {
 var defense = this.getSkillValue('defense');
-var blockVal = this.getSkillValue('block');
+var parryLevel = this.skills.parry ? this.skills.parry.level + this.skills.parry.legendaryBonusPts : 0;
+var parryChance = parryLevel * 0.05; // 5% per level, max 50%
+var parryBlockPct = parryLevel * 0.075; // 7.5% of Defense per level, max 75% of Defense
 var luck = this.getSkillValue('luck');
 
         // ── Equipment bonuses ──────────────────────────────────────────
 var equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
 var equipDefense = equipBonus.defense || 0;
-var equipBlock = equipBonus.block || 0;
 var equipLuck = equipBonus.luck || 0;
-var equipEvade = equipBonus.evade || 0;
 
-        // Block check — include equipment block and luck
-var blockSkill = this.skills.block;
-var blockLevel = blockSkill ? blockSkill.level + blockSkill.legendaryBonusPts : 0;
-var blockChance = Math.min(0.80, 0.20 + (blockLevel * 0.03) + ((luck + equipLuck) * 0.005));
-var blockRoll = Math.random();
-var blocked = blockRoll < blockChance;
-var reduction = defense + equipDefense + (blocked ? blockVal + equipBlock : 0);
+        // Parry check — include equipment parry/block and luck
+var parryRoll = Math.random();
+var totalParryChance = Math.min(0.80, parryChance + (equipBonus.block || 0) + (equipBonus.parry || 0) + (luck + equipLuck) * 0.005);
+var parried = parryRoll < totalParryChance;
+
+        // Base damage reduction from Defense skill
+var reduction = defense + equipDefense;
+
+        var counterDamage = 0;
+        if (parried) {
+            // Block amount = % of Defense
+            var blockAmount = Math.floor(defense * parryBlockPct);
+            reduction += blockAmount;
+
+            // If block/parry amount exceeds incoming damage, 100% reflected back
+            if (blockAmount >= incomingDamage) {
+                counterDamage = incomingDamage; // Full reflect
+            } else {
+                // Remainder is reflected back
+                counterDamage = Math.max(0, incomingDamage - reduction);
+            }
+
+            // Critical can apply to parry reflections
+var critSkill = this.getSkillValue('critical');
+var critLevel2 = this.skills.critical ? this.skills.critical.level + this.skills.critical.legendaryBonusPts : 0;
+var critDamageMax2 = critLevel2 * 0.30;
+            if (counterDamage > 0 && Math.random() < critSkill) {
+                var critMult2 = 1 + (Math.random() * critDamageMax2);
+                counterDamage = Math.floor(counterDamage * critMult2);
+            }
+        }
 
         return {
             reduced: Math.max(0, incomingDamage - reduction),
-            blocked,
-            parried: false,
-            evaded: false
+            blocked: parried,
+            parried,
+            evaded: false,
+            counterDamage
         };
     }
 
@@ -999,8 +880,8 @@ var milestones = [
             { level: 10,  id: 'level_10',  name: 'Rising Star',        desc: 'Reach level 10' },
             { level: 25,  id: 'level_25',  name: 'Experienced Leader', desc: 'Reach level 25' },
             { level: 50,  id: 'level_50',  name: 'Veteran Ruler',      desc: 'Reach level 50' },
-            { level: 75,  id: 'level_75',  name: 'Master Strategist',  desc: 'Reach level 75' },
-            { level: 100, id: 'level_100', name: 'Legendary Emperor',  desc: 'Reach level 100 — You may now go Legendary!' }
+            { level: 70,  id: 'level_70',  name: 'Legendary Ready',    desc: 'Reach level 70 — You may now go Legendary!' },
+            { level: 75,  id: 'level_75',  name: 'Master Strategist',  desc: 'Reach level 75' }
         ];
         milestones.forEach(m => {
             if (this.level >= m.level && !this.achievements.has(m.id)) {

@@ -63,7 +63,6 @@ class WarSystem {
         this.warCounter = 1;
 
         // Timer tracking for cleanup
-        this.energyIntervalId = null;
         this.roundTimeouts = new Map(); // warId -> setTimeout ID
 
         // Per-nation cumulative war statistics (across all wars, active + historical)
@@ -81,31 +80,6 @@ class WarSystem {
         this.ROUNDS_PER_WAR = 3; // Best of 3
         this.ROUND_DURATION_HOURS = 4;
         this.PREPARATION_MINUTES = 15;
-
-        // Energy system
-        this.ENERGY_PER_ATTACK = 10;
-        this.ENERGY_REGEN_PERCENT = 10; // 10% per hour
-        this.MAX_ENERGY = 100;
-
-        // Missile and Nuke costs (Intuition)
-        this.MISSILE_INTUITION_COST = 25;
-        this.NUKE_INTUITION_COST = 50;
-
-        // Spy Operation costs (Intuition)
-        this.SPY_OPERATION_COSTS = {
-            gatherIntel: 10,
-            disruptHappiness: 15,
-            targetInfra: 20,
-            targetTech: 25,
-            targetSoldiers: 15,
-            targetTanks: 18,
-            targetAircraft: 20,
-            targetShips: 22,
-            targetMissiles: 30,
-            targetNukes: 35,
-            assassinateSpies: 40,
-            deployVirus: 60
-        };
 
         // Missile/Nuke damage values
         this.MISSILE_BASE_DAMAGE = 500; // Infra damage
@@ -132,9 +106,6 @@ class WarSystem {
 
         // Bind event listeners
         this.bindEvents();
-
-        // Start energy regeneration timer
-        this.startEnergyRegeneration();
 
         console.log('War System initialized');
         return true;
@@ -167,17 +138,7 @@ class WarSystem {
         EventBus.on('offer_peace_terms', this._onOfferPeaceTerms);
         EventBus.on('accept_peace_terms', this._onAcceptPeaceTerms);
         EventBus.on('reject_peace_terms', this._onRejectPeaceTerms);
-        EventBus.on('hour_passed', this._onEnergyRegen);
         EventBus.on('round_timer', this._onRoundTimer);
-    }
-
-    /**
-     * Start energy regeneration system
-     */
-    startEnergyRegeneration() {
-        this.energyIntervalId = setInterval(() => {
-            this.processEnergyRegeneration();
-        }, 3600000); // Every hour (60 * 60 * 1000 ms)
     }
 
     /**
@@ -1027,18 +988,8 @@ var attackerSide = this.getAttackerSide(war, attackerNationId);
             }
         }
 
-        // --- Decrement Full Reserves on conventional attack ---
-var attStats = war.participantStats.get(attackerNationId);
-        if (attStats && attStats.userStatuses && attStats.userStatuses.fullReserves && attStats.userStatuses.fullReservesAttacksRemaining > 0) {
-            attStats.userStatuses.fullReservesAttacksRemaining--;
-            if (attStats.userStatuses.fullReservesAttacksRemaining <= 0) {
-                attStats.userStatuses.fullReserves = false;
-                attStats.userStatuses.fullReservesAttacksRemaining = 0;
-            }
-        }
 
-
-        // Process defense for all defending nations
+        // Process parry tennis for all defending nations
 var defendingSide = war.sides[targetSide];
 var totalDefenseDamage = 0;
 
@@ -1049,9 +1000,11 @@ var totalDefenseDamage = 0;
         const counterDefenderNationIds = (war.sides[targetSide] && war.sides[targetSide].nations) || [];
         finalDamage = resolveCounterMode(war, counterDefenderNationIds, finalDamage, counterSentUnits);
 
+        // For each defender, run parry tennis exchange (max 3 back-and-forth)
         defendingSide.nations.forEach(defenderNationId => {
-var defenseResult = this.processDefense(defenderNationId, finalDamage, war);
-            totalDefenseDamage += defenseResult.counterDamage;
+            var tennisResult = this.executeParryTennis(attackerNationId, defenderNationId, finalDamage, war);
+            totalDefenseDamage += tennisResult.damageToAttacker;
+            finalDamage = tennisResult.damageToDefender;
         });
 
         // Apply damage to war round
@@ -1128,12 +1081,12 @@ var attackerTech = attackerNation?.tech || 0;
 var attackerSkills = attackerPlayer ? {
             aim: attackerPlayer.getSkillValue('aim') || 0,
             luck: attackerPlayer.getSkillValue('luck') || 0,
-            criticalChance: attackerPlayer.getSkillValue('criticalChance') || 0,
-            criticalDamage: attackerPlayer.getSkillValue('criticalDamage') || 0,
+            critical: attackerPlayer.getSkillValue('critical') || 0,
+            criticalLevel: attackerPlayer.skills.critical ? attackerPlayer.skills.critical.level + attackerPlayer.skills.critical.legendaryBonusPts : 0,
             attack: attackerPlayer.getSkillValue('attack') || 0,
             defense: attackerPlayer.getSkillValue('defense') || 0,
-            block: attackerPlayer.getSkillValue('block') || 0,
-            parry: attackerPlayer.getSkillValue('parry') || 0
+            parry: attackerPlayer.getSkillValue('parry') || 0,
+            parryLevel: attackerPlayer.skills.parry ? attackerPlayer.skills.parry.level + attackerPlayer.skills.parry.legendaryBonusPts : 0
         } : {};
 
         // Get defender tech and skills (primary defender on target side)
@@ -1144,12 +1097,12 @@ var defenderTech = defenderNation?.tech || 0;
 var defenderSkills = defenderPlayer ? {
             aim: defenderPlayer.getSkillValue('aim') || 0,
             luck: defenderPlayer.getSkillValue('luck') || 0,
-            criticalChance: defenderPlayer.getSkillValue('criticalChance') || 0,
-            criticalDamage: defenderPlayer.getSkillValue('criticalDamage') || 0,
+            critical: defenderPlayer.getSkillValue('critical') || 0,
+            criticalLevel: defenderPlayer.skills.critical ? defenderPlayer.skills.critical.level + defenderPlayer.skills.critical.legendaryBonusPts : 0,
             attack: defenderPlayer.getSkillValue('attack') || 0,
             defense: defenderPlayer.getSkillValue('defense') || 0,
-            block: defenderPlayer.getSkillValue('block') || 0,
-            parry: defenderPlayer.getSkillValue('parry') || 0
+            parry: defenderPlayer.getSkillValue('parry') || 0,
+            parryLevel: defenderPlayer.skills.parry ? defenderPlayer.skills.parry.level + defenderPlayer.skills.parry.legendaryBonusPts : 0
         } : {};
 
         // Random integer for loot variance (0-100)
@@ -1284,14 +1237,9 @@ var attackerSide = this.getAttackerSide(war, attackerNationId);
             throw new Error('No missiles available');
         }
 
-        // Check Intuition requirement - use player's actual current intuition
-var attackerPlayer = this.getPlayerByNationId(attackerNationId);
-        if (!attackerPlayer) {
-            throw new Error('Attacker player not found');
-        }
-var currentIntuition = attackerPlayer.getCurrentIntuition();
-        if (currentIntuition < this.MISSILE_INTUITION_COST) {
-            throw new Error(`Insufficient Intuition: need ${this.MISSILE_INTUITION_COST}, have ${currentIntuition}`);
+        // Check if nation has missiles
+        if (!attackerNation.militaryUnits?.missiles || attackerNation.militaryUnits.missiles === 0) {
+            throw new Error('No missiles available');
         }
 
         // Consume resources
@@ -1300,14 +1248,6 @@ var currentIntuition = attackerPlayer.getCurrentIntuition();
 var missileUnit = war.sides[attackerSide].militaryUnitEntities?.get('missiles');
         if (missileUnit && missileUnit.quantity > 0) {
             missileUnit.quantity--;
-        }
-        // Evade skill: chance to skip intuition cost on missile launch
-var missileEvadeChance = attackerPlayer.getSkillValue('evade');
-var missileEvaded = false;
-        if (missileEvadeChance > 0 && Math.random() < missileEvadeChance) {
-            missileEvaded = true;
-        } else {
-            attackerPlayer.consumeIntuition(this.MISSILE_INTUITION_COST);
         }
 
         // Calculate if missile is intercepted
@@ -1447,30 +1387,12 @@ var attackerSide = this.getAttackerSide(war, attackerNationId);
             throw new Error('No nukes available');
         }
 
-        // Check Intuition requirement - use player's actual current intuition
-var attackerPlayer = this.getPlayerByNationId(attackerNationId);
-        if (!attackerPlayer) {
-            throw new Error('Attacker player not found');
-        }
-var currentIntuition = attackerPlayer.getCurrentIntuition();
-        if (currentIntuition < this.NUKE_INTUITION_COST) {
-            throw new Error(`Insufficient Intuition: need ${this.NUKE_INTUITION_COST}, have ${currentIntuition}`);
-        }
-
         // Consume resources
         attackerNation.militaryUnits.nukes--;
         // Update MilitaryUnit entity truth source
 var nukeUnit = war.sides[attackerSide].militaryUnitEntities?.get('nukes');
         if (nukeUnit && nukeUnit.quantity > 0) {
             nukeUnit.quantity--;
-        }
-        // Evade skill: chance to skip intuition cost on nuke launch
-var nukeEvadeChance = attackerPlayer.getSkillValue('evade');
-var nukeEvaded = false;
-        if (nukeEvadeChance > 0 && Math.random() < nukeEvadeChance) {
-            nukeEvaded = true;
-        } else {
-            attackerPlayer.consumeIntuition(this.NUKE_INTUITION_COST);
         }
 
         // Calculate if nuke is intercepted
@@ -1624,31 +1546,17 @@ var spyCheck = window.motionSystem.canPerformAction(attackerNationId, targetNati
         }
 
         // Check operation type
-var operationCost = this.SPY_OPERATION_COSTS[operation];
-        if (!operationCost) {
-            throw new Error('Invalid spy operation type');
+        if (!this.SPY_OPERATION_COSTS) {
+            throw new Error('Spy operations not configured');
         }
 
-        // Check Intuition requirement - use player's actual current intuition
-var attackerPlayer = this.getPlayerByNationId(attackerNationId);
-        if (!attackerPlayer) {
-            throw new Error('Attacker player not found');
-        }
-var currentIntuition = attackerPlayer.getCurrentIntuition();
-        if (currentIntuition < operationCost) {
-            throw new Error(`Insufficient Intuition: need ${operationCost}, have ${currentIntuition}`);
+        // Check if nation has spies
+        if (!attackerNation.militaryUnits?.spies || attackerNation.militaryUnits.spies === 0) {
+            throw new Error('No spies available');
         }
 
         // Consume resources
-        // Evade skill: chance to skip intuition cost on spy operation
-var spyEvadeChance = attackerPlayer.getSkillValue('evade');
-var spyEvaded = false;
-        if (spyEvadeChance > 0 && Math.random() < spyEvadeChance) {
-            spyEvaded = true;
-        } else {
-            attackerPlayer.consumeIntuition(operationCost);
-        }
-        // Deduct one spy from attacker for the operation
+        // Deduct spies from attacker for the operation
         attackerNation.militaryUnits.spies--;
         // Update MilitaryUnit entity truth source
 var spyUnit = war.sides[attackerSide].militaryUnitEntities?.get('spies');
@@ -1841,7 +1749,7 @@ var attackerNation = this.getNationById(attackerNationId);
 var attackerPlayer = attackerNation ? this.getPlayerByNationId(attackerNationId) : null;
 var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
 var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
-var critSkill = attackerPlayer ? attackerPlayer.getSkillValue('criticalChance') || 0 : 0;
+var critSkill = attackerPlayer ? attackerPlayer.getSkillValue('critical') || 0 : 0;
 var targetNations = war.sides[targetSide].nations;
 
         targetNations.forEach(nationId => {
@@ -2427,10 +2335,10 @@ var militaryMorale = 1.0;
     }
 
     /**
-     * Roll for critical hit based on player's critical chance
+     * Roll for critical hit based on player's critical skill (chance)
      */
     rollCriticalHit(player, attackerNationId, war = null) {
-var critChance = player.getSkillValue('criticalChance') || 0;
+var critChance = player.getSkillValue('critical') || 0;
 
         // Air Advantage: holding side gets ×1.5 critical chance (applied before the 50% hard cap)
 var effectiveCritChance = critChance;
@@ -2451,10 +2359,11 @@ var totalChance = Math.min(0.50, effectiveCritChance);
     /**
      * Calculate critical damage
      * Roll-based: damage multiplier between 1.0 and (1 + critDamageMax/100)
-     * Level 10 = max 400% bonus → roll range 1x to 5x total
+     * Level 10 = max 300% bonus → roll range 1x to 4x total
      */
     calculateCriticalDamage(baseDamage, player, attackerNationId, war = null) {
-var critDamageMax = player.getSkillValue('criticalDamage') || 0;
+var critLevel = player.skills.critical ? player.skills.critical.level + player.skills.critical.legendaryBonusPts : 0;
+var critDamageMax = critLevel * 0.30; // 30% damage per level, max 300%
 
         // Sea Advantage: holding side gets ×1.5 critical damage
 var critDamageMultiplier = critDamageMax;
@@ -2617,50 +2526,101 @@ var allStats = {};
 
     /**
      * Process defense for a defending nation
+     * Implements parry tennis: defender can parry attack back, attacker can parry back, etc.
+     * Max 3 exchanges to prevent infinite loops.
      */
-    processDefense(defenderNationId, incomingDamage, war) {
+    processDefense(defenderNationId, incomingDamage, war, attackerPlayer = null, exchangeCount = 0) {
 var defenderNation = this.getNationById(defenderNationId);
 var defenderPlayer = this.getPlayerByNationId(defenderNationId);
 
         if (!defenderNation || !defenderPlayer) {
             return { damage: incomingDamage, counterDamage: 0 };
         }
+
+        // Max 3 parry exchanges to prevent infinite loops
+        if (exchangeCount >= 3) {
+            return { damage: incomingDamage, counterDamage: 0 };
+        }
+
 var finalDamage = incomingDamage;
 var counterDamage = 0;
 
-        // Check for block (damage reduction) — Parry folded into Block
-var blockLevel = defenderPlayer.skills.block ? defenderPlayer.skills.block.level : 0;
-var blockVal = defenderPlayer.getSkillValue('block') || 0;
+        // Defense value always subtracts from incoming damage
 var defenseValue = defenderPlayer.getSkillValue('defense') || 0;
 var luck = defenderPlayer.getSkillValue('luck') || 0;
 
-        // Block chance: base 20% + 3% per block level + small luck modifier
-var blockChance = Math.min(0.80, 0.20 + (blockLevel * 0.03) + (luck * 0.005));
-var blockRoll = Math.random();
+        // ── Equipment bonuses ──────────────────────────────────────────
+var equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
+var equipDefense = equipBonus.defense || 0;
 
-        // Ground Advantage: defender's side gets ×1.5 block reduction
-var blockMultiplier = 1.0;
-        if (war) {
-var defenderSide = this.getAttackerSide(war, defenderNationId);
-var defenderSideAdv = war && defenderSide ? war.advantages[defenderSide] : null;
-            if (defenderSideAdv && defenderSideAdv.ground) {
-                blockMultiplier = 1.5;
+        // Parry chance: 5% per level, max 50%
+var parryLevel = defenderPlayer.skills.parry ? defenderPlayer.skills.parry.level + defenderPlayer.skills.parry.legendaryBonusPts : 0;
+var parryChance = Math.min(0.80, parryLevel * 0.05 + (luck * 0.005));
+
+        // Parry block amount: 7.5% of Defense per level, max 75% of Defense
+var parryBlockPct = parryLevel * 0.075;
+
+        // Parry roll
+var parryRoll = Math.random();
+var parried = parryRoll < parryChance;
+
+        if (parried) {
+            // Block amount = % of Defense skill value
+            var blockAmount = Math.floor(defenseValue * parryBlockPct);
+
+            // If block/parry amount exceeds incoming damage, 100% reflected back
+            if (blockAmount >= finalDamage) {
+                counterDamage = finalDamage; // Full reflect - overage sent back
+                finalDamage = 0;
+            } else {
+                // Reduce damage by Defense + block amount
+                finalDamage = Math.max(0, finalDamage - defenseValue - blockAmount);
+                // Remainder is reflected back at attacker
+                counterDamage = Math.max(0, incomingDamage - defenseValue - blockAmount);
             }
-        }
 
-        if (blockRoll < blockChance) {
-            // Successful block - reduce damage by block value + defense
-var totalReduction = (blockVal + defenseValue) * blockMultiplier;
-            finalDamage = Math.max(0, finalDamage - totalReduction);
+            // Apply Counter Mode defender weight bonus if available in war
+            if (war) {
+                var defenderSide = this.getAttackerSide(war, defenderNationId);
+                var defenderSideAdv = war && defenderSide ? war.advantages[defenderSide] : null;
+                if (defenderSideAdv && defenderSideAdv.ground) {
+                    counterDamage = Math.floor(counterDamage * 1.25);
+                }
+            }
+
+            // Critical can apply to parry reflections
+            if (counterDamage > 0) {
+                var critLevel = defenderPlayer.skills.critical ? defenderPlayer.skills.critical.level + defenderPlayer.skills.critical.legendaryBonusPts : 0;
+                var critDamageMax = critLevel * 0.30; // 30% per level
+                if (Math.random() < defenderPlayer.getSkillValue('critical')) {
+                    var critMult = 1 + (Math.random() * critDamageMax);
+                    counterDamage = Math.floor(counterDamage * critMult);
+                }
+            }
+
+            // Attacker parries back (tennis exchange) — recursive call with roles swapped
+            if (counterDamage > 0 && attackerPlayer && exchangeCount < 2) {
+                var parryResult = this.processDefense(
+                    attackerPlayer ? (this.getNationById(attackerPlayer.playerId) || {}) : null,
+                    counterDamage,
+                    war,
+                    defenderPlayer,
+                    exchangeCount + 1
+                );
+                // The attacker's parry reduces the counter damage that comes back to defender
+                counterDamage = parryResult.counterDamage || 0;
+                // Damage that gets through attacker's parry goes to defender as additional damage
+                finalDamage += parryResult.damage || 0;
+            }
 
             // Update stats
 var stats = war.participantStats.get(defenderNationId);
             if (stats) {
-                stats.blocks++;
+                stats.parries = (stats.parries || 0) + 1;
             }
         } else {
-            // No block, just apply defense value reduction
-            finalDamage = Math.max(0, finalDamage - defenseValue);
+            // No parry, just apply defense value reduction
+            finalDamage = Math.max(0, finalDamage - defenseValue + equipDefense);
         }
 
         return {
@@ -2668,6 +2628,47 @@ var stats = war.participantStats.get(defenderNationId);
             counterDamage: Math.floor(counterDamage)
         };
     }
+
+    /**
+     * Execute parry tennis exchange between attacker and defender.
+     * Damage bounces back and forth up to 3 times.
+     * Returns { damageToDefender, damageToAttacker }
+     */
+    executeParryTennis(attackerNationId, defenderNationId, incomingDamage, war) {
+        var attackerPlayer = this.getPlayerByNationId(attackerNationId);
+        var defenderPlayer = this.getPlayerByNationId(defenderNationId);
+
+        if (!attackerPlayer || !defenderPlayer) {
+            return { damageToDefender: incomingDamage, damageToAttacker: 0 };
+        }
+
+        var totalDamageToDefender = 0;
+        var totalDamageToAttacker = 0;
+        var currentDamage = incomingDamage;  // damage currently being sent (starts from attacker)
+        var exchanges = 0;
+
+        while (exchanges < 3 && currentDamage > 0) {
+            // Defender parries currentDamage (attacker → defender direction)
+            var defResult = defenderPlayer.calcDefenseResult(currentDamage);
+            totalDamageToDefender += defResult.reduced;  // damage landing on defender
+            var reflectToAttacker = defResult.counterDamage;  // reflected back at attacker
+
+            if (reflectToAttacker <= 0) break;
+
+            // Attacker parries the reflect (defender → attacker direction)
+            var attResult = attackerPlayer.calcDefenseResult(reflectToAttacker);
+            totalDamageToAttacker += attResult.reduced;  // damage landing on attacker
+            var reflectToDefender = attResult.counterDamage;  // reflected back at defender
+
+            if (reflectToDefender <= 0) break;
+
+            currentDamage = reflectToDefender;
+            exchanges++;
+        }
+
+        return { damageToDefender: totalDamageToDefender, damageToAttacker: totalDamageToAttacker };
+    }
+
 
     /**
      * Start a new war round
@@ -2688,20 +2689,6 @@ var war = this.activeWars.get(warId);
                 stats.userStatuses.scavenger = false;
                 stats.roundDamage = 0; // Reset per-round damage tracking
                 stats.roundLootGained = 0; // Reset per-round loot tracking
-            }
-            // Grant Full Reserves if nation enters with max energy
-var nation = this.getNationById(nationId);
-var player = this.getPlayerByNationId(nationId);
-            if (player && stats.userStatuses) {
-var maxEnergy = player.getMaxEnergy ? player.getMaxEnergy() : player.maxEnergy || this.MAX_ENERGY;
-                if (!stats.userStatuses.fullReserves && player.getCurrentEnergy() >= maxEnergy) {
-                    stats.userStatuses.fullReserves = true;
-                    stats.userStatuses.fullReservesAttacksRemaining = 5;
-                }
-var maxIntuition = player.getMaxIntuition ? player.getMaxIntuition() : 100;
-                if (!stats.userStatuses.intuitionReady && player.getCurrentIntuition() >= maxIntuition) {
-                    stats.userStatuses.intuitionReady = true;
-                }
             }
         }
 
@@ -2769,13 +2756,29 @@ var currentRound = war.rounds[war.currentRound - 1];
 
         console.log(`War ${warId} Round ${war.currentRound} ended. Winner: ${currentRound.winner}`);
 
+        // --- Determine round winner with 25% threshold ---
+        // Attacker must exceed defender damage by 25% to win the round.
+        // Otherwise defender holds/wins the round (supports turtling).
+        var attDmg = currentRound.damage.attacker || 0;
+        var defDmg = currentRound.damage.defender || 0;
+        var attackerThreshold = defDmg * 1.25;
+
+        if (attDmg > attackerThreshold) {
+            currentRound.winner = 'attacker';
+            war.sides.attacker.roundsWon++;
+        } else if (defDmg > attDmg) {
+            currentRound.winner = 'defender';
+            war.sides.defender.roundsWon++;
+        } else {
+            // Tie (or attacker didn't exceed by 25% and defender didn't exceed attacker) → draw, defender holds
+            currentRound.winner = 'draw';
+        }
+
         // --- Fortification Advantage: evaluate BEFORE casualties ---
         // If round damage is within 1% window, halve both sides' casualties this round
-var attDmg = currentRound.damage.attacker || 0;
-var defDmg = currentRound.damage.defender || 0;
         if (attDmg > 0 && defDmg > 0) {
-var higher = Math.max(attDmg, defDmg);
-var lower = Math.min(attDmg, defDmg);
+            var higher = Math.max(attDmg, defDmg);
+            var lower = Math.min(attDmg, defDmg);
             if (lower >= higher * 0.99) {
                 war.nextRoundFortification = true;
             } else {
@@ -2810,12 +2813,41 @@ var warWillContinue = !(war.sides.attacker.roundsWon >= 2 || war.sides.defender.
         // --- User Statuses: evaluate for next round ---
         this.evaluateUserStatuses(war, currentRound);
 
-        // Check if war is over (best of 3)
-        if (war.sides.attacker.roundsWon >= 2 || war.sides.defender.roundsWon >= 2 || war.currentRound >= 3) {
+        // --- War end check with tiebreaker structure ---
+        // Best of 3 (rounds 1-3): first to 2 round wins takes the war
+        // If tied after round 3 → extend to best of 5 (rounds 4-5)
+        // If tied after round 5 (2-2) → FINAL tiebreaker round (round 6)
+        // Max 6 rounds total
+        var roundsWonA = war.sides.attacker.roundsWon || 0;
+        var roundsWonD = war.sides.defender.roundsWon || 0;
+        var warOver = false;
+
+        if (war.currentRound <= 3) {
+            // Best of 3 phase
+            if (roundsWonA >= 2 || roundsWonD >= 2) {
+                warOver = true;
+            } else if (war.currentRound >= 3) {
+                // Reached round 3 without a clincher → extend to best of 5
+                war.warPhase = 'best_of_5';
+            }
+        } else if (war.currentRound <= 5) {
+            // Best of 5 phase
+            if (roundsWonA >= 3 || roundsWonD >= 3) {
+                warOver = true;
+            } else if (war.currentRound >= 5 && roundsWonA === 2 && roundsWonD === 2) {
+                // Tied 2-2 → final tiebreaker round 6
+                war.warPhase = 'tiebreaker';
+            }
+        } else {
+            // Round 6 (final tiebreaker) → war always ends
+            warOver = true;
+        }
+
+        if (warOver) {
             this.endWar(warId);
         } else {
             // Start next round after a brief pause
-var nextRoundTimeout = setTimeout(() => {
+            var nextRoundTimeout = setTimeout(() => {
                 this.startWarRound(warId);
                 this.roundTimeouts.delete(warId);
             }, 60000); // 1 minute break between rounds

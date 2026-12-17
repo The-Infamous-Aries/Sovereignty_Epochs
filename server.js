@@ -470,6 +470,7 @@ function buildAuthApp(world) {
               discordId:      accountData.discordId      || world.state.accounts[id]?.discordId  || null,
               profilePicture: accountData.profilePicture || world.state.accounts[id]?.profilePicture || null,
             };
+            world.markDirty("accounts", id);
           });
           return id;
         };
@@ -484,6 +485,7 @@ function buildAuthApp(world) {
             } else {
               world.state.accounts[id] = { id, ...updates };
             }
+            world.markDirty("accounts", id);
           });
           return result;
         };
@@ -578,7 +580,11 @@ function createServer(options = {}) {
     });
     res.end(JSON.stringify(value));
   };
-  const broadcast = async () => {
+  // SSE broadcast: acting nation receives its full view; all other connected
+  // clients receive a lightweight delta (revision bump + changed collections)
+  // so no client ever gets an O(nations) full payload on another player's
+  // action. Full world state remains available on demand via /api/state.
+  const broadcast = async (actingId = null, changed = {}) => {
     for (const c of clients) {
       if (
         !world.state.sessions?.[c.key] ||
@@ -593,10 +599,21 @@ function createServer(options = {}) {
         clients.delete(c);
         continue;
       }
-      const view = await world.viewMgr.view(c.id);
-      c.res.write(
-        `event: state\ndata: ${JSON.stringify(view)}\n\n`,
-      );
+      if (actingId && c.id === actingId) {
+        // The acting player gets their own full view to confirm their action.
+        const view = await world.viewMgr.view(c.id);
+        c.res.write(`event: state\ndata: ${JSON.stringify(view)}\n\n`);
+      } else {
+        // Lightweight delta for everyone else.
+        c.res.write(
+          `event: delta\ndata: ${JSON.stringify({
+            revision: world.state.revision,
+            serverTime: world.clock(),
+            day: world.state.day,
+            changed,
+          })}\n\n`,
+        );
+      }
     }
   };
   const readBody = async (req, maxBytes = 64_000) => {
@@ -742,6 +759,7 @@ function createServer(options = {}) {
                     authProvider: decoded.authProvider || "oauth",
                 };
             }
+            world.markDirty("accounts", decoded.id);
         });
           // --- Suspension/ban gate ---
           const _oauthR = world.rules.get(decoded.id);
@@ -749,16 +767,17 @@ function createServer(options = {}) {
           if (_oauthGate) return json(res, _oauthGate.status, { error: _oauthGate.message });
           // Issue the standard session cookie
           const sessionToken = crypto.randomBytes(32).toString("hex");
+          const sessionId = hash(sessionToken);
           world.transact(() => {
             world.state.sessions ||= {};
             for (const [k, v] of Object.entries(world.state.sessions))
               if (v.expires <= world.clock()) delete world.state.sessions[k];
-            world.state.sessions[hash(sessionToken)] = {
+            world.state.sessions[sessionId] = {
               id: decoded.id,
               expires: world.clock() + 30 * DAY,
             };
+            world.markDirty("sessions", sessionId);
           });
-          const sessionId = hash(sessionToken);
           const secure =
             options.secureCookies || process.env.SECURE_COOKIES === "true";
           res.setHeader(
@@ -876,6 +895,7 @@ function createServer(options = {}) {
               world.state.accounts[id].nationId = id;
               // Auto-grant super_admin when the account email matches ADMIN_EMAILS
               grantAdminByEmail(world, id);
+              world.markDirty("accounts", id);
             });
             const token = crypto.randomBytes(32).toString("hex");
             world.transact(() => {
@@ -884,6 +904,7 @@ function createServer(options = {}) {
                 id: accountId,
                 expires: world.clock() + 30 * DAY,
               };
+              world.markDirty("sessions", hash(token));
             });
             const secure = options.secureCookies || process.env.SECURE_COOKIES === "true";
             res.setHeader(
@@ -956,6 +977,8 @@ function createServer(options = {}) {
               id,
               expires: world.clock() + 30 * DAY,
             };
+            world.markDirty("accounts", id);
+            world.markDirty("sessions", hash(token));
           });
             const sessionId = hash(token);
           const secure =
@@ -1059,6 +1082,7 @@ function createServer(options = {}) {
             const sessionId = hash(token);
             world.transact(() => {
               delete world.state.sessions[sessionId];
+              world.markDirty("sessions", sessionId);
             });
             const sessionDb = DatabaseManager_Instance.get('sessions');
             if (sessionDb) {
@@ -1082,7 +1106,7 @@ function createServer(options = {}) {
           if (url.pathname === "/api/action") {
             world.command(auth.id, data.action, data.data, data.requestId);
             try {
-              await broadcast();
+              await broadcast(auth.id, { nations: [auth.id] });
             } catch (err) {
               console.error("Broadcast after action failed:", err.message);
             }
@@ -1098,7 +1122,7 @@ function createServer(options = {}) {
             }
             try {
               world.command(auth.id, "saveCitizens", { citizens }, crypto.randomUUID());
-              await broadcast();
+              await broadcast(auth.id, { nations: [auth.id] });
               return json(res, 200, { ok: true, saved: citizens.length });
             } catch (err) {
               return json(res, 400, { error: err.message || "Failed to save citizens" });
@@ -1141,9 +1165,13 @@ function createServer(options = {}) {
               let resultPromise;
               world.transact(() => {
                 resultPromise = fortuneDispatcher(game, action, fortuneData, nation, world.casinoSystem, world.rules?.get(auth.id)?.player);
+                // Fortune games mutate nation money + casino state; mark them
+                // dirty so the bridge flushes casino.json + the nation.
+                world.markDirty("nations", auth.id);
+                world.markDirty("casino", "casino_state");
               });
               const result = await resultPromise;
-              await broadcast();
+              await broadcast(auth.id, { nations: [auth.id] });
               // Award XP for fortune actions
               try {
                 const r = world.rules?.get(auth.id);
@@ -1647,6 +1675,7 @@ function createServer(options = {}) {
                 });
               }
               world.state.messages = world.state.messages.slice(-2000);
+              world.markDirty("messages");
             }
           });
           return json(res, 200, { ok: true });

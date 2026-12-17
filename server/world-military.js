@@ -236,8 +236,6 @@ class MilitaryManager {
       ["conventional", "missiles", "nukes", "spies"].includes(type),
       "Invalid attack",
     );
-    const cost = Math.ceil(10 * n.motionModifiers.energyCost);
-    world.check(r.player.currentEnergy >= cost, "Insufficient energy");
     world.check(n.militaryStrength > 0, "Recruit military units first");
     if (type === "missiles" || type === "nukes") {
       world.check(n.militaryUnits[type] > 0, "No weapons available");
@@ -245,20 +243,13 @@ class MilitaryManager {
         type !== "nukes" || !n.motionModifiers.nuclearBan,
         "World nuclear ban",
       );
-      const intuition = type === "nukes" ? 50 : 25;
-      world.check(r.player.currentIntuition >= intuition, "Insufficient intuition");
     } else if (type === "spies") {
-      world.check(
-        n.militaryUnits.spies > 0 && r.player.currentIntuition >= 10,
-        "Spies and 10 intuition required",
-      );
+      world.check(n.militaryUnits.spies > 0, "Spies required");
     }
     if (preview) return;
     let damage;
     if (type === "missiles" || type === "nukes") {
-      const intuition = type === "nukes" ? 50 : 25;
       world.core.removeUnits(n, type, 1);
-      r.player.currentIntuition -= intuition;
       damage =
         type === "nukes"
           ? r.combat.calculateNukeDamage(n, r.player)
@@ -282,11 +273,7 @@ class MilitaryManager {
             : "nukeHits";
       n.statistics[statKey] = (n.statistics[statKey] || 0) + 1;
     } else if (type === "spies") {
-      world.check(
-        n.militaryUnits.spies > 0 && r.player.currentIntuition >= 10,
-        "Spies and 10 intuition required",
-      );
-      r.player.currentIntuition -= 10;
+      world.check(n.militaryUnits.spies > 0, "Spies required");
       damage = 0;
       n.intelligence ||= {};
       n.intelligence[t.id] = {
@@ -354,14 +341,6 @@ class MilitaryManager {
       if (tr && defense.counterDamage > 0) {
         this._rollWarLoot(tr.nation, tr.player); // defender
       }
-    }
-    // Evade skill: chance to skip energy cost on attack
-    const evadeChance = r.player.getSkillValue("evade");
-    let evaded = false;
-    if (evadeChance > 0 && Math.random() < evadeChance) {
-      evaded = true;
-    } else {
-      r.player.currentEnergy -= cost;
     }
     const inflicted =
       type === "conventional" ? damage : Math.min(t.infra, damage);

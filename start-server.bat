@@ -30,6 +30,6 @@ echo Open http://localhost:3000 in your web browser to play
 echo Press Ctrl+C to stop the server
 echo.
 
-node server.js
+node --max-old-space-size=4096 server.js
 
 pause

@@ -384,7 +384,7 @@ var total = 1.0;
      * @param {number} damageDealt - Total damage dealt in the attack
      * @param {Object} unitMix - Unit types involved { soldiers: n, tanks: n, ... }
      * @param {number} attackerTech - Attacker nation's tech level
-     * @param {Object} attackerSkills - { aim, luck, criticalChance, criticalDamage, attack, defense }
+     * @param {Object} attackerSkills - { aim, luck, critical, criticalLevel, attack, defense, parry, parryLevel }
      * @param {string} casusBelliId
      * @param {string} warTypeId
      * @param {number} randomInt - Random integer 0-100 for loot variance
@@ -410,12 +410,13 @@ var unitMultiplier = totalUnits > 0 ? weightedMult / totalUnits : 1.0;
         // Tech multiplier — attacker tech improves looting efficiency
 var techMultiplier = 1 + (attackerTech * this.techLootEfficiency);
 
-        // Skill multipliers — aim, luck, critChance, critDamage
+        // Skill multipliers — aim, luck, critical
 var aim = attackerSkills.aim || 0;
 var luck = attackerSkills.luck || 0;
-var critChance = attackerSkills.criticalChance || 0;
-var critDamage = attackerSkills.criticalDamage || 0;
-var skillMultiplier = 1 + aim + luck + (critChance * critDamage * this.critLootScale);
+var critLevel = attackerSkills.criticalLevel || 0;
+var critChance = attackerSkills.critical || 0;
+var critDamageBonus = critLevel * 0.30; // 30% per level
+var skillMultiplier = 1 + aim + luck + (critChance * critDamageBonus * this.critLootScale);
 
         // Default randomInt to a random value 0-100 if not provided
         if (randomInt === undefined) {

@@ -64,6 +64,7 @@ function tutorialGrantCompletionReward(r) {
 function tutorialTaskProgress(world, nationId, trigger, multiplier = 1) {
   const ts = tutorialStateFor(world, nationId);
   ts.taskProgress[trigger] = (ts.taskProgress[trigger] || 0) + multiplier;
+  if (typeof world.markDirty === "function") world.markDirty("goals", nationId);
 }
 function tutorialAllTasksClaimed(world, nationId) {
   const ts = tutorialStateFor(world, nationId);
@@ -153,6 +154,7 @@ class ActionDispatcher {
         Math.max(0, receipts.length - 5000),
       ))
         delete world.state.receipts[key];
+      world.markDirty("market", receiptKey);
       n.lastActive = world.clock();
     });
   }
@@ -165,6 +167,7 @@ class ActionDispatcher {
     switch (action) {
       case "build":
       case "demolish": {
+        world.markDirty("nations", id);
         const { category, key } = data,
           q = world.buildingMgr.buildingQuote(r, category, key),
           def = r[category][this.categories[category][1]][key];
@@ -203,23 +206,31 @@ class ActionDispatcher {
         break;
       }
       case "buyUnit":
+        world.markDirty("nations", id);
         world.militaryMgr.buyUnit(r, data.type, quantity(data.amount));
         break;
       case "sellUnit":
+        world.markDirty("nations", id);
         world.militaryMgr.sellUnit(r, data.type, quantity(data.amount));
         break;
       case "develop": {
+        world.markDirty("nations", id);
         world.buildingMgr.develop(r, data);
         break;
       }
       case "developSell": {
+        world.markDirty("nations", id);
         world.buildingMgr.developSell(r, data);
         break;
       }
       case "elect":
+        world.markDirty("nations", id);
+        world.markDirty("votes", id);
         world.electionMgr.elect(r, data);
         break;
       case "claim": {
+        world.markDirty("nations", id);
+        world.markDirty("map", `${data.x},${data.y}`);
         const result = world._mapSys.claim(world, r, data.x, data.y);
         if (!result.ok) throw new Error(result.reason);
         r.player._onTerritoryClaimed?.();
@@ -227,32 +238,44 @@ class ActionDispatcher {
         break;
       }
       case "moveNation": {
+        world.markDirty("nations", id);
+        world.markDirty("map", `${data.x},${data.y}`);
         const moveResult = world._moveSys.relocate(world, r, data.x, data.y);
         if (!moveResult.ok) throw new Error(moveResult.reason);
         break;
       }
       case "identity":
+        world.markDirty("nations", id);
+        world.markDirty("accounts", id);
         world.nationMgr.setIdentity(r, data);
         break;
       case "changeFaction":
+        world.markDirty("nations", id);
         world.nationMgr.changeFaction(r, data);
         break;
       case "government":
+        world.markDirty("nations", id);
         world.nationMgr.setGovernmentReligion(r, "government", data);
         break;
       case "religion":
+        world.markDirty("nations", id);
         world.nationMgr.setGovernmentReligion(r, "religion", data);
         break;
       case "nationalFood":
+        world.markDirty("nations", id);
         world.nationMgr.setNationalFood(r, data);
         break;
       case "nationalWater":
+        world.markDirty("nations", id);
         world.nationMgr.setNationalWater(r, data);
         break;
       case "saveCitizens":
+        // Citizen records keyed by citizen UUID
+        world.markDirty("citizens");
         world.nationMgr.saveCitizens(r, data);
         break;
       case "manufacturing":
+        world.markDirty("nations", id);
         if (!r.resources?.manufacturingRecipes) {
           throw new Error("No manufacturing recipes defined");
         }
@@ -264,6 +287,7 @@ class ActionDispatcher {
         n.manufacturing[data.product] = data.enabled;
         break;
       case "manufacture": {
+        world.markDirty("nations", id);
         if (!r.resources?.manufacturingRecipes) {
           throw new Error("No manufacturing recipes defined");
         }
@@ -283,18 +307,23 @@ class ActionDispatcher {
         break;
       }
       case "startResearch":
+        world.markDirty("nations", id);
         world.researchMgr.startResearch(r, data);
         break;
       case "cancelResearch":
+        world.markDirty("nations", id);
         world.researchMgr.cancelResearch(r, data);
         break;
       case "skill":
+        world.markDirty("nations", id);
         world.researchMgr.allocateSkill(r, data);
         break;
       case "legendary":
+        world.markDirty("nations", id);
         world.researchMgr.goLegendary(r, data);
         break;
       case "legendarySkill":
+        world.markDirty("nations", id);
         world.researchMgr.allocateLegendarySkill(r, data);
         break;
       case "teamCreate":
@@ -307,6 +336,14 @@ class ActionDispatcher {
       case "teamDraft":
       case "teamTrain":
       case "teamExtendContract":
+        // Sports records are keyed by team/match/player ids (not nation id),
+        // so mark the whole per-sport domains dirty to persist any change.
+        world.markDirty("sports-basketball");
+        world.markDirty("sports-hockey");
+        world.markDirty("sports-soccer");
+        world.markDirty("sports-football");
+        world.markDirty("sports-meta");
+        world.markDirty("nations", id);
         world.sportsMgr.teamAction(r, action, data);
         break;
       case "wrestlingCreatePromotion":
@@ -328,6 +365,9 @@ class ActionDispatcher {
       case "wrestlingDissolveTagTeam":
       case "wrestlingVacateTitle":
       case "wrestlingMassPpvRegisterWrestler":
+        // Wrestling records keyed by wrestler/promotion ids (not nation id)
+        world.markDirty("wrestling");
+        world.markDirty("nations", id);
         if (action === "wrestlingCreatePromotion") {
           world.tutorialTaskProgress(r, 'ownWrestlingPromotion', 1);
         }
@@ -341,62 +381,100 @@ class ActionDispatcher {
         world.sportsMgr.wrestlingAction(r, action, data);
         break;
       case "tradePropose":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.proposeTradeAction(r, data);
         break;
       case "tradeRespond":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.respondToTradeAction(r, data);
         break;
       case "tradeCancel":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.trade(r, "cancelOffer", data);
         break;
       case "offer":
       case "acceptOffer":
       case "cancelOffer":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.trade(r, action, data);
         break;
       case "worldBankLoan":
       case "worldBankRepay":
       case "worldBankBuy":
       case "worldBankSell":
+        world.markDirty("worldbank", "world_bank");
+        world.markDirty("nations", id);
         world.tradeMgr.worldBankAction(r, action, data);
         break;
       case "fundDiseaseCure":
+        world.markDirty("global", "global_state");
+        world.markDirty("nations", id);
         world.diseaseMgr.fundGlobalDiseaseCure(r, data.amount);
         break;
       case "currencyBuy":
+        world.markDirty("worldbank", "world_bank");
+        world.markDirty("nations", id);
         world.tradeMgr.currencyBuy(r, data);
         break;
       case "currencySell":
+        world.markDirty("worldbank", "world_bank");
+        world.markDirty("nations", id);
         world.tradeMgr.currencySell(r, data);
         break;
       case "lotteryPurchase": {
+        world.markDirty("worldbank", "world_bank");
+        world.markDirty("nations", id);
         const count = Number(data.count);
         const picks = data.ticketPicks;
         world.lotteryMgr.lotteryPurchase(r, count, picks);
         break;
       }
       case "lotteryClaim": {
+        world.markDirty("worldbank", "world_bank");
+        world.markDirty("nations", id);
         const ticketId = data.ticketId;
         world.lotteryMgr.lotteryClaim(r, ticketId);
         if (world.aiManager?.notifyEvent) world.aiManager.notifyEvent(world, "lotteryWon", { nationId: n.id });
         break;
       }
       case "casinoSetCardSet": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { cardSet } = data;
         world.casinoMgr.casinoSetCardSet(r, cardSet);
         break;
       }
       case "casinoSpinWheel": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         return world.casinoMgr.casinoSpinWheel(r);
       }
       case "casinoBuyKeno": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { petIds, wager } = data;
         return world.casinoMgr.casinoBuyKeno(r, petIds, wager);
       }
       case "casinoDrawKeno": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         return world.casinoMgr.casinoDrawKeno(r);
       }
       case "casinoClaimKenoWin": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { ticketId } = data;
         return world.casinoMgr.casinoClaimKenoWin(r, ticketId);
       }
@@ -404,14 +482,20 @@ class ActionDispatcher {
         return world.casinoMgr.casinoGetKenoStats(r);
       }
       case "casinoBuyScratchOff": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { cardId } = data;
         return world.casinoMgr.casinoBuyScratchOff(r, cardId);
       }
       case "casinoRevealScratchOff": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { cardId, tileIndex } = data;
         return world.casinoMgr.casinoRevealScratchOff(r, cardId, tileIndex);
       }
       case "casinoClaimScratchOffWin": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { cardId: claimCardId } = data;
         return world.casinoMgr.casinoClaimScratchOffWin(r, claimCardId);
       }
@@ -422,10 +506,14 @@ class ActionDispatcher {
         return world.casinoMgr.casinoGetStats(r);
       }
       case "casinoJoinTable": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId, seatIndex } = data;
         return world.casinoMgr.casinoJoinTable(r, tableId, seatIndex);
       }
       case "casinoLeaveTable": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId } = data;
         return world.casinoMgr.casinoLeaveTable(r, tableId);
       }
@@ -433,53 +521,74 @@ class ActionDispatcher {
         return world.casinoMgr.casinoListTables(r);
       }
       case "casinoPlaceBet": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId, seatIndex, amount } = data;
         return world.casinoMgr.casinoPlaceBet(r, tableId, seatIndex, amount);
       }
       case "casinoBlackjackHit": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId } = data;
         return world.casinoMgr.casinoBlackjackHit(r, bjTableId);
       }
       case "casinoBlackjackStand": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId2 } = data;
         return world.casinoMgr.casinoBlackjackStand(r, bjTableId2);
       }
       case "casinoBlackjackDouble": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId3 } = data;
         return world.casinoMgr.casinoBlackjackDouble(r, bjTableId3);
       }
       case "casinoBlackjackSplit": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId4 } = data;
         return world.casinoMgr.casinoBlackjackSplit(r, bjTableId4);
       }
       case "casinoBlackjackSurrender": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId5 } = data;
         return world.casinoMgr.casinoBlackjackSurrender(r, bjTableId5);
       }
       case "casinoBlackjackInsurance": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId6, accept } = data;
         return world.casinoMgr.casinoBlackjackInsurance(r, bjTableId6, accept);
       }
       case "casinoResolveInsurance": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId6b } = data;
         return world.casinoMgr.casinoResolveInsurance(r, bjTableId6b);
       }
       case "casinoGetTableState": {
-        const { tableId: bjTableId7 } = data;
-        return world.casinoMgr.casinoGetTableState(r, bjTableId7);
+        return world.casinoMgr.casinoGetTableState(r, data.tableId);
       }
       case "casinoGetTableList": {
         return world.casinoMgr.casinoGetTableList(r);
       }
       case "casinoDealInitial": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId8 } = data;
         return world.casinoMgr.casinoDealInitial(r, bjTableId8);
       }
       case "casinoSettleBlackjack": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId: bjTableId9 } = data;
         return world.casinoMgr.casinoSettleBlackjack(r, bjTableId9);
       }
       case "casinoDiceCreateTable": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { dieSize, diceCount, minBet, maxBet, autoRoll } = data;
         return world.casinoMgr.casinoDiceCreateTable(
           r,
@@ -491,10 +600,14 @@ class ActionDispatcher {
         );
       }
       case "casinoDiceJoinTable": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId, seatIndex } = data;
         return world.casinoMgr.casinoDiceJoinTable(r, tableId, seatIndex);
       }
       case "casinoDiceLeaveTable": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId } = data;
         return world.casinoMgr.casinoDiceLeaveTable(r, tableId);
       }
@@ -502,6 +615,8 @@ class ActionDispatcher {
         return world.casinoMgr.casinoDiceListTables(r);
       }
       case "casinoDicePlaceBet": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId, seatIndex, betType, target, amount } = data;
         return world.casinoMgr.casinoDicePlaceBet(
           r,
@@ -513,30 +628,39 @@ class ActionDispatcher {
         );
       }
       case "casinoDiceBackBet": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId, seatIndex, betId, amount } = data;
         return world.casinoMgr.casinoDiceBackBet(r, tableId, seatIndex, betId, amount);
       }
       case "casinoDiceRoll": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId } = data;
         return world.casinoMgr.casinoDiceRoll(r, tableId);
       }
       case "casinoDiceGetTableState": {
-        const { tableId } = data;
-        return world.casinoMgr.casinoDiceGetTableState(r, tableId);
+        return world.casinoMgr.casinoDiceGetTableState(r, data.tableId);
       }
       case "casinoDiceGetBetMenu": {
-        const { dieSize, diceCount } = data;
-        return world.casinoMgr.casinoDiceGetBetMenu(r, dieSize, diceCount);
+        return world.casinoMgr.casinoDiceGetBetMenu(r, data.dieSize, data.diceCount);
       }
       case "casinoDiceSetShooter": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId, seatIndex } = data;
         return world.casinoMgr.casinoDiceSetShooter(r, tableId, seatIndex);
       }
       case "casinoDiceResetTable": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
         const { tableId } = data;
         return world.casinoMgr.casinoDiceResetTable(r, tableId);
       }
       case "casinoSetDiceSettings": {
+        world.markDirty("casino", "casino_state");
+        world.markDirty("nations", id);
+        // Canonical keys are diceType/diceStyle (ui settings). Legacy callers
         // Canonical keys are diceType/diceStyle (ui settings). Legacy callers
         // sent diceSet/diceColor ∈ {red,blue,green,gold,silver,obsidian};
         // gold/silver/obsidian map to the nearest Dice asset color.
@@ -560,28 +684,48 @@ class ActionDispatcher {
       case "allianceWithdraw":
       case "allianceUpgradeSkill":
       case "allianceRemoveTreaty":
+        // Alliance records keyed by alliance UUID (not nation id)
+        world.markDirty("alliances");
+        world.markDirty("nations", id);
         world.diplomacyMgr.allianceAction(r, action, data);
         break;
       case "proposeMotion":
       case "vote":
+        // Motion records keyed by motion UUID
+        world.markDirty("motions");
+        world.markDirty("nations", id);
         world.forumMgr.forumAction(r, action, data);
         break;
       case "article":
+        // Article/comment records keyed by UUID
+        world.markDirty("forum");
+        world.markDirty("nations", id);
         world.chatMgr.createArticle(r, data);
         break;
       case "editArticle":
+        world.markDirty("forum");
+        world.markDirty("nations", id);
         world.chatMgr.editArticle(r, data);
         break;
       case "deleteArticle":
+        world.markDirty("forum");
+        world.markDirty("nations", id);
         world.chatMgr.deleteArticle(r, data);
         break;
       case "comment":
+        world.markDirty("forum");
+        world.markDirty("nations", id);
         world.chatMgr.addComment(r, data);
         break;
       case "react":
+        world.markDirty("forum");
+        world.markDirty("nations", id);
         world.chatMgr.addReaction(r, data);
         break;
       case "chatReact":
+        // Message records keyed by message UUID
+        world.markDirty("messages");
+        world.markDirty("nations", id);
         world.chatMgr.addChatReaction(r, data);
         break;
       case "newsCommentEdit":
@@ -591,9 +735,14 @@ class ActionDispatcher {
         world.chatMgr.deleteComment(r, data);
         break;
       case "message":
+        // Message records keyed by message UUID
+        world.markDirty("messages");
+        world.markDirty("nations", id);
         world.chatMgr.sendMessage(r, data);
         break;
        case "settings": {
+         world.markDirty("accounts", id);
+         world.markDirty("nations", id);
          const { group, key } = data;
          let value = data.value;
          try {
@@ -716,77 +865,125 @@ class ActionDispatcher {
       case "relationship":
       case "aid":
       case "aidRespond":
+        // Treaty records keyed by treaty UUID; aid stored in trades domain
+        world.markDirty("treaties");
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.diplomacyMgr.diplomacyAction(r, action, data);
         break;
       case "proposeAid":
+        // Aid stored in trades domain (keyed by aid UUID)
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.proposeAidAction(r, data);
         break;
       case "respondToAid":
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.respondToAidAction(r, data);
         break;
       case "proposeTrade":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.proposeTradeAction(r, data);
         break;
       case "respondToTrade":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.respondToTradeAction(r, data);
         break;
       case "respondToCounter":
+        // trades domain holds offers + aid (keyed by offer/aid UUID), so
+        // mark the whole domain dirty to persist any trade/aid change.
+        world.markDirty("trades");
+        world.markDirty("nations", id);
         world.tradeMgr.respondToCounterAction(r, data);
         break;
       case "warRespond":
+        // War records keyed by war UUID
+        world.markDirty("wars");
+        world.markDirty("nations", id);
         world.warMgr.warRespond(r, id, data);
         break;
       case "joinWar":
+        world.markDirty("wars");
+        world.markDirty("nations", id);
         world.warMgr.joinWar(r, id, data);
         break;
       case "declareWar":
       case "attack":
       case "peace":
       case "setCounter":
+        world.markDirty("wars");
+        world.markDirty("nations", id);
         world.warMgr.warAction(r, action, data);
         break;
       case "setFlag":
+        world.markDirty("nations", id);
         world.nationMgr.setFlagAction(r, data);
         break;
       case "resolveSituation":
+        world.markDirty("nations", id);
         world.nationMgr.resolveSituationAction(r, data);
         break;
       case "setNationalPet":
+        world.markDirty("nations", id);
         world.nationMgr.setNationalPetAction(r, data);
         break;
       case "setEdicts":
+        world.markDirty("nations", id);
         world.nationMgr.setEdictsAction(r, data);
         break;
       case "cureDisease":
+        world.markDirty("nations", id);
+        world.markDirty("global", "global_state");
         world.diseaseMgr.cureDiseaseAction(r, data);
         break;
       case "openChest":
+        world.markDirty("nations", id);
         world.equipmentMgr.openChestAction(r, data);
         break;
       case "equipItem":
+        world.markDirty("nations", id);
         world.equipmentMgr.equipItemAction(r, data);
         break;
       case "unequipItem":
+        world.markDirty("nations", id);
         world.equipmentMgr.unequipItemAction(r, data);
         break;
       case "useRepairItem":
+        world.markDirty("nations", id);
         world.equipmentMgr.useRepairItemAction(r, data);
         break;
       case "buyKey":
+        world.markDirty("nations", id);
         world.equipmentMgr.buyKeyAction(r, data);
         break;
       case "buyChest":
+        world.markDirty("nations", id);
         world.equipmentMgr.buyChestAction(r, data);
         break;
       case "tokenSpend":
+        // Market receipts keyed by composite id, so mark whole domain
+        world.markDirty("market");
+        world.markDirty("nations", id);
         return world.marketMgr.tokenSpendAction(r, data);
       case "changeName":
+        world.markDirty("nations", id);
+        world.markDirty("accounts", id);
         return world.nationMgr.changeName(r, data, r._requestId);
       case "setCosmetics": {
         const accountId = r.nation.playerId || r.nation.id;
+        world.markDirty("accounts", accountId);
+        world.markDirty("market");
         return world.marketMgr.setCosmetics(accountId, data.prefs || data);
       }
       case "claimGoal": {
+        world.markDirty("goals", id);
         const { period, goalId } = data;
         check(
           ['daily', 'weekly', 'monthly'].includes(period),
@@ -799,6 +996,7 @@ class ActionDispatcher {
         break;
       }
       case "tutorialRead": {
+        world.markDirty("goals", id);
         const { entryId } = data;
         check(typeof entryId === 'string' && entryId.length > 0, 'Invalid entryId');
         const ts = tutorialStateFor(world, r.nation.id);
@@ -806,6 +1004,7 @@ class ActionDispatcher {
         break;
       }
       case "tutorialClaimTask": {
+        world.markDirty("goals", id);
         const { taskId } = data;
         check(typeof taskId === 'string' && taskId.length > 0, 'Invalid taskId');
         const task = tutorialFindTask(taskId);
@@ -842,6 +1041,7 @@ class ActionDispatcher {
         break;
       }
       case "claimPeriodBonus": {
+        world.markDirty("goals", id);
         const { period } = data;
         check(
           ['daily', 'weekly', 'monthly'].includes(period),
@@ -853,6 +1053,7 @@ class ActionDispatcher {
         break;
       }
       case "refreshGoals": {
+        world.markDirty("goals", id);
         const { period } = data;
         check(
           ['daily', 'weekly', 'monthly'].includes(period),
@@ -864,6 +1065,7 @@ class ActionDispatcher {
         break;
       }
       case "blockApiKey": {
+        world.markDirty("accounts", data.targetNationId);
         // Admin command: block an API key for a target nation
         const { targetNationId } = data;
         check(typeof targetNationId === 'string' && targetNationId.length > 0, 'Invalid targetNationId');
@@ -882,6 +1084,7 @@ class ActionDispatcher {
         break;
       }
       case "unblockApiKey": {
+        world.markDirty("accounts", data.targetNationId);
         // Admin command: unblock an API key for a target nation
         const { targetNationId } = data;
         check(typeof targetNationId === 'string' && targetNationId.length > 0, 'Invalid targetNationId');
@@ -900,8 +1103,9 @@ class ActionDispatcher {
         break;
       }
       case "revealApiKey": {
-        // Set the showOnce flag so the full API key is returned in the next view
         const accountId = r.nation.playerId || r.nation.id;
+        world.markDirty("accounts", accountId);
+        // Set the showOnce flag so the full API key is returned in the next view
         const { DatabaseManager_Instance } = require('../core/database-manager');
         const accountDb = DatabaseManager_Instance.get('accounts');
         if (!accountDb) throw new Error('Account database not available');

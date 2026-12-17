@@ -797,9 +797,21 @@ function logKindsFor(domain) {
  * Flush extracted working-set records to DBs. Validates every candidate
  * record (schema + UUID assertions already run in extract) BEFORE any
  * file is written; a failure throws with nothing written.
+ *
+ * When `dirtyFilter` is provided (dirtyDomains Set + dirtyRecords Map),
+ * only dirty domains and dirty records within them are considered for
+ * upsert/delete. Domains/records outside the dirty set are skipped
+ * entirely, avoiding O(full state) writes on every transact.
+ *
+ * `flushFull(world, dbManager, revision)` flushes every domain/record
+ * regardless of dirty state, used for periodic crash-recovery snapshots
+ * and graceful shutdown.
  */
-function flush(world, dbManager, revision) {
+function flush(world, dbManager, revision, dirtyFilter) {
     const extracted = extract(world, dbManager);
+
+    const dirtyDomains = dirtyFilter && dirtyFilter.dirtyDomains;
+    const dirtyRecords = dirtyFilter && dirtyFilter.dirtyRecords;
 
     // Domains whose working set is empty are absent from `extracted`;
     // seed them as empty so mirror-delete still removes stale records
@@ -820,11 +832,20 @@ function flush(world, dbManager, revision) {
     // Phase 1: compute ops + validate all candidates.
     const plans = [];
     for (const [domain, records] of Object.entries(extracted)) {
+        // Dirty filtering: skip domains not marked dirty (full snapshot
+        // passes all domains as dirty via flushFull).
+        if (dirtyDomains && !dirtyDomains.has(domain)) continue;
+
         const db = dbManager.get(domain);
         if (!db) throw new Error(`[persistence] unknown domain ${domain}`);
         const logKinds = logKindsFor(domain);
+        const domainDirtyRecords = dirtyRecords ? dirtyRecords.get(domain) : null;
         const upserts = new Map();
         for (const [id, rec] of records) {
+            // Dirty filtering: skip records not marked dirty within a dirty
+            // domain. For singleton/global domains (no per-record id
+            // tracking), the record id is the domain itself so it passes.
+            if (domainDirtyRecords && !domainDirtyRecords.has(id)) continue;
             const candidate = { ...rec, _rev: revision };
             const stored = db.data.get(id);
             if (!stored || !deepEqual(stripRev(stored), stripRev(candidate))) {
@@ -855,6 +876,7 @@ function flush(world, dbManager, revision) {
         terminalByDomain.get(domain).set(String(record.id), { ...record, _rev: revision });
     }
     for (const [domain, upserts] of terminalByDomain) {
+        // Terminal LOG writes always persist (they are append-only logs).
         const db = dbManager.get(domain);
         if (!db) throw new Error(`[persistence] unknown terminal domain ${domain}`);
         for (const rec of upserts.values()) db.validateRecord(rec);
@@ -873,6 +895,22 @@ function flush(world, dbManager, revision) {
         logger.flush(revision, plan.domain, plan.upserts.size, plan.deletes.length);
     }
     if (terminalWrites.length) world._terminalWrites = [];
+}
+
+/**
+ * Full snapshot flush: writes every domain and record regardless of dirty
+ * state. Used for periodic crash-recovery snapshots and graceful shutdown.
+ */
+function flushFull(world, dbManager, revision) {
+    // Build a dirty filter that includes every domain known to the dbManager
+    // and every record currently in the working set, so nothing is skipped.
+    const allDomains = new Set(dbManager.getNames());
+    const allRecords = new Map();
+    for (const name of allDomains) allRecords.set(name, null); // null = all records
+    return flush(world, dbManager, revision, {
+        dirtyDomains: allDomains,
+        dirtyRecords: allRecords,
+    });
 }
 
 // ─── Verify (boot invariants) ─────────────────────────────────────────────
@@ -945,6 +983,7 @@ module.exports = {
     extract,
     hydrate,
     flush,
+    flushFull,
     verify,
     dbIsNonEmpty,
     loadReport,

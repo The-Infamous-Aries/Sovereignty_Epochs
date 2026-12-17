@@ -102,7 +102,6 @@ var icons = [];
   if (us.damageLeader) icons.push(icon("War/Statuses", "Damage-Leader", "war-status-icon"));
   if (us.scavenger) icons.push(icon("War/Statuses", "Scavenger", "war-status-icon"));
   if (us.fullReserves) icons.push(icon("War/Statuses", "Full-Reserves", "war-status-icon"));
-  if (us.intuitionReady) icons.push(icon("War/Statuses", "Intuition-Ready", "war-status-icon"));
   return icons.join("");
 }
 
@@ -158,9 +157,8 @@ var role = roles.get(roleId);
  */
 function canLaunchMissile(nation, player) {
   if (!nation || !player) return false;
-var hasMissiles = (nation.militaryUnits?.missiles || 0) > 0;
-var hasIntuition = player.currentIntuition >= 25;
-  return hasMissiles && hasIntuition;
+  var hasMissiles = (nation.militaryUnits?.missiles || 0) > 0;
+  return hasMissiles;
 }
 
 /**
@@ -168,10 +166,9 @@ var hasIntuition = player.currentIntuition >= 25;
  */
 function canLaunchNuke(nation, player) {
   if (!nation || !player) return false;
-var hasNukes = (nation.militaryUnits?.nukes || 0) > 0;
-var hasIntuition = player.currentIntuition >= 50;
-var notBanned = !nation.motionModifiers?.nuclearBan;
-  return hasNukes && hasIntuition && notBanned;
+  var hasNukes = (nation.militaryUnits?.nukes || 0) > 0;
+  var notBanned = !nation.motionModifiers?.nuclearBan;
+  return hasNukes && notBanned;
 }
 
 /**
@@ -179,9 +176,8 @@ var notBanned = !nation.motionModifiers?.nuclearBan;
  */
 function canLaunchSpy(nation, player) {
   if (!nation || !player) return false;
-var hasSpies = (nation.militaryUnits?.spies || 0) > 0;
-var hasIntuition = player.currentIntuition >= 10;
-  return hasSpies && hasIntuition;
+  var hasSpies = (nation.militaryUnits?.spies || 0) > 0;
+  return hasSpies;
 }
 
 /**
@@ -407,10 +403,6 @@ var n = state.nation;
 var sides = war.sides || { attacker: [war.attacker], defender: [war.defender] };
 var enemies = sides[enemySide] || [];
 var player = state.player || {};
-var energyCost = Math.ceil(10 * (n.motionModifiers?.energyCost || 1));
-var currentEnergy = player.currentEnergy || 0;
-var maxEnergy = player.getMaxEnergy ? player.getMaxEnergy() : 100;
-var canAttack = currentEnergy >= energyCost && n.militaryStrength > 0;
 
   // Launch capability checks
 var canMissile = canLaunchMissile(n, player);
@@ -443,7 +435,7 @@ var launchButtons = `
       ${button("Spy Op", "warLaunch", { id: war.id, target: enemies[0] || "", type: "spies" }, canSpy && canLaunchAny, "")}
     </div>
     <p class="muted launch-hint">
-      Missile: 25 Intuition • Nuke: 50 Intuition • Spy Op: 10 Intuition • All cost ${energyCost} Energy
+      Missile: 1 Missile • Nuke: 1 Nuke • Spy Op: 1 Spy
     </p>
   `;
 
@@ -453,12 +445,10 @@ var launchButtons = `
       <div class="war-action-bar">
         <div class="war-action-info">
           <div class="war-action-side">Your side: ${human(userSide)}</div>
-          <div class="war-action-energy">Energy: ${number(currentEnergy)} / ${number(maxEnergy)}</div>
-          <div class="war-action-cost">Conventional attack: ${energyCost} energy</div>
         </div>
         <div class="war-action-controls">
           ${targetSelect}
-          ${button(canAttack ? "Attack" : "Insufficient Energy", "warAttack", { id: war.id, target: enemies[0] || "", type: "conventional" }, canAttack, "primary")}
+          ${button(n.militaryStrength > 0 ? "Attack" : "No military units", "warAttack", { id: war.id, target: enemies[0] || "", type: "conventional" }, n.militaryStrength > 0, "primary")}
         </div>
       </div>
 
@@ -468,12 +458,9 @@ var launchButtons = `
           ${launchButtons}
         </div>
       ` : `
-        <p class="muted">No launch capabilities available. Recruit missiles, nukes, or spies and regain Intuition to unlock launch operations.</p>
+        <p class="muted">No launch capabilities available. Recruit missiles, nukes, or spies to unlock launch operations.</p>
       `}
 
-      ${!canAttack
-        ? `<p class="muted">You need ${energyCost} energy to attack. Energy regenerates 10% per hour.</p>`
-        : ""}
       <p class="help">You can only attack/launch against nations on the opposing side. Damage, loot, and casualties are calculated based on your skills, military units, war modifiers, and casus belli.</p>
     </section>
   `;

@@ -9,6 +9,12 @@ var catalog,
     pending = false,
     confirming = false,
     online = false,
+    loadingOverlay = null,
+    loadingBarFill = null,
+    loadingMessageEl = null,
+    reconnectAttempts = 0,
+    maxReconnectAttempts = 5,
+    reconnectTimer = null,
     currentTab = "nation",
     // Expose currentTab globally so map system can check it
     _ = (window.currentTab = currentTab),
@@ -364,16 +370,69 @@ var fKey = state?.nation?.factionKey;
    * ties, jobs, and relationships survive server restarts and page refreshes.
    */
 
+  // ═════════════════════════════════════════════════════════════════════════════
+  // Connection loading overlay (bar + funny messages)
+  // ═════════════════════════════════════════════════════════════════════════════
+  function showLoadingOverlay(message) {
+    if (!loadingOverlay) {
+      loadingOverlay = document.createElement("div");
+      loadingOverlay.className = "loading-screen";
+      loadingOverlay.id = "loading-screen";
+      loadingOverlay.innerHTML =
+        '<div class="loading-content">' +
+        '<div class="loading-spinner"></div>' +
+        '<h1>Sovereignty Epochs</h1>' +
+        '<div class="loading-bar"><div class="loading-bar-fill" id="loading-bar-fill"></div></div>' +
+        '<p class="loading-message" id="loading-message">' +
+        (typeof esc === "function" ? esc(message) : message) +
+        "</p>" +
+        "</div>";
+      document.getElementById("app")?.appendChild(loadingOverlay);
+      loadingBarFill = document.getElementById("loading-bar-fill");
+      loadingMessageEl = document.getElementById("loading-message");
+    }
+    if (loadingMessageEl) loadingMessageEl.textContent = message;
+    loadingOverlay.style.display = "flex";
+    app.style.display = "none";
+  }
+
+  function setLoadingProgress(pct) {
+    if (loadingBarFill) {
+      loadingBarFill.style.width = Math.min(100, Math.max(0, pct)) + "%";
+    }
+  }
+
+  function hideLoadingOverlay() {
+    if (loadingOverlay) loadingOverlay.style.display = "none";
+    app.style.display = "";
+  }
+
+  function pickLoadingMessage() {
+    var list = window.LOADING_MESSAGES || [];
+    if (!list.length) return "Connecting to the world…";
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
   function connect() {
     stream?.close();
+    online = false;
+    reconnectAttempts = 0;
+    showLoadingOverlay(pickLoadingMessage());
+    setLoadingProgress(10);
     stream = new EventSource("/api/events");
     stream.addEventListener("state", (event) => {
       online = true;
+      reconnectAttempts = 0;
+      hideLoadingOverlay();
+      setLoadingProgress(100);
       receive(JSON.parse(event.data));
     });
     stream.addEventListener("clock", (event) => {
       var reconnecting = !online;
       online = true;
+      reconnectAttempts = 0;
+      hideLoadingOverlay();
+      setLoadingProgress(100);
       clockOffset = JSON.parse(event.data).serverTime - Date.now();
       if (reconnecting) render();
       updateClock();
@@ -410,8 +469,49 @@ var fKey = state?.nation?.factionKey;
     });
     stream.onerror = () => {
       online = false;
-      render();
+      scheduleReconnect();
     };
+  }
+
+  function scheduleReconnect() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    reconnectAttempts++;
+    if (reconnectAttempts >= maxReconnectAttempts) {
+      showServerUnavailable();
+      return;
+    }
+    showLoadingOverlay("Reconnecting… (" + reconnectAttempts + "/" + maxReconnectAttempts + ")");
+    setLoadingProgress(50);
+    var delay = Math.min(1000 * Math.pow(2, reconnectAttempts - 1), 30000);
+    reconnectTimer = setTimeout(function () {
+      reconnectTimer = null;
+      connect();
+    }, delay);
+  }
+
+  function showServerUnavailable() {
+    showLoadingOverlay("Game server unavailable");
+    setLoadingProgress(100);
+    var bar = document.querySelector(".loading-bar");
+    if (bar) bar.style.display = "none";
+    if (loadingMessageEl && loadingMessageEl.parentNode) {
+      var existing = loadingMessageEl.parentNode.querySelector(".retry-btn");
+      if (!existing) {
+        var btn = document.createElement("button");
+        btn.className = "retry-btn primary";
+        btn.textContent = "Try again";
+        btn.onclick = function () {
+          reconnectAttempts = 0;
+          hideLoadingOverlay();
+          boot();
+        };
+        loadingMessageEl.parentNode.appendChild(btn);
+      }
+    }
+    render();
   }
   function downscaleFlagImage(file) {
     return new Promise((resolve, reject) => {
@@ -1101,7 +1201,7 @@ var f = event.target;
 window.catalog = catalog;
 var initialTab = location.hash.slice(1);
       if (tabs.some(([key]) => key === initialTab)) currentTab = initialTab;
-      online = true;
+      online = false;
       // Handle OAuth callback: /auth/google and /auth/discord redirect back
       // to /?token=<jwt>. Exchange it for a cookie session then strip the URL.
 var oauthParams = new URLSearchParams(location.search);

@@ -491,11 +491,10 @@ var armorBonuses = this.getArmorStatBonus(nation);
 
   _emptyBonuses() {
     return {
-      attack: 0, defense: 0, block: 0, evade: 0, aim: 0,
-      criticalChance: 0, criticalDamage: 0, luck: 0,
+      attack: 0, defense: 0, parry: 0, aim: 0,
+      critical: 0, luck: 0,
       intelligence: 0, diplomacy: 0, production: 0,
       stewardship: 0, discipline: 0, taxation: 0,
-      energy: 0, intuition: 0,
     };
   }
 

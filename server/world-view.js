@@ -91,12 +91,24 @@ function goalsSlice(sys) {
 class ViewManager {
   constructor(world) {
     this.world = world;
+    // Per-revision cache for slices that are identical across all nations in a
+    // given revision (elite cosmetics, rankings). Recomputed only when the
+    // world revision changes.
+    this._cacheRevision = null;
+    this._eliteCosmeticsCache = null;
+    this._rankingsCache = null;
   }
 
   async view(id) {
     const world = this.world;
     const r = world.nation(id),
       n = r.nation;
+    const revision = world.state.revision;
+    if (this._cacheRevision !== revision) {
+      this._cacheRevision = revision;
+      this._eliteCosmeticsCache = null;
+      this._rankingsCache = null;
+    }
     const buildings = Object.fromEntries(
       Object.entries(world.categories).map(([category, [system, property]]) => [
         category,
@@ -114,12 +126,18 @@ class ViewManager {
     // public tenure label. Cosmetic fields ONLY � token, spend, and
     // counter data are never present here (Req 10.2).
     const now = world.clock();
-    const eliteCosmetics = {};
-    for (const other of world.rules.values()) {
-      eliteCosmetics[other.nation.id] = eliteEntry(
-        world.state.accounts?.[other.nation.id],
-        now,
-      );
+    let eliteCosmetics;
+    if (this._eliteCosmeticsCache) {
+      eliteCosmetics = this._eliteCosmeticsCache;
+    } else {
+      eliteCosmetics = {};
+      for (const other of world.rules.values()) {
+        eliteCosmetics[other.nation.id] = eliteEntry(
+          world.state.accounts?.[other.nation.id],
+          now,
+        );
+      }
+      this._eliteCosmeticsCache = eliteCosmetics;
     }
 
 const nations = [...world.rules.values()].map((other) => {
@@ -279,7 +297,8 @@ const nations = [...world.rules.values()].map((other) => {
       })(),
       sports: world.sports.view(id),
       wrestling: world.wrestling.view(id),
-      rankings: rankings.view(world, id),
+      rankings: this._rankingsCache ||
+        (this._rankingsCache = rankings.view(world, id)),
       nation: snapshot.nation,
       player: snapshot.player,
       apiKeys: (() => {

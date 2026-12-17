@@ -3,7 +3,7 @@
   var G = window.GameUI, S = G.S;
   var MX = G.modalsX;
   var human = G.helpers.human, esc = G.helpers.esc, number = G.helpers.number, button = G.helpers.button, input = G.helpers.input, select = G.helpers.select, icon = G.helpers.icon;
-  var SKILL_COST_TABLE = [1,1,2,2,2,3,3,3,4,4,5,5,5,5,5,5,5,5,5,5];
+  var SKILL_COST_TABLE = [1,2,3,4,5,6,7,8,9,10];
   function cumulativeCostToLevel(level) {
 var total = 0;
     for (let i = 0; i < level && i < SKILL_COST_TABLE.length; i++)
@@ -90,17 +90,7 @@ var canLegendary = p.unallocatedLegendarySkillPoints > 0;
       p.level,
     )}</strong></div><div class="modal-stat"><small>Legendary cycle</small><strong>${number(
       p.legendaryLevel,
-    )}</strong></div></div><div class="modal-body">${skillCards}</div>${
-      p.level === 100
-        ? `<div class="modal-legendary-action">${button(
-            "Go legendary � reset normal skills, gain permanent progression",
-            "legendary",
-            {},
-            true,
-            "danger",
-          )}</div>`
-        : ""
-    }<div class="row dialog-actions"><button value="close" autofocus>Close</button></div></form>`;
+    )}</strong></div></div><div class="modal-body">${skillCards}</div><div class="row dialog-actions"><button value="close" autofocus>Close</button></div></form>`;
   }
   function editNationModalContent() {
 var n = S.state.nation;

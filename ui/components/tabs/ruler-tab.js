@@ -100,24 +100,16 @@ function normalizeEntries(raw) {
    CONSTANTS
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 var SKILL_CATEGORIES = {
-  Combat: ["attack", "defense", "block", "parry", "evade", "aim", "criticalChance", "criticalDamage", "discipline"],
-  Resource: ["energy", "intuition"],
-  Economy: ["taxation", "production"],
-  Nation: ["intelligence", "diplomacy", "stewardship"],
+  Military: ["attack", "aim", "critical", "defense", "parry", "discipline"],
+  Economy: ["taxation", "production", "intelligence", "stewardship", "diplomacy"],
 };
 var SKILL_NAMES = {
-  attack: "Attack", defense: "Defense", block: "Block", parry: "Parry", evade: "Evade",
-  aim: "Aim", criticalChance: "Critical Chance", criticalDamage: "Critical Damage", discipline: "Discipline",
-  energy: "Energy", intuition: "Intuition",
-  taxation: "Taxation", production: "Production",
-  intelligence: "Intelligence", diplomacy: "Diplomacy", stewardship: "Stewardship",
+  attack: "Attack", aim: "Aim", critical: "Critical", defense: "Defense", parry: "Parry", discipline: "Discipline",
+  taxation: "Taxation", production: "Production", intelligence: "Intelligence", stewardship: "Stewardship", diplomacy: "Diplomacy",
 };
 var SKILL_ICONS = {
-  attack: "combat-attack", defense: "combat-defense", block: "combat-block", parry: "combat-parry", evade: "combat-evade",
-  aim: "combat-aim", criticalChance: "combat-crit-chance", criticalDamage: "combat-crit-dmg", discipline: "combat-discipline",
-  energy: "resource-energy", intuition: "resource-intuition",
-  taxation: "economy-taxation", production: "economy-production",
-  intelligence: "nation-intelligence", diplomacy: "nation-diplomacy", stewardship: "nation-stewardship",
+  attack: "combat-attack", aim: "combat-aim", critical: "combat-critical", defense: "combat-defense", parry: "combat-parry", discipline: "combat-discipline",
+  taxation: "economy-taxation", production: "economy-production", intelligence: "nation-intelligence", stewardship: "nation-stewardship", diplomacy: "nation-diplomacy",
 };
 var SUBTABS = [
   { key: "goals", label: "Goals", iconKey: "goal" },

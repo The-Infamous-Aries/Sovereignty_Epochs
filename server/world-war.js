@@ -868,20 +868,13 @@ class WarManager {
         type !== "nukes" || !n.motionModifiers.nuclearBan,
         "World nuclear ban",
       );
-      const intuition = type === "nukes" ? 50 : 25;
-      world.check(r.player.currentIntuition >= intuition, "Insufficient intuition");
     } else if (type === "spies") {
-      world.check(
-        n.militaryUnits.spies > 0 && r.player.currentIntuition >= 10,
-        "Spies and 10 intuition required",
-      );
+      world.check(n.militaryUnits.spies > 0, "Spies required");
     }
     if (preview) return;
     let damage;
     if (type === "missiles" || type === "nukes") {
-      const intuition = type === "nukes" ? 50 : 25;
       world.core.removeUnits(n, type, 1);
-      r.player.currentIntuition -= intuition;
       damage =
         type === "nukes"
           ? r.combat.calculateNukeDamage(n, r.player)
@@ -918,11 +911,7 @@ class WarManager {
         }
       }
     } else if (type === "spies") {
-      world.check(
-        n.militaryUnits.spies > 0 && r.player.currentIntuition >= 10,
-        "Spies and 10 intuition required",
-      );
-      r.player.currentIntuition -= 10;
+      world.check(n.militaryUnits.spies > 0, "Spies required");
       damage = 0;
       n.intelligence ||= {};
       n.intelligence[t.id] = {

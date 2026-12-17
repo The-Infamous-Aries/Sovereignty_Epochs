@@ -162,6 +162,8 @@ class World {
     this.dbManager = getDatabaseManager(this.dbDir);
     this.persistErrorCount = 0;
     this._terminalWrites = [];
+    this._dirtyDomains = new Set();
+    this._dirtyRecords = new Map();
     this.rules = new Map();
     this.base = createRules();
     research.validate(this.base.research);
@@ -317,9 +319,10 @@ class World {
     // ───────────────────────────────────────────────────────────────────────────
     // Explicit initial flush: advance() may no-op when no deadline has
     // passed, and seeded state must reach disk. Errors are logged and
-    // counted here (the next transact retries loudly).
+    // counted here (the next transact retries loudly). Initial flush must
+    // write the full state since nothing is marked dirty yet.
     try {
-      this.flushPersist();
+      this.flushPersist(true);
     } catch (e) {
       this.persistErrorCount++;
       persistLogger.error(`initial flush failed rev=${this.state.revision}: ${e.message}`);
@@ -587,10 +590,19 @@ class World {
   queueTerminalWrite(domain, record) {
     (this._terminalWrites ||= []).push({ domain, record });
   }
-  flushPersist() {
+  flushPersist(fullSnapshot = false) {
     if (!this.dbManager) return;
-    bridge.flush(this, this.dbManager, this.state.revision);
+    if (fullSnapshot) {
+      // Full snapshot: tell the bridge to flush every domain/record.
+      bridge.flushFull(this, this.dbManager, this.state.revision);
+    } else {
+      bridge.flush(this, this.dbManager, this.state.revision, {
+        dirtyDomains: this._dirtyDomains,
+        dirtyRecords: this._dirtyRecords,
+      });
+    }
     this.writeMeta();
+    this.clearDirty();
   }
   writeMeta() {
     if (!this.file) return;
@@ -631,17 +643,46 @@ class World {
     // Compat: full bridge flush + slim meta (commit marker written last).
     if (typeof this.flushPersist === "function") this.flushPersist();
   }
+  // Mark a domain (and optionally a record id within it) as dirty so the
+  // persistence bridge only writes changed records on the next flush.
+  markDirty(domain, id) {
+    this._dirtyDomains.add(domain);
+    if (id !== undefined) {
+      let set = this._dirtyRecords.get(domain);
+      if (!set) {
+        set = new Set();
+        this._dirtyRecords.set(domain, set);
+      }
+      set.add(String(id));
+    }
+  }
+  getDirtyDomains() {
+    return this._dirtyDomains;
+  }
+  getDirtyRecords(domain) {
+    return this._dirtyRecords.get(domain);
+  }
+  clearDirty() {
+    this._dirtyDomains.clear();
+    this._dirtyRecords.clear();
+  }
   transact(fn) {
     const previous = this.snapshot();
+    const previousDirtyDomains = new Set(this._dirtyDomains);
+    const previousDirtyRecords = new Map(this._dirtyRecords);
     try {
       const result = fn();
       rankings.record(this, this.processingAt ?? this.clock());
       this.state.revision++;
       // Stub-world harnesses may call transact via the prototype without a
       // dbManager; flushPersist is a no-op then (no file writes).
-      if (typeof this.flushPersist === "function") this.flushPersist();
+      if (typeof this.flushPersist === "function") this.flushPersist(false);
       return result;
     } catch (error) {
+      // Rollback dirty tracking along with state so a failed transact
+      // doesn't leave phantom dirty marks that would write bad data.
+      this._dirtyDomains = previousDirtyDomains;
+      this._dirtyRecords = previousDirtyRecords;
       this.restore(previous, { seed: false });
       throw error;
     }
@@ -683,6 +724,10 @@ class World {
     const currency = nationData.currency || "epoch";
     return this.transact(() => {
       const id = existingId || randomUUID();
+      this.markDirty("nations", id);
+      this.markDirty("players", id);
+      this.markDirty("accounts", id);
+      this.markDirty("goals", id);
       const r = createRules(this.state.day);
       r.resourceSystem = this.resourceSystem;
       r.player.initialize({ username, playerId: id });
@@ -1437,9 +1482,46 @@ class World {
           }
           if (this.state.startedAt + (this.state.day + 1) * HOUR <= at) {
             this.state.day++;
+            // A day turn mutates every nation's state (money, population,
+            // upkeep, production, etc.). Mark every nation dirty so the
+            // dirty-only flush below persists these turn changes to disk.
+            for (const r of this.rules.values()) this.markDirty("nations", r.nation.id);
+            // Day processing also mutates global/collection domains
+            // (treaties, aid/offers stored in trades, motions, wars,
+            // worldbank, lottery, relics, global, votes). Mark whole
+            // domains dirty since they are keyed by UUID/composite id.
+            this.markDirty("treaties");
+            this.markDirty("trades");
+            this.markDirty("motions");
+            this.markDirty("wars");
+            this.markDirty("worldbank");
+            this.markDirty("votes");
+            this.markDirty("global");
+            this.markDirty("relics");
+            this.markDirty("sports-basketball");
+            this.markDirty("sports-hockey");
+            this.markDirty("sports-soccer");
+            this.markDirty("sports-football");
+            this.markDirty("sports-meta");
+            this.markDirty("wrestling");
+            this.markDirty("market");
+            this.markDirty("casino");
+            this.markDirty("alliances");
+            // Periodic full snapshot for crash recovery / restart boot.
+            // Runs once per game-day so the full state is persisted to disk
+            // regularly even if dirty tracking misses a mutation between
+            // per-action flushes. Configurable via EMPIRE_FULL_SNAPSHOT_SEC.
+            const fullSnapshotSec = Number(process.env.EMPIRE_FULL_SNAPSHOT_SEC || 86400);
+            const nowMs = this.clock();
+            const lastFull = this.state.lastFullSnapshotMs || 0;
+            if (fullSnapshotSec > 0 && nowMs - lastFull >= fullSnapshotSec * 1000) {
+              this.state.lastFullSnapshotMs = nowMs;
+              this.flushPersist(true);
+            } else {
+              // Normal per-tick flush (dirty-only).
+              this.flushPersist(false);
+            }
             // Currency rates update once per game-day (not per nation) —
-            // runs before the per-nation processTurn loop below so every
-            // nation's turn sees this day's live rates.
             try {
               this.currencyMgr.updateRates(this);
             } catch (e) {
@@ -1668,12 +1750,6 @@ class World {
         Math.max(0, limits[type] - n.militaryUnits[type]),
       );
     if (n.wonders.great_library) n.researchPoints += 200;
-    const maxEnergy = r.player.getMaxEnergy();
-    r.player.currentEnergy = Math.min(
-      maxEnergy,
-      r.player.currentEnergy + maxEnergy * 0.1 * n.motionModifiers.energyRegen,
-    );
-    r.player.regenerateIntuition();
     r.player._onDayPassed();
     // Auto loan repayments: nation receives tax income above, then services debt.
     this.processAutoRepayments(r.nation);
@@ -1722,12 +1798,16 @@ class World {
   awardXP(r, source, multiplier = 1, ctx = {}) {
     const sys = this.goalSystems.get(r.nation.id);
     if (!sys) return 0;
-    return sys.awardXP(source, multiplier, ctx);
+    const result = sys.awardXP(source, multiplier, ctx);
+    // Goal/XP progress is per-account state that must persist with the action.
+    if (typeof this.markDirty === "function") this.markDirty("goals", r.nation.id);
+    return result;
   }
 
   // -- Tutorial task progress tracking -----------------------------------------
   tutorialTaskProgress(r, trigger, multiplier = 1) {
     tutorialTaskProgress(this, r.nation.id, trigger, multiplier);
+    if (typeof this.markDirty === "function") this.markDirty("goals", r.nation.id);
   }
 
   // -- Server-side situation spawning ----------------------------------------
