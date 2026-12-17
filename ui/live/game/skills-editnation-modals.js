@@ -3,7 +3,7 @@
   var G = window.GameUI, S = G.S;
   var MX = G.modalsX;
   var human = G.helpers.human, esc = G.helpers.esc, number = G.helpers.number, button = G.helpers.button, input = G.helpers.input, select = G.helpers.select, icon = G.helpers.icon;
-  var SKILL_COST_TABLE = [1,2,3,4,5,6,7,8,9,10];
+  var SKILL_COST_TABLE = [1,2,2,3,3,4,4,5,5,6];
   function cumulativeCostToLevel(level) {
 var total = 0;
     for (let i = 0; i < level && i < SKILL_COST_TABLE.length; i++)

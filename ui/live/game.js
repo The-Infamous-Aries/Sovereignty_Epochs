@@ -1413,6 +1413,7 @@ var key = location.hash.slice(1);
   _fn.updateMusicStatus = G.musicCtl.updateMusicStatus;
   _fn.music = G.musicCtl.music;
   _fn.syncMusic = G.musicCtl.syncMusic;
+  _fn.command = command;
   _fn.renderScratchOffPieChart = G.charts.renderScratchOffPieChart;
   _fn.renderWarUnitsPieChart = G.charts.renderWarUnitsPieChart;
   _fn.renderVotePieChart = G.charts.renderVotePieChart;

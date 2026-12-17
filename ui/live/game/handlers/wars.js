@@ -31,6 +31,19 @@
       if (Object.values(units).reduce((s, v) => s + v, 0) < 1)
         return G.fn.notice("Select at least 1 unit to deploy", true);
       await G.fn.command("attack", { id: warId, target: finalTarget, units });
+      // Trigger canvas battle animation if server returned battleResult
+      try {
+        const state = S.state;
+        const war = (state.wars || []).find((w) => w.id === warId);
+        if (war?.lastBattleResult) {
+          const canvas = document.getElementById("war-brawl-stage");
+          if (canvas && window.WarAnimator) {
+            new window.WarAnimator(canvas, war, state, state.nation.id).playBattle(war.lastBattleResult);
+          }
+        }
+      } catch (e) {
+        console.error("War animation failed:", e.message);
+      }
       return true;
     }
     if (target.dataset.action === "warUnitStep") {

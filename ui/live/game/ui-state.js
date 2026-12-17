@@ -166,7 +166,7 @@
   /* ── skills-editnation-modals (real implementations in
         skills-editnation-modals.js) ── */
   var MX = (G.modalsX = G.modalsX || {});
-  MX.SKILL_COST_TABLE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  MX.SKILL_COST_TABLE = [1, 2, 2, 3, 3, 4, 4, 5, 5, 6];
   MX.cumulativeCostToLevel = function () {
     return 0;
   };

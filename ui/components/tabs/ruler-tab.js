@@ -100,16 +100,22 @@ function normalizeEntries(raw) {
    CONSTANTS
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 var SKILL_CATEGORIES = {
-  Military: ["attack", "aim", "critical", "defense", "parry", "discipline"],
-  Economy: ["taxation", "production", "intelligence", "stewardship", "diplomacy"],
+  Combat: ["attack", "aim", "critical", "defense", "parry"],
+  Internal: ["taxation", "production", "stewardship", "discipline"],
+  Foreign: ["diplomacy", "assistance", "envoys", "frugality"],
+  Passive: ["luck", "coach", "promoter", "loyalty", "profligacy"],
 };
 var SKILL_NAMES = {
-  attack: "Attack", aim: "Aim", critical: "Critical", defense: "Defense", parry: "Parry", discipline: "Discipline",
-  taxation: "Taxation", production: "Production", intelligence: "Intelligence", stewardship: "Stewardship", diplomacy: "Diplomacy",
+  attack: "Attack", aim: "Aim", critical: "Critical", defense: "Defense", parry: "Parry",
+  taxation: "Taxation", production: "Production", stewardship: "Stewardship", discipline: "Discipline",
+  diplomacy: "Diplomacy", assistance: "Assistance", envoys: "Envoys", frugality: "Frugality",
+  luck: "Luck", coach: "Coach", promoter: "Promoter", loyalty: "Loyalty", profligacy: "Profligacy",
 };
 var SKILL_ICONS = {
-  attack: "combat-attack", aim: "combat-aim", critical: "combat-critical", defense: "combat-defense", parry: "combat-parry", discipline: "combat-discipline",
-  taxation: "economy-taxation", production: "economy-production", intelligence: "nation-intelligence", stewardship: "nation-stewardship", diplomacy: "nation-diplomacy",
+  attack: "combat-attack", aim: "combat-aim", critical: "combat-critical", defense: "combat-defense", parry: "combat-parry",
+  taxation: "economy-taxation", production: "economy-production", stewardship: "economy-stewardship", discipline: "economy-discipline",
+  diplomacy: "foreign-diplomacy", assistance: "foreign-assistance", envoys: "foreign-envoys", frugality: "foreign-frugality",
+  luck: "passive-luck", coach: "passive-coach", promoter: "passive-promoter", loyalty: "passive-loyalty", profligacy: "passive-profligacy",
 };
 var SUBTABS = [
   { key: "goals", label: "Goals", iconKey: "goal" },

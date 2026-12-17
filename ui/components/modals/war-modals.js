@@ -442,13 +442,16 @@ var launchButtons = `
   return `
     <section class="card section">
       <div class="section-title"><h2>Combat Operations</h2></div>
+      <div class="war-brawl-stage-container">
+        <canvas id="war-brawl-stage" class="war-brawl-stage" width="800" height="400"></canvas>
+      </div>
       <div class="war-action-bar">
         <div class="war-action-info">
           <div class="war-action-side">Your side: ${human(userSide)}</div>
         </div>
         <div class="war-action-controls">
           ${targetSelect}
-          ${button(n.militaryStrength > 0 ? "Attack" : "No military units", "warAttack", { id: war.id, target: enemies[0] || "", type: "conventional" }, n.militaryStrength > 0, "primary")}
+          ${button(n.militaryStrength > 0 ? (userSide === "attacker" ? "Attack" : "Defend") : "No military units", "warAttack", { id: war.id, target: enemies[0] || "", type: "conventional" }, n.militaryStrength > 0, "primary")}
         </div>
       </div>
 

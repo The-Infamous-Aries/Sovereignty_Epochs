@@ -152,16 +152,13 @@ var add = (group, pairs) => {
     "Skills",
     [
       ["attack", "attack"],
-      ["block", "block"],
-      ["criticalDamage", "critical-damage"],
-      ["criticalChance", "critical-chance"],
+      ["critical", "critical"],
       ["defense", "defense"],
       ["diplomacy", "diplomacy"],
-      ["energy", "energy"],
-      ["evade", "evade"],
+      ["discipline", "discipline"],
       ["intelligence", "intelligence"],
-      ["intuition", "intuition"],
       ["luck", "luck"],
+      ["parry", "parry"],
       ["production", "production"],
       ["stewardship", "stewardship"],
       ["taxation", "taxation"],
@@ -340,14 +337,26 @@ var info = KEYS_ASSETS[keyId];
       return info.frames && info.frames[color] ? info.frames[color] : null;
     },
     music: {
-      peace: Array.from(
-        { length: 3 },
-        (_, i) => `assets/sounds/Background/peace-${i + 1}.mp3`,
-      ),
-      war: Array.from(
-        { length: 4 },
-        (_, i) => `assets/sounds/Background/war-${i + 1}.mp3`,
-      ),
+      themes: {
+        war: [
+          "assets/sounds/Background/War/adiiswanto-cvilni-violin-302859.mp3",
+          "assets/sounds/Background/War/grand_project-infinity-323016.mp3",
+          "assets/sounds/Background/War/leberch-epic-dramatic-orchestra-248025.mp3",
+          "assets/sounds/Background/War/war-1.mp3",
+          "assets/sounds/Background/War/war-2.mp3",
+          "assets/sounds/Background/War/war-3.mp3",
+          "assets/sounds/Background/War/war-4.mp3",
+        ],
+        peace: [
+          "assets/sounds/Background/Peace/alex-morgan-acid-jazz-cafe-lounge-groove-573653.mp3",
+          "assets/sounds/Background/Peace/alex-morgan-acid-jazz-study-session-552303.mp3",
+          "assets/sounds/Background/Peace/good_b_music-price-of-freedom-33106.mp3",
+          "assets/sounds/Background/Peace/nastelbom-inspiring-background-636132.mp3",
+          "assets/sounds/Background/Peace/peace-1.mp3",
+          "assets/sounds/Background/Peace/peace-2.mp3",
+          "assets/sounds/Background/Peace/peace-3.mp3",
+        ],
+      },
     },
   };
   if (typeof module !== "undefined" && module.exports) module.exports = assets;

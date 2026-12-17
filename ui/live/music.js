@@ -13,15 +13,18 @@
       createAudio = () => new Audio(),
       onChange = () => {},
     }) {
-      this.tracks = tracks;
+      this.tracks = tracks; // { war: [...], peace: [...] }
       this.audio = createAudio();
       this.audio.preload = "none";
       this.onChange = onChange;
       this.enabled = false;
       this.volume = 0.35;
       this.mode = "peace";
+      this.thematic = true;
+      this.themes = Object.keys(tracks || {});
       this.active = false;
-      this.index = { peace: 0, war: 0 };
+      this.index = {};
+      (this.themes || []).forEach((k) => (this.index[k] = 0));
       this.failed = new Set();
       this.generation = 0;
       this.status = "off";
@@ -36,14 +39,31 @@
       return {
         enabled: this.enabled,
         mode: this.mode,
+        thematic: this.thematic,
         status: this.status,
         track: this.source || null,
         volume: this.volume,
       };
     }
-    sync(state, { enabled = false, volume = 0.35 } = {}) {
-var mode = modeFor(state),
-        changed = mode !== this.mode;
+    /** Current playable pool for the active mode. */
+    pool() {
+      if (this.mode === "all") {
+        return this.themes.flatMap((k) => this.tracks[k] || []);
+      }
+      return this.tracks[this.mode] || [];
+    }
+    /** Resolve the mode to play for the current world state. */
+    computeMode(state) {
+      if (!this.thematic) return "all";
+      var base = modeFor(state);
+      if (this.themes.includes(base)) return base;
+      return "all";
+    }
+    sync(state, { enabled = false, volume = 0.35, thematic = true, themes = null } = {}) {
+      this.thematic = !!thematic;
+      if (themes) this.themes = themes.filter((k) => this.tracks[k]);
+      var mode = this.computeMode(state);
+      var changed = mode !== this.mode;
       this.active = !!state;
       this.enabled = !!enabled;
       this.volume = Number.isFinite(volume)
@@ -51,6 +71,7 @@ var mode = modeFor(state),
         : 0.35;
       this.audio.volume = this.volume;
       this.mode = mode;
+      if (!this.index[this.mode]) this.index[this.mode] = 0;
       if (!this.active || !this.enabled) {
         this.stop();
         return;
@@ -74,12 +95,20 @@ var mode = modeFor(state),
     }
     async play() {
       if (!this.active || !this.enabled) return;
-var source = this.tracks[this.mode]?.[this.index[this.mode]];
+      var pool = this.pool();
+      if (!pool.length) {
+        this.emit("unavailable");
+        return;
+      }
+      var source =
+        this.mode === "all"
+          ? pool[Math.floor(Math.random() * pool.length)]
+          : pool[this.index[this.mode] % pool.length];
       if (!source) {
         this.emit("unavailable");
         return;
       }
-var generation = ++this.generation;
+      var generation = ++this.generation;
       if (this.source !== source) {
         this.source = source;
         this.audio.src = source;
@@ -108,8 +137,17 @@ var generation = ++this.generation;
     next() {
       if (!this.active || !this.enabled || this.status === "unavailable")
         return;
-      this.index[this.mode] =
-        (this.index[this.mode] + 1) % this.tracks[this.mode].length;
+      if (this.mode === "all") {
+        this.source = null;
+        this.play();
+        return;
+      }
+      var pool = this.pool();
+      if (!pool.length) {
+        this.emit("unavailable");
+        return;
+      }
+      this.index[this.mode] = (this.index[this.mode] + 1) % pool.length;
       this.failed.clear();
       this.source = null;
       this.play();
@@ -123,12 +161,17 @@ var generation = ++this.generation;
       )
         return;
       this.failed.add(this.source);
-      if (this.failed.size >= this.tracks[this.mode].length) {
+      var pool = this.pool();
+      if (!pool.length || this.failed.size >= pool.length) {
         this.emit("unavailable");
         return;
       }
-      this.index[this.mode] =
-        (this.index[this.mode] + 1) % this.tracks[this.mode].length;
+      if (this.mode === "all") {
+        this.source = null;
+        this.play();
+        return;
+      }
+      this.index[this.mode] = (this.index[this.mode] + 1) % pool.length;
       this.source = null;
       this.play();
     }
