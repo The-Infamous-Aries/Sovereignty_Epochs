@@ -668,14 +668,17 @@ var currentCount = projectCount + improvementCount;
      */
     canAffordProject(nation, project) {
         if (!nation || !project || !project.cost) return false;
-        if (nation.money == null || nation.money < project.cost.money) return false;
+        var stewardshipReduction = nation.stewardshipCostReduction || 0;
+        var effectiveCost = Math.ceil(project.cost.money * (1 - stewardshipReduction));
+        if (nation.money == null || nation.money < effectiveCost) return false;
         if (project.resources) {
             for (const [resourceKey, amount] of Object.entries(project.resources)) {
                 const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
-var has = stage
+                var effectiveAmount = Math.ceil(amount * (1 - stewardshipReduction));
+                var has = stage
                     ? (nation.resources?.[resource]?.[stage] || 0)
                     : (nation.resources?.[resource] || 0);
-                if (has < amount) return false;
+                if (has < effectiveAmount) return false;
             }
         }
         return true;
@@ -686,14 +689,17 @@ var has = stage
      */
     payProjectCost(nation, project) {
         if (!nation || !project || !project.cost) return;
-        nation.money = (nation.money || 0) - project.cost.money;
+        var stewardshipReduction = nation.stewardshipCostReduction || 0;
+        var effectiveCost = Math.ceil(project.cost.money * (1 - stewardshipReduction));
+        nation.money = (nation.money || 0) - effectiveCost;
         if (project.resources) {
             for (const [resourceKey, amount] of Object.entries(project.resources)) {
                 const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
+                var effectiveAmount = Math.ceil(amount * (1 - stewardshipReduction));
                 if (stage) {
-                    nation.resources[resource][stage] = (nation.resources[resource]?.[stage] || 0) - amount;
+                    nation.resources[resource][stage] = (nation.resources[resource]?.[stage] || 0) - effectiveAmount;
                 } else {
-                    nation.resources[resource] = (nation.resources[resource] || 0) - amount;
+                    nation.resources[resource] = (nation.resources[resource] || 0) - effectiveAmount;
                 }
             }
         }

@@ -609,12 +609,18 @@ updateFansAfterGame(league, team1, team2, result) {
             fanGain2 = Math.floor(fanGain2 * 1.5);
         }
 
+        // Coach skill bonus: +2% fan gain per level (from Player.skills.coach)
+        var nation1 = this.getNation(team1.nationId);
+        var nation2 = this.getNation(team2.nationId);
+        var coachBonus1 = nation1?.coachBonus || 0;
+        var coachBonus2 = nation2?.coachBonus || 0;
+        fanGain1 = Math.floor(fanGain1 * (1 + coachBonus1));
+        fanGain2 = Math.floor(fanGain2 * (1 + coachBonus2));
+
         team1.fans += fanGain1;
         team2.fans += fanGain2;
 
         // Track total sports fans for award system
-        var nation1 = this.getNation(team1.nationId);
-        var nation2 = this.getNation(team2.nationId);
         if (nation1) nation1.statistics.totalSportsFans = Math.max(nation1.statistics.totalSportsFans || 0, team1.fans);
         if (nation2) nation2.statistics.totalSportsFans = Math.max(nation2.statistics.totalSportsFans || 0, team2.fans);
         

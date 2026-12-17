@@ -356,12 +356,12 @@ class GamblerDiceSystem {
     // TABLE MANAGEMENT
     // ═══════════════════════════════════════════════════════════════════════════
 
-    getPublicTable() {
+    getPublicTable(profligacyLevel = (globalThis._profligacyLevel || 0)) {
         if (this.publicTableId && this.tables.has(this.publicTableId)) {
             const table = this.tables.get(this.publicTableId);
             if (table.status !== 'closed') return table;
         }
-        const table = new CasinoDiceTable({ dieSize: 'd6', diceCount: 2, minBet: 100, maxBet: 100000 });
+        const table = new CasinoDiceTable({ dieSize: 'd6', diceCount: 2, minBet: 100, maxBet: 100000 + profligacyLevel * 5 });
         this.tables.set(table.tableId, table);
         this.publicTableId = table.tableId;
         return table;

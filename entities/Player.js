@@ -5,40 +5,52 @@
  * ── LEVELING ──────────────────────────────────────────────────────────────────
  *   • 70 levels per "legendary cycle"
  *   • XP to advance from level N to N+1:
- *       floor( XP_BASE_PER_LEVEL × XP_GROWTH_FACTOR^(N-1) × legendaryLevel )
- *     where XP_BASE_PER_LEVEL ≈ 234, XP_GROWTH_FACTOR = 1.025, legendaryLevel starts at 1
- *   • Level 1→2 costs ~234 XP (legendaryLevel 1), ~468 XP after first legendary, etc.
+ *       floor( XP_BASE_PER_LEVEL × XP_GROWTH_FACTOR^(N-1) × legendaryLevel × tierMultiplier )
+ *     where tierMultiplier scales post-70: ×2 (71–80), ×4 (81–90), ×8 (91–100), doubling every 10 levels
  *   • At level 70 the player keeps all progress (no skill reset). Continue leveling
  *     past 70; every 10 levels after 70 grants 1 permanent legendary point.
  *
  * ── SKILL POINTS ──────────────────────────────────────────────────────────────
- *   • Start at 0 unallocated skill points
- *   • Gain 3 skill points per level → 207 total at level 70
- *   • +3 bonus skill points at each icon milestone (levels 10, 20, 30, 40, 50, 60, 70) → +21 total
- *   • Total spendable pool per cycle: ~228 points
- *   • Can max exactly 4 of 11 skills (4 × 55 = 220) with ~8 left for a 5th partial
+ *   • Single unified pool. Start at 0 unallocated skill points
+ *   • Gain 3 skill points per level → 210 total at level 70
+ *   • +3 bonus skill points at each milestone (levels 10, 20, 30, 40, 50, 60, 70) → +21 total
+ *   • Total spendable pool per cycle: 231 points
+ *   • Can max exactly 6 of 18 skills (6 × 35 = 210) with 21 left for partials
+ *   • 7 skills maxed (245 points) is mathematically impossible per cycle
  *
- * ── SKILL COST TABLE (per-skill, 10 levels, total = 55 points) ────────────────
+ * ── SKILL COST TABLE (per-skill, 10 levels, total = 35 points) ────────────────
  *   Level:  1   2   3   4   5   6   7   8   9  10
- *   Cost:   1   2   3   4   5   6   7   8   9  10
- *   Total:                           55
+ *   Cost:   1   2   2   3   3   4   4   5   5   6
+ *   Total:                        35
  *
- * ── 11 SKILLS ─────────────────────────────────────────────────────────────────
- *   Military (Offensive):
- *   Attack          +75  flat per level   (max  750)  Raw damage
- *   Aim             +5%   per level       (max  50%)  Hit accuracy
- *   Critical        +5% chance + +30% dmg (max 50%/300%) Crit chance AND damage (merged)
- *   Military (Defensive):
- *   Defense         +75  flat per level   (max  750)  Flat damage reduction
- *   Parry           +5% reflect + 7.5% block (max 50%/75%) Block+Parry merged
- *   Military/Foreign:
- *   Discipline      +2.5% per level       (max  25%)  Unit caps / cost reduction
- *   Economy:
- *   Taxation        +3.5% per level       (max  35%)  Tax rate on citizen income
- *   Production      +5%   per level       (max  50%)  Raw resource production
- *   Intelligence    +3.5% per level       (max  35%)  XP gain + tech for literacy
- *   Stewardship     +2.5% per level       (max  25%)  Build/upkeep cost reduction
- *   Diplomacy       +10% per level        (max 100%)  Treaty length multiplier
+ * ── 18 SKILLS ─────────────────────────────────────────────────────────────────
+ *   Icons: assets/images/Skills/<skill-name>.png
+ *
+ *   Combat (5):
+ *   Attack          +75  flat per level   (max  750)  Raw damage          [attack.png]
+ *   Aim             +5%   per level       (max  50%)  Hit accuracy        [aim.png]
+ *   Critical        +5% chance + +30% dmg (max 50%/300%) Crit chance+damage [critical.png]
+ *   Defense         +75  flat per level   (max  750)  Flat damage reduction [defense.png]
+ *   Parry           +5% reflect + 7.5% block (max 50%/75%) Block+Parry merged [parry.png]
+ *
+ *   Internal (4):
+ *   Taxation        +3.5% per level       (max  35%)  Tax rate on citizen income [taxation.png]
+ *   Production      +5%   per level       (max  50%)  Raw resource production [production.png]
+ *   Stewardship     +2.5% per level       (max  25%)  Build/upkeep cost reduction [stewardship.png]
+ *   Discipline      +2.5% per level       (max  25%)  Unit caps / cost reduction [discipline.png]
+ *
+ *   Foreign (4):
+ *   Diplomacy       +10% per level        (max 100%)  Treaty length multiplier [diplomacy.png]
+ *   Assistance      +50% per level        (max 500%)  Trade & Aid amount caps multiplier [assistance.png]
+ *   Envoys          +1 trade slot +1 aid slot (max 11/11) Slot count increase   [envoys.png]
+ *   Frugality       -2%   per level       (max -20%)  World Bank tax reduction  [frugality.png]
+ *
+ *   Passive (5):
+ *   Luck            +3   flat per level   (max   30)  Chance-to-trigger luck boost [luck.png]
+ *   Coach           -2% injury + +2% fans per level   (max 20%/20%) All sports teams [coach.png]
+ *   Promoter        -4.5% injury + +3.5% fans per level (max 45%/35%) Wrestling   [promoter.png]
+ *   Loyalty         +2.5% damage vs Friend/Foe per level (max 25%/25%)             [loyalty.png]
+ *   Profligacy      +5   flat per level       (max   50)  Casino max bet increase [profligacy.png]
  *
  * Removed: Energy, Intuition, Evade, Critical Damage, Critical Chance, Block
  */
@@ -53,7 +65,7 @@ var SKILL_DEFS = {
         unit: '',              // '' = flat number, '%' = percentage
         maxLevels: 10,
         maxValue: 750,
-        category: 'military'
+        category: 'combat'
     },
     defense: {
         name: 'Defense',
@@ -63,7 +75,7 @@ var SKILL_DEFS = {
         unit: '',
         maxLevels: 10,
         maxValue: 750,
-        category: 'military'
+        category: 'combat'
     },
     aim: {
         name: 'Aim',
@@ -73,7 +85,7 @@ var SKILL_DEFS = {
         unit: '%',
         maxLevels: 10,
         maxValue: 50,
-        category: 'military'
+        category: 'combat'
     },
     critical: {
         name: 'Critical',
@@ -83,7 +95,97 @@ var SKILL_DEFS = {
         unit: '%',
         maxLevels: 10,
         maxValue: 50,
-        category: 'military'
+        category: 'combat'
+    },
+    parry: {
+        name: 'Parry',
+        description: 'Chance to reflect an incoming attack back at the attacker. Block amount is % of Defense (merged from Block + Parry).',
+        icon: 'assets/images/Skills/parry.png',
+        perLevel: 5,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 50,
+        category: 'combat'
+    },
+    taxation: {
+        name: 'Taxation',
+        description: 'Tax rate applied to citizen income each turn (per-day revenue).',
+        icon: 'assets/images/Skills/taxation.png',
+        perLevel: 3.5,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 35,
+        category: 'internal'
+    },
+    production: {
+        name: 'Production',
+        description: 'Raw resource production bonus on mined resources.',
+        icon: 'assets/images/Skills/production.png',
+        perLevel: 5,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 50,
+        category: 'internal'
+    },
+    stewardship: {
+        name: 'Stewardship',
+        description: 'Reduces improvement, project, and wonder cost and upkeep.',
+        icon: 'assets/images/Skills/stewardship.png',
+        perLevel: 2.5,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 25,
+        category: 'internal'
+    },
+    discipline: {
+        name: 'Discipline',
+        description: 'Increases military unit max caps and reduces purchase cost.',
+        icon: 'assets/images/Skills/discipline.png',
+        perLevel: 2.5,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 25,
+        category: 'internal'
+    },
+    diplomacy: {
+        name: 'Diplomacy',
+        description: 'Increases maximum allowed treaty length.',
+        icon: 'assets/images/Skills/diplomacy.png',
+        perLevel: 10,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 100,
+        category: 'foreign'
+    },
+    assistance: {
+        name: 'Assistance',
+        description: 'Increases trade and aid amount caps by 50% per level.',
+        icon: 'assets/images/Skills/assistance.png',
+        perLevel: 50,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 500,
+        category: 'foreign'
+    },
+    envoys: {
+        name: 'Envoys',
+        description: 'Increases trade slots and aid slots by 1 each per level (base 1 each).',
+        icon: 'assets/images/Skills/envoys.png',
+        perLevel: 1,
+        unit: '',
+        maxLevels: 10,
+        maxValue: 10,
+        category: 'foreign'
+    },
+    frugality: {
+        name: 'Frugality',
+        description: 'Reduces World Bank tax on trade and aid by 2% per level.',
+        icon: 'assets/images/Skills/frugality.png',
+        perLevel: 2,
+        unit: '%',
+        maxLevels: 10,
+        maxValue: 20,
+        category: 'foreign'
     },
     luck: {
         name: 'Luck',
@@ -95,92 +197,73 @@ var SKILL_DEFS = {
         maxValue: 30,
         category: 'passive'
     },
-    parry: {
-        name: 'Parry',
-        description: 'Chance to reflect an incoming attack back at the attacker. Block amount is % of Defense (merged from Block + Parry).',
-        icon: 'assets/images/Skills/parry.png',
-        perLevel: 5,
+    coach: {
+        name: 'Coach',
+        description: 'Reduces sports injury chance by 2% and increases fan gain by 2% per level for all sports teams.',
+        icon: 'assets/images/Skills/coach.png',
+        perLevel: 2,
         unit: '%',
         maxLevels: 10,
-        maxValue: 50,
-        category: 'military'
+        maxValue: 20,
+        category: 'passive'
     },
-    taxation: {
-        name: 'Taxation',
-        description: 'Tax rate applied to citizen income each turn (per-day revenue).',
-        icon: 'assets/images/Skills/taxation.png',
-        perLevel: 3.5,
+    promoter: {
+        name: 'Promoter',
+        description: 'Reduces wrestling injury chance by 4.5% and increases fan gain by 3.5% per level.',
+        icon: 'assets/images/Skills/promoter.png',
+        perLevel: 4.5,
         unit: '%',
         maxLevels: 10,
-        maxValue: 35,
-        category: 'economy'
+        maxValue: 45,
+        category: 'passive'
     },
-    intelligence: {
-        name: 'Intelligence',
-        description: 'XP gain bonus and effective tech multiplier for literacy rate.',
-        icon: 'assets/images/Skills/intelligence.png',
-        perLevel: 3.5,
-        unit: '%',
-        maxLevels: 10,
-        maxValue: 35,
-        category: 'economy'
-    },
-    diplomacy: {
-        name: 'Diplomacy',
-        description: 'Increases maximum allowed treaty length.',
-        icon: 'assets/images/Skills/diplomacy.png',
-        perLevel: 10,
-        unit: '%',
-        maxLevels: 10,
-        maxValue: 100,
-        category: 'economy'
-    },
-    production: {
-        name: 'Production',
-        description: 'Raw resource production bonus on mined resources.',
-        icon: 'assets/images/Skills/production.png',
-        perLevel: 5,
-        unit: '%',
-        maxLevels: 10,
-        maxValue: 50,
-        category: 'economy'
-    },
-    stewardship: {
-        name: 'Stewardship',
-        description: 'Reduces improvement, project, and wonder cost and upkeep.',
-        icon: 'assets/images/Skills/stewardship.png',
+    loyalty: {
+        name: 'Loyalty',
+        description: 'Adds +2.5% extra damage vs Friends/Best Friends and vs Foes/Nemesis per level.',
+        icon: 'assets/images/Skills/loyalty.png',
         perLevel: 2.5,
         unit: '%',
         maxLevels: 10,
         maxValue: 25,
-        category: 'economy'
+        category: 'passive'
     },
-    discipline: {
-        name: 'Discipline',
-        description: 'Increases military unit max caps and reduces purchase cost.',
-        icon: 'assets/images/Skills/discipline.png',
-        perLevel: 2.5,
-        unit: '%',
+    profligacy: {
+        name: 'Profligacy',
+        description: 'Increases casino max bet limit by 5 per level (payouts scale with bet).',
+        icon: 'assets/images/Skills/profligacy.png',
+        perLevel: 5,
+        unit: '',
         maxLevels: 10,
-        maxValue: 25,
-        category: 'military'
+        maxValue: 50,
+        category: 'passive'
     }
 };
 
-// ─── Skill level-cost table (index 0 = level 1 cost, sums to 55 over 10 levels)
-// Levels cost 1,2,3,4,5,6,7,8,9,10 respectively per level-up
-// Cumulative: level 10 = 55 points total per skill; 16 skills × 55 = 880 to max all
-var SKILL_COST_TABLE = [1,2,3,4,5,6,7,8,9,10];
+// ─── Skill level-cost table (index 0 = level 1 cost, sums to 35 over 10 levels)
+// Levels cost 1,2,2,3,3,4,4,5,5,6 respectively per level-up
+// Cumulative: level 10 = 35 points total per skill; 18 skills × 35 = 630 to max all
+// Max 6 skills per 70-level cycle (6 × 35 = 210, leaves 21 points for partials)
+// 7 skills maxed (245 points) is mathematically impossible per cycle
+var SKILL_COST_TABLE = [1,2,2,3,3,4,4,5,5,6];
 
 // XP growth constants
 var XP_GROWTH_FACTOR = 1.025;
 
 // ── Leveling constants ──
-// Levels per legendary cycle (was 100, now 70)
+// Levels per legendary cycle (70)
 var XP_LEVELS_PER_CYCLE = 70;
 
-// Base XP per level (tuned so total XP to reach level 70 ≈ total XP to old level 100)
+// Base XP per level
 var XP_BASE_PER_LEVEL = 234;
+
+// Tier multiplier for post-70 leveling.
+// Levels 1-70: ×1, 71-80: ×2, 81-90: ×4, 91-100: ×8, etc.
+// Each block of 10 levels after 70 doubles the multiplier.
+function getXPTierMultiplier(level) {
+    if (level <= XP_LEVELS_PER_CYCLE) return 1;
+    var blocksPast70 = Math.floor((level - 1) / 10) - Math.floor(XP_LEVELS_PER_CYCLE / 10);
+    return Math.pow(2, blocksPast70);
+}
 
 // ─── PlayerClass ──────────────────────────────────────────────────────────────
 class PlayerClass {
@@ -212,12 +295,19 @@ class PlayerClass {
         this.canGoLegendary       = false; // true only when level >= XP_LEVELS_PER_CYCLE (70)
 
         // ── Skill points ─────────────────────────────────────────────────────
-        this.unallocatedSkillPoints          = 0;  // normal points earned each level (3/level + milestone bonuses → ~228 at level 70)
-        this.unallocatedLegendarySkillPoints = 0;  // legendary points (+1 per legendary cycle, never reset)
+        // Single unified pool: 3/level + milestone bonuses → 231 total at level 70
+        // Max 6 skills per cycle (6 × 35 = 210), leaves 21 points for partials
+        this.unallocatedSkillPoints          = 0;
+        this.unallocatedLegendarySkillPoints = 0;  // legendary points (+1 per 10 levels after 70, never reset)
+
+        // ── Envoys (skill-based slot counts) ───────────────────────────────────
+        // Base: 1 trade slot + 1 aid slot. +1 each per Envoys skill level.
+        this.envoysTradeSlots   = 1;
+        this.envoysAidSlots     = 1;
 
         // ── Skills ───────────────────────────────────────────────────────────
         // Each skill entry:
-        //   level            : 0-20 normal skill level (resets to 0 on legendary)
+        //   level            : 0-10 normal skill level
         //   legendaryBonusPts: permanent legendary bonus points allocated (never reset)
         //   pointsSpent      : normal points spent on this skill so far
         this.skills = {};
@@ -254,6 +344,8 @@ class PlayerClass {
                               nameColor: '#e9ecec', nameColorAccent: '#a8a8a8',
                               musicEnabled: true, musicVolume: 35,
                               reduceMotion: false,
+                              thematicMusic: true,
+                              musicThemes: ['war', 'peace'],
                               cardSet: 'white-red',
                               diceType: 'red',
                               diceStyle: 'digits' },
@@ -351,10 +443,11 @@ var p = new PlayerClass();
 
     /**
      * XP required to go from level N to N+1.
-     *   floor( XP_BASE_PER_LEVEL × XP_GROWTH_FACTOR^(N-1) × legendaryLevel )
+     *   floor( XP_BASE_PER_LEVEL × XP_GROWTH_FACTOR^(N-1) × legendaryLevel × tierMultiplier )
+     *   Tier multiplier: ×1 (levels 1–70), ×2 (71–80), ×4 (81–90), ×8 (91–100), doubling every 10 levels after 70
      */
     _calcXpToNext(level) {
-        return Math.floor(XP_BASE_PER_LEVEL * Math.pow(XP_GROWTH_FACTOR, level - 1) * this.legendaryLevel);
+        return Math.floor(XP_BASE_PER_LEVEL * Math.pow(XP_GROWTH_FACTOR, level - 1) * this.legendaryLevel * getXPTierMultiplier(level));
     }
 
     /** Award experience, trigger level-ups */
@@ -723,6 +816,49 @@ var stewardshipVal = this.getSkillValue('stewardship');
         if (stewardshipVal > 0) {
             nation.stewardshipCostReduction = (nation.stewardshipCostReduction || 0) + stewardshipVal;
         }
+
+        // Assistance bonus for trade/aid amount caps
+var assistanceVal = this.getSkillValue('assistance');
+        if (assistanceVal > 0) {
+            nation.assistanceBonus = (nation.assistanceBonus || 0) + assistanceVal;
+        }
+
+        // Frugality bonus for World Bank tax reduction
+var frugalityVal = this.getSkillValue('frugality');
+        if (frugalityVal > 0) {
+            nation.frugalityBonus = (nation.frugalityBonus || 0) + frugalityVal;
+        }
+
+        // Envoys bonus for slot counts
+var envoysVal = this.getSkillValue('envoys');
+        if (envoysVal > 0) {
+            nation.envoysTradeSlots = (nation.envoysTradeSlots || 1) + Math.floor(envoysVal);
+            nation.envoysAidSlots   = (nation.envoysAidSlots   || 1) + Math.floor(envoysVal);
+        }
+
+        // Coach bonus for sports injury/fans
+var coachVal = this.getSkillValue('coach');
+        if (coachVal > 0) {
+            nation.coachBonus = (nation.coachBonus || 0) + coachVal;
+        }
+
+        // Promoter bonus for wrestling injury/fans
+var promoterVal = this.getSkillValue('promoter');
+        if (promoterVal > 0) {
+            nation.promoterBonus = (nation.promoterBonus || 0) + promoterVal;
+        }
+
+        // Loyalty bonus for damage vs friend/foe
+var loyaltyVal = this.getSkillValue('loyalty');
+        if (loyaltyVal > 0) {
+            nation.loyaltyBonus = (nation.loyaltyBonus || 0) + loyaltyVal;
+        }
+
+        // Profligacy bonus for casino max bet
+var profligacyVal = this.getSkillValue('profligacy');
+        if (profligacyVal > 0) {
+            nation.profligacyBonus = (nation.profligacyBonus || 0) + profligacyVal;
+        }
     }
 
     /**
@@ -743,11 +879,14 @@ var critDamageMax = critLevel * 0.30; // 30% damage per level, max 300%
 var aimBonus     = this.getSkillValue('aim');             // 0..1
 var luck         = this.getSkillValue('luck');            // 0..1 flat (0-30)
 
+        // Food/water consumable bonuses
+var critChanceBoost = window.Nation?.nationStats?.criticalChanceBoost || 0;
+var critDamageBoost = window.Nation?.nationStats?.criticalDamageBoost || 0;
+
         // ── Equipment bonuses ──────────────────────────────────────────
 var equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
 var equipAttack = equipBonus.attack || 0;
-var equipCritChance = equipBonus.criticalChance || 0;
-var equipCritDamage = equipBonus.criticalDamage || 0;
+var equipCrit = equipBonus.critical || 0;
 var equipAim = equipBonus.aim || 0;
 
         // Hit check (aim reduces miss rate) — include equipment aim
@@ -774,14 +913,15 @@ var militaryBonus = 1.0;
             damage *= militaryBonus;
         }
 
-        // Critical hit roll — include equipment crit chance
-var totalCritChance = critSkill + equipCritChance;
+        // Critical hit roll — include equipment crit chance + consumable boost
+var totalCritChance = critSkill + equipCrit + critChanceBoost;
 var critRoll = Math.random();
 var isCrit   = critRoll < totalCritChance;
 
         if (isCrit) {
             // Roll-based crit damage: between 1x and (1 + critDamageMax) total multiplier
-var totalCritDamageMax = critDamageMax + equipCritDamage;
+            // Equipment crit also adds to damage multiplier
+var totalCritDamageMax = critDamageMax + equipCrit + critDamageBoost;
 var critMultiplier = 1 + (Math.random() * totalCritDamageMax);
             damage *= critMultiplier;
         }
@@ -811,14 +951,18 @@ var parryChance = parryLevel * 0.05; // 5% per level, max 50%
 var parryBlockPct = parryLevel * 0.075; // 7.5% of Defense per level, max 75% of Defense
 var luck = this.getSkillValue('luck');
 
+        // Food/water consumable bonuses
+var parryChanceBoost = window.Nation?.nationStats?.parryChanceBoost || 0;
+var parryBlockBoost = window.Nation?.nationStats?.parryBlockBoost || 0;
+
         // ── Equipment bonuses ──────────────────────────────────────────
 var equipBonus = window.EquipmentSystem?.getNationBonuses?.(window.Nation) || {};
 var equipDefense = equipBonus.defense || 0;
 var equipLuck = equipBonus.luck || 0;
 
-        // Parry check — include equipment parry/block and luck
+        // Parry check — include equipment parry/block and luck + consumable boosts
 var parryRoll = Math.random();
-var totalParryChance = Math.min(0.80, parryChance + (equipBonus.block || 0) + (equipBonus.parry || 0) + (luck + equipLuck) * 0.005);
+var totalParryChance = Math.min(0.80, parryChance + parryChanceBoost + (equipBonus.block || 0) + (equipBonus.parry || 0) + (luck + equipLuck) * 0.005);
 var parried = parryRoll < totalParryChance;
 
         // Base damage reduction from Defense skill
@@ -826,8 +970,8 @@ var reduction = defense + equipDefense;
 
         var counterDamage = 0;
         if (parried) {
-            // Block amount = % of Defense
-            var blockAmount = Math.floor(defense * parryBlockPct);
+            // Block amount = % of Defense + consumable boost
+            var blockAmount = Math.floor(defense * (parryBlockPct + parryBlockBoost));
             reduction += blockAmount;
 
             // If block/parry amount exceeds incoming damage, 100% reflected back
@@ -857,7 +1001,22 @@ var critDamageMax2 = critLevel2 * 0.30;
         };
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
+    /**
+     * Get Loyalty damage multiplier based on relationship.
+     * Returns 1 + loyaltyBonus for Friends/Best Friends AND Foes/Nemesis.
+     * relationship values: 'bestFriend', 'friend', 'neutral', 'foe', 'nemesis'
+     */
+    getLoyaltyMultiplier(relationship) {
+        var loyaltyVal = this.getSkillValue('loyalty');
+        if (loyaltyVal <= 0) return 1;
+        if (relationship === 'bestFriend' || relationship === 'friend' ||
+            relationship === 'foe' || relationship === 'nemesis') {
+            return 1 + loyaltyVal;
+        }
+        return 1;
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
     // EXPERIENCE EVENT HANDLERS
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1146,7 +1305,7 @@ function ensureSettingsDefaults(player) {
     }
   }, s.notifications || {});
   s.privacy = Object.assign({ showOnline: true, allowMessages: true, showStatistics: true, showWarStats: true, showPoliticsStats: true, showCasinoStats: true, showSportsStats: true, showWrestlingStats: true, showSocialStats: true, showOnLeaderboards: true }, s.privacy || {});
-  s.ui = Object.assign({ theme: 'standard', textSize: 'normal', nameFont: 'system', nameColor: '#e9ecec', nameColorAccent: '#a8a8a8', musicEnabled: true, musicVolume: 35, cardSet: 'white-red', diceType: 'red', diceStyle: 'digits', reduceMotion: false }, s.ui || {});
+  s.ui = Object.assign({ theme: 'standard', textSize: 'normal', nameFont: 'system', nameColor: '#e9ecec', nameColorAccent: '#a8a8a8', musicEnabled: true, musicVolume: 35, cardSet: 'white-red', diceType: 'red', diceStyle: 'digits', reduceMotion: false, thematicMusic: true, musicThemes: ['war', 'peace'] }, s.ui || {});
 
   // Canonical musicVolume is an integer 0–100. Legacy modal saves stored a
   // 0–1 float; migrate fractional values only (integers 0–100 are canonical,

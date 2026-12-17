@@ -930,7 +930,7 @@ var titleMultiplier = titleKey ? (this.championshipFanMultiplier[titleKey] || 1.
         // Featured match bonus (use best participant's)
 var featuredBonus = 1.0;
         for (const p of participants) {
-var fm = p.wrestler.featuredMatch;
+            var fm = p.wrestler.featuredMatch;
             if (fm && fm.matchType === match.matchType && fm.stipulation === match.stipulation) {
                 featuredBonus = 1.2;
                 break;
@@ -939,7 +939,12 @@ var fm = p.wrestler.featuredMatch;
             }
         }
 var winBonus = 1.3;
-var fans = baseFans * charismaFactor * gradeMultiplier * stipMultiplier * titleMultiplier * featuredBonus * winBonus;
+
+// Promoter skill bonus: +3.5% fan gain per level for wrestling
+var promotion = this.getPromotionFromParticipant(participants[0].wrestlerId);
+var promoterBonus = promotion?.nation?.promoterBonus || 0;
+
+var fans = baseFans * charismaFactor * gradeMultiplier * stipMultiplier * titleMultiplier * featuredBonus * winBonus * (1 + promoterBonus);
         return Math.floor(fans);
     }
 

@@ -355,8 +355,12 @@ var nation = this.nation;
         if (!nation) return;
 
         // Base literacy from tech level (0–95%, max at 5000 tech)
-        // Starts at 0.05% for 50 levels, accelerates at each 1000 levels
-var techLit = Math.min(5000, nation.tech + (nation.sharedTechnology || 0));
+        // Intelligence skill boosts effective tech: 100 tech at 35% int = weighed as 135 tech
+        var effectiveTech = nation.tech + (nation.sharedTechnology || 0);
+        if (nation.intelligenceBonus) {
+            effectiveTech = Math.floor(effectiveTech * (1 + nation.intelligenceBonus / 100));
+        }
+        var techLit = Math.min(5000, effectiveTech);
 var baseLiteracy;
         if (techLit <= 50) {
             baseLiteracy = (techLit / 50) * 0.05;
@@ -895,16 +899,19 @@ var literacyModifier = 1.0 + (nation.nationStats.literacy / 100) * 0.5;
                              * literacyModifier);
 
         // Use citizen job income as taxable income when available (more accurate than formula)
+        // Total annual citizen income ÷ 360 days = per-turn (per-day) citizen income
         if (window.CitizenJobSystem && window.PopulationSystem) {
             var _citizens = Array.from(window.PopulationSystem.citizens.values());
             var _citizenTaxableIncome = window.CitizenJobSystem.getTotalTaxableIncome(_citizens);
             if (_citizenTaxableIncome > 0) {
-                nation.taxableIncome = _citizenTaxableIncome;
+                // Divide annual income by 360 days to get per-turn income
+                nation.taxableIncome = Math.floor(_citizenTaxableIncome / 360);
             }
         }
 
         // Revenue this turn with tax efficiency
-var totalTaxRevenue = 0;
+        // Per-turn tax revenue = per-turn citizen income × (taxRate / 100) × tax efficiency
+        var totalTaxRevenue = 0;
 
         // Collect taxes from each taxable citizen
         if (window.PopulationSystem && collectTaxes) {

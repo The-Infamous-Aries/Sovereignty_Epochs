@@ -661,14 +661,17 @@ var currentCount = this.getWonderCount(nation, wonderType);
      */
     canAffordWonder(nation, wonder) {
         if (!nation || !wonder || !wonder.cost) return false;
-        if (nation.money == null || nation.money < wonder.cost.money) return false;
+        var stewardshipReduction = nation.stewardshipCostReduction || 0;
+        var effectiveCost = Math.ceil(wonder.cost.money * (1 - stewardshipReduction));
+        if (nation.money == null || nation.money < effectiveCost) return false;
         if (wonder.resources) {
             for (const [resourceKey, amount] of Object.entries(wonder.resources)) {
                 const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
-var has = stage
+                var effectiveAmount = Math.ceil(amount * (1 - stewardshipReduction));
+                var has = stage
                     ? (nation.resources?.[resource]?.[stage] || 0)
                     : (nation.resources?.[resource] || 0);
-                if (has < amount) return false;
+                if (has < effectiveAmount) return false;
             }
         }
         return true;
@@ -679,14 +682,17 @@ var has = stage
      */
     payWonderCost(nation, wonder) {
         if (!nation || !wonder || !wonder.cost) return;
-        nation.money = (nation.money || 0) - wonder.cost.money;
+        var stewardshipReduction = nation.stewardshipCostReduction || 0;
+        var effectiveCost = Math.ceil(wonder.cost.money * (1 - stewardshipReduction));
+        nation.money = (nation.money || 0) - effectiveCost;
         if (wonder.resources) {
             for (const [resourceKey, amount] of Object.entries(wonder.resources)) {
                 const [resource, stage] = resourceKey.includes('-') ? resourceKey.split('-') : [resourceKey, null];
+                var effectiveAmount = Math.ceil(amount * (1 - stewardshipReduction));
                 if (stage) {
-                    nation.resources[resource][stage] = (nation.resources[resource]?.[stage] || 0) - amount;
+                    nation.resources[resource][stage] = (nation.resources[resource]?.[stage] || 0) - effectiveAmount;
                 } else {
-                    nation.resources[resource] = (nation.resources[resource] || 0) - amount;
+                    nation.resources[resource] = (nation.resources[resource] || 0) - effectiveAmount;
                 }
             }
         }
