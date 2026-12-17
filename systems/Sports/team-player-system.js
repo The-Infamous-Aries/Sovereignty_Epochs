@@ -129,7 +129,7 @@ var traitData = null;
         this.goodTraitKeys = traitData.goodTraitKeys || Object.keys(this.traits).filter(k => this.traits[k]?.type === 'good');
         this.badTraitKeys = traitData.badTraitKeys || Object.keys(this.traits).filter(k => this.traits[k]?.type === 'bad');
 
-        // ── Names imported from assets/data/Sports/names.js ──
+        // ── Names imported from assets/data/Sports/names.js (legacy flat fallback) ──
 var nameData = null;
         if (typeof require !== 'undefined') {
             try { nameData = require('../../assets/data/Sports/names.js'); } catch(e) {}
@@ -150,18 +150,85 @@ var nameData = null;
         this.middleNames = nameData.middleNames || [];
         this.lastNames = nameData.lastNames || [];
         this._pickRandom = nameData.pickRandom || ((arr) => arr[Math.floor(Math.random() * arr.length)]);
+
+        // ── Ethnic/cultural name pools (sophisticated weighted generation) ──
+var POOL_KEYS = ['anglo-american','african-american','french-quebecois','hispanic-latino','brazilian','nordic','finnish','east-slavic','west-south-slavic','germanic-dutch','italian','west-african','east-asian','polynesian','mena','south-asian'];
+        this.namePools = new Map();
+        for (var k = 0; k < POOL_KEYS.length; k++) {
+            var poolKey = POOL_KEYS[k];
+            var windowKey = 'POOL_' + poolKey.toUpperCase().replace(/-/g, '_');
+            var poolData = null;
+            if (typeof require !== 'undefined') {
+                try { poolData = require('../../assets/data/Sports/pools/pool-' + poolKey + '.js'); } catch(e) {}
+            }
+            if (!poolData && typeof window !== 'undefined') {
+                poolData = window[windowKey] || null;
+            }
+            if (poolData && poolData.maleFirstNames && poolData.lastNames) {
+                this.namePools.set(poolKey, poolData);
+            }
+        }
+
+var SPORT_WEIGHTS_DATA = null;
+        if (typeof require !== 'undefined') {
+            try { SPORT_WEIGHTS_DATA = require('../../assets/data/Sports/pools/config.js'); } catch(e) {}
+        }
+        if (!SPORT_WEIGHTS_DATA && typeof window !== 'undefined') {
+            SPORT_WEIGHTS_DATA = window.SPORT_POOL_WEIGHTS || null;
+        }
+        this.sportPoolWeights = SPORT_WEIGHTS_DATA && SPORT_WEIGHTS_DATA.SPORT_POOL_WEIGHTS ? SPORT_WEIGHTS_DATA.SPORT_POOL_WEIGHTS : null;
     }
 
     // ═════════════════════════════════════════════════════════════════════
     // NAME GENERATOR
     // ════════════════════════════════════════════════════════════════════
 
-    generateName() {
-var gender = Math.random() < 0.5 ? 'male' : 'female';
-var firstLists = { male: this.maleFirstNames, female: this.femaleFirstNames };
-var first = this._pickRandom(firstLists[gender]);
-var middle = Math.random() < 0.3 ? this._pickRandom(this.middleNames) + ' ' : '';
-var last = this._pickRandom(this.lastNames);
+    /**
+     * Generate a name using ethnic/cultural pools weighted by sport.
+     * @param {Object} opts - { sport, gender, pool }
+     *   sport: sport key for weight-based pool selection
+     *   gender: 'male' or 'female' (default random)
+     *   pool: explicit pool key (overrides sport weighting)
+     */
+    generateName(opts = {}) {
+        var sport = opts.sport || null;
+        var gender = opts.gender || (Math.random() < 0.5 ? 'male' : 'female');
+        var poolKey = opts.pool || null;
+
+        // Determine pool: explicit > sport-weighted > default anglo-american
+        if (!poolKey && sport && this.sportPoolWeights && this.sportPoolWeights[sport]) {
+            var table = this.sportPoolWeights[sport];
+            var totalWeight = 0;
+            for (var i = 0; i < table.length; i++) {
+                totalWeight += table[i].weight;
+            }
+            if (totalWeight > 0) {
+                var roll = Math.random() * totalWeight;
+                var cumulative = 0;
+                for (var j = 0; j < table.length; j++) {
+                    cumulative += table[j].weight;
+                    if (roll < cumulative) {
+                        poolKey = table[j].pool;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!poolKey || !this.namePools.has(poolKey)) {
+            poolKey = 'anglo-american';
+        }
+
+        var pool = this.namePools.get(poolKey) || {
+            maleFirstNames: this.maleFirstNames,
+            femaleFirstNames: this.femaleFirstNames,
+            lastNames: this.lastNames,
+        };
+
+        var firstLists = { male: pool.maleFirstNames, female: pool.femaleFirstNames };
+        var first = this._pickRandom(firstLists[gender]) || this._pickRandom(this.maleFirstNames) || 'Player';
+        var middle = Math.random() < 0.3 ? (this._pickRandom(this.middleNames) || '') + ' ' : '';
+        var last = this._pickRandom(pool.lastNames) || this._pickRandom(this.lastNames) || 'Name';
+
         return `${first} ${middle}${last}`.trim();
     }
 

@@ -45,6 +45,33 @@ var sportsNameData = null;
         this.lastNames = sportsNameData.lastNames || [];
         this._pickRandom = sportsNameData.pickRandom || ((arr) => arr[Math.floor(Math.random() * arr.length)]);
 
+        // ── Ethnic/cultural name pools for wrestler real names ──
+var POOL_KEYS = ['anglo-american','african-american','french-quebecois','hispanic-latino','brazilian','nordic','finnish','east-slavic','west-south-slavic','germanic-dutch','italian','west-african','east-asian','polynesian','mena','south-asian'];
+        this.namePools = new Map();
+        for (var k = 0; k < POOL_KEYS.length; k++) {
+            var poolKey = POOL_KEYS[k];
+            var poolData = null;
+            if (typeof require !== 'undefined') {
+                try { poolData = require('../../assets/data/Sports/pools/pool-' + poolKey + '.js'); } catch(e) {}
+            }
+            if (!poolData && typeof window !== 'undefined') {
+                var windowKey = 'POOL_' + poolKey.toUpperCase().replace(/-/g, '_');
+                poolData = window[windowKey] || null;
+            }
+            if (poolData && poolData.maleFirstNames && poolData.lastNames) {
+                this.namePools.set(poolKey, poolData);
+            }
+        }
+
+var SPORT_WEIGHTS_DATA = null;
+        if (typeof require !== 'undefined') {
+            try { SPORT_WEIGHTS_DATA = require('../../assets/data/Sports/pools/config.js'); } catch(e) {}
+        }
+        if (!SPORT_WEIGHTS_DATA && typeof window !== 'undefined') {
+            SPORT_WEIGHTS_DATA = window.SPORT_POOL_WEIGHTS || null;
+        }
+        this.sportPoolWeights = SPORT_WEIGHTS_DATA && SPORT_WEIGHTS_DATA.SPORT_POOL_WEIGHTS ? SPORT_WEIGHTS_DATA.SPORT_POOL_WEIGHTS : null;
+
         // ── Import Wrestling name generator (wrestling-style names like {The Axe}, {Loco Polo}, {Ol' Psycho}) ──
 var wrestlingNameData = null;
         if (typeof require !== 'undefined') {
@@ -175,9 +202,14 @@ var morale = Math.min(100, Math.max(0, 70 + Math.floor(Math.random() * 30)));
 var happiness = Math.min(100, Math.max(0, 70 + Math.floor(Math.random() * 30)));
 var contractSeasons = contractWeeksRemaining || (1 + Math.floor(Math.random() * 12));
 var generatedSalary = salary || this.generateSalary(demographic, potential, contractSeasons);
+var realName = name || this.generateName({ sport: 'wrestling', gender: gender });
+var ringName = this.generateRingName();
+var displayName = ringName ? `"${ringName}" ${realName}` : realName;
 var wrestler = {
             id: this.wrestling.generateId(),
-            name: name || this.generateName(gender),
+            name: name || displayName,
+            realName: realName,
+            ringName: ringName,
             gender,
             wrestlerType,
             featuredMatch,
@@ -334,33 +366,77 @@ var potentialBonus = Math.floor((potential - 50) * 2000);
         return Math.floor(base + potentialBonus + Math.random() * 20000);
     }
 
-    generateName(gender) {
-        // Wrestling-style names (70% chance) like {The Axe}, {Loco Polo}, {Ol' Psycho}
+    generateName(opts = {}) {
+        var sport = opts.sport || 'wrestling';
+        var gender = opts.gender || (Math.random() < 0.5 ? 'male' : 'female');
+        var poolKey = opts.pool || null;
+
+        // Determine pool: explicit > sport-weighted (wrestling) > default
+        if (!poolKey && this.sportPoolWeights && this.sportPoolWeights[sport]) {
+            var table = this.sportPoolWeights[sport];
+            var totalWeight = 0;
+            for (var i = 0; i < table.length; i++) {
+                totalWeight += table[i].weight;
+            }
+            if (totalWeight > 0) {
+                var roll = Math.random() * totalWeight;
+                var cumulative = 0;
+                for (var j = 0; j < table.length; j++) {
+                    cumulative += table[j].weight;
+                    if (roll < cumulative) {
+                        poolKey = table[j].pool;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!poolKey || !this.namePools.has(poolKey)) {
+            poolKey = 'anglo-american';
+        }
+
+        var pool = this.namePools.get(poolKey) || {
+            maleFirstNames: this.maleFirstNames,
+            femaleFirstNames: this.femaleFirstNames,
+            lastNames: this.lastNames,
+        };
+
+        // Wrestler genders are 'men'/'women'; pool arrays use 'male'/'female'
+        var genderKey = gender === 'men' ? 'male' : gender === 'women' ? 'female' : gender;
+        var firstLists = { male: pool.maleFirstNames, female: pool.femaleFirstNames };
+        var first = this._pickRandom(firstLists[genderKey]) || this._pickRandom(this.maleFirstNames) || 'Wrestler';
+        var middle = Math.random() < 0.3 ? (this._pickRandom(this.middleNames) || '') + ' ' : '';
+        var last = this._pickRandom(pool.lastNames) || this._pickRandom(this.lastNames) || 'One';
+
+        return `${first} ${middle}${last}`.trim();
+    }
+
+    /**
+     * Generate a wrestling ring name / nickname.
+     * Can be 1 word (from either pool) or 2 words (2 different words, each from either pool).
+     * Examples: {The Axe}, {Loco Polo}, {Tiger}, {Dragon Flame}
+     */
+    generateRingName() {
         if (Math.random() < 0.7 && this.wrestlingFirstParts.length > 0 && this.wrestlingLastParts.length > 0) {
-var first = this._wrestlingPickRandom(this.wrestlingFirstParts);
-var last = this._wrestlingPickRandom(this.wrestlingLastParts);
-            return `${first} ${last}`;
+            var allParts = this.wrestlingFirstParts.concat(this.wrestlingLastParts);
+            // 30% chance for 1-word name
+            if (Math.random() < 0.3) {
+                return this._wrestlingPickRandom(allParts);
+            }
+            // 2-word name: pick 2 different words, each from either pool
+            var word1 = this._wrestlingPickRandom(allParts);
+            var word2 = this._wrestlingPickRandom(allParts);
+            var attempts = 0;
+            while (word2 === word1 && attempts < 20) {
+                word2 = this._wrestlingPickRandom(allParts);
+                attempts++;
+            }
+            if (word2 === word1) {
+                var otherPool = this.wrestlingFirstParts.indexOf(word1) >= 0 ? this.wrestlingLastParts : this.wrestlingFirstParts;
+                word2 = this._wrestlingPickRandom(otherPool);
+            }
+            return word1 + ' ' + word2;
         }
-        // Fall back to Sports name generator (same as sports players)
-var listKey = gender === 'men' ? 'male' : gender === 'women' ? 'female' : 'male';
-var firstLists = { male: this.maleFirstNames, female: this.femaleFirstNames };
-var first = null;
-        if (firstLists[listKey] && firstLists[listKey].length > 0) {
-            first = this._pickRandom(firstLists[listKey]);
-        } else if (this.wrestlingFirstParts.length > 0) {
-            first = this._wrestlingPickRandom(this.wrestlingFirstParts);
-        } else {
-            first = 'Wrestler';
-        }
-var last = null;
-        if (this.lastNames && this.lastNames.length > 0) {
-            last = this._pickRandom(this.lastNames);
-        } else if (this.wrestlingLastParts.length > 0) {
-            last = this._wrestlingPickRandom(this.wrestlingLastParts);
-        } else {
-            last = 'One';
-        }
-        return `${first} ${last}`;
+        return null;
     }
 
     // ════════════════════════════════════════════════════════════════════════════
