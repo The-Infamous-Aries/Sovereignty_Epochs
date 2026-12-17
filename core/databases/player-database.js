@@ -41,9 +41,6 @@ class PlayerDatabase extends BaseDatabase {
             settings: { type: 'object', default: {} },
             activeEffects: { type: 'object', default: {} },
 
-            currentEnergy: { type: 'number', default: 100 },
-            currentIntuition: { type: 'number', default: 100 },
-
             nationId: { type: 'string', indexed: true },
             isActive: { type: 'boolean', default: true, indexed: true },
             version: { type: 'number', default: 1 }
@@ -105,9 +102,6 @@ class PlayerDatabase extends BaseDatabase {
                                 nationalPet: { type: 'none', text: '' } }
             },
             activeEffects: playerData.activeEffects || {},
-
-            currentEnergy: playerData.currentEnergy !== undefined ? playerData.currentEnergy : 100,
-            currentIntuition: playerData.currentIntuition !== undefined ? playerData.currentIntuition : 100,
 
             nationId: playerData.nationId || null,
             isActive: true,

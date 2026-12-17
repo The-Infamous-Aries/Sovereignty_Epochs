@@ -89,14 +89,15 @@ var GameConfig = {
     },
     
     // Player Progression System
-    // XP formula: floor(100 × 2 × 1.12^(level-1) × legendaryLevel)
+    // XP formula: floor(234 × 1.025^(level-1) × legendaryLevel × tierMultiplier)
+    // Tier multiplier: ×1 (levels 1–70), ×2 (71–80), ×4 (81–90), ×8 (91–100), doubling every 10 levels after 70
     // See Player.js — SKILL_DEFS and SKILL_COST_TABLE live there.
     PLAYER_LEVELS: {
-        MAX_LEVEL:              100,
-        SKILL_POINTS_PER_LEVEL: 5,       // +5 per level → 500 total at level 100
-        LEGENDARY_SKILL_REWARD: 2,       // +2 permanent legendary skill pts per prestige
-        XP_BASE:                100,
-        XP_GROWTH_FACTOR:       1.12
+        MAX_LEVEL:              200,       // No hard cap; XP scales exponentially post-70
+        SKILL_POINTS_PER_LEVEL: 3,         // +3 per level → 210 total at level 70
+        LEGENDARY_SKILL_REWARD: 1,         // +1 permanent legendary skill pt per cycle (post-70, every 10 levels)
+        XP_BASE:                234,
+        XP_GROWTH_FACTOR:       1.025
     },
     
     // Save System Settings
