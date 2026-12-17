@@ -172,7 +172,7 @@ var HealthcareResearch = {
         description: 'Sterile, precise surgical techniques with anesthesia',
         requirements: { tech_level: 6, prerequisites: ['anesthesia', 'germ_theory'] },
         cost: 1500000000,
-        effects: { cure_cost_reduction: 40, energy_skill_bonus: 6 },
+        effects: { cure_cost_reduction: 40, production: 6 },
         unlocks: ['organ_transplants']
     },
 
@@ -219,7 +219,7 @@ var HealthcareResearch = {
         description: 'Detailed cross-sectional imaging of the body',
         requirements: { tech_level: 8, prerequisites: ['radiology'] },
         cost: 7000000000,
-        effects: { disease_level_reduction: 30, intuition_skill_bonus: 8 },
+        effects: { disease_level_reduction: 30, researchSpeed: 8 },
         unlocks: ['mri_imaging']
     },
 
@@ -228,7 +228,7 @@ var HealthcareResearch = {
         description: 'Drugs for treating mental health conditions',
         requirements: { tech_level: 8, prerequisites: ['antibiotics'] },
         cost: 9000000000,
-        effects: { disease_spawn_rate_reduction: 10, energy_skill_bonus: 8 },
+        effects: { disease_level_reduction: 30, researchSpeed: 8 },
         unlocks: ['personalized_medicine']
     },
 
@@ -238,7 +238,7 @@ var HealthcareResearch = {
         description: 'Magnetic resonance imaging for detailed soft tissue visualization',
         requirements: { tech_level: 9, prerequisites: ['ct_scanning'] },
         cost: 10000000000,
-        effects: { disease_level_reduction: 45, intuition_skill_bonus: 9 },
+        effects: { disease_level_reduction: 45, researchSpeed: 9 },
         unlocks: []
     },
 

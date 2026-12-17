@@ -134,9 +134,9 @@ class RelicSystem {
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
+    // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
     // QUERY METHODS
-    // ══════════════════════════════════════════════════════════════════════════
+    // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
 
     getRelic(relicId) {
         return RELICS.get(relicId) || null;
@@ -185,7 +185,7 @@ class RelicSystem {
         return (nation.relics || []).find(r => r.relicId === relicId) || null;
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
+    // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
     // SPAWN / DECAY (real-time, 2 per 7-day window)
 
     /**
@@ -329,7 +329,7 @@ class RelicSystem {
     /** @deprecated use decayRelics() */
     decayWeeklyRelics(world) { return []; }
         // BOOST APPLICATION (per turn)
-    // ══════════════════════════════════════════════════════════════════════════
+    // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
 
     /**
      * Apply all active relic stat boosts to a nation.
@@ -397,16 +397,19 @@ class RelicSystem {
             player.relicXpMult = this.hasRelic(nation, 'mirror-of-selfishness') ? 1.33 : 1;
         }
 
-        // ═══════════════════════════════════════════════════════════════════════
+        // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
         // Player skill modifications (Courage Card — permanent while holding)
-        // ════════════════════════════════════════════════════════════════════════
+        // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
         if (player && player.skills && this.hasRelic(nation, 'courage-card')) {
             const SKILL_DEFS = _global.SKILL_DEFS || {};
-            const critDmg = player.skills.criticalDamage;
-            const critCh = player.skills.criticalChance;
-            const maxLvl = SKILL_DEFS.criticalDamage?.maxLevels || 10;
-            if (critDmg && critDmg.level < maxLvl) critDmg.level = Math.min(critDmg.level + 1, maxLvl);
-            if (critCh && critCh.level < maxLvl) critCh.level = Math.min(critCh.level + 1, maxLvl);
+            // +1 Critical skill level per turn
+            const crit = player.skills.critical;
+            const maxLvl = SKILL_DEFS.critical?.maxLevels || 10;
+            if (crit && crit.level < maxLvl) crit.level = Math.min(crit.level + 1, maxLvl);
+            // +1 Parry skill level per turn
+            const parry = player.skills.parry;
+            const parryMaxLvl = SKILL_DEFS.parry?.maxLevels || 10;
+            if (parry && parry.level < parryMaxLvl) parry.level = Math.min(parry.level + 1, parryMaxLvl);
         }
     }
 
@@ -526,9 +529,9 @@ class RelicSystem {
         nation.relicWildCardBoostedSkills = picked;
     }
 
-    // ══════════════════════════════════════════════════════════════════════════
+    // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
     // TRANSFER (trade / war / peace)
-    // ══════════════════════════════════════════════════════════════════════════
+    // ╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝╝
 
     /**
      * Transfer a relic from one nation to another, preserving weeksRemaining.

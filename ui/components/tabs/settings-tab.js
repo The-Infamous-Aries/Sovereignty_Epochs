@@ -268,9 +268,28 @@ function renderDisplay(state, ui, elite) {
 function renderAudio(ui) {
   var volume = normalizeVolume(ui.musicVolume);
   var enabled = ui.musicEnabled !== false;
+  var thematic = ui.thematicMusic !== false;
+  var themes = Array.isArray(ui.musicThemes) ? ui.musicThemes : ["war", "peace"];
+  var hasWar = themes.includes("war");
+  var hasPeace = themes.includes("peace");
+  var modeDesc = thematic
+    ? "War songs play during war; peace songs play outside war."
+    : "All songs play randomly, regardless of war or peace.";
   return section("Background Music", `
-    <p class="muted" style="font-size:12px;margin-bottom:12px;">Peace songs play outside war; war songs play during preparation and active wars.</p>
+    <p class="muted" style="font-size:12px;margin-bottom:12px;">${esc(modeDesc)}</p>
     ${toggleRow("Enable background music", "Hear the world as you play.", "ui", "musicEnabled", enabled)}
+    <label class="settings-toggle"><input type="checkbox" ${thematic ? "checked" : ""} data-action="settings" data-payload='${esc(JSON.stringify({ group: "ui", key: "thematicMusic", value: !thematic }))}'> <span>Thematic Songs</span></label>
+    <div class="settings-item-desc muted" style="margin:0 0 12px 34px;">On: hear songs matched to war or peace. Off: hear all songs randomly.</div>
+    <div class="settings-item" style="align-items:flex-start;">
+      <div>
+        <div class="settings-item-label">Include themes</div>
+        <div class="settings-item-desc muted">Pick which song themes you want to hear.</div>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:6px;">
+        <label class="settings-toggle"><input type="checkbox" data-theme="war"${hasWar ? " checked" : ""}> <span>War</span></label>
+        <label class="settings-toggle"><input type="checkbox" data-theme="peace"${hasPeace ? " checked" : ""}> <span>Peace</span></label>
+      </div>
+    </div>
     <div class="settings-item">
       <div>
         <div class="settings-item-label">Music volume</div>
@@ -283,7 +302,21 @@ function renderAudio(ui) {
     </div>
     <p id="music-status" class="help" role="status"></p>
     <small id="music-track" class="muted"></small>
-    <button id="music-resume" class="section" hidden>Resume music</button>`);
+    <button id="music-resume" class="section" hidden>Resume music</button>
+    <script>
+      (function () {
+        var els = document.querySelectorAll('[data-theme]');
+        function save() {
+          var val = [];
+          els.forEach(function (e) { if (e.checked) val.push(e.getAttribute('data-theme')); });
+          if (val.length === 0) { els.forEach(function (e) { e.checked = true; }); val = els.map(function (e) { return e.getAttribute('data-theme'); }); }
+          if (window.GameUI && window.GameUI.fn && window.GameUI.fn.command) {
+            window.GameUI.fn.command('settings', { group: 'ui', key: 'musicThemes', value: val });
+          }
+        }
+        els.forEach(function (e) { e.addEventListener('change', save); });
+      })();
+    </script>`);
 }
 
 function renderNotifications(settings, discordLink) {

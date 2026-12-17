@@ -386,8 +386,6 @@ var modifiers = {
             pollutionReduction: 0,
             cureCostReduction: 0,
             populationGrowthBonus: 0,
-            energySkillBonus: 0,
-            intuitionSkillBonus: 0,
             taxableIncomeBoost: 0,
             crimeReduction: 0,
             happinessBonus: 0,
@@ -530,8 +528,6 @@ var effectMap = {
             pollution_reduction: 'pollutionReduction',
             cure_cost_reduction: 'cureCostReduction',
             population_growth_bonus: 'populationGrowthBonus',
-            energy_skill_bonus: 'energySkillBonus',
-            intuition_skill_bonus: 'intuitionSkillBonus',
             health_bonus: 'health',
             medical_knowledge: 'health',
 

@@ -1,4 +1,14 @@
+.kilo/
+.kiro/
+.vscode/
+docs/DEV/
 node_modules/
 saves/
+scripts/
+tests/
 *.log
 .env
+
+# temp / preview files - do not upload
+test-out.txt
+*-preview.html

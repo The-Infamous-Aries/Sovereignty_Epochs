@@ -185,8 +185,8 @@ var StripeApi = (function () {
 
       if (res.status >= 200 && res.status < 300) return json;
 
-      // Retry on 5xx (not 4xx)
-      var retryable = res.status >= 500;
+      // Retry on 5xx or 429 (rate limited), never on other 4xx
+      var retryable = res.status >= 500 || res.status === 429;
       if (retryable && attempt < self.maxAttempts) continue;
 
       var msg = (json && json.error && json.error.message) ||

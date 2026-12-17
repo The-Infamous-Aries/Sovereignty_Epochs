@@ -182,43 +182,49 @@ This global state feeds back into your nation: interest rates shift with world w
 
 ## 👑 Ruler & XP
 
-You are more than a nation — you are the Ruler behind it. Your Player identity persists across every nation you control, tracking levels, experience, skills, energy, intuition, and legendary prestige.
+You are more than a nation — you are the Ruler behind it. Your Player identity persists across every nation you control, tracking levels, experience, skills, and legendary prestige.
 
 ### Leveling & Legendary Prestige
 
 Gain XP from wars, treaties, research, building, sports, forum activity, diplomacy, casino games, and daily logins. Every level costs more XP than the last, scaling with your legendary level.
 
-**70 levels per legendary cycle.** When you reach level 70 you may voluntarily **Go Legendary** — this resets your level to 1, increments your legendary level, and awards +1 permanent legendary skill point. Your skill levels reset, but legendary bonus points are kept forever. You can go legendary as many times as you want, growing more powerful each cycle.
+**70 levels per legendary cycle.** When you reach level 70 you may voluntarily **Go Legendary** — this increments your legendary level and awards +1 permanent legendary skill point. **Your level, XP, skills, and points are NOT reset** — you keep all progress permanently. Continue leveling past 70; every 10 levels after 70 grants another permanent legendary skill point. You can go legendary as many times as you want, growing more powerful each cycle.
 
-**Energy & Intuition:** You start with 100 energy and 100 intuition. Energy powers your daily actions (regenerates 10% per hour). Intuition fuels missile, nuke, and spy operations (regenerates 10% per hour). Both increase as you level up the corresponding skills.
+**No Energy or Intuition bars.** Actions (attacks, missile/nuke launches, spy operations, treaties) cost no energy or intuition — only the units/resources you choose to send. Your actions are limited by in-game resources, currency, and units, not by an artificial energy bar.
 
 ---
 
 ### Ruler Skills
 
-Spend skill points across **16 skills** in four categories. Each skill has 10 levels. Leveling up costs 1→2→3→...→10 points per level (55 total to max one skill). You earn ~228 skill points per legendary cycle — enough to fully max exactly 4 of the 16 skills, with points left over for a 5th.
+Spend skill points across **18 skills** in four categories: **Combat** (Attack, Aim, Critical, Defense, Parry), **Internal** (Taxation, Production, Stewardship, Discipline), **Foreign** (Diplomacy, Assistance, Envoys, Frugality), and **Passive** (Luck, Coach, Promoter, Loyalty, Profligacy). Each skill has 10 levels. Leveling up costs 1→2→2→3→3→4→4→5→5→6 points per level (**35 total to max one skill**). You earn **231 skill points per legendary cycle** (3 per level + milestone bonuses) — enough to fully max exactly **6 of the 18 skills** (6 × 35 = 210), with **21 points left over** for partials. Maxing 7 skills (245 points) is impossible per cycle. Points can be spent on any skill regardless of category.
 
 | Skill | Icon | Category | Per Level | Max Value | Description |
 |:---|:---|:---|:---:|:---:|:---|
-| Attack | <img src="assets/images/Skills/attack.png" width="32" height="32"> | Combat | +75 | 750 | Raw offensive power added to every combat action. |
-| Defense | <img src="assets/images/Skills/defense.png" width="32" height="32"> | Combat | +75 | 750 | Damage reduction applied before each hit lands. |
-| Block | <img src="assets/images/Skills/block.png" width="32" height="32"> | Combat | +50 | 500 | Flat damage negated when a block triggers. |
-| Evade | <img src="assets/images/Skills/evade.png" width="32" height="32"> | Combat | +5% | 50% | Chance to skip energy/intuition cost on actions. |
-| Aim | <img src="assets/images/Skills/aim.png" width="32" height="32"> | Combat | +5% | 50% | Increases hit accuracy, reducing miss chance. |
-| Critical Chance | <img src="assets/images/Skills/critical-chance.png" width="32" height="32"> | Combat | +5% | 50% | Probability of landing a critical hit each attack. |
-| Critical Damage | <img src="assets/images/Skills/critical-damage.png" width="32" height="32"> | Combat | +40% | 400% | Percent multiplier on critical hit damage roll. |
-| Parry | <img src="assets/images/Skills/parry.png" width="32" height="32"> | Combat | +50 | 500 | Chance to parry an incoming attack, negating damage. |
-| Discipline | <img src="assets/images/Skills/discipline.png" width="32" height="32"> | Combat | +2.5% | 25% | Increases military unit max caps and reduces purchase cost. |
-| Luck | <img src="assets/images/Skills/luck.png" width="32" height="32"> | Passive | +3 | 30 | Chance to trigger a luck boost on combat actions. |
-| Energy | <img src="assets/images/Skills/energy.png" width="32" height="32"> | Resource | +10 | 100 | Maximum action energy available each turn/day. |
-| Intuition | <img src="assets/images/Skills/intuition.png" width="32" height="32"> | Resource | +5 | 50 | Pool for launching missile, nuke, and spy operations. |
-| Taxation | <img src="assets/images/Skills/taxation.png" width="32" height="32"> | Economy | +3.5% | 35% | Increases effective tax revenue collected per cycle. |
-| Production | <img src="assets/images/Skills/production.png" width="32" height="32"> | Economy | +5% | 50% | Raw resource production bonus, stacks with mine stacking. |
-| Intelligence | <img src="assets/images/Skills/intelligence.png" width="32" height="32"> | Nation | +3.5% | 35% | XP gained and technology level efficiency. |
-| Diplomacy | <img src="assets/images/Skills/diplomacy.png" width="32" height="32"> | Nation | +10% | 100% | Increases maximum allowed treaty length. |
-| Stewardship | <img src="assets/images/Skills/stewardship.png" width="32" height="32"> | Nation | +2.5% | 25% | Reduces improvement, project, and wonder cost and upkeep. |
+| Attack | <img src="assets/images/Skills/attack.png" width="32" height="32"> | Combat (Offensive) | +75 flat | 750 | Raw offensive power added to every combat action. |
+| Aim | <img src="assets/images/Skills/aim.png" width="32" height="32"> | Combat (Offensive) | +5% | 50% | Increases hit accuracy, reducing miss chance. |
+| Critical | <img src="assets/images/Skills/critical.png" width="32" height="32"> | Combat (Offensive+Defensive) | +5% chance + +30% dmg | 50% / 300% | Critical hit chance AND damage combined. Applies to attacks AND parry reflections. Crit damage applied after all other modifications. |
+| Defense | <img src="assets/images/Skills/defense.png" width="32" height="32"> | Combat (Defensive) | +75 flat | 750 | Flat damage reduction applied before each hit lands. |
+| Parry | <img src="assets/images/Skills/parry.png" width="32" height="32"> | Combat (Defensive) | +5% chance + +7.5% block | 50% / 75% | Chance to reflect an incoming attack back at the attacker. Block amount is % of Defense (merged Block + Parry). Up to 3 back-and-forth parry exchanges ("tennis") per attack. |
+| Taxation | <img src="assets/images/Skills/taxation.png" width="32" height="32"> | Internal | +3.5% | 35% | Tax rate applied to citizen income each turn (per-day revenue). |
+| Production | <img src="assets/images/Skills/production.png" width="32" height="32"> | Internal | +5% | 50% | Raw resource production bonus on mined resources (steel, bronze, lead, aluminum, copper, uranium, gasoline). |
+| Stewardship | <img src="assets/images/Skills/stewardship.png" width="32" height="32"> | Internal | +2.5% | 25% | Reduces improvement, project, and wonder cost AND upkeep (Math.ceil rounding on fractions). |
+| Discipline | <img src="assets/images/Skills/discipline.png" width="32" height="32"> | Internal | +2.5% | 25% | Increases military unit max caps and reduces purchase cost. |
+| Diplomacy | <img src="assets/images/Skills/diplomacy.png" width="32" height="32"> | Foreign | +10% | 100% | Increases maximum allowed treaty length. |
+| Assistance | <img src="assets/images/Skills/assistance.png" width="32" height="32"> | Foreign | +50% caps | 500% | Trade & Aid amount caps multiplier (+50% per level). |
+| Envoys | <img src="assets/images/Skills/envoys.png" width="32" height="32"> | Foreign | +1 slot each | 11 / 11 | Base 1 trade slot + 1 aid slot; +1 each per Envoys level. |
+| Frugality | <img src="assets/images/Skills/frugality.png" width="32" height="32"> | Foreign | -2% | -20% | Reduces World Bank tax on trade & aid by 2% per level. |
+| Luck | <img src="assets/images/Skills/luck.png" width="32" height="32"> | Passive | +3 flat | 30 | Chance to trigger a luck boost on combat actions (applies to damage and parry). |
+| Coach | <img src="assets/images/Skills/coach.png" width="32" height="32"> | Passive | -2% injury + +2% fans | 20% / 20% | All sports teams: lower injury chance, higher fan gain. |
+| Promoter | <img src="assets/images/Skills/promoter.png" width="32" height="32"> | Passive | -4.5% injury + +3.5% fans | 45% / 35% | Wrestling promotion: lower injury chance, higher fan gain. |
+| Loyalty | <img src="assets/images/Skills/loyalty.png" width="32" height="32"> | Passive | +2.5% | 25% / 25% | +2.5% extra damage vs Friends/Best Friends AND vs Foes/Nemesis per level. |
+| Profligacy | <img src="assets/images/Skills/profligacy.png" width="32" height="32"> | Passive | +5 flat | 50 | Casino max bet limit +5 per level (payouts scale with bet). |
+
+Removed: Energy, Intuition, Evade, Critical Damage, Critical Chance, Block.
+
+**Point budget:** 231 points per legendary cycle. Cost to max one skill: 35 points. Max 6 skills fully maxed per cycle (210 points), 21 points remaining for partials or a 7th skill.
 
 ---
+
 
 ### XP Goals — Daily, Weekly, Monthly
 
@@ -310,37 +316,37 @@ Your military needs weapons. Guns and melee weapons come in themed sets that mat
 
 ### Clothing, Armor, & Protective Sets
 
-Equip matching sets across your Head, Body, Arms/Hands, Legs, and Boots slots to unlock set bonuses. Clothing sets boost civilian stats like Stewardship, Diplomacy, and Taxation. Armor sets boost military stats like Defense, Block, and Evade. Protective sets boost production and raw resource output. The more pieces you match, the stronger the bonus: 2 pieces gives +5%, 3 pieces gives +10%, and a full set — 4 pieces for clothing/protective, 3 pieces for armor — gives +15% plus a unique full-set perk. At most 2 set bonuses are active at a time.
+Equip matching sets across your Head, Body, Arms/Hands, Legs, and Boots slots to unlock set bonuses. Clothing sets boost civilian stats like Stewardship, Diplomacy, and Taxation. Armor sets boost military stats like Defense, Parry, and Aim. Protective sets boost production and raw resource output. The more pieces you match, the stronger the bonus: 2 pieces gives +5%, 3 pieces gives +10%, and a full set — 4 pieces for clothing/protective, 3 pieces for armor — gives +15% plus a unique full-set perk. At most 2 set bonuses are active at a time.
 
 ### Equipment Sets
 
 | Name | Head | Body | Hands | Legs | Boots | Full Set Bonus |
 |:---|:---|:---|:---|:---|:---|:---|
-| **Wood** | <img src="assets/images/Equipment/Clothes/Helmet_Wood.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Wood.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Wood.png" width="32" height="32"> Evade | Defense +15% |
-| **RustyIron** | <img src="assets/images/Equipment/Clothes/Helmet_RustyIron.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_RustyIron.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_RustyIron.png" width="32" height="32"> Evade | Block +15% |
-| **Iron** | <img src="assets/images/Equipment/Clothes/Helmet_Iron.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Iron.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Iron.png" width="32" height="32"> Evade | Attack +15% |
-| **Stone** | <img src="assets/images/Equipment/Clothes/Helmet_Stone.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Stone.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Stone.png" width="32" height="32"> Evade | Defense +15% |
-| **Steel** | <img src="assets/images/Equipment/Clothes/Helmet_Steel.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Steel.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Steel.png" width="32" height="32"> Evade | Attack +15% |
-| **Nature** | <img src="assets/images/Equipment/Clothes/Helmet_Nature.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Nature.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Nature.png" width="32" height="32"> Evade | Critical Chance +15% |
-| **Elven** | <img src="assets/images/Equipment/Clothes/Helmet_Elven.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Elven.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Elven.png" width="32" height="32"> Evade | Aim +15% |
-| **Crystal** | <img src="assets/images/Equipment/Clothes/Helmet_Crystal.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Crystal.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Crystal.png" width="32" height="32"> Evade | Critical Damage +15% |
-| **Volcanic** | <img src="assets/images/Equipment/Clothes/Helmet_Volcanic.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Volcanic.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Volcanic.png" width="32" height="32"> Evade | Critical Chance +15% |
-| **SciFi** | <img src="assets/images/Equipment/Clothes/Helmet_SciFi.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_SciFi.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_SciFi.png" width="32" height="32"> Evade | Aim +15% |
-| **Advanced** | <img src="assets/images/Equipment/Clothes/Helmet_Advanced.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Advanced.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Advanced.png" width="32" height="32"> Evade | Critical Damage +15% |
-| **Obsidian Responder** | <img src="assets/images/Equipment/Clothes/protective-head-1.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-1.png" width="32" height="32"> Block | <img src="assets/images/Equipment/Clothes/protective-gloves-1.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-1.png" width="32" height="32"> Luck | Steel + Aluminum production +15% |
-| **Acidic Quarantine** | <img src="assets/images/Equipment/Clothes/protective-head-2.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-2.png" width="32" height="32"> Block | <img src="assets/images/Equipment/Clothes/protective-gloves-2.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-2.png" width="32" height="32"> Luck | Uranium production +15% |
-| **Caution Suit** | <img src="assets/images/Equipment/Clothes/protective-head-3.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-3.png" width="32" height="32"> Block | <img src="assets/images/Equipment/Clothes/protective-gloves-3.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-3.png" width="32" height="32"> Luck | Bronze + Copper production +15% |
-| **Bloodline Containment** | <img src="assets/images/Equipment/Clothes/protective-head-4.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-4.png" width="32" height="32"> Block | <img src="assets/images/Equipment/Clothes/protective-gloves-4.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-4.png" width="32" height="32"> Luck | Gasoline + Lead production +15% |
+| **Wood** | <img src="assets/images/Equipment/Clothes/Helmet_Wood.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Wood.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Wood.png" width="32" height="32"> Critical | Defense +15% |
+| **RustyIron** | <img src="assets/images/Equipment/Clothes/Helmet_RustyIron.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_RustyIron.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_RustyIron.png" width="32" height="32"> Critical | Parry +15% |
+| **Iron** | <img src="assets/images/Equipment/Clothes/Helmet_Iron.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Iron.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Iron.png" width="32" height="32"> Critical | Attack +15% |
+| **Stone** | <img src="assets/images/Equipment/Clothes/Helmet_Stone.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Stone.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Stone.png" width="32" height="32"> Critical | Defense +15% |
+| **Steel** | <img src="assets/images/Equipment/Clothes/Helmet_Steel.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Steel.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Steel.png" width="32" height="32"> Critical | Attack +15% |
+| **Nature** | <img src="assets/images/Equipment/Clothes/Helmet_Nature.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Nature.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Nature.png" width="32" height="32"> Critical | Critical +15% |
+| **Elven** | <img src="assets/images/Equipment/Clothes/Helmet_Elven.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Elven.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Elven.png" width="32" height="32"> Critical | Aim +15% |
+| **Crystal** | <img src="assets/images/Equipment/Clothes/Helmet_Crystal.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Crystal.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Crystal.png" width="32" height="32"> Critical | Critical +15% |
+| **Volcanic** | <img src="assets/images/Equipment/Clothes/Helmet_Volcanic.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Volcanic.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Volcanic.png" width="32" height="32"> Critical | Critical +15% |
+| **SciFi** | <img src="assets/images/Equipment/Clothes/Helmet_SciFi.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_SciFi.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_SciFi.png" width="32" height="32"> Critical | Aim +15% |
+| **Advanced** | <img src="assets/images/Equipment/Clothes/Helmet_Advanced.png" width="32" height="32"> Aim | <img src="assets/images/Equipment/Clothes/Armor_Advanced.png" width="32" height="32"> Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Advanced.png" width="32" height="32"> Critical | Critical +15% |
+| **Obsidian Responder** | <img src="assets/images/Equipment/Clothes/protective-head-1.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-1.png" width="32" height="32"> Parry | <img src="assets/images/Equipment/Clothes/protective-gloves-1.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-1.png" width="32" height="32"> Luck | Steel + Aluminum production +15% |
+| **Acidic Quarantine** | <img src="assets/images/Equipment/Clothes/protective-head-2.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-2.png" width="32" height="32"> Parry | <img src="assets/images/Equipment/Clothes/protective-gloves-2.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-2.png" width="32" height="32"> Luck | Uranium production +15% |
+| **Caution Suit** | <img src="assets/images/Equipment/Clothes/protective-head-3.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-3.png" width="32" height="32"> Parry | <img src="assets/images/Equipment/Clothes/protective-gloves-3.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-3.png" width="32" height="32"> Luck | Bronze + Copper production +15% |
+| **Bloodline Containment** | <img src="assets/images/Equipment/Clothes/protective-head-4.png" width="32" height="32"> Intelligence | <img src="assets/images/Equipment/Clothes/protective-shirt-4.png" width="32" height="32"> Parry | <img src="assets/images/Equipment/Clothes/protective-gloves-4.png" width="32" height="32"> Production | <del>-</del> | <img src="assets/images/Equipment/Clothes/protective-boots-4.png" width="32" height="32"> Luck | Gasoline + Lead production +15% |
 | **Amethyst Feline** | <img src="assets/images/Equipment/Clothes/set-1-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-1-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-1-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-1-shoes.png" width="32" height="32"> Discipline | Luck +15% |
 | **Monochrome Chill** | <img src="assets/images/Equipment/Clothes/set-2-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-2-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-2-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-2-shoes.png" width="32" height="32"> Discipline | Diplomacy +15% |
-| **Autumn Runner** | <img src="assets/images/Equipment/Clothes/set-3-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-3-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-3-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-3-shoes.png" width="32" height="32"> Discipline | Energy +15% |
-| **Cobalt Ninja** | <img src="assets/images/Equipment/Clothes/set-4-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-4-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-4-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-4-shoes.png" width="32" height="32"> Discipline | Evade +15% |
+| **Autumn Runner** | <img src="assets/images/Equipment/Clothes/set-3-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-3-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-3-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-3-shoes.png" width="32" height="32"> Discipline | Aim +15% |
+| **Cobalt Ninja** | <img src="assets/images/Equipment/Clothes/set-4-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-4-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-4-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-4-shoes.png" width="32" height="32"> Discipline | Critical +15% |
 | **Dragonfruit Mariachi** | <img src="assets/images/Equipment/Clothes/set-5-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-5-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-5-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-5-shoes.png" width="32" height="32"> Discipline | Production +15% |
 | **Verdant Bard** | <img src="assets/images/Equipment/Clothes/set-6-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-6-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-6-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-6-shoes.png" width="32" height="32"> Discipline | Stewardship +15% |
 | **Crimson Fez** | <img src="assets/images/Equipment/Clothes/set-7-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-7-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-7-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-7-shoes.png" width="32" height="32"> Discipline | Taxation +15% |
 | **Solar Cultist** | <img src="assets/images/Equipment/Clothes/set-8-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-8-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-8-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-8-shoes.png" width="32" height="32"> Discipline | Discipline +15% |
 | **Midnight Shinobi** | <img src="assets/images/Equipment/Clothes/set-9-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-9-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-9-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-9-shoes.png" width="32" height="32"> Discipline | Intelligence +15% |
-| **Tidal Shutter** | <img src="assets/images/Equipment/Clothes/set-10-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-10-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-10-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-10-shoes.png" width="32" height="32"> Discipline | Intuition +15% |
+| **Tidal Shutter** | <img src="assets/images/Equipment/Clothes/set-10-head.png" width="32" height="32"> Stewardship | <img src="assets/images/Equipment/Clothes/set-10-shirt.png" width="32" height="32"> Taxation | <del>-</del> | <img src="assets/images/Equipment/Clothes/set-10-pants.png" width="32" height="32"> Diplomacy | <img src="assets/images/Equipment/Clothes/set-10-shoes.png" width="32" height="32"> Discipline | Taxation +15% |
 
 **Bonus math:** 2 pieces = +5%, 3 pieces = +10%, full set = +15% (armor full set = 3 pieces; clothing/protective full set = 4 pieces). Max 2 set bonuses active at once — if 3+ sets qualify, only the 2 strongest apply.
 
@@ -389,7 +395,7 @@ Food and water are flat resources (no stages). Each `foodProduction` or `waterPr
 
 ### Food & Water Consumables
 
-Consume food or water for a temporary boost lasting **2 turns**. Each consume costs **10 Intuition**. Food gives a military benefit with an economy penalty; water gives an economy benefit with a military penalty.
+Consume food or water for a temporary boost lasting **2 turns**. Food gives a military benefit with an economy penalty; water gives an economy benefit with a military penalty.
 
 | Food | Icon | Military Benefit | Economy Penalty |
 |:---|:---|:---|:---|
@@ -397,9 +403,9 @@ Consume food or water for a temporary boost lasting **2 turns**. Each consume co
 | Cake | <img src="assets/images/Food/cake.png" width="32" height="32"> | Tank effectiveness +50% | Building cost −10% |
 | Cookie | <img src="assets/images/Food/cookie.png" width="32" height="32"> | Aircraft effectiveness +50% | Building upkeep −10% |
 | Donut | <img src="assets/images/Food/donut.png" width="32" height="32"> | Ship effectiveness +50% | Taxable income −10% |
-| Hotdog | <img src="assets/images/Food/hotdog.png" width="32" height="32"> | Military strength +25% | Energy regen −50% |
+| Hotdog | <img src="assets/images/Food/hotdog.png" width="32" height="32"> | Critical +20% chance & +100% damage | Tax rate −7.5% |
 | Pizza | <img src="assets/images/Food/pizza.png" width="32" height="32"> | Military morale +25% | Intuition regen −15% |
-| Ramen | <img src="assets/images/Food/ramen.png" width="32" height="32"> | Soldier purchase cost −15% | Literacy bonus −20% |
+| Ramen | <img src="assets/images/Food/ramen.png" width="32" height="32"> | Parry +20% reflect & +20% block | Literacy bonus −20% |
 | Salad | <img src="assets/images/Food/salad.png" width="32" height="32"> | Tank purchase cost −15% | Happiness −15% |
 | Steak | <img src="assets/images/Food/steak.png" width="32" height="32"> | Aircraft purchase cost −15% | Environment −15% |
 | Sushi | <img src="assets/images/Food/sushi.png" width="32" height="32"> | Ship purchase cost −15% | Pollution +15% |
@@ -411,8 +417,8 @@ Consume food or water for a temporary boost lasting **2 turns**. Each consume co
 | Coffee | <img src="assets/images/Water/coffee.png" width="32" height="32"> | Building cost −10% | Aircraft effectiveness −50% |
 | Energy Drink | <img src="assets/images/Water/energy-drink.png" width="32" height="32"> | Building upkeep −10% | Ship effectiveness −50% |
 | Juice | <img src="assets/images/Water/juice.png" width="32" height="32"> | Taxable income +10% | Military strength −25% |
-| Liquor | <img src="assets/images/Water/liquor.png" width="32" height="32"> | Energy regen +50% | Military morale −25% |
-| Milk | <img src="assets/images/Water/milk.png" width="32" height="32"> | Intuition regen +15% | Soldier purchase cost +15% |
+| Liquor | <img src="assets/images/Water/liquor.png" width="32" height="32"> | Energy regen +50% | Critical −20% chance & −100% damage |
+| Milk | <img src="assets/images/Water/milk.png" width="32" height="32"> | Intuition regen +15% | Parry −20% reflect & −20% block |
 | Milkshake | <img src="assets/images/Water/milkshake.png" width="32" height="32"> | Literacy bonus +20% | Tank purchase cost +15% |
 | Smoothie | <img src="assets/images/Water/smoothie.png" width="32" height="32"> | Happiness +15% | Aircraft purchase cost +15% |
 | Soda | <img src="assets/images/Water/soda.png" width="32" height="32"> | Environment +15% | Ship purchase cost +15% |
@@ -461,7 +467,7 @@ Relics are unique powerful artifacts that grant ongoing boosts to the holding na
 | Chest of Plenty | <img src="assets/images/Relics/Chest-of-Plenty.png" width="32" height="32"> | Loot | Increases all chest spawn rates |
 | Key of Plenty | <img src="assets/images/Relics/Key-of-Plenty.png" width="32" height="32"> | Loot | Increases all key spawn rates |
 | Loot Bag | <img src="assets/images/Relics/Loot-Bag.png" width="32" height="32"> | Loot | 20% total chance/turn to drop key or chest |
-| Courage Card | <img src="assets/images/Relics/Courage-Card.png" width="32" height="32"> | Skills | +1 Critical Damage and +1 Critical Chance skill level |
+| Courage Card | <img src="assets/images/Relics/Courage-Card.png" width="32" height="32"> | Skills | +1 Critical & +1 Parry skill level per turn while held |
 | Mirror of Selfishness | <img src="assets/images/Relics/Mirror-of-Selfishness.png" width="32" height="32"> | Skills | XP gained +33% |
 | Wild Card | <img src="assets/images/Relics/Wild-Card.png" width="32" height="32"> | Skills | +2 random non-maxed skill levels each turn |
 | Mysterious Egg | <img src="assets/images/Relics/Mysterious-Egg.png" width="32" height="32"> | Food/Water | 0.1 of all 11 food types instead of chosen type |
@@ -720,8 +726,8 @@ Labs come with a cost: each lab generates **+5 pollution and +5 disease per turn
 | Category | What It Unlocks |
 |:---|---|
 | **Economy** | Tax revenue, trade, land and infrastructure costs, income growth, crime reduction |
-| **Healthcare** | Disease resistance, population health, cure costs, energy and intuition skills, population growth |
-| **Military** | Attack, defense, aim, critical damage, unit cost and upkeep reductions, missile and nuke damage |
+| **Healthcare** | Disease resistance, population health, cure costs, population growth |
+| **Military** | Attack, defense, aim, critical, unit cost and upkeep reductions, missile and nuke damage |
 
 Each category spans **12 tiers** of technology, from tier 1 (primitive tools, barter, basic weapons) to tier 12 (quantum finance, cyber warfare, consciousness medicine, post-scarcity economics). Your nation's **tech level** (1–12) gates which projects you can start — you must reach the required tech level before a project becomes available.
 
@@ -731,11 +737,11 @@ Projects also have **prerequisites** — completing earlier technologies in a ch
 
 Completed research effects are permanent and stack across your nation. Depending on the category and tier, research can boost:
 
-- **Combat:** attack power, defense, aim, critical chance/damage, block/parry, missile and nuke damage
+- **Combat:** attack power, defense, aim, critical, parry, missile and nuke damage
 - **Units:** soldier, tank, aircraft, and ship cost reductions, upkeep reductions, and effectiveness boosts
 - **Economy:** taxable income, tax efficiency, land and infrastructure cost reductions, upkeep reductions, population growth
 - **Healthcare:** disease resistance, disease level reduction, cure cost reduction, health bonuses
-- **Player skills:** energy skill bonus, intuition skill bonus
+- **Player skills:** critical, parry, discipline
 
 ### Research & Tech Awards
 
@@ -1021,11 +1027,11 @@ Missiles require a **Missile Silo** project to build. Nukes require a **Nuclear 
 
 ### How Combat Works
 
-**Energy:** Each conventional attack costs 10 energy. Energy regenerates 10% per hour, up to a maximum of 100.
+**No Energy Cost:** Conventional attacks cost no energy — only the military units you send. There is no energy bar limiting your actions.
 
 **Counter Mode:** Defenders can assign soldiers, tanks, aircraft, and ships to a counter pool before or during a war. Counter units reduce incoming conventional damage proportionally — if the defender's counter weight meets or exceeds the attacker's weight, damage is reduced to zero. Missiles and nukes never contribute to attacker weight and pass through counter mode untouched.
 
-**Damage:** Conventional attack damage comes from your player's attack skill plus your sent units (soldiers ×0.01, tanks ×0.1, aircraft ×0.3, ships ×0.5), modified by military morale and any ground/air/sea advantages held by either side. Critical hits can add bonus damage based on your critical chance skill.
+**Damage:** Conventional attack damage comes from your player's attack skill plus your sent units (soldiers ×0.01, tanks ×0.1, aircraft ×0.3, ships ×0.5), modified by military morale and any ground/air/sea advantages held by either side. Critical hits can add bonus damage based on your critical skill.
 
 **Casus Belli:** Each war declares a reason that changes the math:
 
@@ -1045,28 +1051,28 @@ Missiles require a **Missile Silo** project to build. Nukes require a **Nuclear 
 
 ### Missiles & Nukes
 
-Missiles cost 25 Intuition to launch and deal 500–1,000 infrastructure damage plus unit kills (soldiers, tanks, aircraft, ships). They yield no loot. If intercepted, the attacker suffers a happiness penalty and the defenders get a happiness boost.
+Missiles cost 1 Missile to launch and deal 500–1,000 infrastructure damage plus unit kills (soldiers, tanks, aircraft, ships). They yield no loot. If intercepted, the attacker suffers a happiness penalty and the defenders get a happiness boost.
 
-Nukes cost 50 Intuition to launch and deal 2,000–5,000 infrastructure damage (20–65% of the target's infrastructure) plus 2–8% technology damage. They also cause environmental damage (pollution +15, environment −10) and a severe happiness penalty lasting 120 turns. Nukes yield no loot. If intercepted, the attacker suffers a larger happiness penalty.
+Nukes cost 1 Nuke to launch and deal 2,000–5,000 infrastructure damage (20–65% of the target's infrastructure) plus 2–8% technology damage. They also cause environmental damage (pollution +15, environment −10) and a severe happiness penalty lasting 120 turns. Nukes yield no loot. If intercepted, the attacker suffers a larger happiness penalty.
 
 Both missiles and nukes can be intercepted by enemy defenses. A successful hit builds a "stack" (max 5) that can trigger economic sabotage — 24 hours of World Bank, trade, and aid blockade — when combined with a naval blockade.
 
 ### Spy Operations
 
-Spies cost 10 Intuition per operation and can perform:
+Spies cost no Intuition — you choose how many spies to send (1 to your total held). Success depends on your spy count vs. defender's spies held, plus sender's tech level, defender's tech level, aim skill, and luck. Failed operations have a 30% chance of losing each sent spy.
 
-| Operation | Intuition Cost | Effect |
-|:---|:---:|:---|
-| Gather Intel | 10 | Reveal target's population, military, happiness, infra, and tech |
-| Disrupt Happiness | 15 | Reduce enemy happiness by 5–25% (min 2 points) |
-| Target Infrastructure | 20 | Destroy 5–15% of enemy infrastructure (min 1 point) |
-| Target Tech | 25 | Destroy 5–20% of enemy tech (min 5 points) |
-| Target Soldiers/Tanks/Aircraft/Ships | 15–22 | Destroy 8–40% of that unit type |
-| Target Missiles/Nukes | 30–35 | Destroy 15–45% of enemy missiles or nukes |
-| Assassinate Spies | 40 | Eliminate 25–45% of enemy spies |
-| Deploy Virus | 60 | Infect target with Minor Disease (3–7 days) plus happiness penalty |
+| Operation | Effect |
+|:---|:---|
+| Gather Intel | Reveal target's population, military, happiness, infra, and tech |
+| Disrupt Happiness | Reduce enemy happiness by 5–25% (min 2 points) |
+| Target Infrastructure | Destroy 5–15% of enemy infrastructure (min 1 point) |
+| Target Tech | Destroy 5–20% of enemy tech (min 5 points) |
+| Target Soldiers/Tanks/Aircraft/Ships | Destroy 8–40% of that unit type |
+| Target Missiles/Nukes | Destroy 15–45% of enemy missiles or nukes |
+| Assassinate Spies | Eliminate 25–45% of enemy spies |
+| Deploy Virus | Infect target with Minor Disease (3–7 days) plus happiness penalty |
 
-Spy success depends on your spy count vs. the defender's, plus your aim and luck skills. Failed operations have a 30% chance of losing a spy. Deploy Virus creates a disease outbreak on the target nation.
+Spy success = base 40% + (sender tech × spies sent × 0.001) − (defender tech × defender spies held × 0.001) + aim bonus + luck bonus, capped 10–90%.
 
 ### War Advantages
 
@@ -1085,15 +1091,13 @@ Winning consecutive attacks in a combat domain grants your side a lasting advant
 
 ### Per-Nation Statuses (reset each round)
 
-These statuses are evaluated at the end of each war round and reset at the start of the next — except Full Reserves and Intuition Ready, which persist until consumed.
+These statuses are evaluated at the end of each war round and reset at the start of the next.
 
 | Icon | Status | How to Earn | Effect |
 |:---:|:---|:---|:---|
 | <img src="assets/images/Military/warning-bomb.png" width="32" height="32"> | Table Turner | Your side went from losing rounds to winning rounds; you dealt >0 damage | ×1.25 attack damage multiplier |
 | <img src="assets/images/Military/hit-missile.png" width="32" height="32"> | Damage Leader | Most damage dealt on your side this round (no tie) | Recognition — top damage dealer |
 | <img src="assets/images/Military/warning-bomb.png" width="32" height="32"> | Scavenger | Most loot gained on your side this round (no tie) | Recognition — top looter |
-| <img src="assets/images/Military/soldiers.png" width="32" height="32"> | Full Reserves | Enter war/round at maximum energy | ×1.1 damage on conventional attacks; 5 attacks then expires |
-| <img src="assets/images/Military/spy.png" width="32" height="32"> | Intuition Ready | Enter war/round at maximum intuition | +5% damage on next successful missile or nuke strike; consumed on hit |
 
 Economic Sabotage triggers when a blockaded side is hit by a completed strike set: 4 missiles, 2 nukes, or 1 nuke + 2 missiles. The target side's World Bank, trade, and aid are blocked for 24 hours.
 

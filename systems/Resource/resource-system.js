@@ -83,6 +83,10 @@ class ResourceSystem {
             crime:                    { target: 'improvementEffects.crimeModifier',            mode: 'mult1plus' },
             militaryRecruitmentRate:  { target: 'policyEffects.militaryRecruitmentRate',       mode: 'mult1plus' },
             militaryTrainingSpeed:    { target: 'policyEffects.militaryTrainingSpeed',         mode: 'mult1plus' },
+            criticalChanceBoost:      { target: 'nationStats.criticalChanceBoost',             mode: 'add' },
+            criticalDamageBoost:      { target: 'nationStats.criticalDamageBoost',             mode: 'add' },
+            parryChanceBoost:         { target: 'nationStats.parryChanceBoost',                mode: 'add' },
+            parryBlockBoost:          { target: 'nationStats.parryBlockBoost',                 mode: 'add' },
         };
 
         // ── Food types (plan §4.1) ───────────────────────────────────────
@@ -92,9 +96,9 @@ class ResourceSystem {
             cake:    { name: 'Cake',    category: 'food',  benefit: { key: 'tankEffectiveness',        value: 0.50 }, penalty: { key: 'buildingCostReduction',       value: -0.10 }, duration: 2, intuitionCost: 10 },
             cookie:  { name: 'Cookie',  category: 'food',  benefit: { key: 'aircraftEffectiveness',    value: 0.50 }, penalty: { key: 'buildingUpkeepReduction',     value: -0.10 }, duration: 2, intuitionCost: 10 },
             donut:   { name: 'Donut',   category: 'food',  benefit: { key: 'shipEffectiveness',        value: 0.50 }, penalty: { key: 'taxableIncome',               value: -0.10 }, duration: 2, intuitionCost: 10 },
-            hotdog:  { name: 'Hotdog',  category: 'food',  benefit: { key: 'militaryStrength',         value: 0.25 }, penalty: { key: 'energyRegen',                 value: -0.50 }, duration: 2, intuitionCost: 10 },
+            hotdog:  { name: 'Hotdog',  category: 'food',  benefit: [{ key: 'criticalChanceBoost', value: 0.20 }, { key: 'criticalDamageBoost', value: 1.00 }], penalty: { key: 'taxRate', value: -0.075 }, duration: 2, intuitionCost: 10 },
             pizza:   { name: 'Pizza',   category: 'food',  benefit: { key: 'militaryMorale',           value: 0.25 }, penalty: { key: 'intuitionRegen',                value: -0.15 }, duration: 2, intuitionCost: 10 },
-            ramen:   { name: 'Ramen',   category: 'food',  benefit: { key: 'purchaseCost',  unitType: 'soldier', value: 0.15 }, penalty: { key: 'literacyBonus',           value: -0.20 }, duration: 2, intuitionCost: 10 },
+            ramen:   { name: 'Ramen',   category: 'food',  benefit: [{ key: 'parryChanceBoost', value: 0.20 }, { key: 'parryBlockBoost', value: 0.20 }], penalty: { key: 'literacyBonus', value: -0.20 }, duration: 2, intuitionCost: 10 },
             salad:   { name: 'Salad',   category: 'food',  benefit: { key: 'purchaseCost',  unitType: 'tank',    value: 0.15 }, penalty: { key: 'happiness',               value: -0.15 }, duration: 2, intuitionCost: 10 },
             steak:   { name: 'Steak',   category: 'food',  benefit: { key: 'purchaseCost',  unitType: 'aircraft',value: 0.15 }, penalty: { key: 'environment',             value: -0.15 }, duration: 2, intuitionCost: 10 },
             sushi:   { name: 'Sushi',   category: 'food',  benefit: { key: 'purchaseCost',  unitType: 'ship',    value: 0.15 }, penalty: { key: 'pollution',                 value: 0.15 }, duration: 2, intuitionCost: 10 },
@@ -108,8 +112,8 @@ class ResourceSystem {
             coffee:      { name: 'Coffee',      category: 'water', benefit: { key: 'buildingCostReduction',     value: 0.10 }, penalty: { key: 'aircraftEffectiveness',     value: -0.50 }, duration: 2, intuitionCost: 10 },
             'energy-drink': { name: 'Energy Drink', category: 'water', benefit: { key: 'buildingUpkeepReduction',value: 0.10 }, penalty: { key: 'shipEffectiveness',         value: -0.50 }, duration: 2, intuitionCost: 10 },
             juice:       { name: 'Juice',       category: 'water', benefit: { key: 'taxableIncome',             value: 0.10 }, penalty: { key: 'militaryStrength',            value: -0.25 }, duration: 2, intuitionCost: 10 },
-            liquor:      { name: 'Liquor',      category: 'water', benefit: { key: 'energyRegen',               value: 0.50 }, penalty: { key: 'militaryMorale',              value: -0.25 }, duration: 2, intuitionCost: 10 },
-            milk:        { name: 'Milk',        category: 'water', benefit: { key: 'intuitionRegen',            value: 0.15 }, penalty: { key: 'purchaseCost',  unitType: 'soldier', value: 0.15 }, duration: 2, intuitionCost: 10 },
+            liquor:      { name: 'Liquor',      category: 'water', benefit: { key: 'energyRegen',               value: 0.50 }, penalty: [{ key: 'criticalChanceBoost', value: -0.20 }, { key: 'criticalDamageBoost', value: -1.00 }], duration: 2, intuitionCost: 10 },
+            milk:        { name: 'Milk',        category: 'water', benefit: { key: 'intuitionRegen',            value: 0.15 }, penalty: [{ key: 'parryChanceBoost', value: -0.20 }, { key: 'parryBlockBoost', value: -0.20 }], duration: 2, intuitionCost: 10 },
             milkshake:   { name: 'Milkshake',   category: 'water', benefit: { key: 'literacyBonus',             value: 0.20 }, penalty: { key: 'purchaseCost',  unitType: 'tank',    value: 0.15 }, duration: 2, intuitionCost: 10 },
             smoothie:    { name: 'Smoothie',    category: 'water', benefit: { key: 'happiness',                 value: 0.15 }, penalty: { key: 'purchaseCost',  unitType: 'aircraft',value: 0.15 }, duration: 2, intuitionCost: 10 },
             soda:        { name: 'Soda',        category: 'water', benefit: { key: 'environment',               value: 0.15 }, penalty: { key: 'purchaseCost',  unitType: 'ship',    value: 0.15 }, duration: 2, intuitionCost: 10 },
@@ -293,7 +297,7 @@ var wonderEffects = nation.wonderEffects;
         }
 
         // Base production with stack bonus
-        var production = base * (1 + stackBonus) * (1 + (nation.equipmentProductionBonus || 0)) * (1 + (globalThis.EquipmentLootSystemInstance.getResourceBonus(nation)[resourceKey] || 0) / 100) * (nation.relicBoosts?.rawProductionMult || 1);
+        var production = base * (1 + stackBonus) * (1 + (nation.equipmentProductionBonus || 0)) * (1 + (nation.productionBonus || 0)) * (1 + (globalThis.EquipmentLootSystemInstance.getResourceBonus(nation)[resourceKey] || 0) / 100) * (nation.relicBoosts?.rawProductionMult || 1);
 
         // Planetary Core Tap wonder: ×3 multiplier after all other multipliers
         if (wonderEffects && wonderEffects.planetaryCoreTap) {
@@ -837,56 +841,61 @@ var surviving = [];
      * isBenefit: true for benefit, false for penalty.
      */
     _applyEffect(nation, effect, isBenefit) {
-        if (!effect || !effect.key) return;
-var mapping = this.effectKeyMap[effect.key];
-        if (!mapping) return;
-var val = effect.value;
-        if (val === undefined) return;
+        if (!effect) return;
+        // Support both single effect object and array of effects
+        var effects = Array.isArray(effect) ? effect : [effect];
+        for (const eff of effects) {
+            if (!eff || !eff.key) continue;
+            var mapping = this.effectKeyMap[eff.key];
+            if (!mapping) continue;
+            var val = eff.value;
+            if (val === undefined) continue;
 
-        // For costUpDown effects, val is stored positive; benefit uses ×(1-val), penalty uses ×(1+val)
-        if (mapping.mode === 'costUpDown') {
-var unitType = effect.unitType;
-var resolved = this._resolveTarget(nation, mapping.target);
-            if (!resolved) return;
-            // Ensure the cost object exists on the nation
-var costObj = resolved.obj[resolved.prop];
-            if (!costObj || typeof costObj !== 'object') return;
-var key = unitType ? unitType : 'default';
-var current = costObj[key] !== undefined ? costObj[key] : 0;
-var multiplier;
-            if (isBenefit) {
-                multiplier = 1 - val;
-            } else {
-                multiplier = 1 + val;
+            // For costUpDown effects, val is stored positive; benefit uses ×(1-val), penalty uses ×(1+val)
+            if (mapping.mode === 'costUpDown') {
+                var unitType = eff.unitType;
+                var resolved = this._resolveTarget(nation, mapping.target);
+                if (!resolved) return;
+                // Ensure the cost object exists on the nation
+                var costObj = resolved.obj[resolved.prop];
+                if (!costObj || typeof costObj !== 'object') return;
+                var key = unitType ? unitType : 'default';
+                var current = costObj[key] !== undefined ? costObj[key] : 0;
+                var multiplier;
+                if (isBenefit) {
+                    multiplier = 1 - val;
+                } else {
+                    multiplier = 1 + val;
+                }
+                costObj[key] = current * multiplier;
+                continue;
             }
-            costObj[key] = current * multiplier;
-            return;
+
+            // For all other modes, resolve the target object + property
+            var resolved = this._resolveTarget(nation, mapping.target);
+            if (!resolved || !resolved.obj || resolved.prop === undefined) continue;
+            var current = resolved.obj[resolved.prop] !== undefined ? resolved.obj[resolved.prop] : 0;
+            var newVal;
+
+            switch (mapping.mode) {
+                case 'mult1plus':
+                    newVal = current * (1 + val);
+                    break;
+                case 'mult1minus':
+                    newVal = current * (1 - val);
+                    break;
+                case 'add':
+                    newVal = current + val;
+                    break;
+                case 'addX5':
+                    newVal = current + val * 5;
+                    break;
+                default:
+                    newVal = current * (1 + val);
+            }
+
+            resolved.obj[resolved.prop] = newVal;
         }
-
-        // For all other modes, resolve the target object + property
-var resolved = this._resolveTarget(nation, mapping.target);
-        if (!resolved || !resolved.obj || resolved.prop === undefined) return;
-var current = resolved.obj[resolved.prop] !== undefined ? resolved.obj[resolved.prop] : 0;
-var newVal;
-
-        switch (mapping.mode) {
-            case 'mult1plus':
-                newVal = current * (1 + val);
-                break;
-            case 'mult1minus':
-                newVal = current * (1 - val);
-                break;
-            case 'add':
-                newVal = current + val;
-                break;
-            case 'addX5':
-                newVal = current + val * 5;
-                break;
-            default:
-                newVal = current * (1 + val);
-        }
-
-        resolved.obj[resolved.prop] = newVal;
     }
 
     /**

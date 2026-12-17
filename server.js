@@ -240,7 +240,7 @@ function dispatchBlackjack(action, data, nation, casinoSystem, player) {
       return { ok: true, tables };
     }
     case "joinTable": {
-      const table = blackjackSystem.getPublicTable();
+      const table = blackjackSystem.getPublicTable(r.player.getSkillValue('profligacy') || 0);
       const result = blackjackSystem.joinTable(table, 0, nation.id, nation.id);
       if (!result.ok) throw new Error(result.reason);
       return { ok: true, tableId: table.tableId, seat: result.seat, cardSet };
@@ -334,7 +334,7 @@ function dispatchGamblerDice(action, data, nation, casinoSystem, player) {
       return gamblerDiceSystem.getBetMenu(dieSize || 'd6', diceCount || 1);
     }
     case "joinTable": {
-      const table = gamblerDiceSystem.getPublicTable();
+      const table = gamblerDiceSystem.getPublicTable(player.getSkillValue('profligacy') || 0);
       const result = gamblerDiceSystem.joinTable(table, 0, nation.id, nation.id);
       if (!result.ok) throw new Error(result.reason);
       return { ok: true, tableId: table.tableId, seat: result.seat, diceType, diceStyle };
@@ -1709,6 +1709,32 @@ function createServer(options = {}) {
             return json(res, 200, { url: stripeSession.url, sessionId: stripeSession.id });
           } catch (err) {
             return json(res, err.status || 500, { error: err.message });
+          }
+        }
+
+        // ── POST /api/market/cancel-sub ───────────────────────────────────────
+        // Cancel the active subscription. Stripe stops future renewals; Elite
+        // stays active until the paid-for expiry (handled by
+        // customer.subscription.deleted webhook).
+        if (url.pathname === '/api/market/cancel-sub' && req.method === 'POST') {
+          rateLimit(req);
+          let mktData;
+          try { mktData = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+          const { tier } = mktData || {};
+          const account = world.state.accounts?.[auth.id];
+          if (!account) return json(res, 401, { error: 'Account not found' });
+          const sub = account.subscription || {};
+          const subId = sub.stripeSubscriptionId;
+          if (!subId) return json(res, 400, { error: 'No active subscription to cancel' });
+          const { stripeApi } = require('./server/payments/stripe-api');
+          try {
+            await stripeApi.cancelSubscription(subId);
+            // Mark as canceled locally so the UI reflects it immediately.
+            // The actual Elite expiry is unchanged until the webhook fires.
+            account.subscription = { ...sub, status: 'canceled', cancelAt: Date.now() };
+            return json(res, 200, { ok: true, message: 'Subscription canceled. Elite remains active until the paid-for expiry.' });
+          } catch (err) {
+            return json(res, err.status || 500, { error: err.message || 'Failed to cancel subscription' });
           }
         }
 

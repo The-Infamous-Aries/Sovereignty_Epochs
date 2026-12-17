@@ -479,19 +479,21 @@ var currentCount = this.getImprovementCount(nation, improvementType);
     canAffordImprovement(nation, improvement) {
         if (!nation || !improvement || !improvement.cost) return false;
         
-        // Calculate actual cost with modifiers
+        // Calculate actual cost with modifiers (Stewardship reduces cost with ceil rounding)
+        var stewardshipReduction = nation.stewardshipCostReduction || 0;
         var baseCost = improvement.cost.money;
-        var effectiveCost = Math.floor(baseCost * (nation.improvementCostModifier || 1));
+        var effectiveCost = Math.ceil(baseCost * (1 - stewardshipReduction) * (nation.improvementCostModifier || 1));
         
         if (nation.money == null || nation.money < effectiveCost) return false;
         // Check resource costs (compound keys like 'steel-manufactured')
         if (improvement.cost.resources) {
             for (const [resourceKey, amount] of Object.entries(improvement.cost.resources)) {
                 const { resource, stage } = this.parseCompoundKey(resourceKey);
-var has = stage
+                var effectiveAmount = Math.ceil(amount * (1 - stewardshipReduction));
+                var has = stage
                     ? nation.resources?.[resource]?.[stage] || 0
                     : nation.resources?.[resource] || 0;
-                if (has < amount) return false;
+                if (has < effectiveAmount) return false;
             }
         }
         return true;
@@ -516,9 +518,10 @@ var resource = parts.join('-');
     payImprovementCost(nation, improvement) {
         if (!nation || !improvement || !improvement.cost) return;
         
-        // Calculate actual cost with modifier
+        // Calculate actual cost with Stewardship reduction (ceil rounding)
+        var stewardshipReduction = nation.stewardshipCostReduction || 0;
         var baseCost = improvement.cost.money;
-        var effectiveCost = Math.floor(baseCost * (nation.improvementCostModifier || 1));
+        var effectiveCost = Math.ceil(baseCost * (1 - stewardshipReduction) * (nation.improvementCostModifier || 1));
         
         nation.money = (nation.money || 0) - effectiveCost;
         
@@ -526,10 +529,11 @@ var resource = parts.join('-');
         if (improvement.cost.resources) {
             for (const [resourceKey, amount] of Object.entries(improvement.cost.resources)) {
                 const { resource, stage } = this.parseCompoundKey(resourceKey);
+                var effectiveAmount = Math.ceil(amount * (1 - stewardshipReduction));
                 if (stage) {
-                    nation.resources[resource][stage] = (nation.resources[resource]?.[stage] || 0) - amount;
+                    nation.resources[resource][stage] = (nation.resources[resource]?.[stage] || 0) - effectiveAmount;
                 } else {
-                    nation.resources[resource] = (nation.resources[resource] || 0) - amount;
+                    nation.resources[resource] = (nation.resources[resource] || 0) - effectiveAmount;
                 }
             }
         }

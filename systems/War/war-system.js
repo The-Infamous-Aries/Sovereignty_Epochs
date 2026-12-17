@@ -125,7 +125,6 @@ class WarSystem {
         this._onOfferPeaceTerms = (data) => this.handleOfferPeaceTerms(data);
         this._onAcceptPeaceTerms = (data) => this.handleAcceptPeaceTerms(data);
         this._onRejectPeaceTerms = (data) => this.handleRejectPeaceTerms(data);
-        this._onEnergyRegen = () => this.processEnergyRegeneration();
         this._onRoundTimer = (data) => this.processRoundEnd(data);
 
         EventBus.on('declare_war', this._onDeclareWar);
@@ -356,10 +355,7 @@ var war = {
             userStatuses: {
                 tableTurner: false,
                 damageLeader: false,
-                scavenger: false,
-                fullReserves: false,
-                intuitionReady: false,
-                fullReservesAttacksRemaining: 0
+                scavenger: false
             }
         });
         war.participantStats.set(defenderNationId, {
@@ -380,10 +376,7 @@ var war = {
             userStatuses: {
                 tableTurner: false,
                 damageLeader: false,
-                scavenger: false,
-                fullReserves: false,
-                intuitionReady: false,
-                fullReservesAttacksRemaining: 0
+                scavenger: false
             }
         });
 
@@ -734,32 +727,9 @@ var nationUnits = this.getNationMilitaryUnitsSummary(nation);
             userStatuses: {
                 tableTurner: false,
                 damageLeader: false,
-                scavenger: false,
-                fullReserves: false,
-                intuitionReady: false,
-                fullReservesAttacksRemaining: 0
+                scavenger: false
             }
         });
-
-        // Grant Full Reserves if nation enters with max energy
-var nationPlayer = this.getPlayerByNationId(nationId);
-var maxEnergy = nationPlayer ? (nationPlayer.getMaxEnergy ? nationPlayer.getMaxEnergy() : nationPlayer.maxEnergy || this.MAX_ENERGY) : 0;
-        if (nationPlayer && nationPlayer.getCurrentEnergy() >= maxEnergy) {
-var stats = war.participantStats.get(nationId);
-            if (stats) {
-                stats.userStatuses.fullReserves = true;
-                stats.userStatuses.fullReservesAttacksRemaining = 5;
-            }
-        }
-
-        // Grant Intuition Ready if nation enters with max intuition
-var maxIntuition = nationPlayer ? (nationPlayer.getMaxIntuition ? nationPlayer.getMaxIntuition() : 100) : 0;
-        if (nationPlayer && nationPlayer.getCurrentIntuition() >= maxIntuition) {
-var stats = war.participantStats.get(nationId);
-            if (stats) {
-                stats.userStatuses.intuitionReady = true;
-            }
-        }
 
         this.safeEmit('war_joined', {
             warId: warId,
@@ -861,8 +831,7 @@ var attackerNation = this.getNationById(attackerNationId);
             throw new Error('Attacker nation not found');
         }
 
-        // Check energy requirement - use player's actual current energy
-var attackerPlayer = this.getPlayerByNationId(attackerNationId);
+        var attackerPlayer = this.getPlayerByNationId(attackerNationId);
         if (!attackerPlayer) {
             throw new Error('Attacker player not found');
         }
@@ -1321,12 +1290,6 @@ var sabotageApplied = false;
                 }
             }
 
-            // --- Intuition Ready: consume on successful hit ---
-var attStats = war.participantStats.get(attackerNationId);
-            if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
-                attStats.userStatuses.intuitionReady = false;
-            }
-
             // Apply damage to all nations on target side
             this.applyMissileHitEffects(war, targetSide, damage, attackerNationId);
 
@@ -1464,12 +1427,6 @@ var sabotageApplied = false;
                 if (sabotageApplied) {
                     this.applyEconomicSabotage(war, targetSide);
                 }
-            }
-
-            // --- Intuition Ready: consume on successful hit ---
-var attStats = war.participantStats.get(attackerNationId);
-            if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
-                attStats.userStatuses.intuitionReady = false;
             }
 
             // Apply damage to all nations on target side
@@ -1625,14 +1582,6 @@ var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
 var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
         damage *= (1 + luckSkill * 0.01);
 
-        // Intuition Ready: +5% damage on next successful missile strike
-        if (war && attackerNationId) {
-var attStats = war.participantStats.get(attackerNationId);
-            if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
-                damage *= 1.05;
-            }
-        }
-
         // Apply military morale
         if (attackerNation.nationStats?.militaryMorale) {
             damage *= attackerNation.nationStats.militaryMorale;
@@ -1655,14 +1604,6 @@ var aimSkill = attackerPlayer ? attackerPlayer.getSkillValue('aim') || 0 : 0;
         // Apply luck skill bonus (each luck level adds ~1% damage)
 var luckSkill = attackerPlayer ? attackerPlayer.getSkillValue('luck') || 0 : 0;
         damage *= (1 + luckSkill * 0.01);
-
-        // Intuition Ready: +5% damage on next successful nuke strike
-        if (war && attackerNationId) {
-var attStats = war.participantStats.get(attackerNationId);
-            if (attStats && attStats.userStatuses && attStats.userStatuses.intuitionReady) {
-                damage *= 1.05;
-            }
-        }
 
         // Apply military morale
         if (attackerNation.nationStats?.militaryMorale) {
@@ -2413,9 +2354,25 @@ var attStats = war.participantStats.get(attackerNation.id);
             bonusMultiplier *= 1.25;
         }
 
-        // Apply Full Reserves user status: ×1.1 damage on conventional attacks
-        if (attStats && attStats.userStatuses && attStats.userStatuses.fullReserves) {
-            bonusMultiplier *= 1.1;
+        // Apply Loyalty damage bonus vs Friends/Best Friends and Foes/Nemesis
+var attackerPlayer = this.getPlayerByNationId(attackerNation.id);
+        if (attackerPlayer && attackerPlayer.getLoyaltyMultiplier) {
+            var loyaltyVal = attackerPlayer.getSkillValue('loyalty');
+            if (loyaltyVal > 0) {
+                var targetSide = attackerSide === 'attacker' ? 'defender' : 'attacker';
+                var targetNations = war.sides[targetSide].nations || [];
+                var hasFriendOrFoe = false;
+                for (var tni of targetNations) {
+                    var rel = this.getRelationship(attackerNation.id, tni);
+                    if (rel === 'bestFriend' || rel === 'friend' || rel === 'foe' || rel === 'nemesis') {
+                        hasFriendOrFoe = true;
+                        break;
+                    }
+                }
+                if (hasFriendOrFoe) {
+                    bonusMultiplier *= (1 + loyaltyVal);
+                }
+            }
         }
 
         return Math.floor(damage * bonusMultiplier);
@@ -2632,33 +2589,40 @@ var stats = war.participantStats.get(defenderNationId);
     /**
      * Execute parry tennis exchange between attacker and defender.
      * Damage bounces back and forth up to 3 times.
-     * Returns { damageToDefender, damageToAttacker }
+     * Returns { damageToDefender, damageToAttacker, parryCount }
      */
     executeParryTennis(attackerNationId, defenderNationId, incomingDamage, war) {
         var attackerPlayer = this.getPlayerByNationId(attackerNationId);
         var defenderPlayer = this.getPlayerByNationId(defenderNationId);
 
         if (!attackerPlayer || !defenderPlayer) {
-            return { damageToDefender: incomingDamage, damageToAttacker: 0 };
+            return { damageToDefender: incomingDamage, damageToAttacker: 0, parryCount: 0 };
         }
 
         var totalDamageToDefender = 0;
         var totalDamageToAttacker = 0;
-        var currentDamage = incomingDamage;  // damage currently being sent (starts from attacker)
+        var currentDamage = incomingDamage;
         var exchanges = 0;
+        var parryCount = 0;
+        var lastDefResult = null;
+        var lastAttResult = null;
 
         while (exchanges < 3 && currentDamage > 0) {
-            // Defender parries currentDamage (attacker → defender direction)
-            var defResult = defenderPlayer.calcDefenseResult(currentDamage);
-            totalDamageToDefender += defResult.reduced;  // damage landing on defender
-            var reflectToAttacker = defResult.counterDamage;  // reflected back at attacker
+            // Defender parries currentDamage (attacker -> defender direction)
+            lastDefResult = defenderPlayer.calcDefenseResult(currentDamage);
+            totalDamageToDefender += lastDefResult.reduced;
+            var reflectToAttacker = lastDefResult.counterDamage;
+
+            if (lastDefResult.parried) parryCount++;
 
             if (reflectToAttacker <= 0) break;
 
-            // Attacker parries the reflect (defender → attacker direction)
-            var attResult = attackerPlayer.calcDefenseResult(reflectToAttacker);
-            totalDamageToAttacker += attResult.reduced;  // damage landing on attacker
-            var reflectToDefender = attResult.counterDamage;  // reflected back at defender
+            // Attacker parries the reflect (defender -> attacker direction)
+            lastAttResult = attackerPlayer.calcDefenseResult(reflectToAttacker);
+            totalDamageToAttacker += lastAttResult.reduced;
+            var reflectToDefender = lastAttResult.counterDamage;
+
+            if (lastAttResult.parried) parryCount++;
 
             if (reflectToDefender <= 0) break;
 
@@ -2666,7 +2630,19 @@ var stats = war.participantStats.get(defenderNationId);
             exchanges++;
         }
 
-        return { damageToDefender: totalDamageToDefender, damageToAttacker: totalDamageToAttacker };
+        // Update participant stats (mirrors processDefense behavior)
+        if (war && war.participantStats) {
+            if (lastDefResult && lastDefResult.parried) {
+                var dStats = war.participantStats.get(defenderNationId);
+                if (dStats) dStats.parries = (dStats.parries || 0) + 1;
+            }
+            if (lastAttResult && lastAttResult.parried) {
+                var aStats = war.participantStats.get(attackerNationId);
+                if (aStats) aStats.parries = (aStats.parries || 0) + 1;
+            }
+        }
+
+        return { damageToDefender: totalDamageToDefender, damageToAttacker: totalDamageToAttacker, parryCount: parryCount };
     }
 
 
@@ -2681,7 +2657,6 @@ var war = this.activeWars.get(warId);
         war.status = 'active';
 
         // Reset per-round user statuses (Table Turner, Damage Leader, Scavenger)
-        // Full Reserves and Intuition Ready persist until consumed, not reset each round
         for (const [nationId, stats] of war.participantStats) {
             if (stats.userStatuses) {
                 stats.userStatuses.tableTurner = false;
@@ -4056,29 +4031,6 @@ var summary = {
     /**
      * Process energy regeneration for all players
      */
-    processEnergyRegeneration() {
-        // Emit event for other systems to handle
-        this.safeEmit('energy_regeneration_tick');
-
-        // Regenerate energy for global Player (single player)
-        if (window.Player) {
-var currentEnergy = window.Player.energy || 0;
-var maxEnergy = window.Player.maxEnergy || this.MAX_ENERGY;
-var regenAmount = Math.floor(maxEnergy * (this.ENERGY_REGEN_PERCENT / 100));
-            window.Player.energy = Math.min(maxEnergy, currentEnergy + regenAmount);
-        }
-
-        // Regenerate energy for all players via DataManager (multiplayer)
-        if (window.DataManager && window.DataManager.players) {
-            window.DataManager.players.forEach(player => {
-var currentEnergy = player.energy || 0;
-var maxEnergy = player.maxEnergy || this.MAX_ENERGY;
-var regenAmount = Math.floor(maxEnergy * (this.ENERGY_REGEN_PERCENT / 100));
-                player.energy = Math.min(maxEnergy, currentEnergy + regenAmount);
-            });
-        }
-    }
-
     /**
      * Utility functions
      */
@@ -5080,7 +5032,6 @@ var war = this.activeWars.get(warId);
             EventBus.off('offer_peace_terms', this._onOfferPeaceTerms);
             EventBus.off('accept_peace_terms', this._onAcceptPeaceTerms);
             EventBus.off('reject_peace_terms', this._onRejectPeaceTerms);
-            EventBus.off('hour_passed', this._onEnergyRegen);
             EventBus.off('round_timer', this._onRoundTimer);
         }
 

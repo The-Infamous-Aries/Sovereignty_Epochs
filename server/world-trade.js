@@ -158,7 +158,9 @@ class TradeManager {
     const world = this.world;
     const n = r.nation;
     const { toNationId, sending } = data;
-    const result = world.tradeAidSystem.proposeAid(world, n.id, toNationId, sending || {});
+    const envoysLevel = r.player.getSkillValue('envoys') || 0;
+    const assistanceLevel = r.player.getSkillValue('assistance') || 0;
+    const result = world.tradeAidSystem.proposeAid(world, n.id, toNationId, sending || {}, envoysLevel, assistanceLevel);
     if (!result.success) throw new Error(result.error);
     try {
       world.awardXP(r, 'sendAid', 1);
@@ -231,7 +233,9 @@ class TradeManager {
     const world = this.world;
     const n = r.nation;
     const { toNationId, sending, receiving } = data;
-    const result = world.tradeAidSystem.proposeTrade(world, n.id, toNationId, sending || {}, receiving || {});
+    const envoysLevel = r.player.getSkillValue('envoys') || 0;
+    const assistanceLevel = r.player.getSkillValue('assistance') || 0;
+    const result = world.tradeAidSystem.proposeTrade(world, n.id, toNationId, sending || {}, receiving || {}, envoysLevel, assistanceLevel);
     if (!result.success) throw new Error(result.error);
     try {
       world.awardXP(r, 'proposeTrade', 1);

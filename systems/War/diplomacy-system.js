@@ -1072,6 +1072,12 @@ var hasAnyTie =
             taxPercent += 5;
         }
 
+        // Apply Frugality skill reduction (-2% per level on World Bank tax)
+var frugalityVal = proposerNation.frugalityBonus || 0;
+        if (frugalityVal > 0) {
+            taxPercent = Math.max(0, taxPercent - frugalityVal);
+        }
+
         return Math.min(30, taxPercent);
     }
 
@@ -1111,10 +1117,13 @@ var targetNation = this.getNation(targetId);
             return { valid: false, reason: 'Requires Financial Assistance Office' };
         }
 
-        // Check aid slots (3 maximum)
-var proposerDiplomacy = this.nationDiplomacy.get(proposerId);
-        if (proposerDiplomacy && proposerDiplomacy.aidSlots.length >= 3) {
-            return { valid: false, reason: 'Maximum 3 aid proposals allowed' };
+        // Check aid slots (base 1 + Envoys skill level)
+var envoysLevel = proposerNation.envoysAidSlots || 1;
+var maxAidSlots = envoysLevel; // envoysAidSlots already includes base 1 + skill levels
+        var proposerDiplomacy = this.nationDiplomacy.get(proposerId);
+        var currentAidSlots = proposerDiplomacy ? proposerDiplomacy.aidSlots.length : 0;
+        if (currentAidSlots >= maxAidSlots) {
+            return { valid: false, reason: `Maximum ${maxAidSlots} aid proposals allowed` };
         }
 
         if (aidType === 'money') {
@@ -1148,6 +1157,15 @@ var aidCheck = window.motionSystem.canPerformAction(proposerId, targetId, 'aid')
             }
         }
 var proposerNation = this.getNation(proposerId);
+
+        // Assistance skill: +50% per level on aid amount cap (base 10M → 50M at level 10)
+var assistanceVal = proposerNation.assistanceBonus || 0;
+var assistMult = 1 + (assistanceVal * 0.5);
+var maxAidAmount = Math.floor(10_000_000 * assistMult);
+        if (amount > maxAidAmount) {
+            throw new Error(`Aid amount exceeds cap of $${maxAidAmount.toLocaleString()} (Assistance skill: ${assistanceVal})`);
+        }
+
 var taxPercent = this._calculateAidTax(proposerId, targetId);
 var taxAmount = Math.floor(amount * (taxPercent / 100));
 var totalDeduction = amount + taxAmount;

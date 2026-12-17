@@ -749,9 +749,10 @@ class ActionDispatcher {
            const { ensureSettingsDefaults } = require('../entities/Player');
            ensureSettingsDefaults(r.player);
          } catch (e) {}
-         const UI_KEYS = new Set([
+        const UI_KEYS = new Set([
           'musicEnabled', 'musicVolume', 'theme', 'textSize', 'reduceMotion',
-          'nameFont', 'nameColor', 'nameColorAccent', 'diceType', 'diceStyle', 'cardSet'
+          'nameFont', 'nameColor', 'nameColorAccent', 'diceType', 'diceStyle', 'cardSet',
+          'thematicMusic', 'musicThemes'
         ]);
         const TEXT_SIZES = new Set(['small', 'normal', 'large', 'larger']);
         const NAME_FONTS = new Set(['system', 'serif', 'monospace', 'cursive', 'fantasy', 'times', 'arial', 'verdana', 'trebuchet', 'gotham', 'palatino', 'garamond']);
@@ -818,6 +819,20 @@ class ActionDispatcher {
             const verdict = ThemeRegistry.validateThemeForSave(value, eligible);
             check(verdict.ok, verdict.error || 'Invalid theme');
             value = verdict.key;
+          }
+          if (key === 'thematicMusic') {
+            check(typeof value === 'boolean', 'Invalid boolean setting');
+          }
+          if (key === 'musicThemes') {
+            check(
+              Array.isArray(value) && value.every((t) => typeof t === 'string'),
+              'Invalid musicThemes'
+            );
+            const MUSIC_THEMES = new Set(['war', 'peace']);
+            check(
+              value.length > 0 && value.every((t) => MUSIC_THEMES.has(t)),
+              'Invalid music theme'
+            );
           }
         } else if (group === 'inventory') {
           check(INVENTORY_KEYS.has(key), 'Invalid setting key');

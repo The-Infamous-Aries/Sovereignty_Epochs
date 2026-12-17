@@ -166,7 +166,7 @@ class MarketDatabase extends BaseDatabase {
     // ─── Log helpers ──────────────────────────────────────────────────────
 
     /** Token bundle purchase (real money). */
-    async logPurchase({ accountId, bundleId, quantity, amount, usdCents, stripeEventId, at = Date.now(), details }) {
+    async logPurchase({ accountId, bundleId, quantity, amount, usdCents, stripeEventId, invoiceId, at = Date.now(), details }) {
         return this.write({
             type: 'purchase',
             accountId,
@@ -174,6 +174,7 @@ class MarketDatabase extends BaseDatabase {
             amount,
             usdCents,
             stripeEventId,
+            invoiceId,
             atMs: at,
             ts: new Date(at).toISOString(),
             details: { bundleId, ...details }

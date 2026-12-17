@@ -5,121 +5,164 @@ Sovereignty Epochs - Market/Donation, Elite Status & Tokens
 
 This guide takes you from **"I have never touched Stripe"** to fully working
 payments in test mode on your PC, and later to production. Do everything in
-order. Every environment variable, command, file path, and Stripe Dashboard
-location referenced here is exact.
+order. Do not skip steps.
 
-> **Status note:** The server routes, webhook handler, and setup script
-> referenced here are implemented by the market-elite-tokens spec tasks
-> (POST /api/market/checkout, POST /api/payments/webhook,
-> scripts/stripe-setup.js, etc.). This document is the operating manual for
-> that system - follow sections 1-2 now, the rest once implementation lands.
+Every environment variable, command, file path, and Stripe Dashboard location
+referenced here is exact.
 
 ---
 
-## 1. Creating the Stripe Account
+## What is Stripe? (Read this first if you're new)
 
-### 1.1 Sign up
+Stripe is a company that processes credit card payments on the internet.
+Instead of you building your own credit-card machine, Stripe handles it:
 
-1. Go to **https://dashboard.stripe.com/register**
-2. Enter your email, full name, country, and a password → **Create account**
-3. Verify your email when Stripe sends the confirmation link
-4. For now you do **not** need to add bank details — those are only required
-   for **live mode** (receiving real money). Test mode works immediately.
+1. Your player clicks "Buy" or "Subscribe" in the game.
+2. The game sends the player to a Stripe checkout page (hosted by Stripe, not
+   by your game).
+3. The player enters their credit card on Stripe's secure page.
+4. Stripe tells your game server "the payment succeeded" (or "it failed").
+5. Your game grants the player their tokens or Elite status.
 
-### 1.2 Understanding Test Mode vs Live Mode
+You will run everything in **Test Mode** first. Test Mode uses fake card
+numbers and fake money. **No real money moves.** Once you are confident it
+works, you can switch to Live Mode (real money) later.
 
-Every Stripe account has two parallel worlds. A toggle switch sits in the
-**top-right corner of the Stripe Dashboard** labeled **Test mode / Live**.
+---
 
-| | Test mode | Live mode |
-|---|---|---|
-| What it is | A sandbox with fake money | Real transactions |
-| API secret key prefix | `sk_test_...` | `sk_live_...` |
-| Publishable key prefix | `pk_test_...` (not used by this game) | `pk_live_...` (not used) |
-| Webhook signing secret prefix | `whsec_...` | `whsec_...` (same prefix, different value) |
-| Prices | `price_...` IDs created while toggled to Test | Separate `price_...` IDs created in Live |
-| Bank activation | Not required | Required (account activation checklist) |
-| Where the toggle is | Dashboard top-right | Dashboard top-right |
+## Prerequisites
 
-**You will spend all development time in Test mode.** Make sure the toggle
-reads "Test mode" (it usually starts there) whenever you create keys, prices,
-or webhook endpoints for development. Anything created in test mode is
-invisible in live mode and vice versa.
+Before you start, make sure you have:
 
-> **Never commit live keys.** The `.env` file is git-ignored, but double-check
-> with `git status` before every commit. A live `sk_live_...` key in source
-> code gives anyone who clones the repo the ability to charge real cards on
-> your Stripe account. If a live key is ever committed, roll it immediately:
-> Dashboard → Developers → API keys → Roll.
+- [ ] **Node.js installed** (version 24 or newer). Check by opening a terminal
+      and running: `node --version`
+- [ ] **The game repository** on your computer
+- [ ] **The game server starts and runs.** Try `node server.js` and make sure
+      it loads without crashing.
+- [ ] **A web browser** (Chrome, Firefox, Edge, etc.) to test the game.
 
-### 1.3 Get your API keys
+---
 
-1. In the Dashboard, open **Developers → API keys**
-   (direct link: `https://dashboard.stripe.com/test/apikeys`)
-2. You will see:
-   - **Publishable key** (`pk_test_...`) — for browsers. **We do not use it**;
-     the game only talks to Stripe from the server.
-   - **Secret key** (`sk_test_...`) — this is the one the game needs.
-     Click **Reveal test key** (or "Reveal" on the row) and copy it.
-3. Keep it secret: anyone with the secret key can create charges in your
-   account. Never commit it to git (`.env` is already git-ignored), never post
-   it in chat, never paste it into logs. If it leaks: **Developers → API keys ?
-   Roll** the key to invalidate it.
+## Step 1: Create a Stripe Account
 
-### 1.4 Put the key in the game's `.env`
+1. Open your web browser and go to: **https://dashboard.stripe.com/register**
+2. Enter your email address, full name, country, and create a password.
+3. Click **Create account**.
+4. Check your email for a confirmation message from Stripe and click the link
+   in it to verify your email.
+5. Log in to your Stripe Dashboard at **https://dashboard.stripe.com**
 
-The game's configuration lives in `.env` in the project root
-(`c:\Users\codyr\DiscordBots\Empire.2\.env`). A Stripe section has been added
-there. Fill in the secret key:
+> You do **not** need to add a bank account yet. Bank details are only required
+> for **Live Mode** (receiving real money). Test Mode works immediately
+> without a bank.
+
+---
+
+## Step 2: Make Sure You Are in Test Mode
+
+Stripe has two completely separate worlds: **Test Mode** and **Live Mode**.
+They do not share anything. Nothing created in Test Mode appears in Live Mode,
+and vice versa.
+
+1. In the Stripe Dashboard, look at the **top-right corner**.
+2. You will see a toggle labeled **Test mode** or **Live mode**.
+3. Make sure it is set to **Test mode**. If it says "Live mode", click it to
+   switch to Test Mode.
+
+> **Always create your keys, prices, and webhooks while in Test Mode** during
+> development. You will switch to Live Mode only when you are ready to accept
+> real money.
+
+---
+
+## Step 3: Get Your Stripe Secret Key
+
+The game server talks to Stripe using a secret key. This key is like a
+password — **never share it with anyone**, and never put it in a public place
+(like GitHub, Discord, or email).
+
+1. In the Stripe Dashboard, click **Developers** in the left sidebar, then
+   click **API keys**.
+   - Direct link: **https://dashboard.stripe.com/test/apikeys**
+2. You will see two keys:
+   - **Publishable key** (starts with `pk_test_`) — The game does **not** use
+     this. Ignore it.
+   - **Secret key** (starts with `sk_test_`) — This is the one you need.
+3. Click **Reveal test key** (or the eye icon) to see the full secret key.
+4. Copy the entire key (it starts with `sk_test_` and is quite long).
+
+---
+
+## Step 4: Add Your Secret Key to the Game's `.env` File
+
+The game reads its settings from a file called `.env` in the project root
+folder. Open it in a text editor (Notepad, VS Code, etc.).
+
+1. Look for this section (it should already be there):
 
 ```env
 # -- Stripe (Market/Elite/Tokens payments) -------------------------
-STRIPE_SECRET_KEY=sk_test_PASTE_YOUR_TEST_SECRET_KEY_HERE
+STRIPE_SECRET_KEY=sk_test_51UkQzlC2J4MyUXLQKsTeQVhyozI5RwcxBzwbjNmmJhlFKdVUSEppUZoASQy27qp0JfNmol88iGqFdKQJlLEcwneW00mjfaC0Pf
+# Webhook signing secret — added later (Step 6e)
+STRIPE_WEBHOOK_SECRET=
+# Prices created by: node scripts/stripe-setup.js (Step 5)
+STRIPE_PRICE_BRONZE=
+STRIPE_PRICE_SILVER=
+STRIPE_PRICE_GOLD=
+STRIPE_PRICE_TOK1=
+STRIPE_PRICE_TOK2=
+STRIPE_PRICE_TOK3=
+STRIPE_PRICE_TOK4=
+STRIPE_PRICE_TOK8=
+STRIPE_PRICE_TOK12=
+STRIPE_PRICE_TOK16=
+STRIPE_PRICE_TOK20=
+# Custom icon storage for Elite uploads (default if blank: saves/uploads)
+MARKET_UPLOAD_DIR=saves/uploads
 ```
 
-Everything else in the Stripe block stays blank until later steps fill it.
+2. The `STRIPE_SECRET_KEY` is already filled in with a test key. **Do not
+   change it** unless you want to use your own Stripe account instead of the
+   one already configured.
+3. Leave everything else blank for now. You will fill in the price IDs and
+   webhook secret in later steps.
+4. Save the `.env` file.
+
+> The `.env` file is git-ignored (it won't be uploaded to GitHub), but still
+> treat your secret key like a password. Never email it, never paste it in
+> Discord, never commit it to version control.
 
 ---
 
-## 2. What you have now / what comes next
+## Step 5: Create Stripe Products and Prices
 
-After section 1 you have: a Stripe account, test mode active, and your secret
-key in `.env`. The remaining pieces — **prices**, **webhook**, and
-**return URL** — are created by the steps below, but they require the
-implementation (the market routes and `scripts/stripe-setup.js`) to exist first:
+The game needs Stripe "prices" for:
 
-| Piece | Created by | When |
-|---|---|---|
-| 11 product prices | `node scripts/stripe-setup.js` (section 4) | after implementation |
-| Webhook endpoint + signing secret | Dashboard (section 5) | after implementation |
-| Test card purchases | you (section 6) | to verify the flow |
-| Live keys, live prices, prod webhook | you (section 10) | when deploying |
+- **3 subscription tiers**: Bronze ($5/month), Silver ($10/month), Gold ($20/month)
+- **8 token bundles**: 1, 2, 3, 4, 8, 12, 16, 20 tokens
 
-While waiting on implementation, you can pre-read sections 2–3 (key types and
-the full `.env` variable list) so you know what each slot is for.
+The game comes with a script that creates all of these in your Stripe account
+automatically.
 
----
+1. Make sure Test Mode is still on in the Stripe Dashboard (top-right corner).
+2. Open a terminal/command prompt in the project folder
+   (`C:\Users\codyr\Code\BrowserGames\Empire.2`).
+3. Run this command:
 
-## 3. `.env` Reference — All Stripe Variables
+```powershell
+node scripts/stripe-setup.js
+```
 
-| Variable | What it is | Where it comes from |
-|---|---|---|
-| `STRIPE_SECRET_KEY` | API secret key | Dashboard → Developers → API keys |
-| `STRIPE_WEBHOOK_SECRET` | Webhook signing secret (`whsec_...`) | Dashboard → Developers → Webhooks → endpoint → Signing secret (section 5.3) |
-| `STRIPE_PRICE_BRONZE` | $5/mo subscription price ID | `scripts/stripe-setup.js` output |
-| `STRIPE_PRICE_SILVER` | $10/mo subscription price ID | same |
-| `STRIPE_PRICE_GOLD` | $20/mo subscription price ID | same |
-| `STRIPE_PRICE_TOK1..TOK20` | 8 one-time bundle price IDs | same |
-| `MARKET_UPLOAD_DIR` | Icon upload folder (default `saves/uploads`) | you (optional) |
+4. The script will connect to Stripe, create the products and prices, and then
+   print a block of text that looks like this:
 
-Full example block (do not fill prices by hand — the script writes them):
-
-```env
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-STRIPE_PRICE_BRONZE=price_...
-STRIPE_PRICE_SILVER=price_...
-STRIPE_PRICE_GOLD=price_...
+```
+========================================
+Add these lines to your .env file:
+========================================
+STRIPE_PRICE_BRONZE=price_123abc...
+STRIPE_PRICE_SILVER=price_456def...
+STRIPE_PRICE_GOLD=price_789ghi...
 STRIPE_PRICE_TOK1=price_...
 STRIPE_PRICE_TOK2=price_...
 STRIPE_PRICE_TOK3=price_...
@@ -128,255 +171,271 @@ STRIPE_PRICE_TOK8=price_...
 STRIPE_PRICE_TOK12=price_...
 STRIPE_PRICE_TOK16=price_...
 STRIPE_PRICE_TOK20=price_...
-MARKET_UPLOAD_DIR=saves/uploads
+========================================
 ```
 
-If any required key is missing or empty, the market system **refuses** the
-affected payment flow and logs which key is missing (never the value). The
-server still starts; only payments are disabled.
+5. **Copy the entire block** (from `STRIPE_PRICE_BRONZE=` through
+   `STRIPE_PRICE_TOK20=`).
+6. Open your `.env` file again and paste those lines, replacing the empty
+   values. It should look like:
 
----
-## 4. Creating Products & Prices — `scripts/stripe-setup.js`
+```env
+STRIPE_PRICE_BRONZE=price_123abc...
+STRIPE_PRICE_SILVER=price_456def...
+STRIPE_PRICE_GOLD=price_789ghi...
+STRIPE_PRICE_TOK1=price_...
+STRIPE_PRICE_TOK2=price_...
+STRIPE_PRICE_TOK3=price_...
+STRIPE_PRICE_TOK4=price_...
+STRIPE_PRICE_TOK8=price_...
+STRIPE_PRICE_TOK12=price_...
+STRIPE_PRICE_TOK16=price_...
+STRIPE_PRICE_TOK20=price_...
+```
 
-The repository ships a CLI that creates every product and price in your
-Stripe account and prints a ready-to-paste `.env` block. It creates:
+7. Save the `.env` file.
 
-- 3 recurring monthly subscription prices: Bronze $5, Silver $10, Gold $20
-- 8 one-time token bundle prices: TOK1 $5, TOK2 $10, TOK3 $15, TOK4 $20,
-  TOK8 $40, TOK12 $60, TOK16 $80, TOK20 $100
-
-**Steps:**
-
-1. Confirm test mode is on (dashboard top-right) and `STRIPE_SECRET_KEY` is
-   set in `.env` (section 1.4).
-2. From the project root, run:
-   ```powershell
-   node scripts/stripe-setup.js
-   ```
-3. The script creates the products/prices via the Stripe API, then prints:
-   ```
-   STRIPE_PRICE_BRONZE=price_abc123...
-   STRIPE_PRICE_SILVER=price_def456...
-   STRIPE_PRICE_GOLD=price_ghi789...
-   STRIPE_PRICE_TOK1=price_...
-   STRIPE_PRICE_TOK2=price_...
-   STRIPE_PRICE_TOK3=price_...
-   STRIPE_PRICE_TOK4=price_...
-   STRIPE_PRICE_TOK8=price_...
-   STRIPE_PRICE_TOK12=price_...
-   STRIPE_PRICE_TOK16=price_...
-   STRIPE_PRICE_TOK20=price_...
-   ```
-4. Copy that entire block into `.env`, replacing the empty values.
-5. Re-run the script after switching to **live mode** later to create the live
-   equivalents (section 10).
-
-You can verify the prices in the Dashboard: **Product catalog** (test mode).
-
----
-## 5. Webhooks
-
-The grant of Elite days, tokens, keys, and chests happens **only** via
-webhooks — never in the checkout request itself. This makes grants
-trustworthy: the game only reacts to events Stripe cryptographically signs.
-
-### 5.1 The endpoint
-
-The game exposes `POST /api/payments/webhook` on the main server (port 3000).
-It is mounted with a raw-body parser (`express.raw({ type: 'application/json' })`)
-**before** session middleware, because Stripe webhooks carry no game session —
-authentication is the signature.
-
-### 5.2 Required events
-
-When you create the endpoint in the Stripe Dashboard, select **exactly these
-events**:
-
-| Event | What the game does |
-|---|---|
-| `checkout.session.completed` | Completes a first purchase (bundle or first subscription month) |
-| `customer.subscription.created` | Records the active subscription + tier |
-| `customer.subscription.deleted` | Marks subscription cancelled; Elite stays until paid-for expiry |
-| `invoice.paid` | Renewal month: +30 days Elite, tier tokens, Gold streak keys/chests |
-| `invoice.payment_failed` | Renewal payment failed (Stripe retries up to 3×, then lapse) |
-| `charge.refunded` | Reverses the associated grant (full/proportional) |
-
-### 5.3 Getting the signing secret
-
-1. Dashboard → **Developers → Webhooks → Add endpoint**
-2. URL: your public HTTPS URL + `/api/payments/webhook` (see ngrok below for
-   local; e.g. `https://a1b2c3d4.ngrok-free.app/api/payments/webhook`)
-3. Select the events from the table above
-4. After creating, click the endpoint → **Signing secret → Reveal** → copy the
-   `whsec_...` value
-5. Put it in `.env`:
-   ```env
-   STRIPE_WEBHOOK_SECRET=whsec_XXXXXXXXXXXXXXXX
-   ```
-
-### 5.4 Local testing with ngrok
-
-Stripe cannot reach `http://localhost:3000`, so tunnel it:
-
-1. Install ngrok: https://ngrok.com/download (free account, one static domain)
-2. Forward the game's port (from the project root, in a second terminal):
-   ```powershell
-   ngrok http 3000
-   ```
-3. ngrok prints a public URL, e.g. `https://a1b2c3d4.ngrok-free.app`
-4. Register the webhook endpoint in Stripe as
-   `https://a1b2c3d4.ngrok-free.app/api/payments/webhook` (section 5.3)
-5. Keep ngrok running while you test. If you restart ngrok with a new URL,
-   update the endpoint in the dashboard (or use a reserved static domain).
-
-**Testing webhooks without paying:** Dashboard → Developers → Webhooks → your
-endpoint → **Send test webhook** — pick any of the events above to fire a
-signed example event at your local server.
-
-### 5.5 Signature verification & idempotency (what the server does)
-
-- `stripe-webhooks.js` recomputes `HMAC-SHA256(secret, "{t}.{rawBody}")` and
-  timing-safe compares against the `v1` signature in the
-  `Stripe-Signature` header. Invalid → rejected, logged (reason only), no
-  state change.
-- Every Stripe event ID is recorded in `saves/db/market.json` **before** the
-  grant is applied (write-before-ack). Duplicate deliveries are acknowledged
-  with the original result and never double-granted.
-- The endpoint always responds within 10 seconds.
+> You can verify the prices were created by going to the Stripe Dashboard →
+> **Product catalog** (make sure Test Mode is on).
 
 ---
 
-## 6. Test Cards
+## Step 6: Set Up Webhooks
 
-Use these in the Stripe Checkout page while in **test mode** (any future
-expiry date, any CVC, any ZIP):
+Webhooks are how Stripe tells your game server "a payment happened." Without
+webhooks, a player could pay Stripe but never receive their tokens or Elite
+status in the game.
 
-| Card number | Behavior |
-|---|---|
-| `4242 4242 4242 4242` | Succeeds |
-| `4000 0000 0000 0002` | Declined (card_declined) |
-| `4000 0025 0000 3155` | Requires 3D Secure authentication |
+Because your game runs on your own computer (`http://localhost:3000`), Stripe
+cannot reach it directly. You need a tool called **ngrok** to create a public
+tunnel that forwards Stripe's webhooks to your local server.
 
-Full list: https://docs.stripe.com/testing
+### 6a. Install ngrok
 
-Subscription failure simulation: use `4000 0000 0000 0341` (attaches
-successfully, then fails on the next renewal invoice) to test the retry/lapse
-path.
+1. Go to **https://ngrok.com/download** and download ngrok for Windows.
+2. Create a free account at ngrok.com if prompted.
+3. Install ngrok and make sure the `ngrok` command works in your terminal
+   (type `ngrok version` to check).
 
----
+### 6b. Start the Game Server
 
-## 7. Subscription Lifecycle — What the Game Handles
+1. In your project folder, start the game server:
 
-| Moment | Stripe event | Game effect |
-|---|---|---|
-| Player subscribes | `checkout.session.completed` | First month granted: Elite +30 days, tier tokens, Gold month-1 keys/chests |
-| Subscription live | `customer.subscription.created` | Tier + subscription recorded on account |
-| Monthly renewal | `invoice.paid` | Another +30 days (additive), Silver/Gold tokens, Gold streak month N grants min(N, 24) of each key1-4 and chest1-4 (24 of each once capped) |
-| Payment fails | `invoice.payment_failed` | No grant; Stripe retries up to 3× |
-| Retries exhausted | (subscription lapses / `customer.subscription.deleted`) | Subscription cancelled; Elite remains active until the last paid-for expiry; player notified with expiry date |
-| Player cancels | `customer.subscription.deleted` | No state removed; Elite runs to expiry, then 7-day visible grace, then reverts |
-| Refund | `charge.refunded` | Grant reversal (section 8) |
+```powershell
+node server.js
+```
 
-Rules the server enforces regardless of event order:
-- Elite time from **any** source is **additive** (renewal while active extends
-  expiry; token-redemption stacks on subscription time).
-- Cancelling never shortens paid-for time.
-- Gold streak resets if > 31 days pass between Gold invoices.
-- Every grant is idempotent per Stripe event ID / invoice ID.
+2. Make sure the server starts without errors and says it is running on port
+   3000.
+3. Keep this terminal window open — the server must keep running.
 
----
+### 6c. Start ngrok
 
-## 8. Failure & Refund Handling
+1. Open a **second** terminal window (do not close the first one).
+2. Run this command:
 
-### 8.1 Purchase-time failure
-Card declined in checkout → no grant, no counters move, the failed transaction
-is logged in `saves/db/market.json`, the player sees a failure notice on
-return to the Market tab. No automatic retry by the game (player retries
-manually).
+```powershell
+ngrok http 3000
+```
 
-### 8.2 Webhook delivery failure
-Stripe retries webhook delivery automatically (up to ~3 days). The game's
-event-ID log makes these safe: replays are detected and skipped. If webhooks
-were down long enough to matter, cross-check the Stripe Dashboard's
-**Developers → Webhooks → endpoint → delivery attempts**; unprocessed
-successful payments can be settled with the manual grant procedure (section 9).
+3. ngrok will print a public URL, something like:
+   `https://a1b2c3d4.ngrok-free.app`
+4. Keep this terminal window open too.
 
-### 8.3 Subscription lapse
-Renewal charge fails → Stripe retries (up to 3 per its schedule) → on final
-failure the subscription cancels. Elite stays until expiry. The Gold streak
-will have reset by the time they return (31-day rule).
+### 6d. Register the Webhook Endpoint in Stripe
 
-### 8.4 Refunds
-Issue refunds in the Dashboard: **Payments → select the charge → Refund**
-(full or partial amount).
+1. In the Stripe Dashboard, go to **Developers → Webhooks** (left sidebar).
+2. Click **Add endpoint** (or **+ Add endpoint**).
+3. In the **Endpoint URL** field, enter:
 
-- **Full refund:** tokens are removed up to the current balance; granted
-  Elite days are removed (prorated to the remaining time); anything that
-  cannot be clawed back (e.g. tokens already spent) is recorded as a shortfall
-  and the account shows a negative token balance until repurchased.
-- **Partial refund:** the proportional share of the granted tokens is
-  reversed.
-- All reversals land in `saves/db/market.json` with the Stripe event ID.
-- `lifetimeSpendUsd` decreases by the refunded amount.
+```
+https://a1b2c3d4.ngrok-free.app/api/payments/webhook
+```
 
----
+Replace `a1b2c3d4.ngrok-free.app` with the **actual URL ngrok gave you**.
 
-## 9. Manual Token / Elite Grant (Admin Procedure)
+4. Under **Select events to send**, choose **exactly these events**:
+   - [x] `checkout.session.completed`
+   - [x] `customer.subscription.created`
+   - [x] `customer.subscription.deleted`
+   - [x] `invoice.paid`
+   - [x] `invoice.payment_failed`
+   - [x] `charge.refunded`
 
-For support cases, comping, or settling a missed webhook.
+5. Click **Add endpoint**.
 
-**Via the Admin tab (in-game):**
-1. Sign in with an account in `ADMIN_EMAILS` (.env) → open **Admin** ?
-   **Market** section.
-2. Fill the grant form:
-   - **Target account**: username or account ID of the player
-   - **Grant type**: `tokens` or `eliteDays`
-   - **Amount**: tokens 1–1,000,000 · Elite days 1–3,650
-3. Submit. The grant applies within 5 seconds and is logged (admin ID,
-   target ID, type, amount, UTC timestamp) in `saves/db/market.json`.
+### 6e. Get the Webhook Signing Secret
 
-**Verify:** the target player's Market tab shows the new token balance / days
-remaining; the purchase log (Admin → Market → Purchase log) shows the manual
-grant entry.
+1. After creating the endpoint, click on it in the list to open its details
+   page.
+2. Click **Signing secret** → **Reveal**.
+3. Copy the value (it starts with `whsec_`).
+4. Open your `.env` file and paste it:
+
+```env
+STRIPE_WEBHOOK_SECRET=whsec_XXXXXXXXXXXXXXXX
+```
+
+5. Save the `.env` file.
+6. **Restart the game server** (stop it with Ctrl+C, then run
+   `node server.js` again) so it picks up the new `.env` values.
 
 ---
 
-## 10. Go-Live Checklist
+## Step 7: Test with Stripe Test Cards
 
-Do these in order, on the machine that runs the production server:
+Stripe provides special fake card numbers that always work in Test Mode. Use
+these to verify your game's payment flow without spending real money.
 
-- [ ] **Stripe account activated for live mode** (bank details, business info)
-- [ ] Switch the Stripe Dashboard to **Live mode**
-- [ ] Run `node scripts/stripe-setup.js` with the live secret key → creates
-      live prices; paste the printed `STRIPE_PRICE_*` values into `.env`
-- [ ] Replace `STRIPE_SECRET_KEY` with the live key (`sk_live_...`)
-- [ ] Deploy with a real domain + HTTPS (Stripe requires HTTPS for live webhooks)
-- [ ] Create the **production** webhook endpoint
-      `https://yourdomain.com/api/payments/webhook` with the events from
-      section 5.2 → put its `whsec_...` into `STRIPE_WEBHOOK_SECRET`
-- [ ] Confirm `.env` is not committed (`git status` shows it ignored) and
-      contains **no** `sk_test_`/test price IDs left over
-- [ ] Verify end-to-end with a **real card and a small amount** (e.g. TOK1
-      $5): subscribe → webhook fires → Elite/tokens granted → cancel ?
-      Elite persists to expiry. Refund the test charge, confirm reversal.
-- [ ] Monitor the first days: Dashboard → Developers → Webhooks (delivery
-      errors), server logs for `market` lines, `saves/db/market.json` entries.
+| Card number | What happens | Use it to test |
+|-------------|--------------|----------------|
+| `4242 4242 4242 4242` | Payment succeeds | A normal successful purchase |
+| `4000 0000 0000 0002` | Card is declined | What happens when a payment fails |
+| `4000 0025 0000 3155` | Requires 3D Secure | A payment that needs extra authentication |
+
+For all test cards, use **any future expiration date** (e.g., 12/30), **any**
+3-digit CVC, and **any** ZIP code.
+
+### 7a. Buy a Token Bundle
+
+1. Open your web browser and go to **http://localhost:3000**
+2. Log in or create an account.
+3. Click the **Market** tab in the bottom navigation (the diamond 💎 icon).
+4. Click the **Tokens** sub-tab.
+5. Click **Buy** on any bundle (e.g., "4 Tokens ($20)").
+6. A Stripe Checkout page opens in a new browser tab.
+7. Enter test card `4242 4242 4242 4242`, any future expiry, any CVC.
+8. Complete the purchase.
+9. You should be redirected back to the game's Market tab.
+10. Your token balance should have increased.
+
+### 7b. Subscribe to Elite
+
+1. In the Market tab, click the **Subscriptions** sub-tab.
+2. Click **Subscribe** on Bronze ($5/month), Silver ($10/month), or Gold
+   ($20/month).
+3. Complete the checkout with test card `4242 4242 4242 4242`.
+4. Your Elite status should activate. Check the **Overview** sub-tab — it
+   should show your tier and days remaining.
+
+### 7c. Test a Declined Card
+
+1. Try to buy something with card `4000 0000 0000 0002`.
+2. Stripe will decline the payment.
+3. The game should show an error message and **not** grant any tokens or
+   Elite status.
 
 ---
 
-## 11. Troubleshooting
+## Step 8: Sandbox Testing Checklist
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| Market tab shows "payments unavailable" | Missing/empty `STRIPE_PRICE_*` or `STRIPE_SECRET_KEY` in `.env` | Server log names the missing key — fill it, restart server |
-| Purchase completes, nothing granted | Webhook not reaching the game | ngrok down / wrong endpoint URL / wrong events selected — see 5.4; check Dashboard delivery attempts; settle via manual grant (§9) |
-| Webhook 400 "invalid signature" | `STRIPE_WEBHOOK_SECRET` wrong, or body parsed before verification | Re-copy the signing secret from the endpoint page; ensure the endpoint uses the same mode (test/live) as the key |
-| Grant applied twice | (Should not happen) — event-ID log in `saves/db/market.json` is the source of truth | Inspect the log, correct the account via manual grant adjustment, and file a bug |
-| Test card works, live card fails | Live prices not set / live webhook missing | Redo section 10 steps |
-| `invoice.paid` arrives but no Gold keys | Gold streak reset (>31-day gap) or invoice belongs to Silver/Bronze | Check `goldStreakMonths` / `lastGoldInvoiceAt` on the account (Admin → Market) |
-| Icons fail to upload | File > 5 MB, non-PNG/JPG/GIF, or account not Elite-active | Resize/re-encode; confirm Elite status in Market tab |
+Use this checklist to make sure everything is wired up correctly before you
+consider the payment system ready:
 
-**Where state lives:** account monetary state on the account record
-(`saves/db/accounts.json`), the audit/event log in `saves/db/market.json`,
-uploaded icons under `saves/uploads/<accountId>/` (git-ignored). Back up the
-whole `saves/` directory regularly — it is the complete financial record.
+```
+[ ] Server starts without errors
+[ ] Market tab appears for all players (including new accounts)
+[ ] .env has STRIPE_SECRET_KEY filled in
+[ ] .env has all 11 STRIPE_PRICE_* variables filled in
+[ ] .env has STRIPE_WEBHOOK_SECRET filled in
+[ ] ngrok is running and forwarding port 3000
+[ ] Stripe webhook endpoint is registered with all 6 required events
+[ ] Buying a token bundle grants the correct number of tokens
+[ ] Buying a bundle with free tokens (e.g., tok4 = 4 + 1 free) grants the bonus
+[ ] Subscribing to Bronze grants 30 days Elite
+[ ] Subscribing to Silver grants 30 days Elite + 2 tokens
+[ ] Subscribing to Gold grants 30 days Elite + 6 tokens + keys/chests
+[ ] Declined card (4000 0000 0000 0002) shows an error and grants nothing
+[ ] Token spend actions deduct exactly 1 token and apply the effect
+[ ] Market status API returns correct data (GET /api/market/status)
+[ ] Webhook endpoint receives events (check Stripe Dashboard → Webhooks →
+    delivery attempts)
+[ ] Duplicate webhook delivery does not double-grant (idempotency)
+[ ] lifetimeSpendUsd is visible to the account owner but NOT to other players
+[ ] Admin can grant tokens and Elite days via /api/admin/market/grant
+[ ] Uploaded icons are rejected if larger than 5 MB or not PNG/JPG/GIF
+[ ] Non-Elite players cannot edit cosmetics (controls are disabled)
+```
+
+---
+
+## Step 9: What Each Part Does (Plain English)
+
+| File or Route | What It Does |
+|---------------|--------------|
+| `.env` | Stores your Stripe secret key, webhook secret, and price IDs. Never share this file. |
+| `scripts/stripe-setup.js` | Creates Stripe products and prices, then prints the IDs to copy into `.env`. |
+| `POST /api/market/checkout` | Creates a Stripe Checkout session when a player clicks Buy or Subscribe. |
+| `POST /api/payments/webhook` | Receives notifications from Stripe when a payment succeeds, fails, or is refunded. Verifies the signature so only real Stripe webhooks are accepted. |
+| `GET /api/market/status` | Returns the player's token balance, Elite status, days remaining, and lifetime spend. |
+| `GET /api/market/return` | The page Stripe redirects to after checkout. The game refreshes state here. |
+| `POST /api/market/cancel-sub` | Cancels the active subscription. Elite stays active until the paid-for expiry. |
+| `POST /api/market/cosmetics` | Saves Elite cosmetic preferences (name font, colors, icons, theme). Only works when Elite is active. |
+| `POST /api/market/upload` | Uploads custom military unit icons, ruler image, or flag (max 5 MB, PNG/JPG/GIF). Elite only. |
+| `POST /api/admin/market/grant` | Admin tool to manually grant tokens or Elite days to any player. |
+| `GET /api/admin/market/log` | Admin view of all payment transactions (audit log). |
+| `GET /api/admin/market/accounts` | Admin table showing all players' token balances, Elite tiers, and lifetime spend. |
+| `saves/db/market.json` | The audit database — every purchase, grant, spend, and refund is logged here. |
+| `saves/uploads/` | Folder where uploaded Elite icons are stored. |
+
+---
+
+## Step 10: Troubleshooting
+
+| Problem | Likely Cause | Fix |
+|---------|-------------|-----|
+| "payments unavailable" or checkout fails | Missing/empty `STRIPE_PRICE_*` or `STRIPE_SECRET_KEY` in `.env` | Fill in all values, restart the server |
+| Purchase completes but nothing granted | Webhook not reaching the game | Check ngrok is running, check the webhook URL in Stripe Dashboard, check Stripe Dashboard → Webhooks → delivery attempts for errors |
+| Webhook "invalid signature" | Wrong `STRIPE_WEBHOOK_SECRET` | Re-copy the signing secret from the Stripe webhook endpoint page, restart the server |
+| Test card works but live card fails | Using test prices in live mode (or vice versa) | Make sure you're in Test Mode and using test price IDs |
+| Gold subscription doesn't give keys/chests | Gold streak reset (>31-day gap) or invoice is Silver/Bronze | Check the Admin → Market page for `goldStreakMonths` and `lastGoldInvoiceAt` |
+| Icons fail to upload | File > 5 MB, wrong format, or not Elite-active | Use a smaller PNG/JPG/GIF file, confirm Elite status in Market tab |
+| Server won't start after editing `.env` | Syntax error in `.env` | Make sure there are no spaces around the `=` sign, no quotes needed |
+
+---
+
+## Step 11: Going Live (Real Money)
+
+When you are ready to accept real money:
+
+1. Activate your Stripe account for Live Mode (add bank details and business
+   info in the Stripe Dashboard).
+2. Switch the Stripe Dashboard to **Live mode** (top-right toggle).
+3. Run `node scripts/stripe-setup.js` again to create live prices. Paste the
+   new `STRIPE_PRICE_*` values into `.env`.
+4. Replace `STRIPE_SECRET_KEY` with the live key (`sk_live_...`).
+5. Deploy your game with a real domain and HTTPS (Stripe requires HTTPS for
+   live webhooks).
+6. Create a **production** webhook endpoint at
+   `https://yourdomain.com/api/payments/webhook` with the same 6 events. Put
+   its `whsec_...` into `STRIPE_WEBHOOK_SECRET`.
+7. Verify `.env` is not committed to git (`git status` should show it as
+   ignored).
+8. Test end-to-end with a real card and a small amount (e.g., $5 for 1
+   token).
+9. Refund the test charge and confirm the reversal works.
+
+---
+
+## Where State Lives
+
+- **Account monetary data** (tokens, Elite status, lifetime spend, etc.):
+  `saves/db/accounts.json`
+- **Payment audit log** (every purchase, grant, refund):
+  `saves/db/market.json`
+- **Uploaded Elite icons**: `saves/uploads/<accountId>/`
+- Back up the entire `saves/` folder regularly — it is your complete
+  financial record.
+
+---
+
+## If Something Is Broken
+
+If you followed all the steps and something still doesn't work:
+
+1. Check the server terminal for error messages.
+2. Check the browser's developer console (F12 → Console tab) for frontend
+   errors.
+3. Check the Stripe Dashboard → Developers → Webhooks → your endpoint →
+   delivery attempts to see if Stripe is successfully sending webhooks.
+4. Verify all `.env` values are present and there are no typos.

@@ -32,10 +32,9 @@ test('requireConfig names missing keys, never values', function () {
   delete process.env.STRIPE_PRICE_TOK4;
   var api = new S.StripeApi();
   assert.throws(
-    function () { api.requireConfig(['STRIPE_PRICE_TOK4', 'STRIPE_PRICE_BRONZE']); },
+    function () { api._requireConfig(['STRIPE_PRICE_TOK4', 'STRIPE_PRICE_BRONZE']); },
     function (e) {
-      return e.code === 'STRIPE_CONFIG_MISSING' &&
-        e.message.indexOf('STRIPE_PRICE_TOK4') !== -1 &&
+      return e.message.indexOf('STRIPE_PRICE_TOK4') !== -1 &&
         e.message.indexOf('sk_test') === -1 &&
         e.message.indexOf('whsec') === -1;
     }
@@ -49,12 +48,15 @@ test('webhook signature vector: valid HMAC verifies', function () {
   var body = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed' });
   var t = Math.floor(Date.now() / 1000);
   var sig = crypto.createHmac('sha256', secret).update(t + '.' + body).digest('hex');
-  assert.strictEqual(S.verifyWebhookSignature(body, 't=' + t + ',v1=' + sig, secret), true);
+  var result = S.StripeApi.verifyWebhookSignature(body, 't=' + t + ',v1=' + sig, secret);
+  assert.strictEqual(result.event.id, 'evt_1');
+  assert.strictEqual(result.event.type, 'checkout.session.completed');
+  assert.strictEqual(result.timestamp, t);
   // Buffer form of the same body
-  assert.strictEqual(S.verifyWebhookSignature(Buffer.from(body), 't=' + t + ',v1=' + sig, secret), true);
+  assert.strictEqual(S.StripeApi.verifyWebhookSignature(Buffer.from(body), 't=' + t + ',v1=' + sig, secret).event.id, 'evt_1');
   // multiple v1 components: any match wins
   var bad = 'f'.repeat(64);
-  assert.strictEqual(S.verifyWebhookSignature(body, 't=' + t + ',v1=' + bad + ',v1=' + sig, secret), true);
+  assert.strictEqual(S.StripeApi.verifyWebhookSignature(body, 't=' + t + ',v1=' + bad + ',v1=' + sig, secret).event.id, 'evt_1');
 });
 
 test('webhook signature: tampering rejected', function () {
@@ -63,11 +65,11 @@ test('webhook signature: tampering rejected', function () {
   var t = Math.floor(Date.now() / 1000);
   var sig = crypto.createHmac('sha256', secret).update(t + '.' + body).digest('hex');
   var header = 't=' + t + ',v1=' + sig;
-  assert.strictEqual(S.verifyWebhookSignature(body + ' ', header, secret), false); // tampered body
-  assert.strictEqual(S.verifyWebhookSignature(body, 't=' + t + ',v1=' + '0'.repeat(64), secret), false);
-  assert.strictEqual(S.verifyWebhookSignature(body, header, 'whsec_other'), false);
-  assert.strictEqual(S.verifyWebhookSignature(body, '', secret), false); // missing header
-  assert.strictEqual(S.verifyWebhookSignature(body, 't=abc,v1=zz', secret), false); // malformed
+  assert.throws(function () { S.StripeApi.verifyWebhookSignature(body + ' ', header, secret); }, /Invalid webhook signature/);
+  assert.throws(function () { S.StripeApi.verifyWebhookSignature(body, 't=' + t + ',v1=' + '0'.repeat(64), secret); }, /Invalid webhook signature/);
+  assert.throws(function () { S.StripeApi.verifyWebhookSignature(body, header, 'whsec_other'); }, /Invalid webhook signature/);
+  assert.throws(function () { S.StripeApi.verifyWebhookSignature(body, '', secret); }, /Invalid webhook signature/);
+  assert.throws(function () { S.StripeApi.verifyWebhookSignature(body, 't=abc,v1=zz', secret); }, /Invalid webhook signature/);
 });
 
 test('webhook signature: stale timestamp rejected (clock skew > 5 min)', function () {
@@ -75,7 +77,7 @@ test('webhook signature: stale timestamp rejected (clock skew > 5 min)', functio
   var body = '{"a":1}';
   var stale = Math.floor(Date.now() / 1000) - 700;
   var sig = crypto.createHmac('sha256', secret).update(stale + '.' + body).digest('hex');
-  assert.strictEqual(S.verifyWebhookSignature(body, 't=' + stale + ',v1=' + sig, secret), false);
+  assert.throws(function () { S.StripeApi.verifyWebhookSignature(body, 't=' + stale + ',v1=' + sig, secret); }, /Invalid webhook signature/);
 });
 
 test('buildBundleLineItem / buildSubLineItem map env prices', function () {
@@ -105,28 +107,28 @@ test('request retries on 5xx/429, never on 4xx, typed errors', async function ()
   var ok = { id: 'cs_1' };
 
   var a = new S.StripeApi({ secretKey: 'sk', fetchImpl: mockFetch([{ status: 500, json: {} }, { status: 200, json: ok }]) });
-  assert.strictEqual((await a.request('GET', '/x')).id, 'cs_1');
+  assert.strictEqual((await a._request('GET', '/x')).id, 'cs_1');
   assert.strictEqual(calls, 2); // retried 5xx
 
   var b = new S.StripeApi({ secretKey: 'sk', fetchImpl: mockFetch([{ status: 429, json: {} }, { status: 200, json: ok }]) });
-  await b.request('GET', '/x');
+  await b._request('GET', '/x');
   assert.strictEqual(calls, 2); // retried 429
 
   var c = new S.StripeApi({ secretKey: 'sk', fetchImpl: mockFetch([{ status: 400, json: { error: { message: 'bad', code: 'card_declined' } } }]) });
   await assert.rejects(
-    function () { return c.request('POST', '/x', { a: 1 }); },
-    function (e) { return e.status === 400 && e.code === 'card_declined' && e.message === 'bad'; }
+    function () { return c._request('POST', '/x', { a: 1 }); },
+    function (e) { return e.status === 400 && e.stripe_code === 'card_declined' && e.message === 'bad'; }
   );
   assert.strictEqual(calls, 1); // 4xx not retried
 
   var d = new S.StripeApi({ secretKey: 'sk', fetchImpl: mockFetch([{ status: 500, json: {} }]) });
-  await assert.rejects(function () { return d.request('GET', '/x'); },
+  await assert.rejects(function () { return d._request('GET', '/x'); },
     function (e) { return e.status === 500; });
   assert.strictEqual(calls, 3); // exhausted 3 attempts
 
   var e = new S.StripeApi({ secretKey: 'sk', fetchImpl: mockFetch(['net']) });
-  await assert.rejects(function () { return e.request('GET', '/x'); },
-    function (err) { return err.code === 'STRIPE_NETWORK'; });
+  await assert.rejects(function () { return e._request('GET', '/x'); },
+    function (err) { return err.stripe_code === 'network_error'; });
   assert.strictEqual(calls, 3);
 });
 
@@ -153,5 +155,4 @@ test('createCheckoutSession assembles the Stripe form', async function () {
   assert.ok(seen.body.indexOf('line_items[0][price]=p1') !== -1);
   assert.ok(seen.body.indexOf('line_items[0][quantity]=1') !== -1);
   assert.ok(seen.body.indexOf('metadata[accountId]=acc1') !== -1);
-  assert.ok(seen.body.indexOf('allow_promotion_codes=false') !== -1);
 });

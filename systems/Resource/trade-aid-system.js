@@ -20,17 +20,23 @@
  */
 
 var _global = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
-var SLOT_COUNT = 5;
 var FALLOFF_DAYS = 3;
 var FALLOFF_MS = FALLOFF_DAYS * 24 * 60 * 60 * 1000;
 
-// Aid limits
+// Aid limits (base, scaled by Assistance skill)
 var AID_MAX_PER_STAGE = 1000;
 var AID_MAX_TOTAL_RESOURCES = 5000;
-var AID_MAX_CURRENCY = 25_000_000;
+var AID_MAX_CURRENCY = 10_000_000;
 
-// Trade limits - none on resources or currency per user request
-var TRADE_MAX_CURRENCY = null;
+// Trade limits (base, scaled by Assistance skill)
+var TRADE_MAX_PER_RESOURCE = 1000;
+var TRADE_MAX_TOTAL_RESOURCES = 5000;
+var TRADE_MAX_CURRENCY = 10_000_000;
+
+// Base slot counts (base 1 each, +1 per Envoys skill level)
+var BASE_TRADE_SLOTS = 1;
+var BASE_AID_SLOTS = 1;
+
 var MINERALS = ['steel', 'bronze', 'lead', 'aluminum', 'copper', 'uranium', 'gasoline'];
 var STAGES = ['raw', 'stage1', 'stage2', 'stage3', 'manufactured'];
 var FLAT_RESOURCES = ['food', 'water'];
@@ -72,24 +78,26 @@ class TradeAidSystem {
         return `ta_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     }
 
-    _countActiveSlots(nationId) {
+    _countActiveSlots(nationId, type) {
 var nationSlots = this.slots[nationId];
         if (!nationSlots) return 0;
 var count = 0;
         for (const slot of Object.values(nationSlots)) {
-            if (slot.status === 'pending' || slot.status === 'countered' || slot.status === 'accepted' || slot.status === 'returning') {
+            if ((slot.slotType || 'trade') === type &&
+                (slot.status === 'pending' || slot.status === 'countered' || slot.status === 'accepted' || slot.status === 'returning')) {
                 count++;
             }
         }
         return count;
     }
 
-    _getFreeSlot(nationId) {
+    _getFreeSlot(nationId, type) {
 var nationSlots = this.slots[nationId];
         if (!nationSlots) return null;
 var now = Date.now();
         for (const [slotId, slot] of Object.entries(nationSlots)) {
-            if (slot.status === 'completed' || slot.status === 'falling_off' || slot.status === 'rejected' || slot.status === 'returning') {
+            if ((slot.slotType || 'trade') === type &&
+                (slot.status === 'completed' || slot.status === 'falling_off' || slot.status === 'rejected' || slot.status === 'returning')) {
                 if (slot.falloffAt && now >= slot.falloffAt) {
                     delete nationSlots[slotId];
                     return slotId;
@@ -99,14 +107,16 @@ var now = Date.now();
         return null;
     }
 
-    _allocateSlot(nationId) {
+    _allocateSlot(nationId, type = 'trade', envoysLevel = 0) {
 var nationSlots = this._ensureNationSlots(nationId);
-var freeSlot = this._getFreeSlot(nationId);
+var freeSlot = this._getFreeSlot(nationId, type);
         if (freeSlot) return freeSlot;
-var activeCount = this._countActiveSlots(nationId);
-        if (activeCount >= SLOT_COUNT) return null;
+var activeCount = this._countActiveSlots(nationId, type);
+// Base 1 slot + Envoys skill level (max 10 → 11 slots)
+var maxSlots = BASE_TRADE_SLOTS + Math.floor(envoysLevel);
+        if (activeCount >= maxSlots) return null;
 var slotId = this._generateSlotId();
-        nationSlots[slotId] = { id: slotId };
+        nationSlots[slotId] = { id: slotId, slotType: type };
         return slotId;
     }
 
@@ -117,11 +127,17 @@ var slotId = this._generateSlotId();
     /**
      * Validate resource amounts for aid.
      * resources: { [resourceKey]: { [stage]: number } } or { [flatKey]: number }
+     * envoysLevel: Envoys skill level (for slot counts - handled elsewhere)
+     * assistanceLevel: Assistance skill level (for cap multiplier)
      * Returns { valid, reasons }
      */
-    _validateAidResources(resources) {
+    _validateAidResources(resources, assistanceLevel = 0) {
 var reasons = [];
 var totalUnits = 0;
+// Assistance: +50% per level on caps (max 500% at level 10 = 6x base)
+var assistMult = 1 + (assistanceLevel * 0.5);
+var maxPerStage = Math.floor(AID_MAX_PER_STAGE * assistMult);
+var maxTotal = Math.floor(AID_MAX_TOTAL_RESOURCES * assistMult);
 
         for (const [key, value] of Object.entries(resources)) {
             if (key === 'money') continue;
@@ -137,8 +153,8 @@ var isMineral = MINERALS.includes(key);
                         reasons.push(`Invalid amount for ${key}-${stage}`);
                         continue;
                     }
-                    if (amount > AID_MAX_PER_STAGE) {
-                        reasons.push(`${key}-${stage}: max ${AID_MAX_PER_STAGE} units per stage`);
+                    if (amount > maxPerStage) {
+                        reasons.push(`${key}-${stage}: max ${maxPerStage} units per stage`);
                     }
                     totalUnits += amount;
                 }
@@ -149,8 +165,8 @@ var amount = typeof value === 'number' ? value : (value.amount || 0);
                     reasons.push(`Invalid amount for ${key}`);
                     continue;
                 }
-                if (amount > AID_MAX_PER_STAGE) {
-                    reasons.push(`${key}: max ${AID_MAX_PER_STAGE} units`);
+                if (amount > maxPerStage) {
+                    reasons.push(`${key}: max ${maxPerStage} units`);
                 }
                 totalUnits += amount;
             } else {
@@ -158,8 +174,8 @@ var amount = typeof value === 'number' ? value : (value.amount || 0);
             }
         }
 
-        if (totalUnits > AID_MAX_TOTAL_RESOURCES) {
-            reasons.push(`Total resources: max ${AID_MAX_TOTAL_RESOURCES} units (requested ${totalUnits})`);
+        if (totalUnits > maxTotal) {
+            reasons.push(`Total resources: max ${maxTotal} units (requested ${totalUnits})`);
         }
 
         return { valid: reasons.length === 0, reasons, totalUnits };
@@ -168,12 +184,17 @@ var amount = typeof value === 'number' ? value : (value.amount || 0);
     /**
      * Validate resource amounts for trade.
      * resources: { [resourceKey]: { [stage]: number } } or { [flatKey]: number }
+     * assistanceLevel: Assistance skill level (for cap multiplier)
      * Returns { valid, reasons }
      */
-    _validateTradeResources(resources) {
+    _validateTradeResources(resources, assistanceLevel = 0) {
 var reasons = [];
 var typeTotals = {}; // resource type -> total across stages
 var grandTotal = 0;
+// Assistance: +50% per level on caps (max 500% at level 10 = 6x base)
+var assistMult = 1 + (assistanceLevel * 0.5);
+var maxPerResource = Math.floor(TRADE_MAX_PER_RESOURCE * assistMult);
+var maxTotal = Math.floor(TRADE_MAX_TOTAL_RESOURCES * assistMult);
 
         for (const [key, value] of Object.entries(resources)) {
             if (key === 'money' || key === 'relics') continue;
@@ -193,6 +214,9 @@ var typeTotal = 0;
                     grandTotal += amount;
                 }
                 typeTotals[key] = typeTotal;
+                if (typeTotal > maxPerResource) {
+                    reasons.push(`${key}: max ${maxPerResource} units per type (requested ${typeTotal})`);
+                }
             } else if (FLAT_RESOURCES.includes(key)) {
 var amount = typeof value === 'number' ? value : (value.amount || 0);
                 if (!Number.isInteger(amount) || amount < 0) {
@@ -201,9 +225,16 @@ var amount = typeof value === 'number' ? value : (value.amount || 0);
                 }
                 typeTotals[key] = amount;
                 grandTotal += amount;
+                if (amount > maxPerResource) {
+                    reasons.push(`${key}: max ${maxPerResource} units`);
+                }
             } else {
                 reasons.push(`Unknown resource '${key}'`);
             }
+        }
+
+        if (grandTotal > maxTotal) {
+            reasons.push(`Total resources: max ${maxTotal} units (requested ${grandTotal})`);
         }
 
         // Relics: separate category, { [relicId]: 1 }
@@ -373,9 +404,11 @@ var held = (nation.relics || []).find(r => r.relicId === relicId);
      * @param {string} fromNationId - Sender nation ID
      * @param {string} toNationId - Receiver nation ID
      * @param {object} sending - { money: number, resources: { ... } }
+     * @param {number} envoysLevel - Envoys skill level (for slot counts)
+     * @param {number} assistanceLevel - Assistance skill level (for caps)
      * @returns {object} { success, slotId, error }
      */
-    proposeAid(world, fromNationId, toNationId, sending) {
+    proposeAid(world, fromNationId, toNationId, sending, envoysLevel = 0, assistanceLevel = 0) {
 var fromNation = world.nation(fromNationId)?.nation;
 var toNation = world.nation(toNationId)?.nation;
         if (!fromNation || !toNation) {
@@ -385,10 +418,11 @@ var toNation = world.nation(toNationId)?.nation;
             return { success: false, error: 'Cannot send aid to yourself' };
         }
 
-        // Check slot availability
-var slotId = this._allocateSlot(fromNationId);
+        // Check slot availability (Envoys skill adds +1 aid slot per level)
+var slotId = this._allocateSlot(fromNationId, 'aid', envoysLevel);
         if (!slotId) {
-            return { success: false, error: `All ${SLOT_COUNT} aid/trade slots are occupied` };
+var maxAidSlots = BASE_AID_SLOTS + Math.floor(envoysLevel);
+            return { success: false, error: `All ${maxAidSlots} aid slots are occupied` };
         }
 
         // Validate currency
@@ -396,13 +430,16 @@ var money = Number(sending.money) || 0;
         if (money < 0) {
             return { success: false, error: 'Invalid currency amount' };
         }
-        if (money > AID_MAX_CURRENCY) {
-            return { success: false, error: `Max $${AID_MAX_CURRENCY.toLocaleString()} currency per aid` };
+// Assistance: +50% per level on currency cap (base 10M → 50M at level 10)
+var assistMult = 1 + (assistanceLevel * 0.5);
+var maxCurrency = Math.floor(AID_MAX_CURRENCY * assistMult);
+        if (money > maxCurrency) {
+            return { success: false, error: `Max $${maxCurrency.toLocaleString()} currency per aid` };
         }
 
         // Validate resources
 var resources = sending.resources || {};
-var resValidation = this._validateAidResources(resources);
+var resValidation = this._validateAidResources(resources, assistanceLevel);
         if (!resValidation.valid) {
             return { success: false, error: resValidation.reasons.join('; ') };
         }
@@ -595,9 +632,11 @@ var amount = typeof value === 'number' ? value : (value.amount || 0);
      * @param {string} toNationId - Receiver nation ID
      * @param {object} sending - { money: number, resources: { ... } } what sender gives
      * @param {object} receiving - { money: number, resources: { ... } } what sender wants
+     * @param {number} envoysLevel - Envoys skill level (for slot counts)
+     * @param {number} assistanceLevel - Assistance skill level (for caps)
      * @returns {object} { success, slotId, error }
      */
-    proposeTrade(world, fromNationId, toNationId, sending, receiving) {
+    proposeTrade(world, fromNationId, toNationId, sending, receiving, envoysLevel = 0, assistanceLevel = 0) {
 var fromNation = world.nation(fromNationId)?.nation;
 var toNation = world.nation(toNationId)?.nation;
         if (!fromNation || !toNation) {
@@ -607,15 +646,16 @@ var toNation = world.nation(toNationId)?.nation;
             return { success: false, error: 'Cannot trade with yourself' };
         }
 
-        // Check slot availability
-var slotId = this._allocateSlot(fromNationId);
+        // Check slot availability (Envoys skill adds +1 trade slot per level)
+var slotId = this._allocateSlot(fromNationId, 'trade', envoysLevel);
         if (!slotId) {
-            return { success: false, error: `All ${SLOT_COUNT} aid/trade slots are occupied` };
+var maxTradeSlots = BASE_TRADE_SLOTS + Math.floor(envoysLevel);
+            return { success: false, error: `All ${maxTradeSlots} trade slots are occupied` };
         }
 
         // Validate sending resources
 var sendRes = sending.resources || {};
-var sendValidation = this._validateTradeResources(sendRes);
+var sendValidation = this._validateTradeResources(sendRes, assistanceLevel);
         if (!sendValidation.valid) {
             return { success: false, error: `Sending: ${sendValidation.reasons.join('; ')}` };
         }

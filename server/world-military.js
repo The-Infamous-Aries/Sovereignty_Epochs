@@ -295,7 +295,7 @@ class MilitaryManager {
       if (r.combat.rollCriticalHit(r.player))
         damage +=
           r.combat.calculateCriticalDamage(damage, r.player) +
-          n.researchModifiers.criticalDamage;
+          n.researchModifiers.critical;
       damage *=
         n.motionModifiers.military *
         (n.militaryMaintenanceDeficit ? 0.5 : 1) *

@@ -179,9 +179,6 @@ function ensure(w) {
             tableTurner: false,
             damageLeader: false,
             scavenger: false,
-            fullReserves: false,
-            intuitionReady: false,
-            fullReservesAttacksRemaining: 0
           }
         });
       } else {
@@ -191,9 +188,6 @@ function ensure(w) {
             tableTurner: false,
             damageLeader: false,
             scavenger: false,
-            fullReserves: false,
-            intuitionReady: false,
-            fullReservesAttacksRemaining: 0
           };
         }
         if (s.roundDamage === undefined) s.roundDamage = 0;
@@ -700,29 +694,38 @@ class WarManager {
       let damage = sentUnitConventionalDamage(d.units, attackSkill, morale, multipliers);
 
       // Existing crit roll applies on top of the sent-unit damage
-      if (r.combat.rollCriticalHit(r.player))
+      let critApplied = false;
+      if (r.combat.rollCriticalHit(r.player)) {
+        critApplied = true;
         damage +=
           r.combat.calculateCriticalDamage(damage, r.player) +
-          (n.researchModifiers?.criticalDamage || 0);
+          (n.researchModifiers?.critical || 0);
+      }
 
       // 5.2 — Counter-mode pre-roll: reduce conventional damage before defense rolls.
       // Missiles/nukes in d.units do NOT contribute to attackerWeight and bypass counter.
       damage = resolveCounterMode(w, opponents, damage, d.units);
 
-      // Per-defender defense roll (primary target, mirrors legacy conventional)
+      // Per-defender defense roll with parry tennis (replaces legacy processDefense)
       r.combat.getNationById = (id) => world.nation(id).nation;
       r.combat.getPlayerByNationId = (id) => world.nation(id).player;
-      const defense = r.combat.processDefense(
-        t.id,
-        Math.floor(
-          (damage * (t.motionModifiers.damageTaken || 1)) /
-            (t.motionModifiers.defense *
-              (1 + (t.researchModifiers?.defense || 0) / 100)),
-        ),
-        { participantStats: new Map() },
+      const damageBeforeCounter = damage;
+      const incomingDamage = Math.floor(
+        (damage * (t.motionModifiers.damageTaken || 1)) /
+          (t.motionModifiers.defense *
+            (1 + (t.researchModifiers?.defense || 0) / 100)),
       );
-      damage = defense.damage;
-      w.damage[t.id] += defense.counterDamage;
+      const tennisResult = r.combat.executeParryTennis(n.id, t.id, incomingDamage, w);
+      damage = tennisResult.damageToDefender;
+      w.damage[t.id] += tennisResult.damageToAttacker;
+      const counterModeEngaged = damageBeforeCounter !== damage || (tennisResult.damageToAttacker || 0) > 0;
+      const parryCount = tennisResult.parryCount || 0;
+
+      // Local missile/nuke interception counters for battleResult
+      let missilesBlocked = 0;
+      let missilesHit = 0;
+      let nukesBlocked = 0;
+      let nukesHit = 0;
 
       // Equipment durability + loot (mirror legacy conventional behaviour)
       world.equipmentSystem.applyWarActionDurabilityLoss(n, false);
@@ -757,6 +760,7 @@ class WarManager {
         const intercepted = Math.random() < interceptionChance;
         if (intercepted) {
           n.statistics.missileMisses = (n.statistics.missileMisses || 0) + 1;
+          missilesBlocked++;
           // Track defensive missile blocks for each defender
           for (const defenderId of opponents) {
             const defRule = world.nation(defenderId);
@@ -781,6 +785,7 @@ class WarManager {
             }
           }
           n.statistics.missileHits = (n.statistics.missileHits || 0) + 1;
+          missilesHit++;
           w.damage[n.id] += missileDmg;
           totalDamage += missileDmg;
         }
@@ -793,6 +798,7 @@ class WarManager {
         const intercepted = Math.random() < (interceptionChance * 0.7);
         if (intercepted) {
           n.statistics.nukeMisses = (n.statistics.nukeMisses || 0) + 1;
+          nukesBlocked++;
           // Track defensive nuke blocks for each defender
           for (const defenderId of opponents) {
             const defRule = world.nation(defenderId);
@@ -816,10 +822,43 @@ class WarManager {
             }
           }
           n.statistics.nukeHits = (n.statistics.nukeHits || 0) + 1;
+          nukesHit++;
           w.damage[n.id] += nukeDmg;
           totalDamage += nukeDmg;
         }
       }
+
+      // Build battleResult for client-side canvas animation
+      const battleResult = {
+        actorId: n.id,
+        targetId: t.id,
+        unitsSent: { ...d.units },
+        damageDealt: totalDamage,
+        damageReceived: tennisResult.damageToAttacker || 0,
+        parried: parryCount > 0,
+        parryCount,
+        counterModeEngaged,
+        unitsSurviving: {
+          attacker: {
+            soldiers: n.militaryUnits?.soldiers || 0,
+            tanks: n.militaryUnits?.tanks || 0,
+            aircraft: n.militaryUnits?.aircraft || 0,
+            ships: n.militaryUnits?.ships || 0,
+          },
+          defender: {
+            soldiers: t.militaryUnits?.soldiers || 0,
+            tanks: t.militaryUnits?.tanks || 0,
+            aircraft: t.militaryUnits?.aircraft || 0,
+            ships: t.militaryUnits?.ships || 0,
+          },
+        },
+        missiles: { sent: d.units.missiles || 0, blocked: missilesBlocked, hits: missilesHit },
+        nukes: { sent: d.units.nukes || 0, blocked: nukesBlocked, hits: nukesHit },
+        spies: { sent: 0, caught: 0, success: false, damage: 0 },
+        criticalHit: critApplied,
+        at: now,
+      };
+      w.lastBattleResult = battleResult;
 
       // 4.8 — Extended battle log entry
       w.log.push({ actor: n.id, target: targetId, type: 'conventional', units: d.units, damage: totalDamage, infraDamage: infraDmg, at: now });
