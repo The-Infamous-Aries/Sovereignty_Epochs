@@ -15,7 +15,45 @@ const WrestlerSystem = require("../../systems/Sports/wrestler-system");
 const script = new vm.Script(
   fs.readFileSync(path.join(__dirname, "../../entities/Team.js"), "utf8") +
     "\n" +
+  // ── Name pools (must load before team-player-system.js) ──
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/config.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-anglo-american.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-african-american.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-french-quebecois.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-hispanic-latino.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-brazilian.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-nordic.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-finnish.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-east-slavic.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-west-south-slavic.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-germanic-dutch.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-italian.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-west-african.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-east-asian.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-polynesian.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-mena.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/pools/pool-south-asian.js"), "utf8") +
+    "\n" +
+  // ── Core sports systems ──
   fs.readFileSync(path.join(__dirname, "../../systems/Sports/team-player-system.js"), "utf8") +
+    "\n" +
+  fs.readFileSync(path.join(__dirname, "../../assets/data/Sports/names.js"), "utf8") +
     "\n" +
   fs.readFileSync(path.join(__dirname, "../../systems/Sports/draft-system.js"), "utf8") +
     "\n" +

@@ -327,7 +327,8 @@ class World {
       this.persistErrorCount++;
       persistLogger.error(`initial flush failed rev=${this.state.revision}: ${e.message}`);
     }
-    this.advance(now());
+    // Do not catch up on missed ticks at startup; resume from current time.
+    // this.advance(now());
   }
   restore(state, options = {}) {
     check(state.version === 1, "Unsupported world save version");
@@ -1089,9 +1090,11 @@ class World {
       : !!n.projects.broadcasting;
   }
   nextDeadline() {
+    const last = this.state.lastProcessed || this.state.startedAt;
+    const nextUtcHour = Math.floor(last / HOUR) * HOUR + HOUR;
     let next = Math.min(
       rankings.deadline(this),
-      this.state.startedAt + (this.state.day + 1) * HOUR,
+      nextUtcHour,
       this.state.election.status === "scheduled"
         ? this.state.election.opensAt
         : this.state.election.endsAt,
@@ -1129,7 +1132,7 @@ class World {
         if (!this.state.lastNotificationCleanup || now - this.state.lastNotificationCleanup > 24 * 60 * 60 * 1000) {
           this.state.lastNotificationCleanup = now;
           if (this.notificationService) {
-            this.notificationService.cleanupOldRead().catch(e => console.error('Notification cleanup failed:', e.message));
+            this.notificationService.cleanup().catch(e => console.error('Notification cleanup failed:', e.message));
           }
         }
         while (this.nextDeadline() <= now) {
@@ -1476,7 +1479,8 @@ class World {
             }
             w.endsAt = at + 4 * HOUR;
           }
-          if (this.state.startedAt + (this.state.day + 1) * HOUR <= at) {
+          const atDate = new Date(at);
+          if (atDate.getUTCHours() === 0) {
             this.state.day++;
             // A day turn mutates every nation's state (money, population,
             // upkeep, production, etc.). Mark every nation dirty so the

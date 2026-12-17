@@ -285,7 +285,7 @@ const nations = [...world.rules.values()].map((other) => {
       revision: world.state.revision,
       serverTime: world.clock(),
       day: world.state.day,
-      nextTurnAt: world.state.startedAt + (world.state.day + 1) * HOUR,
+      nextTurnAt: world.nextDeadline(),
       worldName: world.state.worldName,
       latestRelic: (() => {
         // Use lastSpawnedRelicId from the system, which persists even after relics expire
