@@ -8,12 +8,12 @@
 
 // 6 Currency types (canonical config, mirrored in economy-system.js)
 var CURRENCIES = {
-  epoch:   { key: 'epoch',   name: 'Epoch',   abbrev: 'EPC', symbol: '⏳', baseRate: 100 },
-  imperium: { key: 'imperium', name: 'Imperium', abbrev: 'IMP', symbol: '⚜', baseRate: 100 },
-  accord: { key: 'accord', name: 'Accord', abbrev: 'ACC', symbol: '🤝', baseRate: 100 },
-  tally: { key: 'tally', name: 'Tally', abbrev: 'TLY', symbol: '📝', baseRate: 100 },
-  aegis: { key: 'aegis', name: 'Aegis', abbrev: 'AGS', symbol: '🛡️', baseRate: 100 },
-  demesne: { key: 'demesne', name: 'Demesne', abbrev: 'DEM', symbol: '🏰', baseRate: 100 },
+  epoch:   { key: 'epoch',   name: 'Epoch',   abbrev: 'EPC', symbol: '⏳', baseRate: 100_000 },
+  imperium: { key: 'imperium', name: 'Imperium', abbrev: 'IMP', symbol: '⚜', baseRate: 100_000 },
+  accord: { key: 'accord', name: 'Accord', abbrev: 'ACC', symbol: '🤝', baseRate: 100_000 },
+  tally: { key: 'tally', name: 'Tally', abbrev: 'TLY', symbol: '📝', baseRate: 100_000 },
+  aegis: { key: 'aegis', name: 'Aegis', abbrev: 'AGS', symbol: '🛡️', baseRate: 100_000 },
+  demesne: { key: 'demesne', name: 'Demesne', abbrev: 'DEM', symbol: '🏰', baseRate: 100_000 },
 };
 
 // Thresholds for interest compounding

@@ -37,8 +37,8 @@
 const test   = require('node:test');
 const assert = require('node:assert');
 
-const { CurrencyManager, CURRENCIES } = require('../server/world-currency.js');
-const { World } = require('../server/world.js');
+const { CurrencyManager, CURRENCIES } = require('../server/world/world-currency.js');
+const { World } = require('../server/world/world.js');
 
 // ─── Deterministic PRNG (repo convention) ────────────────────────────────────
 

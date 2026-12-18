@@ -22,6 +22,7 @@
 var _global = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {});
 var FALLOFF_DAYS = 3;
 var FALLOFF_MS = FALLOFF_DAYS * 24 * 60 * 60 * 1000;
+var SLOT_COUNT = 5;
 
 // Aid limits (base, scaled by Assistance skill)
 var AID_MAX_PER_STAGE = 1000;

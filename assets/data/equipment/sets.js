@@ -10,6 +10,10 @@
  * Protective set names:
  *   1=Obsidian Responder, 2=Acidic Quarantine, 3=Caution Suit, 4=Bloodline Containment
  *
+ * Weight Armor set names:
+ *   heavy_1, heavy_3, medium_1, medium_3, light_1, light_3
+ *   (5 pieces each: Head/Body/Arms/Legs/Feet; no weapon tie-ins yet)
+ *
  * Set bonus activation:
  *   1 item: individual stats only
  *   2 items: +5% of combined slot stat
@@ -119,36 +123,116 @@ var SET_DEFS = {
       resourceBonus: { resources: ['gasoline', 'lead'], split: true } },
   },
 
-  // ── Gun set tie-ins (tier → tied Clothing/Armor/Protective sets) ──────
+  // ── Weight Armor sets (3 weight classes × 2 set numbers, 5 pieces: Head/Body/Arms/Legs/Feet) ────
+  // heavy_1, heavy_3, medium_1, medium_3, light_1, light_3
+  // No weapon tie-ins yet (added later). No cross-armor-set bonuses.
+  weightArmor: {
+    'heavy_1': { 
+      name: 'Coalition Cuirass', 
+      slots: { head: 'parry', body: 'critical', arms: 'defense', legs: 'attack', feet: 'aim' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15,
+      statBonus: ['loyalty'],
+      flatBonus: true,
+    },
+    'heavy_3': { 
+      name: 'Aegis of Aid', 
+      slots: { head: 'parry', body: 'critical', arms: 'defense', legs: 'attack', feet: 'aim' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15,
+      statBonus: ['assistance'],
+      flatBonus: true,
+    },
+    'medium_1': { 
+      name: "Penny-Pincher's Plate", 
+      slots: { head: 'attack', body: 'defense', arms: 'aim', legs: 'parry', feet: 'critical' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15,
+      statBonus: ['frugality'],
+      flatBonus: true,
+    },
+    'medium_3': { 
+      name: 'Caravan Cuirass', 
+      slots: { head: 'attack', body: 'defense', arms: 'aim', legs: 'parry', feet: 'critical' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15,
+      statBonus: ['envoys'],
+      flatBonus: true,
+    },
+    'light_1': { 
+      name: "Playmaker's Padding", 
+      slots: { head: 'aim', body: 'attack', arms: 'critical', legs: 'defense', feet: 'parry' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15,
+      statBonus: ['coach', 'promoter'],
+      flatBonus: true,
+    },
+    'light_3': { 
+      name: "High-Roller's Hide", 
+      slots: { head: 'aim', body: 'attack', arms: 'critical', legs: 'defense', feet: 'parry' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15,
+      statBonus: ['profligacy'],
+      flatBonus: true,
+    },
+  },
+
+  // ── Outfit sets (sets 03-10, 4 pieces: Head/Body/Arms/Feet; no Legs) ────
+  // Head: helmet_{set} or mask_{set}
+  // Body: armor_{set} or jacket_{set} or vest_{set}
+  // Hands: glove_{set}
+  // Boots: boot_{set}
+  // Sets 03-06 piece stats (rarity-scaled via bonusPct):
+  // helmet=Aim, mask=Critical, vest=Attack, jacket=Discipline,
+  // glove=Frugality, boot=Loyalty
+  // Sets 07-10 piece stats (rarity-scaled via bonusPct):
+  // helmet=Parry, mask=Critical, armor=Defense, jacket=Taxation,
+  // glove=Production, boot=Stewardship
+  outfit: {
+    '03': { name: 'Duct-Tape Drifter', 
+      pieceStats: { head_helmet: 'aim', head_mask: 'critical', body_vest: 'attack', body_jacket: 'discipline', arms_glove: 'frugality', feet_boot: 'loyalty' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'frugality' },
+    '04': { name: 'Soot-Stained Strider', 
+      pieceStats: { head_helmet: 'aim', head_mask: 'critical', body_vest: 'attack', body_jacket: 'discipline', arms_glove: 'frugality', feet_boot: 'loyalty' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'defense' },
+    '05': { name: 'Riveted Road-Warrior', 
+      pieceStats: { head_helmet: 'aim', head_mask: 'critical', body_vest: 'attack', body_jacket: 'discipline', arms_glove: 'frugality', feet_boot: 'loyalty' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'parry' },
+    '06': { name: 'Olive-Drab Operator', 
+      pieceStats: { head_helmet: 'aim', head_mask: 'critical', body_vest: 'attack', body_jacket: 'discipline', arms_glove: 'frugality', feet_boot: 'loyalty' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'critical' },
+    '07': { name: 'Quilted Quartermaster', 
+      pieceStats: { head_helmet: 'parry', head_mask: 'critical', body_armor: 'defense', body_jacket: 'taxation', arms_glove: 'production', feet_boot: 'stewardship' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'discipline' },
+    '08': { name: 'Slate-Plated Steward', 
+      pieceStats: { head_helmet: 'parry', head_mask: 'critical', body_armor: 'defense', body_jacket: 'taxation', arms_glove: 'production', feet_boot: 'stewardship' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'attack' },
+    '09': { name: 'Garrison Guardian', 
+      pieceStats: { head_helmet: 'parry', head_mask: 'critical', body_armor: 'defense', body_jacket: 'taxation', arms_glove: 'production', feet_boot: 'stewardship' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'aim' },
+    '10': { name: 'Ceramic Chancellor', 
+      pieceStats: { head_helmet: 'parry', head_mask: 'critical', body_armor: 'defense', body_jacket: 'taxation', arms_glove: 'production', feet_boot: 'stewardship' },
+      bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'critical' },
+  },
+
+  // ── Gun set tie-ins (tier → tied Clothing/Armor/Protective/Outfit sets) ──────
   // Each gun counts toward ALL tied sets for set-bonus piece counts.
   gunSets: {
-    '1': { tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    '2': { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
-    '3': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
-    '4': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'] } },
-    '5': { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'] } },
-    '6': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'] } },
+    '1': { tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'], outfit: ['07'] } },
+    '2': { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'], outfit: ['03', '05'] } },
+    '3': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'], outfit: ['03','04','05','06','07','08','09','10'] } },
+    '4': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'], outfit: ['04', '08'] } },
+    '5': { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'], outfit: ['06', '09'] } },
+    '6': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'], outfit: ['10'] } },
     '7': { tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
-    '8': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
+    '8': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'], outfit: ['03','04','05','06','07','08','09','10'] } },
   },
 
+  // ── Melee set tie-ins (tier → tied Clothing/Armor/Protective/Outfit sets) ────
   meleeSets: {
-    nature:   { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'] } },
-    scifi:    { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'] } },
-    volcanic: { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
-    crystal:  { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'] } },
-    rustyiron:{ tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    advanced: { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
-  },
-
-  // ── Melee set tie-ins (tier → tied Clothing/Armor/Protective sets) ────
-  meleeSets: {
-    nature:   { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'] } },
-    scifi:    { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'] } },
-    volcanic: { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
-    crystal:  { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'] } },
-    rustyiron:{ tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    advanced: { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
+    nature:   { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'], outfit: ['06', '09'] } },
+    scifi:    { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'], outfit: ['10'] } },
+    volcanic: { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'], outfit: ['03', '05'] } },
+    crystal:  { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'], outfit: ['04', '08'] } },
+    rustyiron:{ tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'], outfit: ['07'] } },
+    advanced: { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'], outfit: ['03','04','05','06','07','08','09','10'] } },
+    // Weight armor melee: ALL _01 sets (heavy_1, medium_1, light_1) tie to _01 weapons; ALL _03 sets (heavy_3, medium_3, light_3) tie to _03 weapons
+    weight_01: { tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight_03: { tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
   },
 };
 

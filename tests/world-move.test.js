@@ -34,7 +34,7 @@ const test   = require('node:test');
 const assert = require('node:assert/strict');
 
 // MoveSystem is implemented in server/world-move.js (task 5.2).
-const { MoveSystem } = require('../server/world-move.js');
+const { MoveSystem } = require('../server/world/world-move.js');
 
 // ─── Deterministic PRNG (mulberry32 — repo convention) ────────────────────────
 

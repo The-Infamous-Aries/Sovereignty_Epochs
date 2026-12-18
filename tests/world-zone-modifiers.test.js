@@ -23,7 +23,7 @@
 const test   = require('node:test');
 const assert = require('node:assert/strict');
 
-const { applyZoneModifiers } = require('../server/world-zone-modifiers.js');
+const { applyZoneModifiers } = require('../server/world/world-zone-modifiers.js');
 
 // ─── Deterministic PRNG (mulberry32 — repo convention) ────────────────────────
 

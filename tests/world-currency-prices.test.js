@@ -4,7 +4,7 @@
  * Tests for Task 8.2 (world-bank-fix spec): currency-reactive World Bank price factor.
  *
  * Design contract (Property 14):
- *   currencyFactor = Math.max(0.5, Math.min(2.0, 100 / world.getCurrencyRate(n.currency || 'aurel')))
+ *   currencyFactor = Math.max(0.5, Math.min(2.0, 100 / world.getCurrencyRate(n.currency || 'epoch')))
  *   factored buyPrice  = baseBuyPrice  * currencyFactor
  *   factored sellPrice = baseSellPrice * currencyFactor
  *   cost               = Math.floor(factored buyPrice  * amount)
@@ -17,8 +17,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { World }        = require('../server/world.js');
-const { TradeManager } = require('../server/world-trade.js');
+const { World }        = require('../server/world/world.js');
+const { TradeManager } = require('../server/world/world-trade.js');
 
 // ─── Oracle ───────────────────────────────────────────────────────────────────
 
@@ -50,7 +50,7 @@ function expectedSellProceeds(factor, baseSellPrice, amount) {
  */
 function makeWorld({ currencyRates = {}, baseBuyPrice = 110, baseSellPrice = 90, basePretax = 100, taxRate = 0.10 } = {}) {
   const rates = Object.assign(
-    { aurel: 100, velt: 100, krona: 100, drachma: 100, sovereign: 100, talon: 100 },
+    { epoch: 100, imperium: 100, accord: 100, tally: 100, aegis: 100, demesne: 100 },
     currencyRates,
   );
 
@@ -101,7 +101,7 @@ function makeWorld({ currencyRates = {}, baseBuyPrice = 110, baseSellPrice = 90,
   w.payMulti           = World.prototype.payMulti.bind(w);
   w.creditMulti        = World.prototype.creditMulti.bind(w);
 
-  // Legacy aurel-only helpers (worldBankBuy still uses these for the funds check).
+  // Legacy epoch-only helpers (worldBankBuy still uses these for the funds check).
   w.affordability = function (n, cost) {
     const reasons = [];
     if (cost.money !== undefined && n.money + 1e-9 < cost.money) {
@@ -116,7 +116,7 @@ function makeWorld({ currencyRates = {}, baseBuyPrice = 110, baseSellPrice = 90,
   return w;
 }
 
-function makeNation({ currency = 'aurel', money = 999_999_999, resources = {} } = {}) {
+function makeNation({ currency = 'epoch', money = 999_999_999, resources = {} } = {}) {
   return { id: 'test-nation', currency, money, currencyBalances: {}, resources };
 }
 
@@ -133,56 +133,56 @@ function mulberry32(seed) {
   };
 }
 
-// ─── Unit Test 1: Strong-currency nation pays LESS (krona rate 200 vs aurel 100) ──
+// ─── Unit Test 1: Strong-currency nation pays LESS (accord rate 200 vs epoch 100) ──
 
-test('unit 1: krona nation (rate 200) pays half the aurel base cost', () => {
+test('unit 1: accord nation (rate 200) pays half the epoch base cost', () => {
   const BASE_BUY = 110;
   const AMOUNT   = 1;
 
-  const world = makeWorld({ currencyRates: { krona: 200_000 }, baseBuyPrice: BASE_BUY, baseSellPrice: 90, basePretax: 100 });
-  const n = makeNation({ currency: 'krona', money: 999_999 });
+  const world = makeWorld({ currencyRates: { accord: 200_000 }, baseBuyPrice: BASE_BUY, baseSellPrice: 90, basePretax: 100 });
+  const n = makeNation({ currency: 'accord', money: 999_999 });
   const r = { nation: n };
   const mgr = new TradeManager(world);
 
-  // factor(krona, rate=200_000) = clamp(100_000/200_000, 0.5, 2.0) = 0.5
+  // factor(accord, rate=200_000) = clamp(100_000/200_000, 0.5, 2.0) = 0.5
   const factor = expectedFactor(world.getCurrencyRate(n.currency));
-  assert.strictEqual(factor, 0.5, 'krona factor should be 0.5 at rate 200_000');
+  assert.strictEqual(factor, 0.5, 'accord factor should be 0.5 at rate 200_000');
 
   const expectedCost = expectedBuyCost(factor, BASE_BUY, AMOUNT); // 55
-  assert.strictEqual(expectedCost, 55, 'expected cost for krona nation is 55');
+  assert.strictEqual(expectedCost, 55, 'expected cost for accord nation is 55');
 
   const moneyBefore = n.money;
   mgr.worldBankAction(r, 'worldBankBuy', { resource: 'food', amount: AMOUNT });
   const actual = moneyBefore - n.money;
 
   assert.strictEqual(actual, expectedCost,
-    `krona nation (rate 200) should pay ${expectedCost} (factor 0.5), but handler charged ${actual}`);
+    `accord nation (rate 200) should pay ${expectedCost} (factor 0.5), but handler charged ${actual}`);
 });
 
-// ─── Unit Test 2: Weak-currency nation pays MORE (talon rate 50 → factor 2.0) ─
+// ─── Unit Test 2: Weak-currency nation pays MORE (demesne rate 50 → factor 2.0) ─
 
-test('unit 2: talon nation (rate 50) pays double the aurel base cost', () => {
+test('unit 2: demesne nation (rate 50) pays double the epoch base cost', () => {
   const BASE_BUY = 110;
   const AMOUNT   = 1;
 
-  const world = makeWorld({ currencyRates: { talon: 50_000 }, baseBuyPrice: BASE_BUY, baseSellPrice: 90, basePretax: 100 });
-  const n = makeNation({ currency: 'talon', money: 999_999 });
+  const world = makeWorld({ currencyRates: { demesne: 50_000 }, baseBuyPrice: BASE_BUY, baseSellPrice: 90, basePretax: 100 });
+  const n = makeNation({ currency: 'demesne', money: 999_999 });
   const r = { nation: n };
   const mgr = new TradeManager(world);
 
-  // factor(talon, rate=50_000) = clamp(100_000/50_000, 0.5, 2.0) = 2.0
+  // factor(demesne, rate=50_000) = clamp(100_000/50_000, 0.5, 2.0) = 2.0
   const factor = expectedFactor(world.getCurrencyRate(n.currency));
-  assert.strictEqual(factor, 2.0, 'talon factor must be 2.0 at rate 50_000');
+  assert.strictEqual(factor, 2.0, 'demesne factor must be 2.0 at rate 50_000');
 
   const expectedCost = expectedBuyCost(factor, BASE_BUY, AMOUNT); // 220
-  assert.strictEqual(expectedCost, 220, 'expected cost for talon nation is 220');
+  assert.strictEqual(expectedCost, 220, 'expected cost for demesne nation is 220');
 
   const moneyBefore = n.money;
   mgr.worldBankAction(r, 'worldBankBuy', { resource: 'food', amount: AMOUNT });
   const actual = moneyBefore - n.money;
 
   assert.strictEqual(actual, expectedCost,
-    `talon nation (rate 50) should pay ${expectedCost} (factor 2.0), but handler charged ${actual}`);
+    `demesne nation (rate 50) should pay ${expectedCost} (factor 2.0), but handler charged ${actual}`);
 });
 
 // ─── Unit Test 3: Factor clamps at 0.5 (rate 400) and 2.0 (rate 25) ──────────
@@ -194,8 +194,8 @@ test('unit 3: cost is clamped at factor 0.5 (rate 400) and factor 2.0 (rate 25)'
   // rate 25_000 → raw = 100_000/25_000 = 4.0 → clamped to 2.0 → cost = floor(100 * 2.0) = 200
   // rate 400_000 → raw = 100_000/400_000 = 0.25 → clamped to 0.5 → cost = floor(100 * 0.5) = 50
   const cases = [
-    { currency: 'talon', rate: 25_000,   expectedFact: 2.0, expectedCost: 200 },
-    { currency: 'krona', rate: 400_000,  expectedFact: 0.5, expectedCost: 50  },
+    { currency: 'demesne', rate: 25_000,   expectedFact: 2.0, expectedCost: 200 },
+    { currency: 'accord', rate: 400_000,  expectedFact: 0.5, expectedCost: 50  },
   ];
 
   for (const { currency, rate, expectedFact, expectedCost } of cases) {
@@ -223,9 +223,9 @@ test('unit 4: lottery pool delta uses factored preTaxPrice', () => {
   const TAX_RATE = 0.10;
   const AMOUNT   = 10;
 
-  // Use krona (rate 200_000, factor 0.5)
-  const world = makeWorld({ currencyRates: { krona: 200_000 }, baseBuyPrice: 110, baseSellPrice: 90, basePretax: PRETAX, taxRate: TAX_RATE });
-  const n = makeNation({ currency: 'krona', money: 999_999 });
+  // Use accord (rate 200_000, factor 0.5)
+  const world = makeWorld({ currencyRates: { accord: 200_000 }, baseBuyPrice: 110, baseSellPrice: 90, basePretax: PRETAX, taxRate: TAX_RATE });
+  const n = makeNation({ currency: 'accord', money: 999_999 });
   const r = { nation: n };
   const mgr = new TradeManager(world);
 
@@ -233,7 +233,7 @@ test('unit 4: lottery pool delta uses factored preTaxPrice', () => {
 
   // After 8.2: delta = floor(100 * 0.5 * 0.1 * 10) = floor(50) = 50
   const expectedDelta = expectedLotteryDelta(factor, PRETAX, TAX_RATE, AMOUNT);
-  assert.strictEqual(expectedDelta, 50, 'factored lottery delta for krona should be 50');
+  assert.strictEqual(expectedDelta, 50, 'factored lottery delta for accord should be 50');
 
   const poolBefore = world.state.lottery.pool;
   mgr.worldBankAction(r, 'worldBankBuy', { resource: 'food', amount: AMOUNT });
@@ -245,31 +245,31 @@ test('unit 4: lottery pool delta uses factored preTaxPrice', () => {
 
 // ─── Unit Test 5: Sell — strong currency gets fewer proceeds ──────────────────
 
-test('unit 5: krona nation (rate 200) gets half the aurel sell proceeds', () => {
+test('unit 5: accord nation (rate 200) gets half the epoch sell proceeds', () => {
   const BASE_SELL = 90;
   const AMOUNT    = 1;
 
-  const world = makeWorld({ currencyRates: { krona: 200_000 }, baseBuyPrice: 110, baseSellPrice: BASE_SELL, basePretax: 100 });
-  const n = makeNation({ currency: 'krona', money: 0, resources: { food: 10 } });
+  const world = makeWorld({ currencyRates: { accord: 200_000 }, baseBuyPrice: 110, baseSellPrice: BASE_SELL, basePretax: 100 });
+  const n = makeNation({ currency: 'accord', money: 0, resources: { food: 10 } });
   const r = { nation: n };
   const mgr = new TradeManager(world);
 
-  // factor(krona, rate=200_000) = 0.5
+  // factor(accord, rate=200_000) = 0.5
   const factor = expectedFactor(world.getCurrencyRate(n.currency));
-  assert.strictEqual(factor, 0.5, 'krona factor must be 0.5 at rate 200_000');
+  assert.strictEqual(factor, 0.5, 'accord factor must be 0.5 at rate 200_000');
 
   // After 8.2: proceeds = floor(90 * 0.5 * 1) = 45
   const expectedProceeds = expectedSellProceeds(factor, BASE_SELL, AMOUNT);
-  assert.strictEqual(expectedProceeds, 45, 'krona nation should receive 45 from selling, not 90');
+  assert.strictEqual(expectedProceeds, 45, 'accord nation should receive 45 from selling, not 90');
 
   const moneyBefore = n.money;
   const balanceBefore = World.prototype.balanceFor.call(world, n);
   mgr.worldBankAction(r, 'worldBankSell', { resource: 'food', amount: AMOUNT });
   // After 9.2: creditMulti routes proceeds to currencyBalances[primary].
-  // Measure total aurel-equivalent balance change (floor rounding may reduce by up to rate-1).
+  // Measure total epoch-equivalent balance change (floor rounding may reduce by up to rate-1).
   const balanceAfter = World.prototype.balanceFor.call(world, n);
   const actual = balanceAfter - balanceBefore;
-  const kronaRate = world.getCurrencyRate('krona');
+  const kronaRate = world.getCurrencyRate('accord');
 
   assert.ok(
     actual >= 0 && actual <= expectedProceeds,
@@ -291,7 +291,7 @@ test('property 14: currency-reactive price clamp — ≥100 iterations, seeded (
    * Validates: Requirements 9.1, 9.2
    */
   const rand = mulberry32(0x9A1_CAFE | 0);
-  const CURRENCIES = ['aurel', 'velt', 'krona', 'drachma', 'sovereign', 'talon'];
+  const CURRENCIES = ['epoch', 'imperium', 'accord', 'tally', 'aegis', 'demesne'];
 
   // First validate the oracle formula itself across the full rate range.
   for (let r = 25_000; r <= 400_000; r += 5000) {
@@ -366,7 +366,7 @@ test('property 14: currency-reactive price clamp — ≥100 iterations, seeded (
     const balanceSellBefore = World.prototype.balanceFor.call(worldSell, nSell);
     mgrSell.worldBankAction(rSell, 'worldBankSell', { resource: 'food', amount });
     // After 9.2: creditMulti routes proceeds to currencyBalances[primary].
-    // For non-aurel, floor conversion may reduce actual by up to (rate-1) aurel.
+    // For non-epoch, floor conversion may reduce actual by up to (rate-1) epoch.
     const balanceSellAfter = World.prototype.balanceFor.call(worldSell, nSell);
     const actualProceeds = balanceSellAfter - balanceSellBefore;
 

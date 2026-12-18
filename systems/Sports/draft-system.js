@@ -103,10 +103,14 @@ var board = this.draftBoards.get(sport);
 var targetCount = this.calculateTargetPlayerCount(sport);
 var playersPerDemo = Math.floor(targetCount / this.demographics.length);
 var positions = this.tps.playerPositions[sport];
+var positionList = Array.isArray(positions) ? positions
+    : sport === 'football' && positions.offense && positions.defense
+        ? [...positions.offense, ...positions.defense]
+        : [];
 
         for (const demo of this.demographics) {
             for (let i = 0; i < playersPerDemo; i++) {
-var position = positions[Math.floor(Math.random() * positions.length)];
+var position = positionList[Math.floor(Math.random() * positionList.length)];
 var player = this.tps.generatePlayer({
                     sport,
                     position,
@@ -239,10 +243,14 @@ var currentCount = board.size;
 var needed = targetCount - currentCount;
 var playersPerDemo = Math.floor(needed / this.demographics.length);
 var positions = this.tps.playerPositions[sport];
+var positionList = Array.isArray(positions) ? positions
+    : sport === 'football' && positions.offense && positions.defense
+        ? [...positions.offense, ...positions.defense]
+        : [];
 
         for (const demo of this.demographics) {
             for (let i = 0; i < playersPerDemo; i++) {
-var position = positions[Math.floor(Math.random() * positions.length)];
+var position = positionList[Math.floor(Math.random() * positionList.length)];
 var player = this.tps.generatePlayer({
                     sport,
                     position,

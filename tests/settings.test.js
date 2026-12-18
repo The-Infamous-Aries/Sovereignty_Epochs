@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { World } = require('../server/world.js');
+const { World } = require('../server/world/world.js');
 const { randomUUID } = require('node:crypto');
 const { EliteSystemInstance } = require('../systems/Market/elite-system.js');
 

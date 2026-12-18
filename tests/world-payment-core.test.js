@@ -5,32 +5,31 @@
  *
  * Helpers under test (implemented in Task 1.2 on the World class in
  * server/world.js):
- *   - World.prototype.balanceFor(n)          -> aurel-equivalent spendable value
+ *   - World.prototype.balanceFor(n)          -> epoch-equivalent spendable value
  *   - World.prototype.affordabilityMulti(n, { money }) -> [] when affordable, [{reason}] when not
  *   - World.prototype.payMulti(n, { money }) -> Boolean, atomic
  *   - World.prototype.creditMulti(n, amount) -> credits primary currency at live rate
  *
  * Rate semantics (confirmed against server/world-trade.js currencyBuy/Sell
- * round-trip parity, the requirements glossary "aurel value per unit", and
- * design.md Algorithm 3): ONE foreign-currency point is worth its live rate in
- * aurel. A krona balance of 3 points at rate 200 is worth 600 aurel.
- * currencyBalances.aurel (when present) is money-equivalent 1:1, matching the
- * client contract in systems/Nation/economy-system.js getAllCurrencyBalances().
+ * round-trip parity, the requirements glossary "value per unit", and
+ * design.md Algorithm 3): ONE currency point is worth its live rate.
+ * All currencies are treated equally — there is no base currency.
+ * currencyBalances[key] is worth balance × getCurrencyRate(key).
  *
  * Validates: Requirements 3.1, 3.2, 3.3
  */
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { World } = require('../server/world.js');
+const { World } = require('../server/world/world.js');
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
-const FOREIGN = ['velt', 'krona', 'drachma', 'sovereign', 'talon'];
-const ALL_KEYS = ['aurel', ...FOREIGN];
+const FOREIGN = ['imperium', 'accord', 'tally', 'aegis', 'demesne'];
+const ALL_KEYS = ['epoch', ...FOREIGN];
 
 function defaultRates() {
-  return { aurel: 100, velt: 100, krona: 100, drachma: 100, sovereign: 100, talon: 100 };
+  return { epoch: 100, imperium: 100, accord: 100, tally: 100, aegis: 100, demesne: 100 };
 }
 
 /**
@@ -51,22 +50,19 @@ function makeWorld(rateOverrides = {}) {
   return w;
 }
 
-function makeNation({ money = 0, balances = null, currency = 'aurel' } = {}) {
+function makeNation({ money = 0, balances = null, currency = 'epoch' } = {}) {
   const n = { id: 'test-nation', money, currency };
   if (balances) n.currencyBalances = balances;
   return n;
 }
 
-/** Oracle: total aurel-equivalent value of a nation at the given rates. */
+/** Oracle: total value of a nation at the given rates (all currencies treated equally). */
 function oracleValue(n, rates) {
   let v = n.money || 0;
   for (const [c, b] of Object.entries(n.currencyBalances || {})) {
-    if (c === 'aurel') {
-      v += b; // aurel balance is money-equivalent 1:1
-    } else {
-      const rate = rates[c] !== undefined ? rates[c] : 100;
-      v += b * rate;
-    }
+    if (!b || b <= 0) continue;
+    const rate = rates[c] !== undefined ? rates[c] : 100;
+    v += b * rate;
   }
   return v;
 }
@@ -147,7 +143,7 @@ function genCase(rand, caseIndex) {
   const n = makeNation({
     money: randInt(rand, 0, 500000),
     balances,
-    currency: 'aurel',
+    currency: 'epoch',
   });
   n.id = 'gen-' + caseIndex;
   const w = makeWorld(
@@ -164,20 +160,21 @@ test('unit: balanceFor with money only equals money (Validates: Requirements 3.1
   assert.strictEqual(balanceFor(w, n), 12345);
 });
 
-test('unit: balanceFor converts foreign points at live rate (1 point = rate aurel) (Validates: Requirements 3.1)', () => {
-  const w = makeWorld({ krona: 200, velt: 50 });
+test('unit: balanceFor converts foreign points at live rate (1 point = rate epoch) (Validates: Requirements 3.1)', () => {
+  const w = makeWorld({ accord: 200, imperium: 50 });
   const n = makeNation({
     money: 1000,
-    balances: { krona: 3, velt: 5 },
+    balances: { accord: 3, imperium: 5 },
   });
-  // 1000 + 3*200 (krona) + 5*50 (velt) = 1000 + 600 + 250 = 1850
+  // 1000 + 3*200 (accord) + 5*50 (imperium) = 1000 + 600 + 250 = 1850
   assert.strictEqual(balanceFor(w, n), 1850);
 });
 
-test('unit: balanceFor counts currencyBalances.aurel 1:1 with money (client contract) (Validates: Requirements 3.1)', () => {
+test('unit: balanceFor converts all currencies at live rate (no base currency) (Validates: Requirements 3.1)', () => {
   const w = makeWorld();
-  const n = makeNation({ money: 100, balances: { aurel: 50 } });
-  assert.strictEqual(balanceFor(w, n), 150);
+  const n = makeNation({ money: 100, balances: { epoch: 50 } });
+  // epoch rate = 100 (default), so 100 + 50*100 = 5100
+  assert.strictEqual(balanceFor(w, n), 5100);
 });
 
 test('unit: balanceFor is 0 for an empty nation (Validates: Requirements 3.1)', () => {
@@ -189,15 +186,15 @@ test('unit: balanceFor is 0 for an empty nation (Validates: Requirements 3.1)', 
 // ─── Unit tests: affordabilityMulti (Validates: Requirements 3.2) ──────────────
 
 test('unit: affordabilityMulti accepts cost equal to total value and rejects one more (Validates: Requirements 3.2)', () => {
-  const w = makeWorld({ krona: 200 });
-  const n = makeNation({ money: 300, balances: { krona: 1 } }); // value 500
+  const w = makeWorld({ accord: 200 });
+  const n = makeNation({ money: 300, balances: { accord: 1 } }); // value 500
   assert.strictEqual(affordabilityMulti(w, n, 500), true);
   assert.strictEqual(affordabilityMulti(w, n, 501), false);
 });
 
-test('unit: affordabilityMulti accepts a krona-only nation with zero money (Validates: Requirements 3.2)', () => {
-  const w = makeWorld({ krona: 200 });
-  const n = makeNation({ money: 0, balances: { krona: 3 } }); // value 600
+test('unit: affordabilityMulti accepts a accord-only nation with zero money (Validates: Requirements 3.2)', () => {
+  const w = makeWorld({ accord: 200 });
+  const n = makeNation({ money: 0, balances: { accord: 3 } }); // value 600
   assert.strictEqual(affordabilityMulti(w, n, 600), true);
   assert.strictEqual(affordabilityMulti(w, n, 601), false);
 });
@@ -205,65 +202,66 @@ test('unit: affordabilityMulti accepts a krona-only nation with zero money (Vali
 // ─── Unit tests: payMulti (Validates: Requirements 3.2) ───────────────────────
 
 test('unit: payMulti spends n.money before foreign balances (Validates: Requirements 3.2)', () => {
-  const w = makeWorld({ krona: 200 });
-  const n = makeNation({ money: 300, balances: { krona: 5 } });
+  const w = makeWorld({ accord: 200 });
+  const n = makeNation({ money: 300, balances: { accord: 5 } });
   assert.strictEqual(payMulti(w, n, 500), true);
   assert.strictEqual(n.money, 0);
-  // remaining 200 aurel -> ceil(200/200) = 1 krona point
-  assert.strictEqual(n.currencyBalances.krona, 4);
+  // remaining 200 epoch -> ceil(200/200) = 1 accord point
+  assert.strictEqual(n.currencyBalances.accord, 4);
 });
 
 test('unit: payMulti spends foreign balances in descending live-rate order (Validates: Requirements 3.2)', () => {
-  const w = makeWorld({ krona: 200, velt: 50 });
-  const n = makeNation({ money: 0, balances: { krona: 5, velt: 5 } });
-  // cost 900: krona first (rate 200): ceil(900/200) = 5 points = 1000 >= 900.
+  const w = makeWorld({ accord: 200, imperium: 50 });
+  const n = makeNation({ money: 0, balances: { accord: 5, imperium: 5 } });
+  // cost 900: accord first (rate 200): ceil(900/200) = 5 points = 1000 >= 900.
   assert.strictEqual(payMulti(w, n, 900), true);
-  assert.strictEqual(n.currencyBalances.krona, 0);
-  assert.strictEqual(n.currencyBalances.velt, 5, 'low-rate velt must not be touched while krona covers');
+  assert.strictEqual(n.currencyBalances.accord, 0);
+  assert.strictEqual(n.currencyBalances.imperium, 5, 'low-rate imperium must not be touched while accord covers');
 });
 
 test('unit: payMulti returns false and mutates nothing when unaffordable (Validates: Requirements 3.2)', () => {
-  const w = makeWorld({ krona: 200 });
-  const n = makeNation({ money: 100, balances: { krona: 1 } }); // value 300
+  const w = makeWorld({ accord: 200 });
+  const n = makeNation({ money: 100, balances: { accord: 1 } }); // value 300
   const before = snap(n);
   assert.strictEqual(payMulti(w, n, 301), false);
   assert.strictEqual(snap(n), before);
 });
 
 test('unit: payMulti drains exactly to zero at the affordability boundary (Validates: Requirements 3.2)', () => {
-  const w = makeWorld({ krona: 200 });
-  const n = makeNation({ money: 100, balances: { krona: 1 } }); // value 300
+  const w = makeWorld({ accord: 200 });
+  const n = makeNation({ money: 100, balances: { accord: 1 } }); // value 300
   assert.strictEqual(payMulti(w, n, 300), true);
   assert.strictEqual(n.money, 0);
-  assert.strictEqual(n.currencyBalances.krona, 0);
+  assert.strictEqual(n.currencyBalances.accord, 0);
 });
 
 // ─── Unit tests: creditMulti (Validates: Requirements 3.3) ────────────────────
 
 test('unit: creditMulti adds to n.money when nation has no currencyBalances (Validates: Requirements 3.3)', () => {
   const w = makeWorld();
-  const n = makeNation({ money: 1000, currency: 'aurel' });
+  const n = makeNation({ money: 1000, currency: 'epoch' });
   creditMulti(w, n, 500);
   assert.strictEqual(n.money, 1500);
 });
 
-test('unit: creditMulti converts aurel to the primary currency at the live rate, floored (Validates: Requirements 3.3)', () => {
-  const w = makeWorld({ krona: 200 });
-  const n = makeNation({ money: 0, balances: { krona: 0 }, currency: 'krona' });
-  // 1000 aurel / 200 = 5 krona points exactly
+test('unit: creditMulti converts epoch to the primary currency at the live rate, floored (Validates: Requirements 3.3)', () => {
+  const w = makeWorld({ accord: 200 });
+  const n = makeNation({ money: 0, balances: { accord: 0 }, currency: 'accord' });
+  // 1000 epoch / 200 = 5 accord points exactly
   creditMulti(w, n, 1000);
-  assert.strictEqual(n.currencyBalances.krona, 5);
-  // 500 aurel / 200 = 2.5 -> floored to 2
+  assert.strictEqual(n.currencyBalances.accord, 5);
+  // 500 epoch / 200 = 2.5 -> floored to 2
   creditMulti(w, n, 500);
-  assert.strictEqual(n.currencyBalances.krona, 7);
+  assert.strictEqual(n.currencyBalances.accord, 7);
 });
 
-test('unit: creditMulti credits aurel balance 1:1 for an aurel-primary nation with currencyBalances (Validates: Requirements 3.3)', () => {
+test('unit: creditMulti converts to primary currency at live rate, floored (Validates: Requirements 3.3)', () => {
   const w = makeWorld();
-  const n = makeNation({ money: 100, balances: { aurel: 10 }, currency: 'aurel' });
+  const n = makeNation({ money: 100, balances: { epoch: 10 }, currency: 'epoch' });
   creditMulti(w, n, 50);
-  assert.strictEqual(n.currencyBalances.aurel, 60);
-  assert.strictEqual(n.money, 100, 'money must not be touched when aurel balance exists');
+  // rate = 100, floor(50/100) = 0, so balance stays 10
+  assert.strictEqual(n.currencyBalances.epoch, 10);
+  assert.strictEqual(n.money, 100, 'money must not be touched when primary balance exists');
 });
 
 // ─── Property tests ───────────────────────────────────────────────────────────

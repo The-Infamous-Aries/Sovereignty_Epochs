@@ -34,7 +34,7 @@
 
 const test   = require('node:test');
 const assert = require('node:assert');
-const { BuildingManager } = require('../server/world-building.js');
+const { BuildingManager } = require('../server/world/world-building.js');
 
 // ─── Minimal Nation harness ───────────────────────────────────────────────────
 //
@@ -191,6 +191,7 @@ function makeWorld(poolStart = 0) {
     affordability() { return []; },
     pay(n, cost) { n.money -= cost.money || 0; },
     refresh() {},
+    tutorialTaskProgress() {},
   };
   return world;
 }

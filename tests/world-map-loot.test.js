@@ -29,7 +29,7 @@ const test   = require('node:test');
 const assert = require('node:assert/strict');
 
 // LootSystem will be implemented in server/world-map-loot.js (later task).
-const { LootSystem, LOOT_TYPES, LOOT_EXPIRY_TURNS } = require('../server/world-map-loot.js');
+const { LootSystem, LOOT_TYPES, LOOT_EXPIRY_TURNS } = require('../server/world/world-map-loot.js');
 
 // ─── Deterministic PRNG (mulberry32 — repo convention) ───────────────────────
 

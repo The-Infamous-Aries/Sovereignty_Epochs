@@ -15,7 +15,7 @@ const {
     POP,
     AGE_BANDS,
     AGE_BAND_WIDTHS
-} = require("../server/world-demographics.js");
+} = require("../server/world/world-demographics.js");
 
 const POP_CFG = POP;
 

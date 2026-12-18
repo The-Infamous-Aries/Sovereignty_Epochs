@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 
-const { World } = require('../server/world.js');
+const { World } = require('../server/world/world.js');
 const { getDatabaseManager } = require('../core/database-manager.js');
 const bridge = require('../core/persistence-bridge.js');
 const { AccountDatabase } = require('../core/databases/account-database.js');

@@ -6,7 +6,7 @@
  *
  * Property 13: Multi-currency acceptance
  *   For any nation whose money is 0 but whose currencyBalances have sufficient
- *   aurel-equivalent value, each of lotteryPurchase, worldBankLoan,
+ *   epoch-equivalent value, each of lotteryPurchase, worldBankLoan,
  *   worldBankRepay, worldBankBuy, worldBankSell, and currencyBuy succeeds, and
  *   the same action fails for a nation with 0 money and empty balances.
  *   Validates: Requirements 8.1, 8.2
@@ -31,9 +31,9 @@
 
 const test   = require('node:test');
 const assert = require('node:assert');
-const { TradeManager }   = require('../server/world-trade.js');
-const { LotteryManager } = require('../server/world-lottery.js');
-const { World }          = require('../server/world.js');
+const { TradeManager }   = require('../server/world/world-trade.js');
+const { LotteryManager } = require('../server/world/world-lottery.js');
+const { World }          = require('../server/world/world.js');
 
 // ─── Constants (must stay in sync with server/world.js) ─────────────────────
 
@@ -74,11 +74,11 @@ function randInt(rand, min, max) {
 //   • getCurrencyRate / balanceFor / affordabilityMulti / payMulti / creditMulti
 //     are bound from World.prototype so the REAL implementation runs.
 //   • affordability / pay stay as the REAL legacy implementations so we can
-//     observe whether a krona-only nation passes or fails them.
+//     observe whether a accord-only nation passes or fails them.
 //   • resourceSystem is a stub returning controllable prices.
 
 function defaultRates() {
-  return { aurel: 100, velt: 100, krona: 200, drachma: 100, sovereign: 100, talon: 100 };
+  return { epoch: 100, imperium: 100, accord: 200, tally: 100, aegis: 100, demesne: 100 };
 }
 
 /**
@@ -169,7 +169,7 @@ function makeWorld({ rateOverrides = {}, wbBuyPrice = 500, wbSellPrice = 400 } =
   world.payMulti         = World.prototype.payMulti.bind(world);
   world.creditMulti      = World.prototype.creditMulti.bind(world);
 
-  // Legacy aurel-only helpers (still used by un-rewired actions).
+  // Legacy epoch-only helpers (still used by un-rewired actions).
   // WorldCore.affordability / pay only check/touch n.money, so we implement
   // them inline here — same semantics as WorldCore without needing the full
   // core manager graph.
@@ -199,16 +199,16 @@ function makeWorld({ rateOverrides = {}, wbBuyPrice = 500, wbSellPrice = 400 } =
 }
 
 /**
- * Build a nation with money=0, krona balance = `kronaBalance`, primary
- * currency = 'aurel'.  With krona rate 200, kronaBalance * 200 = aurel value.
+ * Build a nation with money=0, accord balance = `kronaBalance`, primary
+ * currency = 'epoch'.  With accord rate 200, kronaBalance * 200 = epoch value.
  */
 function kronaOnlyNation(kronaBalance, opts = {}) {
   return {
     id: opts.id || 'test-nation',
     name: opts.name || 'Kronia',
     money: 0,
-    currency: opts.currency || 'aurel',
-    currencyBalances: { krona: kronaBalance },
+    currency: opts.currency || 'epoch',
+    currencyBalances: { accord: kronaBalance },
     currencyInvestments: {},
     loans: [],
     taxRevenue: opts.taxRevenue !== undefined ? opts.taxRevenue : 10_000,
@@ -222,7 +222,7 @@ function emptyNation(opts = {}) {
     id: opts.id || 'empty-nation',
     name: opts.name || 'Emptonia',
     money: 0,
-    currency: opts.currency || 'aurel',
+    currency: opts.currency || 'epoch',
     currencyBalances: {},
     currencyInvestments: {},
     loans: [],
@@ -267,7 +267,7 @@ function injectUnclaimedPrize(world, nation, prize) {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** Total aurel-equivalent value of a nation's balances at current rates. */
+/** Total epoch-equivalent value of a nation's balances at current rates. */
 function totalBalance(world, n) {
   return World.prototype.balanceFor.call(world, n);
 }
@@ -275,9 +275,9 @@ function totalBalance(world, n) {
 // ─── Tests 1-5: un-rewired actions (EXPECTED TO FAIL before task 9.2) ────────
 
 test(
-  'test-1 [FAIL before 9.2]: lotteryPurchase — krona-only nation (money=0, krona=600→120k aurel) should succeed but FAILS (uses legacy affordability)',
+  'test-1 [FAIL before 9.2]: lotteryPurchase — accord-only nation (money=0, accord=600→120k epoch) should succeed but FAILS (uses legacy affordability)',
   () => {
-    // krona rate = 200, so 600 krona points = 120,000 aurel ≥ TICKET_COST 100,000
+    // accord rate = 200, so 600 accord points = 120,000 epoch ≥ TICKET_COST 100,000
     const world  = makeWorld();
     const n      = kronaOnlyNation(600);
     const r      = makeRequest(n);
@@ -288,23 +288,23 @@ test(
     // Before 9.2 it throws "Insufficient funds" (affordability only checks n.money = 0).
     // This test is EXPECTED TO FAIL (throw) until task 9.2 rewires lotteryPurchase.
     const result = mgr.lotteryPurchase(r, 1, null);
-    assert.ok(result && result.ok, 'lotteryPurchase must return { ok: true } for a krona-solvent nation');
+    assert.ok(result && result.ok, 'lotteryPurchase must return { ok: true } for a accord-solvent nation');
 
-    // After rewire: krona balance decreased by ceil(100000/200) = 500 krona.
+    // After rewire: accord balance decreased by ceil(100000/200) = 500 accord.
     assert.ok(
-      n.currencyBalances.krona < 600,
-      'krona balance must decrease after a successful ticket purchase',
+      n.currencyBalances.accord < 600,
+      'accord balance must decrease after a successful ticket purchase',
     );
   },
 );
 
 test(
-  'test-2 [FAIL before 9.2]: worldBankBuy — krona-only nation (money=0, krona sufficient) should succeed but FAILS (uses legacy affordability)',
+  'test-2 [FAIL before 9.2]: worldBankBuy — accord-only nation (money=0, accord sufficient) should succeed but FAILS (uses legacy affordability)',
   () => {
-    // wbBuyPrice = 500 aurel; krona rate = 200; need ceil(500/200)=3 krona points.
-    // We give 10 krona (= 2000 aurel) to be clearly sufficient.
+    // wbBuyPrice = 500 epoch; accord rate = 200; need ceil(500/200)=3 accord points.
+    // We give 10 accord (= 2000 epoch) to be clearly sufficient.
     const world = makeWorld({ wbBuyPrice: 500 });
-    const n     = kronaOnlyNation(10); // 10 × 200 = 2000 aurel
+    const n     = kronaOnlyNation(10); // 10 × 200 = 2000 epoch
     const r     = makeRequest(n);
     const mgr   = new TradeManager(world);
 
@@ -312,10 +312,10 @@ test(
     // Before 9.2: throws "Insufficient funds".
     mgr.worldBankAction(r, 'worldBankBuy', { resource: 'food', amount: 1 });
 
-    // After rewire: krona balance must have decreased.
+    // After rewire: accord balance must have decreased.
     assert.ok(
-      n.currencyBalances.krona < 10,
-      'krona balance must decrease after a successful worldBankBuy',
+      n.currencyBalances.accord < 10,
+      'accord balance must decrease after a successful worldBankBuy',
     );
   },
 );
@@ -324,10 +324,10 @@ test(
   'test-3 [FAIL before 9.2]: worldBankSell — proceeds land in n.money (not currencyBalances[primary])',
   () => {
     // worldBankSell does n.money += revenue directly instead of creditMulti.
-    // A krona-primary nation should receive proceeds in currencyBalances.krona.
+    // A accord-primary nation should receive proceeds in currencyBalances.accord.
     const world = makeWorld({ wbSellPrice: 400 });
-    // Nation with krona as primary currency and 1 food to sell.
-    const n = kronaOnlyNation(0, { currency: 'krona', resources: { food: 10 } });
+    // Nation with accord as primary currency and 1 food to sell.
+    const n = kronaOnlyNation(0, { currency: 'accord', resources: { food: 10 } });
     n.id = 'seller-nation';
     const r   = makeRequest(n);
     const mgr = new TradeManager(world);
@@ -343,37 +343,37 @@ test(
 
     assert.strictEqual(threw, false, 'worldBankSell should not throw');
 
-    // After rewire (task 9.2) proceeds go to currencyBalances[primary] (krona), not n.money.
+    // After rewire (task 9.2) proceeds go to currencyBalances[primary] (accord), not n.money.
     assert.strictEqual(
       n.money,
       0,
-      'worldBankSell must NOT credit n.money for a krona-primary nation',
+      'worldBankSell must NOT credit n.money for a accord-primary nation',
     );
     assert.ok(
-      (n.currencyBalances.krona || 0) > 0,
-      'worldBankSell must credit currencyBalances.krona for a krona-primary nation',
+      (n.currencyBalances.accord || 0) > 0,
+      'worldBankSell must credit currencyBalances.accord for a accord-primary nation',
     );
   },
 );
 
 test(
-  'test-4 [FAIL before 9.2]: currencyBuy — krona-only nation (money=0, krona sufficient) should succeed but FAILS (uses legacy affordability)',
+  'test-4 [FAIL before 9.2]: currencyBuy — accord-only nation (money=0, accord sufficient) should succeed but FAILS (uses legacy affordability)',
   () => {
-    // currencyBuy: buy 1 point of velt at rate 100 → cost = ceil(1 * 100) = 100 aurel.
-    // krona rate = 200, 1 krona = 200 aurel, so 1 krona is enough.
+    // currencyBuy: buy 1 point of imperium at rate 100 → cost = ceil(1 * 100) = 100 epoch.
+    // accord rate = 200, 1 accord = 200 epoch, so 1 accord is enough.
     const world = makeWorld();
-    const n     = kronaOnlyNation(5); // 5 × 200 = 1000 aurel, clearly sufficient
+    const n     = kronaOnlyNation(5); // 5 × 200 = 1000 epoch, clearly sufficient
     const r     = makeRequest(n);
     const mgr   = new TradeManager(world);
 
     // After 9.2 this must succeed without throwing.
     // Before 9.2: throws "Insufficient funds".
-    mgr.currencyBuy(r, { currencyKey: 'velt', points: 1 });
+    mgr.currencyBuy(r, { currencyKey: 'imperium', points: 1 });
 
-    // After rewire: krona balance must have decreased.
+    // After rewire: accord balance must have decreased.
     assert.ok(
-      n.currencyBalances.krona < 5,
-      'krona balance must decrease after a successful currencyBuy',
+      n.currencyBalances.accord < 5,
+      'accord balance must decrease after a successful currencyBuy',
     );
   },
 );
@@ -381,10 +381,10 @@ test(
 test(
   'test-5 [FAIL before 9.2]: lotteryClaim — proceeds land in n.money, not currencyBalances[primary]',
   () => {
-    // lotteryClaim does n.money += prize; for a krona-primary nation this is wrong.
+    // lotteryClaim does n.money += prize; for a accord-primary nation this is wrong.
     const world     = makeWorld();
     const prize     = 50_000;
-    const n         = kronaOnlyNation(0, { currency: 'krona' });
+    const n         = kronaOnlyNation(0, { currency: 'accord' });
     n.id            = 'claim-nation';
     const r         = makeRequest(n);
     const ticketId  = injectUnclaimedPrize(world, n, prize);
@@ -399,12 +399,12 @@ test(
 
     assert.strictEqual(threw, false, 'lotteryClaim should not throw');
 
-    // After rewire (task 9.2) proceeds go to currencyBalances[primary] (krona) via creditMulti.
+    // After rewire (task 9.2) proceeds go to currencyBalances[primary] (accord) via creditMulti.
     assert.strictEqual(n.money, 0,
-      'lotteryClaim must NOT credit n.money for a krona-primary nation');
+      'lotteryClaim must NOT credit n.money for a accord-primary nation');
     assert.ok(
-      (n.currencyBalances.krona || 0) > 0,
-      'lotteryClaim must credit currencyBalances.krona for a krona-primary nation',
+      (n.currencyBalances.accord || 0) > 0,
+      'lotteryClaim must credit currencyBalances.accord for a accord-primary nation',
     );
   },
 );
@@ -418,9 +418,9 @@ test(
     let iterations  = 0;
 
     for (let i = 0; i < 60; i++) {
-      // Vary the krona rate to make it a real property test.
+      // Vary the accord rate to make it a real property test.
       const kronaRate  = randInt(rand, 100, 400);
-      const world      = makeWorld({ rateOverrides: { krona: kronaRate } });
+      const world      = makeWorld({ rateOverrides: { accord: kronaRate } });
       openDrawing(world);
 
       const emptyN     = emptyNation({ id: `empty-${i}` });
@@ -438,7 +438,7 @@ test(
       // ── currencyBuy on empty nation ───────────────────────────────────────
       threw = false;
       try {
-        new TradeManager(world).currencyBuy(rEmpty, { currencyKey: 'velt', points: 1 });
+        new TradeManager(world).currencyBuy(rEmpty, { currencyKey: 'imperium', points: 1 });
       } catch (err) {
         threw = true;
       }
@@ -464,11 +464,11 @@ test(
 // ─── Test 7: worldBankRepay (ALREADY rewired in task 5.3) → PASS ─────────────
 
 test(
-  'test-7 [PASS — already rewired 5.3]: worldBankRepay — krona-only nation repays a loan',
+  'test-7 [PASS — already rewired 5.3]: worldBankRepay — accord-only nation repays a loan',
   () => {
-    // krona rate = 200; 5 krona = 1000 aurel; repay 500 aurel.
+    // accord rate = 200; 5 accord = 1000 epoch; repay 500 epoch.
     const world  = makeWorld();
-    const n      = kronaOnlyNation(5); // 5 × 200 = 1000 aurel
+    const n      = kronaOnlyNation(5); // 5 × 200 = 1000 epoch
     n.loans      = [{ id: 'loan-abc', principal: 500, owed: 500, rate: 0.2, takenAt: 0, status: 'active' }];
     const r      = makeRequest(n);
     const mgr    = new TradeManager(world);
@@ -481,20 +481,20 @@ test(
       mgr.worldBankAction(r, 'worldBankRepay', { loanId: 'loan-abc', amount: 500 });
     } catch (err) {
       threw = true;
-      assert.fail(`worldBankRepay should NOT throw for a krona-solvent nation: ${err.message}`);
+      assert.fail(`worldBankRepay should NOT throw for a accord-solvent nation: ${err.message}`);
     }
 
-    assert.strictEqual(threw, false, 'worldBankRepay must succeed for krona-only nation');
+    assert.strictEqual(threw, false, 'worldBankRepay must succeed for accord-only nation');
     assert.strictEqual(n.loans[0].owed, 0, 'loan owed must reach 0 after full repayment');
     assert.strictEqual(n.loans[0].status, 'repaid', 'loan status must become "repaid"');
 
-    // Balance must have decreased by approximately 500 aurel.
-    // payMulti ceil-converts: ceil(500/200) = 3 krona = 600 aurel spent.
-    // Acceptable range: [500, 500 + rate) where rate = 200 for krona.
+    // Balance must have decreased by approximately 500 epoch.
+    // payMulti ceil-converts: ceil(500/200) = 3 accord = 600 epoch spent.
+    // Acceptable range: [500, 500 + rate) where rate = 200 for accord.
     const totalAfter = totalBalance(world, n);
     assert.ok(
       totalBefore - totalAfter >= 500 && totalBefore - totalAfter < 700,
-      `balance must decrease by ~500 (ceil rounding up to one krona point); got decrease of ${totalBefore - totalAfter}`,
+      `balance must decrease by ~500 (ceil rounding up to one accord point); got decrease of ${totalBefore - totalAfter}`,
     );
   },
 );
@@ -531,9 +531,9 @@ test(
   'test-8 [PASS — already rewired 5.3]: worldBankLoan — nation with money=0 takes $250k loan; proceeds go to currencyBalances[primary]',
   () => {
     // loanLimitFor floor = 250,000 for new nation with taxRevenue = 0.
-    // creditMulti converts 250,000 aurel → krona: floor(250000 / 200) = 1250 krona.
+    // creditMulti converts 250,000 epoch → accord: floor(250000 / 200) = 1250 accord.
     const world = makeWorld();
-    const n     = kronaOnlyNation(0, { currency: 'krona', taxRevenue: 0 });
+    const n     = kronaOnlyNation(0, { currency: 'accord', taxRevenue: 0 });
     n.id        = 'new-nation';
     const r     = makeRequest(n);
     const mgr   = new TradeManager(world);
@@ -558,37 +558,37 @@ test(
     assert.strictEqual(loan.owed, 300_000, 'loan owed must be 250,000 × 1.2 = 300,000');
     assert.strictEqual(loan.status, 'active', 'loan status must be "active"');
 
-    // creditMulti puts proceeds into currencyBalances[primary] = 'krona'.
-    // 250,000 aurel / 200 rate = 1250 krona (floored).
+    // creditMulti puts proceeds into currencyBalances[primary] = 'accord'.
+    // 250,000 epoch / 200 rate = 1250 accord (floored).
     const expectedKrona = Math.floor(250_000 / 200);
     assert.strictEqual(
-      n.currencyBalances.krona,
+      n.currencyBalances.accord,
       expectedKrona,
-      `proceeds must land in currencyBalances.krona as ${expectedKrona} (got ${n.currencyBalances.krona})`,
+      `proceeds must land in currencyBalances.accord as ${expectedKrona} (got ${n.currencyBalances.accord})`,
     );
     // n.money must remain 0 (creditMulti targets the primary currency balance).
-    assert.strictEqual(n.money, 0, 'n.money must stay 0 after creditMulti to krona');
+    assert.strictEqual(n.money, 0, 'n.money must stay 0 after creditMulti to accord');
   },
 );
 
-// ─── Test 8b: worldBankLoan — credit goes to aurel-primary nation ─────────────
+// ─── Test 8b: worldBankLoan — credit goes to epoch-primary nation ─────────────
 
 test(
-  'test-8b [PASS]: worldBankLoan — aurel-primary nation receives proceeds in currencyBalances.aurel',
+  'test-8b [PASS]: worldBankLoan — epoch-primary nation receives proceeds in currencyBalances.epoch',
   () => {
     const world = makeWorld();
-    const n     = kronaOnlyNation(0, { currency: 'aurel', taxRevenue: 0 });
-    n.id        = 'aurel-new-nation';
+    const n     = kronaOnlyNation(0, { currency: 'epoch', taxRevenue: 0 });
+    n.id        = 'epoch-new-nation';
     const r     = makeRequest(n);
     const mgr   = new TradeManager(world);
 
     mgr.worldBankAction(r, 'worldBankLoan', { amount: 250_000 });
 
-    // For aurel-primary, creditMulti should put the amount in currencyBalances.aurel
+    // For epoch-primary, creditMulti should put the amount in currencyBalances.epoch
     // (or n.money if no currencyBalances key exists, depending on implementation).
     // The critical check: the proceeds exist and total balance = 250,000.
     const totalAfter = totalBalance(world, n);
     assert.strictEqual(totalAfter, 250_000,
-      'aurel-primary nation total balance must equal loan amount after creditMulti');
+      'epoch-primary nation total balance must equal loan amount after creditMulti');
   },
 );

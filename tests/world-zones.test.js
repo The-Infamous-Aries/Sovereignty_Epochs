@@ -28,7 +28,7 @@ const test   = require('node:test');
 const assert = require('node:assert/strict');
 
 // ZoneSystem is implemented in server/world-zones.js.
-const { ZoneSystem } = require('../server/world-zones.js');
+const { ZoneSystem } = require('../server/world/world-zones.js');
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 

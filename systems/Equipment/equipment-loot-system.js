@@ -35,6 +35,7 @@ var lt = require("../../assets/data/equipment/loot-tables.js");
     globalThis.EQUIPMENT_ITEMS = it.EQUIPMENT_ITEMS;
     globalThis.EQUIPMENT_CHESTS = ch.EQUIPMENT_CHESTS;
     globalThis.EQUIPMENT_LOOT_TABLES = lt.EQUIPMENT_LOOT_TABLES;
+    globalThis.pickWeighted = lt.pickWeighted;
     globalThis.EQUIPMENT_WAR_ACTION_DURABILITY_LOSS = 0.5;
     globalThis.EQUIPMENT_TURN_DURABILITY_LOSS = 1;
 } catch (_) {
@@ -194,15 +195,15 @@ var grantAmount = keysConsumed.key5 || 0;
 var tier = this._rollChestTier(chestDef.rarityWeights);
     tier = this._applyLuckTierBump(tier, luck);
 
-    // Roll item from loot table for that tier
-var lootTables = EQUIPMENT_LOOT_TABLES;
-var tierPool = lootTables[chestKey] && lootTables[chestKey][tier];
+// Roll item from loot table for that tier (weighted)
+    var lootTables = EQUIPMENT_LOOT_TABLES;
+    var tierPool = lootTables[chestKey] && lootTables[chestKey][tier];
     if (!tierPool || tierPool.length === 0) {
       // No items for this tier — chest opened but empty (shouldn't happen with valid data)
       return { success: true, chest: chestKey, keysConsumed, items: [], tier, empty: true };
     }
-var templateKey = tierPool[Math.floor(Math.random() * tierPool.length)];
-var category = this._templateKeyToCategory(templateKey);
+    var templateKey = pickWeighted(tierPool);
+    var category = this._templateKeyToCategory(templateKey);
 
     // Generate the item instance
 var item = this.generateItem(templateKey, category, tier);
@@ -257,6 +258,7 @@ var bumpChance = luck * 0.25; // 0.25% per Luck point
     if (templateKey.startsWith('gun_')) return 'gun';
     if (templateKey.startsWith('melee_')) return 'melee';
     if (templateKey.startsWith('tool_')) return 'tool';
+    if (templateKey.startsWith('accessory_')) return 'accessory';
     if (templateKey.startsWith('armor_')) return 'armor';
     if (templateKey.startsWith('clothing_')) return 'clothing';
     if (templateKey.startsWith('protective_')) return 'protective';
@@ -385,13 +387,27 @@ var key = `${cat}:${setId}`;
     if (meleeSets) {
       for (const ei of equippedItems) {
         if (ei.category === 'melee') {
-var ms = meleeSets[ei.set];
+ var ms = meleeSets[ei.set];
           if (ms) {
             for (const cat of Object.keys(ms.tiedSets)) {
               for (const setId of ms.tiedSets[cat]) {
-var key = `${cat}:${setId}`;
+ var key = `${cat}:${setId}`;
                 pieceCounts[key] = (pieceCounts[key] || 0) + 1;
               }
+            }
+          }
+        }
+      }
+    }
+    // Accessory tie-ins: accessories count toward their tied sets (read from item.tiedSets)
+    for (const ei of equippedItems) {
+      if (ei.category === 'accessory') {
+        var item = ei.item;
+        if (item && item.tiedSets) {
+          for (const cat of Object.keys(item.tiedSets)) {
+            for (const setId of item.tiedSets[cat]) {
+ var key = `${cat}:${setId}`;
+              pieceCounts[key] = (pieceCounts[key] || 0) + 1;
             }
           }
         }
@@ -402,14 +418,26 @@ var key = `${cat}:${setId}`;
 var bonusPct = EQUIPMENT_SET_BONUS_PCT;
 var setBonuses = [];
 
+    // Build equipped items with full details for pieceStats support
+var equippedItemsDetailed = [];
+    for (const [slot, itemId] of Object.entries(nation.equipment.equipped || {})) {
+      if (!itemId) continue;
+      var item = this._findItemById(nation, itemId);
+      if (!item) continue;
+      var itemKey = this._getItemTemplateKey(item);
+      if (item.set) {
+        equippedItemsDetailed.push({ item, slot, category: item.category, set: item.set, itemKey });
+      }
+    }
+
     for (const [key, count] of Object.entries(pieceCounts)) {
       const [cat, setId] = key.split(':');
-var setDef = SET_DEFS_LOCAL[cat] && SET_DEFS_LOCAL[cat][setId];
+      var setDef = SET_DEFS_LOCAL[cat] && SET_DEFS_LOCAL[cat][setId];
       if (!setDef) continue;
 
       if (count >= 2) {
-var pct = count >= 4 ? bonusPct[4] : count === 3 ? bonusPct[3] : bonusPct[2];
-var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
+        var pct = count >= 4 ? bonusPct[4] : count === 3 ? bonusPct[3] : bonusPct[2];
+        var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
         setBonuses.push({
           category: cat,
           set: setId,
@@ -418,6 +446,7 @@ var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
           bonusPct: pct,
           perk: count >= 4 ? setDef.perk4 : null,
           slots: setDef.slots,
+          pieceStats: setDef.pieceStats,
         });
       }
     }
@@ -429,14 +458,51 @@ var activeBonuses = setBonuses.slice(0, EQUIPMENT_MAX_ACTIVE_SET_BONUSES);
     // Compute total stat bonuses from active sets
 var totalBonuses = {};
     for (const ab of activeBonuses) {
-var setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
+      var setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
       if (!setDef) continue;
+
+      // Per-item pieceStats bonuses (rarity-scaled via bonusPct)
+      if (ab.pieceStats) {
+        // Find equipped items for this set
+        var setItems = equippedItemsDetailed.filter(ei => ei.category === ab.category && ei.set === ab.set);
+        for (const ei of setItems) {
+          var statKey = ab.pieceStats[ei.itemKey];
+          if (statKey) {
+            totalBonuses[statKey] = (totalBonuses[statKey] || 0) + ab.bonusPct;
+          }
+        }
+      }
+
+      // Slot-based bonuses (existing system)
       for (const [slot, statKey] of Object.entries(setDef.slots)) {
         totalBonuses[statKey] = (totalBonuses[statKey] || 0) + ab.bonusPct;
+      }
+
+      // Flat stat bonuses that scale with piece count (2→+2, 3→+3, etc.)
+      if (setDef.flatBonus && setDef.statBonus) {
+        var flatStats = Array.isArray(setDef.statBonus) ? setDef.statBonus : [setDef.statBonus];
+        var flatValue = ab.pieceCount;
+        flatStats.forEach(function (statKey) {
+          totalBonuses[statKey] = (totalBonuses[statKey] || 0) + flatValue;
+        });
       }
     }
 
     return { activeBonuses, totalBonuses };
+  }
+
+  // Helper to get item template key from item instance
+  _getItemTemplateKey(item) {
+    // Find the template key by matching name/asset in EQUIPMENT_ITEMS
+    var items = EQUIPMENT_ITEMS;
+    for (const cat of Object.keys(items)) {
+      for (const setId of Object.keys(items[cat])) {
+        for (const [key, tmpl] of Object.entries(items[cat][setId])) {
+          if (tmpl.asset === item.asset) return key;
+        }
+      }
+    }
+    return null;
   }
 
   _findItemById(nation, itemId) {
@@ -495,6 +561,7 @@ var armorBonuses = this.getArmorStatBonus(nation);
       critical: 0, luck: 0,
       intelligence: 0, diplomacy: 0, production: 0,
       stewardship: 0, discipline: 0, taxation: 0,
+      frugality: 0, profligacy: 0,
     };
   }
 

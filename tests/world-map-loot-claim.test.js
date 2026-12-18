@@ -32,7 +32,7 @@
 const test   = require('node:test');
 const assert = require('node:assert/strict');
 
-const { LootSystem, LOOT_EXPIRY_TURNS } = require('../server/world-map-loot.js');
+const { LootSystem, LOOT_EXPIRY_TURNS } = require('../server/world/world-map-loot.js');
 
 // ─── Deterministic PRNG (mulberry32 — repo convention) ───────────────────────
 

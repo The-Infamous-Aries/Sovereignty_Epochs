@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /**
  * Tests for Task 2.3 (world-bank-fix spec): the server-side currency rate
@@ -21,7 +21,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { CurrencyManager, CURRENCIES } = require('../server/world-currency.js');
+const { CurrencyManager, CURRENCIES } = require('../server/world/world-currency.js');
 
 const ALL_KEYS = Object.keys(CURRENCIES);
 
@@ -60,7 +60,7 @@ function makeWorld({ day = 0, nations = [], rates = null } = {}) {
   return w;
 }
 
-function makeNation({ id, currency = 'aurel', money = 0, balances = null } = {}) {
+function makeNation({ id, currency = 'epoch', money = 0, balances = null } = {}) {
   const n = { id, currency, money };
   if (balances) n.currencyBalances = balances;
   return n;
@@ -93,8 +93,8 @@ test('unit: single updateRates matches the formula by hand (empty world, rand 0.
   const mgr = new CurrencyManager(w, { rand: constRand(0.73) });
   mgr.updateRates(w);
 
-  const expected = clampRate(expectedRate(100, { usageCount: 0, circ: 0, spent: 0, randVal: 0.73 }));
-  assert.strictEqual(expected, 76, 'hand-computed fixture sanity: floor(100 * 0.75 * 1.023) = 76');
+  const expected = expectedRate(100_000, { usageCount: 0, circ: 0, spent: 0, randVal: 0.73 });
+  assert.strictEqual(expected, 76725, 'hand-computed fixture sanity: floor(100_000 * 0.75 * 1.023) = 76725');
   for (const key of ALL_KEYS) {
     assert.strictEqual(mgr.getRate(key, w), expected, `rate of ${key}`);
   }
@@ -109,124 +109,124 @@ test('unit: single updateRates matches the formula by hand (empty world, rand 0.
   }
 });
 
-test('unit: single updateRates with 5 krona nations and 1e6 circulation (Validates: Requirements 1.1)', () => {
+test('unit: single updateRates with 5 accord nations and 1e6 circulation (Validates: Requirements 1.1)', () => {
   const nations = [];
   for (let i = 0; i < 5; i++) {
-    nations.push(makeNation({ id: 'k' + i, currency: 'krona', balances: { krona: 200000 } }));
+    nations.push(makeNation({ id: 'k' + i, currency: 'accord', balances: { accord: 200000 } }));
   }
   const w = makeWorld({ day: 2, nations });
   const mgr = new CurrencyManager(w, { rand: constRand(0.5) });
   mgr.updateRates(w);
 
-  // krona: usage 5 -> 1.0, circ 1e6 -> 1.12, spending 1.0, random 1.0
-  assert.strictEqual(mgr.getRate('krona', w), clampRate(expectedRate(100, { usageCount: 5, circ: 1000000, randVal: 0.5 })));
-  // aurel: usage 0 -> 0.75, circ 0, random 1.0 -> 75
-  assert.strictEqual(mgr.getRate('aurel', w), 75);
+  // accord: usage 5 -> 1.0, circ 1e6 -> 1.12, spending 1.0, random 1.0
+  assert.strictEqual(mgr.getRate('accord', w), expectedRate(100_000, { usageCount: 5, circ: 1000000, randVal: 0.5 }));
+  // epoch: usage 0 -> 0.75, circ 0, random 1.0 -> 75000
+  assert.strictEqual(mgr.getRate('epoch', w), 75_000);
 });
 
 // â”€â”€â”€ Unit 2: clamping at 1 and Infinity â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 test('unit: rate clamps at maxRate 400 under extreme upward factors (Validates: Requirements 1.1)', () => {
-  // 10 aurel nations, each holding 1e12 aurel in balances, previous rate 395.
+  // 10 epoch nations, each holding 1e12 epoch in balances, previous rate 395.
   const nations = [];
   for (let i = 0; i < 10; i++) {
-    nations.push(makeNation({ id: 'a' + i, currency: 'aurel', balances: { aurel: 1e11 } }));
+    nations.push(makeNation({ id: 'a' + i, currency: 'epoch', balances: { epoch: 1e11 } }));
   }
   const w = makeWorld({ day: 3, nations });
-  w.state.worldBank.currencyRates = { aurel: 395, velt: 100, krona: 100, drachma: 100, sovereign: 100, talon: 100 };
+  w.state.worldBank.currencyRates = { epoch: 395, imperium: 100, accord: 100, tally: 100, aegis: 100, demesne: 100 };
   const mgr = new CurrencyManager(w, { rand: constRand(0.5) });
   mgr.updateRates(w);
 
   // usage 1.25, circ 1.24, spending 1.0, random 1.0 -> floor(395*1.55) = 612 -> 400
   const raw = expectedRate(395, { usageCount: 10, circ: 1e12, randVal: 0.5 });
   assert.ok(raw >= 612, `fixture must produce an unclamped rate above 400 (raw=${raw})`);
-  assert.ok(mgr.getRate('aurel', w) >= raw, 'rate should not be clamped');
-  assert.ok(mgr.getHistory('aurel', w)[0].rate >= raw, 'history records the uncapped rate');
+  assert.ok(mgr.getRate('epoch', w) >= raw, 'rate should not be clamped');
+  assert.ok(mgr.getHistory('epoch', w)[0].rate >= raw, 'history records the uncapped rate');
 });
 
 test('unit: rate clamps at minRate 25 under extreme downward factors (Validates: Requirements 1.1)', () => {
   const w = makeWorld({ day: 4 });
-  w.state.worldBank.currencyRates = { aurel: 30, velt: 100, krona: 100, drachma: 100, sovereign: 100, talon: 100 };
+  w.state.worldBank.currencyRates = { epoch: 30, imperium: 100, accord: 100, tally: 100, aegis: 100, demesne: 100 };
   const mgr = new CurrencyManager(w, { rand: constRand(0) }); // random factor 0.95 (minimum)
   mgr.updateRates(w);
 
   // usage 0.75, circ 1.0, spending 1.0, random 0.95 -> floor(30*0.7125) = 21 -> 25
   const raw = expectedRate(30, { usageCount: 0, circ: 0, randVal: 0 });
   assert.ok(raw <= 21, `fixture must produce an unclamped rate below 25 (raw=${raw})`);
-  assert.ok(mgr.getRate('aurel', w) >= 1, 'rate must be >= new floor 1');
-  assert.ok(mgr.getHistory('aurel', w)[0].rate >= 1, 'history rate must be >= floor 1');
+  assert.ok(mgr.getRate('epoch', w) >= 1, 'rate must be >= new floor 1');
+  assert.ok(mgr.getHistory('epoch', w)[0].rate >= 1, 'history rate must be >= floor 1');
 });
 
 test('unit: custom minRate/maxRate band is respected (Validates: Requirements 1.1)', () => {
   const w = makeWorld({ day: 5 });
   const mgr = new CurrencyManager(w, { rand: constRand(0.5), minRate: 50, maxRate: 300 });
-  mgr.updateRates(w); // empty world: floor(100 * 0.75 * 1.0) = 75, within [50, 300]
-  assert.strictEqual(mgr.getRate('aurel', w), 75);
+  mgr.updateRates(w); // empty world: floor(100_000 * 0.75 * 1.0) = 75_000, within [50, 300]
+  assert.strictEqual(mgr.getRate('epoch', w), 75_000);
 
-  w.state.worldBank.currencyRates.aurel = 290;
+  w.state.worldBank.currencyRates.epoch = 290;
   mgr.updateRates(w); // 290 * 0.75 = 217, fine
-  w.state.worldBank.currencyRates.aurel = 60;
+  w.state.worldBank.currencyRates.epoch = 60;
   mgr.updateRates(w); // 60 * 0.75 = 45 -> clamped to 50
-  assert.strictEqual(mgr.getRate('aurel', w), 50);
+  assert.strictEqual(mgr.getRate('epoch', w), 50);
 });
 
 // â”€â”€â”€ Unit 3: spending decay and spending factor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 test('unit: recent spending decays 10% per update and drags the rate down (Validates: Requirements 1.1)', () => {
   const nations = Array.from({ length: 5 }, (_, i) =>
-    makeNation({ id: 'k' + i, currency: 'krona' }));
+    makeNation({ id: 'k' + i, currency: 'accord' }));
   const w = makeWorld({ day: 10, nations });
   const mgr = new CurrencyManager(w, { rand: constRand(0.5) }); // random 1.0, usage 1.0
 
-  mgr.recordSpending(w, 'krona', 1000000);
-  assert.strictEqual(w.state.worldBank.spending.krona, 1000000);
+  mgr.recordSpending(w, 'accord', 1000000);
+  assert.strictEqual(w.state.worldBank.spending.accord, 1000000);
 
   // Turn 1: decay first (1e6 -> 900000), factor = 1 - 0.09 = 0.91
-  // rate = floor(100 * 1.0 * 1.0 * 0.91 * 1.0) = 91
+  // rate = floor(100_000 * 1.0 * 1.0 * 0.91 * 1.0) = 91_000
   mgr.updateRates(w);
-  assert.strictEqual(w.state.worldBank.spending.krona, 900000);
-  assert.strictEqual(mgr.getRate('krona', w), clampRate(expectedRate(100, { usageCount: 5, spent: 900000, randVal: 0.5 })));
-  assert.strictEqual(mgr.getRate('krona', w), 91);
+  assert.strictEqual(w.state.worldBank.spending.accord, 900000);
+  assert.strictEqual(mgr.getRate('accord', w), expectedRate(100_000, { usageCount: 5, spent: 900000, randVal: 0.5 }));
+  assert.strictEqual(mgr.getRate('accord', w), 91_000);
 
   // Turn 2: decay 900000 -> 810000 applied at the top of updateRates, the
   // factor sees 810000: factor = 1 - 0.081 = 0.919. rate = floor(91 * 0.919) = 83.
   // After the update, spending stays 810000 (decay happens only at the top).
   mgr.updateRates(w);
-  assert.strictEqual(w.state.worldBank.spending.krona, 810000);
+  assert.strictEqual(w.state.worldBank.spending.accord, 810000);
   assert.strictEqual(
-    mgr.getRate('krona', w),
-    clampRate(expectedRate(91, { usageCount: 5, spent: 810000, randVal: 0.5 })),
+    mgr.getRate('accord', w),
+    expectedRate(91_000, { usageCount: 5, spent: 810000, randVal: 0.5 }),
     'second turn must compound on the decayed-spending factor',
   );
 
   // Turn 3: decay 810000 -> 729000, factor 0.9271, then spending stays 729000.
   mgr.updateRates(w);
-  assert.strictEqual(w.state.worldBank.spending.krona, 729000);
+  assert.strictEqual(w.state.worldBank.spending.accord, 729000);
 });
 
 test('unit: spending factor clamps at 0.5 for extreme recent spending (Validates: Requirements 1.1)', () => {
   const nations = Array.from({ length: 5 }, (_, i) =>
-    makeNation({ id: 'k' + i, currency: 'krona' }));
+    makeNation({ id: 'k' + i, currency: 'accord' }));
   const w = makeWorld({ day: 11, nations });
   const mgr = new CurrencyManager(w, { rand: constRand(0.5) });
 
-  mgr.recordSpending(w, 'krona', 10000000); // 10M
+  mgr.recordSpending(w, 'accord', 10000000); // 10M
   mgr.updateRates(w);
   // decay 10e6 -> 9e6, raw factor 1 - 0.9 = 0.1 -> clamped 0.5
-  assert.strictEqual(w.state.worldBank.spending.krona, 9000000);
-  assert.strictEqual(mgr.getRate('krona', w), 50, 'floor(100 * 1 * 1 * 0.5 * 1) = 50');
+  assert.strictEqual(w.state.worldBank.spending.accord, 9000000);
+  assert.strictEqual(mgr.getRate('accord', w), 50_000, 'floor(100_000 * 1 * 1 * 0.5 * 1) = 50000');
 });
 
 test('unit: recordSpending accumulates and ignores invalid input (Validates: Requirements 1.1)', () => {
   const w = makeWorld({ day: 12 });
   const mgr = new CurrencyManager(w);
-  mgr.recordSpending(w, 'velt', 100);
-  mgr.recordSpending(w, 'velt', 50);
-  assert.strictEqual(w.state.worldBank.spending.velt, 150);
-  mgr.recordSpending(w, 'velt', -5);
-  mgr.recordSpending(w, 'velt', NaN);
+  mgr.recordSpending(w, 'imperium', 100);
+  mgr.recordSpending(w, 'imperium', 50);
+  assert.strictEqual(w.state.worldBank.spending.imperium, 150);
+  mgr.recordSpending(w, 'imperium', -5);
+  mgr.recordSpending(w, 'imperium', NaN);
   mgr.recordSpending(w, 'nope', 100);
-  assert.strictEqual(w.state.worldBank.spending.velt, 150, 'invalid amounts must not change spending');
+  assert.strictEqual(w.state.worldBank.spending.imperium, 150, 'invalid amounts must not change spending');
   assert.strictEqual(w.state.worldBank.spending.nope, undefined, 'unknown currency keys are ignored');
 });
 
@@ -237,7 +237,7 @@ test('unit: more nations on a currency raises its usage factor and rate (Validat
     makeWorld({
       day: 13,
       nations: Array.from({ length: count }, (_, i) =>
-        makeNation({ id: 'n' + i, currency: 'krona' })),
+        makeNation({ id: 'n' + i, currency: 'accord' })),
     });
 
   const w0 = mkWorldWith(0);
@@ -246,12 +246,12 @@ test('unit: more nations on a currency raises its usage factor and rate (Validat
 
   for (const w of [w0, w3, w8]) new CurrencyManager(w, { rand: constRand(0.5) }).updateRates(w);
 
-  const r0 = w0.state.worldBank.currencyRates.krona; // usage 0.75
-  const r3 = w3.state.worldBank.currencyRates.krona; // usage 0.9
-  const r8 = w8.state.worldBank.currencyRates.krona; // usage 1.15 (100*1.15 = 114.999... before floor)
-  const e0 = clampRate(expectedRate(100, { usageCount: 0, randVal: 0.5 }));
-  const e3 = clampRate(expectedRate(100, { usageCount: 3, randVal: 0.5 }));
-  const e8 = clampRate(expectedRate(100, { usageCount: 8, randVal: 0.5 }));
+  const r0 = w0.state.worldBank.currencyRates.accord; // usage 0.75
+  const r3 = w3.state.worldBank.currencyRates.accord; // usage 0.9
+  const r8 = w8.state.worldBank.currencyRates.accord; // usage 1.15 (100*1.15 = 114.999... before floor)
+  const e0 = expectedRate(100_000, { usageCount: 0, randVal: 0.5 });
+  const e3 = expectedRate(100_000, { usageCount: 3, randVal: 0.5 });
+  const e8 = expectedRate(100_000, { usageCount: 8, randVal: 0.5 });
   assert.strictEqual(r0, e0);
   assert.strictEqual(r3, e3);
   assert.strictEqual(r8, e8);
@@ -335,9 +335,9 @@ test('property 3/4/5: rate bounds, movement, and history round-trip (Validates: 
       }
     }
 
-    // Property 4: rates actually moved away from 100.
-    const moved = ALL_KEYS.some((key) => w.state.worldBank.currencyRates[key] !== 100 && w.state.worldBank.currencyRates[key] !== 100_000);
-    assert.ok(moved, `iter ${iter}: at least one rate must differ from 100 after ${N} updates`);
+    // Property 4: rates actually moved away from 100_000.
+    const moved = ALL_KEYS.some((key) => w.state.worldBank.currencyRates[key] !== 100_000);
+    assert.ok(moved, `iter ${iter}: at least one rate must differ from 100_000 after ${N} updates`);
     if (moved) movedCases++;
   }
   assert.ok(movedCases >= ITERS - 5, 'rates must move in (nearly) all generated worlds');
@@ -347,26 +347,26 @@ test('property: high-usage currency compounds upward while below the cap (Valida
   const ITERS = 100;
   for (let iter = 0; iter < ITERS; iter++) {
     const rand = mulberry32(50000 + iter);
-    // 10 nations on krona plus 4 spread over other currencies: usage
-    // factor 1.25 (depends only on the krona usageCount of 10), random
+    // 10 nations on accord plus 4 spread over other currencies: usage
+    // factor 1.25 (depends only on the accord usageCount of 10), random
     // >= 0.95 -> per-turn product >= 1.1875 > 1, so the rate must
     // strictly increase every turn until it hits the 400 cap.
-    // The 4 other nations keep krona's usage share at 10/14 (~71% < 75%)
+    // The 4 other nations keep accord's usage share at 10/14 (~71% < 75%)
     // so the dominance failsafe (spec world-bank-fix, task 3.2) does not
-    // legitimately decay krona mid-run.
+    // legitimately decay accord mid-run.
     const nations = Array.from({ length: 10 }, (_, i) =>
-      makeNation({ id: 'k' + i, currency: 'krona' }));
-    const otherKeys = ALL_KEYS.filter((k) => k !== 'krona');
+      makeNation({ id: 'k' + i, currency: 'accord' }));
+    const otherKeys = ALL_KEYS.filter((k) => k !== 'accord');
     for (let i = 0; i < 4; i++) {
       nations.push(makeNation({ id: 'o' + i, currency: otherKeys[i % otherKeys.length] }));
     }
     const w = makeWorld({ day: 0, nations });
     const mgr = new CurrencyManager(w, { rand });
-    let prev = 100;
+    let prev = 100_000;
     for (let i = 0; i < 12; i++) {
       w.state.day = i + 1;
       mgr.updateRates(w);
-      const rate = w.state.worldBank.currencyRates.krona;
+      const rate = w.state.worldBank.currencyRates.accord;
       if (true) { // no ceiling after currency-investment spec
         assert.ok(
           rate > prev,
@@ -376,7 +376,7 @@ test('property: high-usage currency compounds upward while below the cap (Valida
       assert.ok(rate >= 1 && Number.isFinite(rate));
       prev = rate;
     }
-    assert.strictEqual(mgr.getHistory('krona', w).length, 12);
+    assert.strictEqual(mgr.getHistory('accord', w).length, 12);
   }
 });
 

@@ -30,7 +30,7 @@
 const test   = require('node:test');
 const assert = require('node:assert/strict');
 
-const { LootSystem } = require('../server/world-map-loot.js');
+const { LootSystem } = require('../server/world/world-map-loot.js');
 
 // ─── Deterministic PRNG (mulberry32 — repo convention) ───────────────────────
 

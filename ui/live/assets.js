@@ -339,6 +339,11 @@ var info = KEYS_ASSETS[keyId];
     music: {
       themes: {
         war: [
+          "assets/sounds/Background/War/Action 1.mp3",
+          "assets/sounds/Background/War/Action 2.mp3",
+          "assets/sounds/Background/War/Action 3.mp3",
+          "assets/sounds/Background/War/Action 4.mp3",
+          "assets/sounds/Background/War/Action 5.mp3",
           "assets/sounds/Background/War/adiiswanto-cvilni-violin-302859.mp3",
           "assets/sounds/Background/War/grand_project-infinity-323016.mp3",
           "assets/sounds/Background/War/leberch-epic-dramatic-orchestra-248025.mp3",

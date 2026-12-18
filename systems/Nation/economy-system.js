@@ -101,12 +101,12 @@ class EconomySystem {
      */
     initializeCurrencies() {
     var baseRates = {
-            epoch: 100,
-            imperium: 100,
-            accord: 100,
-            tally: 100,
-            aegis: 100,
-            demesne: 100
+            epoch: 100_000,
+            imperium: 100_000,
+            accord: 100_000,
+            tally: 100_000,
+            aegis: 100_000,
+            demesne: 100_000
         };
     var currencySymbols = {
             epoch: 'assets/images/Currency/Epoch.png',

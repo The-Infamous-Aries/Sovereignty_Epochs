@@ -35,6 +35,19 @@ var FOOD_KEYS  = ['pizza','steak','cake','cookie','burger','donut','hotdog','ram
 var WATER_KEYS = ['water','beer','coffee','juice','milk','milkshake','smoothie','soda','wine','liquor','energy-drink'];
 var PET_DEFAULT = 'none';
 
+/* Currency type descriptions shown during account creation */
+var CURRENCY_DESCRIPTIONS = {
+  epoch:   "Epoch (EPC) — The original reserve currency. Neutral, widely accepted, low volatility.",
+  imperium:"Imperium (IMP) — Military-industrial currency. Favored by wartime economies; higher risk, higher reward.",
+  accord:  "Accord (ACC) — Diplomatic trade currency. Stable rates, popular with peaceful trading nations.",
+  tally:   "Tally (TLY) — Resource-backed currency. Value tracks global commodity circulation.",
+  aegis:   "Aegis (AGS) — Security-focused currency. Used by nations with strong defensive postures.",
+  demesne: "Demesne (DEM) — Land and infrastructure currency. Tied to territorial expansion and building.",
+};
+
+/* Dominance warning threshold: if >=75% of nations use one currency, its rate decays 15% every 3 turns */
+var CURRENCY_DOMINANCE_WARNING = "⚠️ Dominance penalty: when 75%+ of nations use one currency, its rate decays 15% every 3 turns. Diversify to keep rates stable.";
+
 /* ─────────────────────────────────────────────────────────────────────────
    HELPERS
    ───────────────────────────────────────────────────────────────────────── */
@@ -1119,8 +1132,15 @@ class AccountCreationSystem {
     if (type === "currency") {
       var sym  = item.symbol || "$";
       /* Show live rate if available, fall back to baseRate */
-      var rate = item.rate != null ? item.rate : (item.baseRate != null ? item.baseRate : 100);
-      return `${sym}  ${rate}`;
+      var rate = item.rate != null ? item.rate : (item.baseRate != null ? item.baseRate : 100_000);
+      var baseRate = item.baseRate != null ? item.baseRate : 100_000;
+      var usage = item.usageCount != null ? item.usageCount : 0;
+      var total = item.totalNations != null ? item.totalNations : 0;
+      var share = total > 0 ? ((usage / total) * 100).toFixed(0) : "0";
+      var domTurns = item.dominantTurns != null ? item.dominantTurns : 0;
+      var domWarn = domTurns >= 3 ? " ⚠️ decaying" : "";
+      var desc = CURRENCY_DESCRIPTIONS[key] || "";
+      return `${sym} ${rate.toLocaleString()} (base ${baseRate.toLocaleString()}) · ${usage}/${total} nations (${share}%)${domWarn}\n${desc}`;
     }
     if (type === "color" && item.hex) return item.hex;
     return "";
@@ -1223,12 +1243,12 @@ class AccountCreationSystem {
       var curs = cat.currencies || {};
       if (Object.keys(curs).length) return curs;
       return {
-        aurel:    { name: "Aurel",    abbrev: "AUR", symbol: "₳", baseRate: 100 },
-        velt:     { name: "Velt",     abbrev: "VLT", symbol: "✦", baseRate: 100 },
-        krona:    { name: "Krona",    abbrev: "KRN", symbol: "₭", baseRate: 100 },
-        drachma:  { name: "Drachma",  abbrev: "DRM", symbol: "ð", baseRate: 100 },
-        sovereign:{ name: "Sovereign",abbrev: "SOV", symbol: "ꜱ", baseRate: 100 },
-        talon:    { name: "Talon",    abbrev: "TLN", symbol: "₮", baseRate: 100 },
+        epoch:   { name: "Epoch",   abbrev: "EPC", symbol: "⏳", baseRate: 100_000 },
+        imperium:{ name: "Imperium", abbrev: "IMP", symbol: "⚜", baseRate: 100_000 },
+        accord:  { name: "Accord",  abbrev: "ACC", symbol: "🤝", baseRate: 100_000 },
+        tally:   { name: "Tally",   abbrev: "TLY", symbol: "📝", baseRate: 100_000 },
+        aegis:   { name: "Aegis",   abbrev: "AGS", symbol: "🛡️", baseRate: 100_000 },
+        demesne: { name: "Demesne", abbrev: "DEM", symbol: "🏰", baseRate: 100_000 },
       };
     }
     if (type === "pet") {
@@ -1259,9 +1279,6 @@ class AccountCreationSystem {
     if (type === "color" && !this.userData.factionKey) {
       this.userData.factionKey   = firstKey;
       this.userData.factionColor = (items[firstKey] || {}).hex || "#0066FF";
-    }
-    if (type === "currency" && !this.userData.currency) {
-      this.userData.currency = firstKey;
     }
     if (type === "pet" && !this.userData.pet) {
       this.userData.pet = PET_DEFAULT;
@@ -1327,31 +1344,52 @@ class AccountCreationSystem {
     var previewEl = document.getElementById(`ac-${prefix}-currency-preview`);
     if (!previewEl) return;
     var key  = this.userData.currency;
-    if (!key) { previewEl.innerHTML = ""; return; }
+    if (!key) {
+      previewEl.innerHTML = `<div class="ac-cur-empty">Select a currency to see live rates, usage, and dominance status.</div>`;
+      return;
+    }
     var items    = this._getDropdownItems("currency");
     var item     = items[key] || {};
     var sym      = item.symbol   || "$";
     var abbr     = item.abbrev   || "";
-    var baseRate = item.baseRate != null ? item.baseRate : 100;
-    /* catalog now includes the live rate from worldBank.currencyRates */
+    var baseRate = item.baseRate != null ? item.baseRate : 100_000;
     var liveRate = item.rate     != null ? item.rate     : baseRate;
+    var usage    = item.usageCount != null ? item.usageCount : 0;
+    var total    = item.totalNations != null ? item.totalNations : 0;
+    var share    = total > 0 ? ((usage / total) * 100).toFixed(1) : "0";
+    var domTurns = item.dominantTurns != null ? item.dominantTurns : 0;
     var diff     = liveRate - baseRate;
     var diffText = diff === 0 ? "no change"
-                : diff > 0   ? `+${diff.toFixed(2)} above base`
-                :              `${diff.toFixed(2)} below base`;
+                : diff > 0   ? `+${diff.toLocaleString()} above base`
+                :              `${diff.toLocaleString()} below base`;
     var trendClass = diff > 0 ? "ac-cur-up" : diff < 0 ? "ac-cur-down" : "ac-cur-flat";
     var trendIcon  = diff > 0 ? "▲" : diff < 0 ? "▼" : "●";
+    var domClass = domTurns >= 3 ? "ac-cur-dom-warn" : "";
+    var domText  = domTurns >= 3 ? `<span class="ac-cur-dom">⚠️ Dominance decay active (${domTurns} consecutive dominant turns)</span>` : "";
+    var shareWarn = total > 0 && (usage / total) >= 0.75
+      ? `<span class="ac-cur-dom">⚠️ ${share}% usage — at dominance threshold!</span>`
+      : total > 0 && (usage / total) >= 0.60
+      ? `<span class="ac-cur-dom-watch">⚠️ ${share}% usage — approaching dominance threshold (75%)</span>`
+      : "";
+    var desc = CURRENCY_DESCRIPTIONS[key] || "";
     previewEl.innerHTML = `
       <span class="ac-cur-sym">${esc(sym)}</span>
       <div class="ac-cur-details">
         <span class="ac-cur-name">${esc(item.name || key)} (${esc(abbr)})</span>
+        <span class="ac-cur-desc">${esc(desc)}</span>
         <span class="ac-cur-rates">
           <span class="ac-cur-label">Base</span>
-          <span class="ac-cur-val">${esc(String(baseRate))}</span>
+          <span class="ac-cur-val">${esc(String(baseRate.toLocaleString()))}</span>
           <span class="ac-cur-sep">·</span>
           <span class="ac-cur-label">Current</span>
-          <span class="ac-cur-val ${trendClass}">${esc(String(liveRate))} <span class="ac-cur-trend">${trendIcon} ${esc(diffText)}</span></span>
+          <span class="ac-cur-val ${trendClass}">${esc(String(liveRate.toLocaleString()))} <span class="ac-cur-trend">${trendIcon} ${esc(diffText)}</span></span>
         </span>
+        <span class="ac-cur-usage">
+          <span class="ac-cur-label">Usage</span>
+          <span class="ac-cur-val">${esc(usage)} / ${esc(total)} nations (${esc(share)}%)</span>
+        </span>
+        ${shareWarn}
+        ${domText}
       </div>`;
   }
 

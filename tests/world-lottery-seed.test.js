@@ -30,7 +30,7 @@
 
 const test   = require('node:test');
 const assert = require('node:assert');
-const { LotteryManager } = require('../server/world-lottery.js');
+const { LotteryManager } = require('../server/world/world-lottery.js');
 
 // ─── Minimal World/LotteryManager harness ────────────────────────────────────
 

@@ -21,8 +21,8 @@ const TRAIT_KEYS = new Set([
 ]);
 
 // ── Map systems (Task 9.2: same-rules AI map behaviour) ──────────────────────
-const { MapSystem } = require('./world-map.js');
-const { LootSystem } = require('./world-map-loot.js');
+const { MapSystem } = require('./world/world-map.js');
+const { LootSystem } = require('./world/world-map-loot.js');
 const _mapSys = new MapSystem();
 const _lootSys = new LootSystem();
 

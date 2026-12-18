@@ -18,9 +18,9 @@
 
 const test   = require('node:test');
 const assert = require('node:assert');
-const { CurrencyManager, CURRENCIES } = require('../server/world-currency.js');
+const { CurrencyManager, CURRENCIES } = require('../server/world/world-currency.js');
 
-const ALL_KEYS = Object.keys(CURRENCIES); // ['aurel','velt','krona','drachma','sovereign','talon']
+const ALL_KEYS = Object.keys(CURRENCIES); // ['epoch','imperium','accord','tally','aegis','demesne']
 
 // ─── mulberry32 PRNG (repo convention) ────────────────────────────────────────
 
@@ -77,7 +77,7 @@ function constRand(c) { return () => c; }
 test('migration: all 6 rates at 100 with no flag become 100,000 and flag is set (Validates: Requirements 1.2)', () => {
   const bank = {
     currencyRates: {
-      aurel: 100, velt: 100, krona: 100, drachma: 100, sovereign: 100, talon: 100,
+      epoch: 100, imperium: 100, accord: 100, tally: 100, aegis: 100, demesne: 100,
     },
     // currencyRates100k is absent — simulating a pre-migration world
   };
@@ -98,9 +98,9 @@ test('migration: all 6 rates at 100 with no flag become 100,000 and flag is set 
 // Test 2 — migration preserves the relative scale of varied rates
 // ═════════════════════════════════════════════════════════════════════════════
 
-test('migration: varied rates aurel=150 velt=25 … become ×1000 each (Validates: Requirements 1.2)', () => {
+test('migration: varied rates epoch=150 imperium=25 … become ×1000 each (Validates: Requirements 1.2)', () => {
   const before = {
-    aurel: 150, velt: 25, krona: 320, drachma: 87, sovereign: 400, talon: 60,
+    epoch: 150, imperium: 25, accord: 320, tally: 87, aegis: 400, demesne: 60,
   };
   const bank = { currencyRates: { ...before } };
 
@@ -123,8 +123,8 @@ test('migration: varied rates aurel=150 velt=25 … become ×1000 each (Validate
 test('migration: guard is a no-op when flag already true (Validates: Requirements 1.3)', () => {
   const bank = {
     currencyRates: {
-      aurel: 95_000, velt: 110_000, krona: 102_000,
-      drachma: 88_000, sovereign: 130_000, talon: 97_000,
+      epoch: 95_000, imperium: 110_000, accord: 102_000,
+      tally: 88_000, aegis: 130_000, demesne: 97_000,
     },
     currencyRates100k: true, // already migrated
   };
@@ -168,13 +168,13 @@ test('floor=1: CurrencyManager default minRate must be 1, not 25 (Validates: Req
   //
   // With current default minRate=25: result is clamped to 25  → FAIL
   // After task 1.2 (minRate default=1): result stays 1         → PASS
-  const w = makeWorld({ day: 1, rates: { aurel: 2, velt: 2, krona: 2, drachma: 2, sovereign: 2, talon: 2 } });
+  const w = makeWorld({ day: 1, rates: { epoch: 2, imperium: 2, accord: 2, tally: 2, aegis: 2, demesne: 2 } });
   // Deliberately use the default constructor — no minRate override.
   const mgr = new CurrencyManager(w, { rand: constRand(0.5) });
 
   mgr.updateRates(w);
 
-  const aurelRate = w.state.worldBank.currencyRates.aurel;
+  const aurelRate = w.state.worldBank.currencyRates.epoch;
   assert.strictEqual(
     aurelRate,
     1,
@@ -197,14 +197,14 @@ test('no ceiling: rate 500,000 must not be clamped to 400 (Validates: Requiremen
   const w = makeWorld({
     day: 1,
     rates: {
-      aurel: 500_000, velt: 100, krona: 100, drachma: 100, sovereign: 100, talon: 100,
+      epoch: 500_000, imperium: 100, accord: 100, tally: 100, aegis: 100, demesne: 100,
     },
   });
   const mgr = new CurrencyManager(w, { rand: constRand(0.5) });
 
   mgr.updateRates(w);
 
-  const aurelRate = w.state.worldBank.currencyRates.aurel;
+  const aurelRate = w.state.worldBank.currencyRates.epoch;
   assert.ok(
     aurelRate > 400,
     `Rate must not be clamped to old maxRate 400. Got ${aurelRate}. ` +

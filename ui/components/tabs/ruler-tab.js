@@ -363,9 +363,9 @@ var invLayout = state.player ? state.player.settings?.inventoryLayout : {};
 var reverseTier = invLayout?.reverseTierOrder === true;
 var categoryOrders = invLayout?.categoryOrder || {};
 
-  // â”€â”€ Equipment Slots (Head, Body, Hands, Legs, Feet, Weapon) â”€â”€
-var slotOrder = ["head", "body", "arms", "legs", "feet", "weapon"];
-var slotLabels = { head: "Head", body: "Body", arms: "Hands", legs: "Legs", feet: "Feet", weapon: "Weapon" };
+  // Equipment Slots (Weapon, Accessory, Head, Body, Hands, Legs, Feet)
+var slotOrder = ["weapon", "accessory", "head", "body", "arms", "legs", "feet"];
+var slotLabels = { weapon: "Weapon", accessory: "Accessory", head: "Head", body: "Body", arms: "Hands", legs: "Legs", feet: "Feet" };
 var slotsHtml = slotOrder.map((slot) => {
 var item = equipped[slot];
 var isEmpty = !item;

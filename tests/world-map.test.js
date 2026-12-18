@@ -28,7 +28,7 @@ const test   = require('node:test');
 const assert = require('node:assert/strict');
 
 // MapSystem will be implemented in server/world-map.js (task 1.2).
-const { MapSystem } = require('../server/world-map.js');
+const { MapSystem } = require('../server/world/world-map.js');
 
 // ─── Deterministic PRNG (mulberry32 — repo convention) ───────────────────────
 
@@ -772,7 +772,7 @@ test('unit (migration): every migrated nation gets a 5-slot Conservation queue a
 // ─── Task 9.2 prerequisite fix: claim draws zone from queue front ─────────────
 
 test('unit (Task 9.2 fix): claim assigns the zone-queue head and shifts the queue (Req 3.3, 9.8)', () => {
-  const { MapSystem } = require('../server/world-map.js');
+  const { MapSystem } = require('../server/world/world-map.js');
   const ms = new MapSystem();
   const world = makeWorld();
   ms.initWorld(world.state);
@@ -796,7 +796,7 @@ test('unit (Task 9.2 fix): claim assigns the zone-queue head and shifts the queu
 });
 
 test('unit (Task 9.2 fix): claim by a nation with no zoneQueue initializes 5×Conservation and zones Conservation (Req 3.2, 4.2)', () => {
-  const { MapSystem } = require('../server/world-map.js');
+  const { MapSystem } = require('../server/world/world-map.js');
   const ms = new MapSystem();
   const world = makeWorld();
   ms.initWorld(world.state);

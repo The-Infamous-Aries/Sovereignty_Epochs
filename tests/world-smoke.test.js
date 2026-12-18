@@ -7,7 +7,7 @@
  *   1. CurrencyManager (server/world-currency.js) — updateRates(world) per turn.
  *   2. World.prototype.processAutoRepayments — per nation per turn.
  *   3. Lottery pool restore() seed guard — applied once at start.
- *   4. Dominance failsafe — 9/10 nations on krona, assert decay over turns.
+ *   4. Dominance failsafe — 9/10 nations on accord, assert decay over turns.
  *
  * Assertions after 15 turns:
  *   1. At least one currency's rate differs from 100 (Property 4 / Req 1.1).
@@ -15,7 +15,7 @@
  *   3. Nations with loans: owed decreased, or status "repaid" (Req 5.1–5.2).
  *   4. lottery.pool never went below 0 at any turn (Req 6.1).
  *   5. At least one amortization turn reduced owed by floor(taxRevenue × 0.15) (Req 5.1).
- *   6. Dominance: 9/10 on krona → after 15 turns (5 × 3-turn cycles) krona decayed (Req 2.1).
+ *   6. Dominance: 9/10 on accord → after 15 turns (5 × 3-turn cycles) accord decayed (Req 2.1).
  *   7. restore()-style seed guard: pool=0 + seeded10M=false → pool becomes 10M (Req 6.4).
  *
  * Additionally: "rates move" and "pool never 0" properties checked over 100
@@ -27,10 +27,10 @@
 const test   = require('node:test');
 const assert = require('node:assert');
 
-const { CurrencyManager, CURRENCIES } = require('../server/world-currency.js');
-const { World } = require('../server/world.js');
+const { CurrencyManager, CURRENCIES } = require('../server/world/world-currency.js');
+const { World } = require('../server/world/world.js');
 
-const ALL_KEYS = Object.keys(CURRENCIES); // ['aurel','velt','krona','drachma','sovereign','talon']
+const ALL_KEYS = Object.keys(CURRENCIES); // ['epoch','imperium','accord','tally','aegis','demesne']
 
 // ─── Deterministic PRNG (repo convention) ────────────────────────────────────
 
@@ -106,7 +106,7 @@ function applySeedGuard(world) {
 
 function makeNation({
   id,
-  currency = 'aurel',
+  currency = 'epoch',
   money = 500_000,
   taxRevenue = 100_000,
   currencyBalances = null,
@@ -125,16 +125,16 @@ function activeLoan(id, owed, rate = 0.2) {
 
 /**
  * 10 nations:
- *   - n0–n8  : krona (9 out of 10 = 90% → triggers dominance failsafe)
- *   - n9     : aurel
+ *   - n0–n8  : accord (9 out of 10 = 90% → triggers dominance failsafe)
+ *   - n9     : epoch
  *   - n0–n4  : have loans of varying sizes
  *   - diverse money balances
  */
 function buildTestNations() {
   const nations = [];
 
-  // Nations n0–n8 on krona, n9 on aurel.
-  const currencies = ['krona','krona','krona','krona','krona','krona','krona','krona','krona','aurel'];
+  // Nations n0–n8 on accord, n9 on epoch.
+  const currencies = ['accord','accord','accord','accord','accord','accord','accord','accord','accord','epoch'];
 
   for (let i = 0; i < 10; i++) {
     const hasLoan = i < 5;
@@ -267,23 +267,23 @@ test('smoke: 15 turns — rates move, loans amortize, pool never 0, taxes flow, 
     'Assertion 5 FAILED: no nation\'s loan owed decreased during 15 turns (amortization did not fire)',
   );
 
-  // Assertion 6: dominance failsafe fired for krona (90% usage, well above 75% threshold).
+  // Assertion 6: dominance failsafe fired for accord (90% usage, well above 75% threshold).
   // Verify: (a) the consecutive-dominance counter reached 15, and (b) the decay events
   // actually applied (the rate is lower than it would be without them).
   //
-  // Note: with 9/10 nations on krona, the usage factor is 1 + (9-5)×0.05 = 1.2 per turn,
+  // Note: with 9/10 nations on accord, the usage factor is 1 + (9-5)×0.05 = 1.2 per turn,
   // which compounds upward faster than the 15% decay every 3 turns. The net rate will be
   // above 100 — that is expected and correct per the spec. What matters is the failsafe
   // counter accumulated correctly (all 15 turns were dominant) and decay events fired.
-  const kronaRate = stub.state.worldBank.currencyRates.krona;
+  const kronaRate = stub.state.worldBank.currencyRates.accord;
   const dominanceCounters = stub.state.worldBank.dominance;
-  const kronaDominantTurns = dominanceCounters.krona && dominanceCounters.krona.dominantTurns;
+  const kronaDominantTurns = dominanceCounters.accord && dominanceCounters.accord.dominantTurns;
 
   // (a) Counter must have accumulated all 15 dominant turns.
   assert.strictEqual(
     kronaDominantTurns,
     15,
-    `Assertion 6 FAILED: krona dominantTurns must be 15 (got ${kronaDominantTurns})`,
+    `Assertion 6 FAILED: accord dominantTurns must be 15 (got ${kronaDominantTurns})`,
   );
 
   // (b) Verify decay events fired by running an equivalent world WITHOUT the failsafe
@@ -298,11 +298,11 @@ test('smoke: 15 turns — rates move, loans amortize, pool never 0, taxes flow, 
     stubNoDominance.state.day = t;
     mgrNoDominance.updateRates(stubNoDominance);
   }
-  const kronaRateNoDominance = stubNoDominance.state.worldBank.currencyRates.krona;
+  const kronaRateNoDominance = stubNoDominance.state.worldBank.currencyRates.accord;
 
   assert.ok(
     kronaRate < kronaRateNoDominance,
-    `Assertion 6 FAILED: krona with dominance failsafe (${kronaRate}) must be less than without it (${kronaRateNoDominance})`,
+    `Assertion 6 FAILED: accord with dominance failsafe (${kronaRate}) must be less than without it (${kronaRateNoDominance})`,
   );
 });
 
