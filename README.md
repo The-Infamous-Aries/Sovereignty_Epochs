@@ -229,31 +229,6 @@ Removed: Energy, Intuition, Evade, Critical Damage, Critical Chance, Block.
 
 ---
 
-| Attack | <img src="assets/images/Skills/attack.png" width="32" height="32"> | Combat (Offensive) | +75 flat | 750 | Raw offensive power added to every combat action. |
-| Aim | <img src="assets/images/Skills/aim.png" width="32" height="32"> | Combat (Offensive) | +5% | 50% | Increases hit accuracy, reducing miss chance. |
-| Critical | <img src="assets/images/Skills/critical.png" width="32" height="32"> | Combat (Offensive+Defensive) | +5% chance + +30% dmg | 50% / 300% | Critical hit chance AND damage combined. Applies to attacks AND parry reflections. Crit damage applied after all other modifications. |
-| Defense | <img src="assets/images/Skills/defense.png" width="32" height="32"> | Combat (Defensive) | +75 flat | 750 | Flat damage reduction applied before each hit lands. |
-| Parry | <img src="assets/images/Skills/parry.png" width="32" height="32"> | Combat (Defensive) | +5% chance + +7.5% block | 50% / 75% | Chance to reflect an incoming attack back at the attacker. Block amount is % of Defense (merged Block + Parry). Up to 3 back-and-forth parry exchanges ("tennis") per attack. |
-| Taxation | <img src="assets/images/Skills/taxation.png" width="32" height="32"> | Internal | +3.5% | 35% | Tax rate applied to citizen income each turn (per-day revenue). |
-| Production | <img src="assets/images/Skills/production.png" width="32" height="32"> | Internal | +5% | 50% | Raw resource production bonus on mined resources (steel, bronze, lead, aluminum, copper, uranium, gasoline). |
-| Stewardship | <img src="assets/images/Skills/stewardship.png" width="32" height="32"> | Internal | +2.5% | 25% | Reduces improvement, project, and wonder cost AND upkeep (Math.ceil rounding on fractions). |
-| Discipline | <img src="assets/images/Skills/discipline.png" width="32" height="32"> | Internal | +2.5% | 25% | Increases military unit max caps and reduces purchase cost. |
-| Diplomacy | <img src="assets/images/Skills/diplomacy.png" width="32" height="32"> | Foreign | +10% | 100% | Increases maximum allowed treaty length. |
-| Assistance | <img src="assets/images/Skills/assistance.png" width="32" height="32"> | Foreign | +50% caps | 500% | Trade & Aid amount caps multiplier (+50% per level). |
-| Envoys | <img src="assets/images/Skills/envoys.png" width="32" height="32"> | Foreign | +1 slot each | 11 / 11 | Base 1 trade slot + 1 aid slot; +1 each per Envoys level. |
-| Frugality | <img src="assets/images/Skills/frugality.png" width="32" height="32"> | Foreign | -2% | -20% | Reduces World Bank tax on trade & aid by 2% per level. |
-| Luck | <img src="assets/images/Skills/luck.png" width="32" height="32"> | Passive | +3 flat | 30 | Chance to trigger a luck boost on combat actions (applies to damage and parry). |
-| Coach | <img src="assets/images/Skills/coach.png" width="32" height="32"> | Passive | -2% injury + +2% fans | 20% / 20% | All sports teams: lower injury chance, higher fan gain. |
-| Promoter | <img src="assets/images/Skills/promoter.png" width="32" height="32"> | Passive | -4.5% injury + +3.5% fans | 45% / 35% | Wrestling promotion: lower injury chance, higher fan gain. |
-| Loyalty | <img src="assets/images/Skills/loyalty.png" width="32" height="32"> | Passive | +2.5% | 25% / 25% | +2.5% extra damage vs Friends/Best Friends AND vs Foes/Nemesis per level. |
-| Profligacy | <img src="assets/images/Skills/profligacy.png" width="32" height="32"> | Passive | +5 flat | 50 | Casino max bet limit +5 per level (payouts scale with bet). |
-
-Removed: Energy, Intuition, Evade, Critical Damage, Critical Chance, Block.
-
-**Point budget:** 231 points per legendary cycle. Cost to max one skill: 35 points. Max 6 skills fully maxed per cycle (210 points), 21 points remaining for partials or a 7th skill.
-
----
-
 
 ### XP Goals — Daily, Weekly, Monthly
 
