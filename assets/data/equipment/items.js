@@ -134,6 +134,125 @@ var EQUIPMENT_ITEMS = {
            feet: { name: 'Bloodline Containment Boots',    asset: 'protective-boots-4.png', slot: 'feet', category: 'protective', set: '4' } },
   },
 
+  // ── Weight Armor items (3 weight classes × 2 sets × 5 pieces: Head/Body/Arms/Legs/Feet) ────
+  // heavy_1, heavy_3, medium_1, medium_3, light_1, light_3
+  weightArmor: {
+    'heavy_1': {
+      head:   { name: 'Coalition Cuirass Helmet',    asset: 'heavy_helmets_01.png',   slot: 'head',   category: 'weightArmor', set: 'heavy_1' },
+      body:   { name: 'Coalition Cuirass Chest',     asset: 'heavy_cuirasses_01.png', slot: 'body',   category: 'weightArmor', set: 'heavy_1' },
+      arms:   { name: 'Coalition Cuirass Gauntlets', asset: 'heavy_gauntlets_01.png', slot: 'arms',   category: 'weightArmor', set: 'heavy_1' },
+      legs:   { name: 'Coalition Cuirass Legs',      asset: 'heavy_leg_01.png',       slot: 'legs',   category: 'weightArmor', set: 'heavy_1' },
+      feet:   { name: 'Coalition Cuirass Boots',     asset: 'heavy_boots_01.png',     slot: 'feet',   category: 'weightArmor', set: 'heavy_1' },
+    },
+    'heavy_3': {
+      head:   { name: 'Aegis of Aid Helmet',    asset: 'heavy_head_armor_03.png', slot: 'head', category: 'weightArmor', set: 'heavy_3' },
+      body:   { name: 'Aegis of Aid Chest',     asset: 'heavy_body_armor_03.png', slot: 'body', category: 'weightArmor', set: 'heavy_3' },
+      arms:   { name: 'Aegis of Aid Gauntlets', asset: 'heavy_hand_armor_03.png', slot: 'arms', category: 'weightArmor', set: 'heavy_3' },
+      legs:   { name: 'Aegis of Aid Legs',      asset: 'heavy_leg_armor_03.png',  slot: 'legs', category: 'weightArmor', set: 'heavy_3' },
+      feet:   { name: 'Aegis of Aid Boots',     asset: 'heavy_foot_armor_03.png', slot: 'feet', category: 'weightArmor', set: 'heavy_3' },
+    },
+    'medium_1': {
+      head:   { name: "Penny-Pincher's Plate Helmet",    asset: 'medium_helmets_01.png',   slot: 'head',   category: 'weightArmor', set: 'medium_1' },
+      body:   { name: "Penny-Pincher's Plate Chest",     asset: 'medium_cuirasses_01.png', slot: 'body',   category: 'weightArmor', set: 'medium_1' },
+      arms:   { name: "Penny-Pincher's Plate Gauntlets", asset: 'medium_gauntlets_01.png', slot: 'arms',   category: 'weightArmor', set: 'medium_1' },
+      legs:   { name: "Penny-Pincher's Plate Legs",      asset: 'medium_leg_01.png',       slot: 'legs',   category: 'weightArmor', set: 'medium_1' },
+      feet:   { name: "Penny-Pincher's Plate Boots",     asset: 'medium_boots_01.png',     slot: 'feet',   category: 'weightArmor', set: 'medium_1' },
+    },
+    'medium_3': {
+      head:   { name: 'Caravan Cuirass Helmet', asset: 'medium_head_armor_03.png', slot: 'head', category: 'weightArmor', set: 'medium_3' },
+      body:   { name: 'Caravan Cuirass Chest', asset: 'medium_body_armor_03.png', slot: 'body', category: 'weightArmor', set: 'medium_3' },
+      arms:   { name: 'Caravan Cuirass Gauntlets', asset: 'medium_hand_armor_03.png', slot: 'arms', category: 'weightArmor', set: 'medium_3' },
+      legs:   { name: 'Caravan Cuirass Legs',  asset: 'medium_leg_armor_03.png',  slot: 'legs', category: 'weightArmor', set: 'medium_3' },
+      feet:   { name: 'Caravan Cuirass Boots', asset: 'medium_foot_armor_03.png', slot: 'feet', category: 'weightArmor', set: 'medium_3' },
+    },
+    'light_1': {
+      head:   { name: "Playmaker's Padding Helmet",    asset: 'light_helmets_01.png',   slot: 'head',   category: 'weightArmor', set: 'light_1' },
+      body:   { name: "Playmaker's Padding Chest",     asset: 'light_cuirasses_01.png', slot: 'body',   category: 'weightArmor', set: 'light_1' },
+      arms:   { name: "Playmaker's Padding Gauntlets", asset: 'light_gauntlets_01.png', slot: 'arms',   category: 'weightArmor', set: 'light_1' },
+      legs:   { name: "Playmaker's Padding Legs",      asset: 'light_leg_01.png',       slot: 'legs',   category: 'weightArmor', set: 'light_1' },
+      feet:   { name: "Playmaker's Padding Boots",     asset: 'light_boots_01.png',     slot: 'feet',   category: 'weightArmor', set: 'light_1' },
+    },
+    'light_3': {
+      head:   { name: "High-Roller's Hide Helmet", asset: 'light_head_armor_03.png', slot: 'head', category: 'weightArmor', set: 'light_3' },
+      body:   { name: "High-Roller's Hide Chest", asset: 'light_body_armor_03.png', slot: 'body', category: 'weightArmor', set: 'light_3' },
+      arms:   { name: "High-Roller's Hide Gauntlets", asset: 'light_hand_armor_03.png', slot: 'arms', category: 'weightArmor', set: 'light_3' },
+      legs:   { name: "High-Roller's Hide Legs",  asset: 'light_leg_armor_03.png',  slot: 'legs', category: 'weightArmor', set: 'light_3' },
+      feet:   { name: "High-Roller's Hide Boots", asset: 'light_foot_armor_03.png', slot: 'feet', category: 'weightArmor', set: 'light_3' },
+    },
+  },
+
+  // ── Outfit items (sets 03-10, 4 slots: Head/Body/Arms/Feet; no Legs) ────
+  // Head: helmet_{set} or mask_{set}  (2 options)
+  // Body: armor_{set} or jacket_{set} or vest_{set}  (3 options)
+  // Hands: glove_{set}
+  // Boots: boot_{set}
+  outfit: {
+    '03': {
+      head_helmet: { name: 'Duct-Tape Drifter Helmet', asset: 'helmet_03.png', slot: 'head', category: 'outfit', set: '03' },
+      head_mask:   { name: 'Duct-Tape Drifter Mask',   asset: 'mask_03.png',   slot: 'head', category: 'outfit', set: '03' },
+      body_vest:   { name: 'Duct-Tape Drifter Vest',   asset: 'vest_03.png',   slot: 'body', category: 'outfit', set: '03' },
+      body_jacket: { name: 'Duct-Tape Drifter Jacket', asset: 'jacket_03.png', slot: 'body', category: 'outfit', set: '03' },
+      arms_glove:  { name: 'Duct-Tape Drifter Glove',  asset: 'glove_03.png',  slot: 'arms', category: 'outfit', set: '03' },
+      feet_boot:   { name: 'Duct-Tape Drifter Boot',   asset: 'boot_03.png',   slot: 'feet', category: 'outfit', set: '03' },
+    },
+    '04': {
+      head_helmet: { name: 'Soot-Stained Strider Helmet', asset: 'helmet_04.png', slot: 'head', category: 'outfit', set: '04' },
+      head_mask:   { name: 'Soot-Stained Strider Mask',   asset: 'mask_04.png',   slot: 'head', category: 'outfit', set: '04' },
+      body_vest:   { name: 'Soot-Stained Strider Vest',   asset: 'vest_04.png',   slot: 'body', category: 'outfit', set: '04' },
+      body_jacket: { name: 'Soot-Stained Strider Jacket', asset: 'jacket_04.png', slot: 'body', category: 'outfit', set: '04' },
+      arms_glove:  { name: 'Soot-Stained Strider Glove',  asset: 'glove_04.png',  slot: 'arms', category: 'outfit', set: '04' },
+      feet_boot:   { name: 'Soot-Stained Strider Boot',   asset: 'boot_04.png',   slot: 'feet', category: 'outfit', set: '04' },
+    },
+    '05': {
+      head_helmet: { name: 'Riveted Road-Warrior Helmet', asset: 'helmet_05.png', slot: 'head', category: 'outfit', set: '05' },
+      head_mask:   { name: 'Riveted Road-Warrior Mask',   asset: 'mask_05.png',   slot: 'head', category: 'outfit', set: '05' },
+      body_vest:   { name: 'Riveted Road-Warrior Vest',   asset: 'vest_05.png',   slot: 'body', category: 'outfit', set: '05' },
+      body_jacket: { name: 'Riveted Road-Warrior Jacket', asset: 'jacket_05.png', slot: 'body', category: 'outfit', set: '05' },
+      arms_glove:  { name: 'Riveted Road-Warrior Glove',  asset: 'glove_05.png',  slot: 'arms', category: 'outfit', set: '05' },
+      feet_boot:   { name: 'Riveted Road-Warrior Boot',   asset: 'boot_05.png',   slot: 'feet', category: 'outfit', set: '05' },
+    },
+    '06': {
+      head_helmet: { name: 'Olive-Drab Operator Helmet', asset: 'helmet_06.png', slot: 'head', category: 'outfit', set: '06' },
+      head_mask:   { name: 'Olive-Drab Operator Mask',   asset: 'mask_06.png',   slot: 'head', category: 'outfit', set: '06' },
+      body_vest:   { name: 'Olive-Drab Operator Vest',   asset: 'vest_06.png',   slot: 'body', category: 'outfit', set: '06' },
+      body_jacket: { name: 'Olive-Drab Operator Jacket', asset: 'jacket_06.png', slot: 'body', category: 'outfit', set: '06' },
+      arms_glove:  { name: 'Olive-Drab Operator Glove',  asset: 'glove_06.png',  slot: 'arms', category: 'outfit', set: '06' },
+      feet_boot:   { name: 'Olive-Drab Operator Boot',   asset: 'boot_06.png',   slot: 'feet', category: 'outfit', set: '06' },
+    },
+    '07': {
+      head_helmet: { name: 'Quilted Quartermaster Helmet', asset: 'helmet_07.png', slot: 'head', category: 'outfit', set: '07' },
+      head_mask:   { name: 'Quilted Quartermaster Mask',   asset: 'mask_07.png',   slot: 'head', category: 'outfit', set: '07' },
+      body_armor:  { name: 'Quilted Quartermaster Armor',  asset: 'armor_07.png',  slot: 'body', category: 'outfit', set: '07' },
+      body_jacket: { name: 'Quilted Quartermaster Jacket', asset: 'jacket_07.png', slot: 'body', category: 'outfit', set: '07' },
+      arms_glove:  { name: 'Quilted Quartermaster Glove',  asset: 'glove_07.png',  slot: 'arms', category: 'outfit', set: '07' },
+      feet_boot:   { name: 'Quilted Quartermaster Boot',   asset: 'boot_07.png',   slot: 'feet', category: 'outfit', set: '07' },
+    },
+    '08': {
+      head_helmet: { name: 'Slate-Plated Steward Helmet', asset: 'helmet_08.png', slot: 'head', category: 'outfit', set: '08' },
+      head_mask:   { name: 'Slate-Plated Steward Mask',   asset: 'mask_08.png',   slot: 'head', category: 'outfit', set: '08' },
+      body_armor:  { name: 'Slate-Plated Steward Armor',  asset: 'armor_08.png',  slot: 'body', category: 'outfit', set: '08' },
+      body_jacket: { name: 'Slate-Plated Steward Jacket', asset: 'jacket_08.png', slot: 'body', category: 'outfit', set: '08' },
+      arms_glove:  { name: 'Slate-Plated Steward Glove',  asset: 'glove_08.png',  slot: 'arms', category: 'outfit', set: '08' },
+      feet_boot:   { name: 'Slate-Plated Steward Boot',   asset: 'boot_08.png',   slot: 'feet', category: 'outfit', set: '08' },
+    },
+    '09': {
+      head_helmet: { name: 'Garrison Guardian Helmet', asset: 'helmet_09.png', slot: 'head', category: 'outfit', set: '09' },
+      head_mask:   { name: 'Garrison Guardian Mask',   asset: 'mask_09.png',   slot: 'head', category: 'outfit', set: '09' },
+      body_armor:  { name: 'Garrison Guardian Armor',  asset: 'armor_09.png',  slot: 'body', category: 'outfit', set: '09' },
+      body_jacket: { name: 'Garrison Guardian Jacket', asset: 'jacket_09.png', slot: 'body', category: 'outfit', set: '09' },
+      arms_glove:  { name: 'Garrison Guardian Glove',  asset: 'glove_09.png',  slot: 'arms', category: 'outfit', set: '09' },
+      feet_boot:   { name: 'Garrison Guardian Boot',   asset: 'boot_09.png',   slot: 'feet', category: 'outfit', set: '09' },
+    },
+    '10': {
+      head_helmet: { name: 'Ceramic Chancellor Helmet', asset: 'helmet_10.png', slot: 'head', category: 'outfit', set: '10' },
+      head_mask:   { name: 'Ceramic Chancellor Mask',   asset: 'mask_10.png',   slot: 'head', category: 'outfit', set: '10' },
+      body_armor:  { name: 'Ceramic Chancellor Armor',  asset: 'armor_10.png',  slot: 'body', category: 'outfit', set: '10' },
+      body_jacket: { name: 'Ceramic Chancellor Jacket', asset: 'jacket_10.png', slot: 'body', category: 'outfit', set: '10' },
+      arms_glove:  { name: 'Ceramic Chancellor Glove',  asset: 'glove_10.png',  slot: 'arms', category: 'outfit', set: '10' },
+      feet_boot:   { name: 'Ceramic Chancellor Boot',   asset: 'boot_10.png',   slot: 'feet', category: 'outfit', set: '10' },
+    },
+  },
+
   // ── Guns (named '{SetName} {WeaponType}', tied to ALL their sets) ─────────
   gun: {
     // Tier 1 — tied to armor: Elven, protective: Caution Suit (3), clothing: Solar Cultist (8)
