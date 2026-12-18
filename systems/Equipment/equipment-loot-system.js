@@ -402,14 +402,26 @@ var key = `${cat}:${setId}`;
 var bonusPct = EQUIPMENT_SET_BONUS_PCT;
 var setBonuses = [];
 
+    // Build equipped items with full details for pieceStats support
+var equippedItemsDetailed = [];
+    for (const [slot, itemId] of Object.entries(nation.equipment.equipped || {})) {
+      if (!itemId) continue;
+      var item = this._findItemById(nation, itemId);
+      if (!item) continue;
+      var itemKey = this._getItemTemplateKey(item);
+      if (item.set) {
+        equippedItemsDetailed.push({ item, slot, category: item.category, set: item.set, itemKey });
+      }
+    }
+
     for (const [key, count] of Object.entries(pieceCounts)) {
       const [cat, setId] = key.split(':');
-var setDef = SET_DEFS_LOCAL[cat] && SET_DEFS_LOCAL[cat][setId];
+      var setDef = SET_DEFS_LOCAL[cat] && SET_DEFS_LOCAL[cat][setId];
       if (!setDef) continue;
 
       if (count >= 2) {
-var pct = count >= 4 ? bonusPct[4] : count === 3 ? bonusPct[3] : bonusPct[2];
-var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
+        var pct = count >= 4 ? bonusPct[4] : count === 3 ? bonusPct[3] : bonusPct[2];
+        var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
         setBonuses.push({
           category: cat,
           set: setId,
@@ -418,6 +430,7 @@ var piecesNeeded = count >= 4 ? 4 : count === 3 ? 3 : 2;
           bonusPct: pct,
           perk: count >= 4 ? setDef.perk4 : null,
           slots: setDef.slots,
+          pieceStats: setDef.pieceStats,
         });
       }
     }
@@ -429,14 +442,51 @@ var activeBonuses = setBonuses.slice(0, EQUIPMENT_MAX_ACTIVE_SET_BONUSES);
     // Compute total stat bonuses from active sets
 var totalBonuses = {};
     for (const ab of activeBonuses) {
-var setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
+      var setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
       if (!setDef) continue;
+
+      // Per-item pieceStats bonuses (rarity-scaled via bonusPct)
+      if (ab.pieceStats) {
+        // Find equipped items for this set
+        var setItems = equippedItemsDetailed.filter(ei => ei.category === ab.category && ei.set === ab.set);
+        for (const ei of setItems) {
+          var statKey = ab.pieceStats[ei.itemKey];
+          if (statKey) {
+            totalBonuses[statKey] = (totalBonuses[statKey] || 0) + ab.bonusPct;
+          }
+        }
+      }
+
+      // Slot-based bonuses (existing system)
       for (const [slot, statKey] of Object.entries(setDef.slots)) {
         totalBonuses[statKey] = (totalBonuses[statKey] || 0) + ab.bonusPct;
+      }
+
+      // Flat stat bonuses that scale with piece count (2→+2, 3→+3, etc.)
+      if (setDef.flatBonus && setDef.statBonus) {
+        var flatStats = Array.isArray(setDef.statBonus) ? setDef.statBonus : [setDef.statBonus];
+        var flatValue = ab.pieceCount;
+        flatStats.forEach(function (statKey) {
+          totalBonuses[statKey] = (totalBonuses[statKey] || 0) + flatValue;
+        });
       }
     }
 
     return { activeBonuses, totalBonuses };
+  }
+
+  // Helper to get item template key from item instance
+  _getItemTemplateKey(item) {
+    // Find the template key by matching name/asset in EQUIPMENT_ITEMS
+    var items = EQUIPMENT_ITEMS;
+    for (const cat of Object.keys(items)) {
+      for (const setId of Object.keys(items[cat])) {
+        for (const [key, tmpl] of Object.entries(items[cat][setId])) {
+          if (tmpl.asset === item.asset) return key;
+        }
+      }
+    }
+    return null;
   }
 
   _findItemById(nation, itemId) {
