@@ -183,13 +183,16 @@ This global state feeds back into your nation: interest rates shift with world w
 ## 👑 Ruler & XP
 
 You are more than a nation — you are the Ruler behind it. Your Player identity persists across every nation you control, tracking levels, experience, skills, and legendary prestige.
+You are more than a nation — you are the Ruler behind it. Your Player identity persists across every nation you control, tracking levels, experience, skills, and legendary prestige.
 
 ### Leveling & Legendary Prestige
 
 Gain XP from wars, treaties, research, building, sports, forum activity, diplomacy, casino games, and daily logins. Every level costs more XP than the last, scaling with your legendary level.
 
 **70 levels per legendary cycle.** When you reach level 70 you may voluntarily **Go Legendary** — this increments your legendary level and awards +1 permanent legendary skill point. **Your level, XP, skills, and points are NOT reset** — you keep all progress permanently. Continue leveling past 70; every 10 levels after 70 grants another permanent legendary skill point. You can go legendary as many times as you want, growing more powerful each cycle.
+**70 levels per legendary cycle.** When you reach level 70 you may voluntarily **Go Legendary** — this increments your legendary level and awards +1 permanent legendary skill point. **Your level, XP, skills, and points are NOT reset** — you keep all progress permanently. Continue leveling past 70; every 10 levels after 70 grants another permanent legendary skill point. You can go legendary as many times as you want, growing more powerful each cycle.
 
+**No Energy or Intuition bars.** Actions (attacks, missile/nuke launches, spy operations, treaties) cost no energy or intuition — only the units/resources you choose to send. Your actions are limited by in-game resources, currency, and units, not by an artificial energy bar.
 **No Energy or Intuition bars.** Actions (attacks, missile/nuke launches, spy operations, treaties) cost no energy or intuition — only the units/resources you choose to send. Your actions are limited by in-game resources, currency, and units, not by an artificial energy bar.
 
 ---
@@ -197,9 +200,35 @@ Gain XP from wars, treaties, research, building, sports, forum activity, diploma
 ### Ruler Skills
 
 Spend skill points across **18 skills** in four categories: **Combat** (Attack, Aim, Critical, Defense, Parry), **Internal** (Taxation, Production, Stewardship, Discipline), **Foreign** (Diplomacy, Assistance, Envoys, Frugality), and **Passive** (Luck, Coach, Promoter, Loyalty, Profligacy). Each skill has 10 levels. Leveling up costs 1→2→2→3→3→4→4→5→5→6 points per level (**35 total to max one skill**). You earn **231 skill points per legendary cycle** (3 per level + milestone bonuses) — enough to fully max exactly **6 of the 18 skills** (6 × 35 = 210), with **21 points left over** for partials. Maxing 7 skills (245 points) is impossible per cycle. Points can be spent on any skill regardless of category.
+Spend skill points across **18 skills** in four categories: **Combat** (Attack, Aim, Critical, Defense, Parry), **Internal** (Taxation, Production, Stewardship, Discipline), **Foreign** (Diplomacy, Assistance, Envoys, Frugality), and **Passive** (Luck, Coach, Promoter, Loyalty, Profligacy). Each skill has 10 levels. Leveling up costs 1→2→2→3→3→4→4→5→5→6 points per level (**35 total to max one skill**). You earn **231 skill points per legendary cycle** (3 per level + milestone bonuses) — enough to fully max exactly **6 of the 18 skills** (6 × 35 = 210), with **21 points left over** for partials. Maxing 7 skills (245 points) is impossible per cycle. Points can be spent on any skill regardless of category.
 
 | Skill | Icon | Category | Per Level | Max Value | Description |
 |:---|:---|:---|:---:|:---:|:---|
+| Attack | <img src="assets/images/Skills/attack.png" width="32" height="32"> | Combat (Offensive) | +75 flat | 750 | Raw offensive power added to every combat action. |
+| Aim | <img src="assets/images/Skills/aim.png" width="32" height="32"> | Combat (Offensive) | +5% | 50% | Increases hit accuracy, reducing miss chance. |
+| Critical | <img src="assets/images/Skills/critical.png" width="32" height="32"> | Combat (Offensive+Defensive) | +5% chance + +30% dmg | 50% / 300% | Critical hit chance AND damage combined. Applies to attacks AND parry reflections. Crit damage applied after all other modifications. |
+| Defense | <img src="assets/images/Skills/defense.png" width="32" height="32"> | Combat (Defensive) | +75 flat | 750 | Flat damage reduction applied before each hit lands. |
+| Parry | <img src="assets/images/Skills/parry.png" width="32" height="32"> | Combat (Defensive) | +5% chance + +7.5% block | 50% / 75% | Chance to reflect an incoming attack back at the attacker. Block amount is % of Defense (merged Block + Parry). Up to 3 back-and-forth parry exchanges ("tennis") per attack. |
+| Taxation | <img src="assets/images/Skills/taxation.png" width="32" height="32"> | Internal | +3.5% | 35% | Tax rate applied to citizen income each turn (per-day revenue). |
+| Production | <img src="assets/images/Skills/production.png" width="32" height="32"> | Internal | +5% | 50% | Raw resource production bonus on mined resources (steel, bronze, lead, aluminum, copper, uranium, gasoline). |
+| Stewardship | <img src="assets/images/Skills/stewardship.png" width="32" height="32"> | Internal | +2.5% | 25% | Reduces improvement, project, and wonder cost AND upkeep (Math.ceil rounding on fractions). |
+| Discipline | <img src="assets/images/Skills/discipline.png" width="32" height="32"> | Internal | +2.5% | 25% | Increases military unit max caps and reduces purchase cost. |
+| Diplomacy | <img src="assets/images/Skills/diplomacy.png" width="32" height="32"> | Foreign | +10% | 100% | Increases maximum allowed treaty length. |
+| Assistance | <img src="assets/images/Skills/assistance.png" width="32" height="32"> | Foreign | +50% caps | 500% | Trade & Aid amount caps multiplier (+50% per level). |
+| Envoys | <img src="assets/images/Skills/envoys.png" width="32" height="32"> | Foreign | +1 slot each | 11 / 11 | Base 1 trade slot + 1 aid slot; +1 each per Envoys level. |
+| Frugality | <img src="assets/images/Skills/frugality.png" width="32" height="32"> | Foreign | -2% | -20% | Reduces World Bank tax on trade & aid by 2% per level. |
+| Luck | <img src="assets/images/Skills/luck.png" width="32" height="32"> | Passive | +3 flat | 30 | Chance to trigger a luck boost on combat actions (applies to damage and parry). |
+| Coach | <img src="assets/images/Skills/coach.png" width="32" height="32"> | Passive | -2% injury + +2% fans | 20% / 20% | All sports teams: lower injury chance, higher fan gain. |
+| Promoter | <img src="assets/images/Skills/promoter.png" width="32" height="32"> | Passive | -4.5% injury + +3.5% fans | 45% / 35% | Wrestling promotion: lower injury chance, higher fan gain. |
+| Loyalty | <img src="assets/images/Skills/loyalty.png" width="32" height="32"> | Passive | +2.5% | 25% / 25% | +2.5% extra damage vs Friends/Best Friends AND vs Foes/Nemesis per level. |
+| Profligacy | <img src="assets/images/Skills/profligacy.png" width="32" height="32"> | Passive | +5 flat | 50 | Casino max bet limit +5 per level (payouts scale with bet). |
+
+Removed: Energy, Intuition, Evade, Critical Damage, Critical Chance, Block.
+
+**Point budget:** 231 points per legendary cycle. Cost to max one skill: 35 points. Max 6 skills fully maxed per cycle (210 points), 21 points remaining for partials or a 7th skill.
+
+---
+
 | Attack | <img src="assets/images/Skills/attack.png" width="32" height="32"> | Combat (Offensive) | +75 flat | 750 | Raw offensive power added to every combat action. |
 | Aim | <img src="assets/images/Skills/aim.png" width="32" height="32"> | Combat (Offensive) | +5% | 50% | Increases hit accuracy, reducing miss chance. |
 | Critical | <img src="assets/images/Skills/critical.png" width="32" height="32"> | Combat (Offensive+Defensive) | +5% chance + +30% dmg | 50% / 300% | Critical hit chance AND damage combined. Applies to attacks AND parry reflections. Crit damage applied after all other modifications. |
@@ -317,7 +346,9 @@ Your military needs weapons. Guns and melee weapons come in themed sets that mat
 ### Clothing, Armor, & Protective Sets
 
 Equip matching sets across your Head, Body, Arms/Hands, Legs, and Boots slots to unlock set bonuses. Clothing sets boost civilian stats like Stewardship, Diplomacy, and Taxation. Armor sets boost military stats like Defense, Parry, and Aim. Protective sets boost production and raw resource output. The more pieces you match, the stronger the bonus: 2 pieces gives +5%, 3 pieces gives +10%, and a full set — 4 pieces for clothing/protective, 3 pieces for armor — gives +15% plus a unique full-set perk. At most 2 set bonuses are active at a time.
+Equip matching sets across your Head, Body, Arms/Hands, Legs, and Boots slots to unlock set bonuses. Clothing sets boost civilian stats like Stewardship, Diplomacy, and Taxation. Armor sets boost military stats like Defense, Parry, and Aim. Protective sets boost production and raw resource output. The more pieces you match, the stronger the bonus: 2 pieces gives +5%, 3 pieces gives +10%, and a full set — 4 pieces for clothing/protective, 3 pieces for armor — gives +15% plus a unique full-set perk. At most 2 set bonuses are active at a time.
 
+### Protective Sets
 ### Protective Sets
 
 | Name | Head | Body | Hands | Legs | Boots | Full Set Bonus |
@@ -456,6 +487,7 @@ Food and water are flat resources (no stages). Each `foodProduction` or `waterPr
 ### Food & Water Consumables
 
 Consume food or water for a temporary boost lasting **2 turns**. Food gives a military benefit with an economy penalty; water gives an economy benefit with a military penalty.
+Consume food or water for a temporary boost lasting **2 turns**. Food gives a military benefit with an economy penalty; water gives an economy benefit with a military penalty.
 
 | Food | Icon | Military Benefit | Economy Penalty |
 |:---|:---|:---|:---|
@@ -464,7 +496,9 @@ Consume food or water for a temporary boost lasting **2 turns**. Food gives a mi
 | Cookie | <img src="assets/images/Food/cookie.png" width="32" height="32"> | Aircraft effectiveness +50% | Building upkeep −10% |
 | Donut | <img src="assets/images/Food/donut.png" width="32" height="32"> | Ship effectiveness +50% | Taxable income −10% |
 | Hotdog | <img src="assets/images/Food/hotdog.png" width="32" height="32"> | Critical +20% chance & +100% damage | Tax rate −7.5% |
+| Hotdog | <img src="assets/images/Food/hotdog.png" width="32" height="32"> | Critical +20% chance & +100% damage | Tax rate −7.5% |
 | Pizza | <img src="assets/images/Food/pizza.png" width="32" height="32"> | Military morale +25% | Intuition regen −15% |
+| Ramen | <img src="assets/images/Food/ramen.png" width="32" height="32"> | Parry +20% reflect & +20% block | Literacy bonus −20% |
 | Ramen | <img src="assets/images/Food/ramen.png" width="32" height="32"> | Parry +20% reflect & +20% block | Literacy bonus −20% |
 | Salad | <img src="assets/images/Food/salad.png" width="32" height="32"> | Tank purchase cost −15% | Happiness −15% |
 | Steak | <img src="assets/images/Food/steak.png" width="32" height="32"> | Aircraft purchase cost −15% | Environment −15% |
@@ -477,6 +511,8 @@ Consume food or water for a temporary boost lasting **2 turns**. Food gives a mi
 | Coffee | <img src="assets/images/Water/coffee.png" width="32" height="32"> | Building cost −10% | Aircraft effectiveness −50% |
 | Energy Drink | <img src="assets/images/Water/energy-drink.png" width="32" height="32"> | Building upkeep −10% | Ship effectiveness −50% |
 | Juice | <img src="assets/images/Water/juice.png" width="32" height="32"> | Taxable income +10% | Military strength −25% |
+| Liquor | <img src="assets/images/Water/liquor.png" width="32" height="32"> | Energy regen +50% | Critical −20% chance & −100% damage |
+| Milk | <img src="assets/images/Water/milk.png" width="32" height="32"> | Intuition regen +15% | Parry −20% reflect & −20% block |
 | Liquor | <img src="assets/images/Water/liquor.png" width="32" height="32"> | Energy regen +50% | Critical −20% chance & −100% damage |
 | Milk | <img src="assets/images/Water/milk.png" width="32" height="32"> | Intuition regen +15% | Parry −20% reflect & −20% block |
 | Milkshake | <img src="assets/images/Water/milkshake.png" width="32" height="32"> | Literacy bonus +20% | Tank purchase cost +15% |
@@ -527,6 +563,7 @@ Relics are unique powerful artifacts that grant ongoing boosts to the holding na
 | Chest of Plenty | <img src="assets/images/Relics/Chest-of-Plenty.png" width="32" height="32"> | Loot | Increases all chest spawn rates |
 | Key of Plenty | <img src="assets/images/Relics/Key-of-Plenty.png" width="32" height="32"> | Loot | Increases all key spawn rates |
 | Loot Bag | <img src="assets/images/Relics/Loot-Bag.png" width="32" height="32"> | Loot | 20% total chance/turn to drop key or chest |
+| Courage Card | <img src="assets/images/Relics/Courage-Card.png" width="32" height="32"> | Skills | +1 Critical & +1 Parry skill level per turn while held |
 | Courage Card | <img src="assets/images/Relics/Courage-Card.png" width="32" height="32"> | Skills | +1 Critical & +1 Parry skill level per turn while held |
 | Mirror of Selfishness | <img src="assets/images/Relics/Mirror-of-Selfishness.png" width="32" height="32"> | Skills | XP gained +33% |
 | Wild Card | <img src="assets/images/Relics/Wild-Card.png" width="32" height="32"> | Skills | +2 random non-maxed skill levels each turn |
@@ -788,6 +825,8 @@ Labs come with a cost: each lab generates **+5 pollution and +5 disease per turn
 | **Economy** | Tax revenue, trade, land and infrastructure costs, income growth, crime reduction |
 | **Healthcare** | Disease resistance, population health, cure costs, population growth |
 | **Military** | Attack, defense, aim, critical, unit cost and upkeep reductions, missile and nuke damage |
+| **Healthcare** | Disease resistance, population health, cure costs, population growth |
+| **Military** | Attack, defense, aim, critical, unit cost and upkeep reductions, missile and nuke damage |
 
 Each category spans **12 tiers** of technology, from tier 1 (primitive tools, barter, basic weapons) to tier 12 (quantum finance, cyber warfare, consciousness medicine, post-scarcity economics). Your nation's **tech level** (1–12) gates which projects you can start — you must reach the required tech level before a project becomes available.
 
@@ -798,9 +837,11 @@ Projects also have **prerequisites** — completing earlier technologies in a ch
 Completed research effects are permanent and stack across your nation. Depending on the category and tier, research can boost:
 
 - **Combat:** attack power, defense, aim, critical, parry, missile and nuke damage
+- **Combat:** attack power, defense, aim, critical, parry, missile and nuke damage
 - **Units:** soldier, tank, aircraft, and ship cost reductions, upkeep reductions, and effectiveness boosts
 - **Economy:** taxable income, tax efficiency, land and infrastructure cost reductions, upkeep reductions, population growth
 - **Healthcare:** disease resistance, disease level reduction, cure cost reduction, health bonuses
+- **Player skills:** critical, parry, discipline
 - **Player skills:** critical, parry, discipline
 
 ### Research & Tech Awards
@@ -1088,9 +1129,11 @@ Missiles require a **Missile Silo** project to build. Nukes require a **Nuclear 
 ### How Combat Works
 
 **No Energy Cost:** Conventional attacks cost no energy — only the military units you send. There is no energy bar limiting your actions.
+**No Energy Cost:** Conventional attacks cost no energy — only the military units you send. There is no energy bar limiting your actions.
 
 **Counter Mode:** Defenders can assign soldiers, tanks, aircraft, and ships to a counter pool before or during a war. Counter units reduce incoming conventional damage proportionally — if the defender's counter weight meets or exceeds the attacker's weight, damage is reduced to zero. Missiles and nukes never contribute to attacker weight and pass through counter mode untouched.
 
+**Damage:** Conventional attack damage comes from your player's attack skill plus your sent units (soldiers ×0.01, tanks ×0.1, aircraft ×0.3, ships ×0.5), modified by military morale and any ground/air/sea advantages held by either side. Critical hits can add bonus damage based on your critical skill.
 **Damage:** Conventional attack damage comes from your player's attack skill plus your sent units (soldiers ×0.01, tanks ×0.1, aircraft ×0.3, ships ×0.5), modified by military morale and any ground/air/sea advantages held by either side. Critical hits can add bonus damage based on your critical skill.
 
 **Casus Belli:** Each war declares a reason that changes the math:
@@ -1112,7 +1155,9 @@ Missiles require a **Missile Silo** project to build. Nukes require a **Nuclear 
 ### Missiles & Nukes
 
 Missiles cost 1 Missile to launch and deal 500–1,000 infrastructure damage plus unit kills (soldiers, tanks, aircraft, ships). They yield no loot. If intercepted, the attacker suffers a happiness penalty and the defenders get a happiness boost.
+Missiles cost 1 Missile to launch and deal 500–1,000 infrastructure damage plus unit kills (soldiers, tanks, aircraft, ships). They yield no loot. If intercepted, the attacker suffers a happiness penalty and the defenders get a happiness boost.
 
+Nukes cost 1 Nuke to launch and deal 2,000–5,000 infrastructure damage (20–65% of the target's infrastructure) plus 2–8% technology damage. They also cause environmental damage (pollution +15, environment −10) and a severe happiness penalty lasting 120 turns. Nukes yield no loot. If intercepted, the attacker suffers a larger happiness penalty.
 Nukes cost 1 Nuke to launch and deal 2,000–5,000 infrastructure damage (20–65% of the target's infrastructure) plus 2–8% technology damage. They also cause environmental damage (pollution +15, environment −10) and a severe happiness penalty lasting 120 turns. Nukes yield no loot. If intercepted, the attacker suffers a larger happiness penalty.
 
 Both missiles and nukes can be intercepted by enemy defenses. A successful hit builds a "stack" (max 5) that can trigger economic sabotage — 24 hours of World Bank, trade, and aid blockade — when combined with a naval blockade.
@@ -1131,7 +1176,20 @@ Spies cost no Intuition — you choose how many spies to send (1 to your total h
 | Target Missiles/Nukes | Destroy 15–45% of enemy missiles or nukes |
 | Assassinate Spies | Eliminate 25–45% of enemy spies |
 | Deploy Virus | Infect target with Minor Disease (3–7 days) plus happiness penalty |
+Spies cost no Intuition — you choose how many spies to send (1 to your total held). Success depends on your spy count vs. defender's spies held, plus sender's tech level, defender's tech level, aim skill, and luck. Failed operations have a 30% chance of losing each sent spy.
 
+| Operation | Effect |
+|:---|:---|
+| Gather Intel | Reveal target's population, military, happiness, infra, and tech |
+| Disrupt Happiness | Reduce enemy happiness by 5–25% (min 2 points) |
+| Target Infrastructure | Destroy 5–15% of enemy infrastructure (min 1 point) |
+| Target Tech | Destroy 5–20% of enemy tech (min 5 points) |
+| Target Soldiers/Tanks/Aircraft/Ships | Destroy 8–40% of that unit type |
+| Target Missiles/Nukes | Destroy 15–45% of enemy missiles or nukes |
+| Assassinate Spies | Eliminate 25–45% of enemy spies |
+| Deploy Virus | Infect target with Minor Disease (3–7 days) plus happiness penalty |
+
+Spy success = base 40% + (sender tech × spies sent × 0.001) − (defender tech × defender spies held × 0.001) + aim bonus + luck bonus, capped 10–90%.
 Spy success = base 40% + (sender tech × spies sent × 0.001) − (defender tech × defender spies held × 0.001) + aim bonus + luck bonus, capped 10–90%.
 
 ### War Advantages
@@ -1151,6 +1209,7 @@ Winning consecutive attacks in a combat domain grants your side a lasting advant
 
 ### Per-Nation Statuses (reset each round)
 
+These statuses are evaluated at the end of each war round and reset at the start of the next.
 These statuses are evaluated at the end of each war round and reset at the start of the next.
 
 | Icon | Status | How to Earn | Effect |

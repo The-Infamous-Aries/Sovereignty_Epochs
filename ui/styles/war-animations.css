@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /* ════════════════════════════════════════════════════════════════════════════════════════
    War Battle Animation Styles — Canvas overlay for war Attack/Defend
    ═════════════════════════════════════════════════════════════════════════════════════════ */
@@ -82,3 +83,89 @@ canvas#war-brawl-stage {
     animation: none;
   }
 }
+=======
+/* ════════════════════════════════════════════════════════════════════════════════════════
+   War Battle Animation Styles — Canvas overlay for war Attack/Defend
+   ═════════════════════════════════════════════════════════════════════════════════════════ */
+
+.war-brawl-stage-container {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  overflow: hidden;
+  margin: 16px 0;
+  border-radius: 8px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  pointer-events: none;
+}
+
+canvas#war-brawl-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50;
+  pointer-events: none;
+  display: block;
+}
+
+.war-brawl-stage-container.hidden {
+  display: none;
+}
+
+.war-damage-text {
+  position: absolute;
+  pointer-events: none;
+  z-index: 70;
+  font-family: sans-serif;
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.war-damage-text.sent {
+  color: #ef4444;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+}
+
+.war-damage-text.blocked {
+  color: #94a3b8;
+  text-shadow: 0 0 6px rgba(148, 163, 184, 0.8);
+}
+
+.war-damage-text.parried {
+  color: #f59e0b;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+}
+
+.war-damage-text.critical {
+  color: #dc2626;
+  font-size: 20px;
+  text-shadow: 0 0 10px rgba(220, 38, 38, 1);
+  animation: warCritPulse 1s ease-in-out infinite;
+}
+
+@keyframes warCritPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.8; }
+}
+
+.war-action-bar {
+  position: relative;
+}
+
+/* Ensure canvas shows above action controls but below modal overlays */
+.war-detail .war-brawl-stage-container {
+  z-index: 40;
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .war-damage-text.critical {
+    animation: none;
+  }
+}
+>>>>>>> origin/main
