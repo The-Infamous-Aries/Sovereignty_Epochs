@@ -209,36 +209,30 @@ var SET_DEFS = {
       bonus2: 0.05, bonus3: 0.10, bonus4: 0.15, perk4: 'critical' },
   },
 
-  // ── Gun set tie-ins (tier → tied Clothing/Armor/Protective sets) ──────
+  // ── Gun set tie-ins (tier → tied Clothing/Armor/Protective/Outfit sets) ──────
   // Each gun counts toward ALL tied sets for set-bonus piece counts.
   gunSets: {
-    '1': { tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    '2': { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
-    '3': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
-    '4': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'] } },
-    '5': { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'] } },
-    '6': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'] } },
+    '1': { tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'], outfit: ['07'] } },
+    '2': { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'], outfit: ['03', '05'] } },
+    '3': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'], outfit: ['03','04','05','06','07','08','09','10'] } },
+    '4': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'], outfit: ['04', '08'] } },
+    '5': { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'], outfit: ['06', '09'] } },
+    '6': { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'], outfit: ['10'] } },
     '7': { tiedSets: { armor: ['wood', 'rustyiron'], protective: ['4'], clothing: ['8'] } },
-    '8': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
+    '8': { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'], outfit: ['03','04','05','06','07','08','09','10'] } },
   },
 
+  // ── Melee set tie-ins (tier → tied Clothing/Armor/Protective/Outfit sets) ────
   meleeSets: {
-    nature:   { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'] } },
-    scifi:    { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'] } },
-    volcanic: { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
-    crystal:  { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'] } },
-    rustyiron:{ tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    advanced: { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
-  },
-
-  // ── Melee set tie-ins (tier → tied Clothing/Armor/Protective sets) ────
-  meleeSets: {
-    nature:   { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'] } },
-    scifi:    { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'] } },
-    volcanic: { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'] } },
-    crystal:  { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'] } },
-    rustyiron:{ tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'] } },
-    advanced: { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'] } },
+    nature:   { tiedSets: { armor: ['stone', 'nature'], protective: ['2'], clothing: ['5', '6'], outfit: ['06', '09'] } },
+    scifi:    { tiedSets: { armor: ['advanced', 'crystal'], protective: ['2'], clothing: ['10', '4'], outfit: ['10'] } },
+    volcanic: { tiedSets: { armor: ['volcanic'], protective: ['4'], clothing: ['3'], outfit: ['03', '05'] } },
+    crystal:  { tiedSets: { armor: ['advanced', 'crystal'], protective: ['1'], clothing: ['1', '2'], outfit: ['04', '08'] } },
+    rustyiron:{ tiedSets: { armor: ['elven'], protective: ['3'], clothing: ['8'], outfit: ['07'] } },
+    advanced: { tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7', '9'], outfit: ['03','04','05','06','07','08','09','10'] } },
+    // Weight armor melee: ALL _01 sets (heavy_1, medium_1, light_1) tie to _01 weapons; ALL _03 sets (heavy_3, medium_3, light_3) tie to _03 weapons
+    weight_01: { tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight_03: { tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
   },
 };
 

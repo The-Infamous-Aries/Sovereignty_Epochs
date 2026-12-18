@@ -365,6 +365,42 @@ var EQUIPMENT_ITEMS = {
     advanced_longsword: { name: 'Obsidian Responder Longsword', asset: 'Melee/6-longsword.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
     advanced_shiv: { name: 'Obsidian Responder Shiv', asset: 'Melee/6-shiv.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
     advanced_sword: { name: 'Obsidian Responder Sword', asset: 'Melee/6-sword.png', slot: 'weapon', category: 'melee', set: 'advanced', tiedSets: { armor: ['steel', 'iron', 'scifi'], protective: ['1'], clothing: ['7','9'] } },
+
+    // ── Weight Armor Melee: ALL _01 sets tie to _01 weapons, ALL _03 sets tie to _03 weapons ──
+    // Set 01 melee (sword_01, axe_01, knive_01, dagger_01, bat_01) → heavy_1, medium_1, light_1
+    // Each weapon has 3 name variants (one per tied set) for display; all share same set/tiedSets
+    weight01_sword_coalition:  { name: "Coalition Cuirass Sword",  asset: 'Melee/sword_01.png',  slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_sword_penny:      { name: "Penny-Pincher's Sword",  asset: 'Melee/sword_01.png',  slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_sword_playmaker:  { name: "Playmaker's Sword",  asset: 'Melee/sword_01.png',  slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_axe_coalition:    { name: "Coalition Cuirass Axe",    asset: 'Melee/axe_01.png',    slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_axe_penny:        { name: "Penny-Pincher's Axe",    asset: 'Melee/axe_01.png',    slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_axe_playmaker:    { name: "Playmaker's Axe",    asset: 'Melee/axe_01.png',    slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_knife_coalition:  { name: "Coalition Cuirass Knife",  asset: 'Melee/knive_01.png',  slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_knife_penny:      { name: "Penny-Pincher's Knife",  asset: 'Melee/knive_01.png',  slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_knife_playmaker:  { name: "Playmaker's Knife",  asset: 'Melee/knive_01.png',  slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_dagger_coalition: { name: "Coalition Cuirass Dagger", asset: 'Melee/dagger_01.png', slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_dagger_penny:     { name: "Penny-Pincher's Dagger", asset: 'Melee/dagger_01.png', slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_dagger_playmaker: { name: "Playmaker's Dagger", asset: 'Melee/dagger_01.png', slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_bat_coalition:    { name: "Coalition Cuirass Bat",    asset: 'Melee/bat_01.png',    slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_bat_penny:        { name: "Penny-Pincher's Bat",    asset: 'Melee/bat_01.png',    slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+    weight01_bat_playmaker:    { name: "Playmaker's Bat",    asset: 'Melee/bat_01.png',    slot: 'weapon', category: 'melee', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1', 'medium_1', 'light_1'] } },
+
+    // Set 03 melee (axe_03, mace_03, flail_03, war_hammer_03, scimitar_03) → heavy_3, medium_3, light_3
+    weight03_axe_aegis:        { name: 'Aegis of Aid Axe',        asset: 'Melee/axe_03.png',        slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_axe_caravan:      { name: 'Caravan Cuirass Axe',      asset: 'Melee/axe_03.png',        slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_axe_highroller:   { name: "High-Roller's Axe",   asset: 'Melee/axe_03.png',        slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_mace_aegis:       { name: 'Aegis of Aid Mace',       asset: 'Melee/mace_03.png',       slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_mace_caravan:     { name: 'Caravan Cuirass Mace',     asset: 'Melee/mace_03.png',       slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_mace_highroller:  { name: "High-Roller's Mace",  asset: 'Melee/mace_03.png',       slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_flail_aegis:      { name: 'Aegis of Aid Flail',      asset: 'Melee/flail_03.png',      slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_flail_caravan:    { name: 'Caravan Cuirass Flail',    asset: 'Melee/flail_03.png',      slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_flail_highroller: { name: "High-Roller's Flail", asset: 'Melee/flail_03.png',      slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_warhammer_aegis:  { name: 'Aegis of Aid Warhammer',  asset: 'Melee/war_hammer_03.png', slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_warhammer_caravan:{ name: 'Caravan Cuirass Warhammer',asset: 'Melee/war_hammer_03.png', slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_warhammer_highroller:{ name: "High-Roller's Warhammer",asset: 'Melee/war_hammer_03.png', slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_scimitar_aegis:   { name: 'Aegis of Aid Scimitar',   asset: 'Melee/scimitar_03.png',   slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_scimitar_caravan: { name: 'Caravan Cuirass Scimitar', asset: 'Melee/scimitar_03.png',   slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
+    weight03_scimitar_highroller:{ name: "High-Roller's Scimitar",asset: 'Melee/scimitar_03.png', slot: 'weapon', category: 'melee', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3', 'medium_3', 'light_3'] } },
   },
 
   // ── Tools (9 icons) ───────────────────────────────────────────────────────
@@ -372,12 +408,49 @@ var EQUIPMENT_ITEMS = {
     pickaxe:     { name: 'Pickaxe',     asset: 'Pickaxe.png',     slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [1,2,3,4,5,6,7] },
     shovel:      { name: 'Shovel',      asset: 'Shovel.png',      slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [1,2,3,4,5,6,7] },
     flashlight:  { name: 'Flashlight',  asset: 'Flashlight.png',  slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [1,2,3,4,5,6,7] },
-    drill:       { name: 'Drill',       asset: 'Drill.png',       slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [2,3,4,5,6,7] },
+    drill:       { name: 'Drill',       asset: 'Drill.png',       slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [1,2,3,4,5,6,7] },
     'drill-bit': { name: 'Drill-Bit',   asset: 'Drill-Bit.png',   slot: 'tool', category: 'tool', set: null, productionBoost: false, repairTarget: 'drill',   tiers: [1,2,3,4,5,6,7] },
-    grinder:     { name: 'Grinder',     asset: 'Grinder.png',     slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [3,4,5,6,7] },
+    grinder:     { name: 'Grinder',     asset: 'Grinder.png',     slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [1,2,3,4,5,6,7] },
     'grinder-wheel':{ name: 'Grinder-Wheel',asset: 'Grinder-Wheel.png',slot: 'tool', category: 'tool', set: null, productionBoost: false, repairTarget: 'grinder', tiers: [1,2,3,4,5,6,7] },
-    megadrill:   { name: 'MegaDrill',   asset: 'MegaDrill.png',   slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [4,5,6,7] },
+    megadrill:   { name: 'MegaDrill',   asset: 'MegaDrill.png',   slot: 'tool', category: 'tool', set: null, productionBoost: true,  tiers: [1,2,3,4,5,6,7] },
     'megadrill-bit':{ name: 'MegaDrill-Bit',asset: 'MegaDrill-Bit.png',slot: 'tool', category: 'tool', set: null, productionBoost: false, repairTarget: 'megadrill',tiers: [1,2,3,4,5,6,7] },
+  },
+
+  // ── Accessories (belts, shields, cloaks, backpacks) ────────────────────────
+  accessory: {
+    // Weight Armor Accessories — Set 01 (Heavy/Medium/Light)
+    heavy_belt_01:   { name: 'Coalition Cuirass Belt',     asset: 'Accessories/heavy_belt_01.png',   slot: 'accessory', category: 'accessory', set: 'heavy_1',   tiedSets: { weightArmor: ['heavy_1'] } },
+    medium_belt_01:  { name: "Penny-Pincher's Belt",       asset: 'Accessories/medium_belt_01.png',  slot: 'accessory', category: 'accessory', set: 'medium_1',  tiedSets: { weightArmor: ['medium_1'] } },
+    light_belt_01:   { name: "Playmaker's Belt",           asset: 'Accessories/light_belt_01.png',   slot: 'accessory', category: 'accessory', set: 'light_1',   tiedSets: { weightArmor: ['light_1'] } },
+    shield_01:       { name: 'Coalition Cuirass Shield',   asset: 'Accessories/shield_01.png',       slot: 'accessory', category: 'accessory', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1','medium_1','light_1'] } },
+    shield_02:       { name: "Penny-Pincher's Shield",     asset: 'Accessories/shield_02.png',       slot: 'accessory', category: 'accessory', set: 'weight_01', tiedSets: { weightArmor: ['heavy_1','medium_1','light_1'] } },
+
+    // Weight Armor Accessories — Set 03 (Heavy/Medium/Light)
+    heavy_belt_03:   { name: 'Aegis of Aid Belt',          asset: 'Accessories/heavy_belt_03.png',   slot: 'accessory', category: 'accessory', set: 'heavy_3',   tiedSets: { weightArmor: ['heavy_3'] } },
+    medium_belt_03:  { name: 'Caravan Cuirass Belt',       asset: 'Accessories/medium_belt_03.png',  slot: 'accessory', category: 'accessory', set: 'medium_3',  tiedSets: { weightArmor: ['medium_3'] } },
+    light_belt_03:   { name: "High-Roller's Belt",         asset: 'Accessories/light_belt_03.png',   slot: 'accessory', category: 'accessory', set: 'light_3',   tiedSets: { weightArmor: ['light_3'] } },
+    heavy_shield_03: { name: 'Aegis of Aid Shield',        asset: 'Accessories/heavy_shield_03.png', slot: 'accessory', category: 'accessory', set: 'heavy_3',   tiedSets: { weightArmor: ['heavy_3'] } },
+    medium_shield_03:{ name: 'Caravan Cuirass Shield',     asset: 'Accessories/medium_shield_03.png',slot: 'accessory', category: 'accessory', set: 'medium_3',  tiedSets: { weightArmor: ['medium_3'] } },
+    light_shield_03: { name: "High-Roller's Shield",       asset: 'Accessories/light_shield_03.png', slot: 'accessory', category: 'accessory', set: 'light_3',   tiedSets: { weightArmor: ['light_3'] } },
+    cloak_03:        { name: 'Aegis of Aid Cloak',         asset: 'Accessories/cloak_03.png',        slot: 'accessory', category: 'accessory', set: 'weight_03', tiedSets: { weightArmor: ['heavy_3','medium_3','light_3'] } },
+
+    // Outfit Accessories — Sets 03–10 (backpacks & shields)
+    backpack_03: { name: 'Duct-Tape Drifter Backpack',  asset: 'Accessories/backpack_03.png', slot: 'accessory', category: 'accessory', set: '03', tiedSets: { outfit: ['03'] } },
+    shield_03:   { name: 'Duct-Tape Drifter Shield',   asset: 'Accessories/shield_03.png',   slot: 'accessory', category: 'accessory', set: '03', tiedSets: { outfit: ['03'] } },
+    backpack_04: { name: 'Soot-Stained Strider Backpack', asset: 'Accessories/backpack_04.png', slot: 'accessory', category: 'accessory', set: '04', tiedSets: { outfit: ['04'] } },
+    shield_04:   { name: 'Soot-Stained Strider Shield',   asset: 'Accessories/shield_04.png',   slot: 'accessory', category: 'accessory', set: '04', tiedSets: { outfit: ['04'] } },
+    backpack_05: { name: 'Riveted Road-Warrior Backpack', asset: 'Accessories/backpack_05.png', slot: 'accessory', category: 'accessory', set: '05', tiedSets: { outfit: ['05'] } },
+    shield_05:   { name: 'Riveted Road-Warrior Shield',   asset: 'Accessories/shield_05.png',   slot: 'accessory', category: 'accessory', set: '05', tiedSets: { outfit: ['05'] } },
+    backpack_06: { name: 'Olive-Drab Operator Backpack', asset: 'Accessories/backpack_06.png', slot: 'accessory', category: 'accessory', set: '06', tiedSets: { outfit: ['06'] } },
+    shield_06:   { name: 'Olive-Drab Operator Shield',   asset: 'Accessories/shield_06.png',   slot: 'accessory', category: 'accessory', set: '06', tiedSets: { outfit: ['06'] } },
+    backpack_07: { name: 'Quilted Quartermaster Backpack', asset: 'Accessories/backpack_07.png', slot: 'accessory', category: 'accessory', set: '07', tiedSets: { outfit: ['07'] } },
+    shield_07:   { name: 'Quilted Quartermaster Shield',   asset: 'Accessories/shield_07.png',   slot: 'accessory', category: 'accessory', set: '07', tiedSets: { outfit: ['07'] } },
+    backpack_08: { name: 'Slate-Plated Steward Backpack', asset: 'Accessories/backpack_08.png', slot: 'accessory', category: 'accessory', set: '08', tiedSets: { outfit: ['08'] } },
+    shield_08:   { name: 'Slate-Plated Steward Shield',   asset: 'Accessories/shield_08.png',   slot: 'accessory', category: 'accessory', set: '08', tiedSets: { outfit: ['08'] } },
+    backpack_09: { name: 'Garrison Guardian Backpack', asset: 'Accessories/backpack_09.png', slot: 'accessory', category: 'accessory', set: '09', tiedSets: { outfit: ['09'] } },
+    shield_09:   { name: 'Garrison Guardian Shield',   asset: 'Accessories/shield_09.png',   slot: 'accessory', category: 'accessory', set: '09', tiedSets: { outfit: ['09'] } },
+    backpack_10: { name: 'Ceramic Chancellor Backpack', asset: 'Accessories/backpack_10.png', slot: 'accessory', category: 'accessory', set: '10', tiedSets: { outfit: ['10'] } },
+    shield_10:   { name: 'Ceramic Chancellor Shield',   asset: 'Accessories/shield_10.png',   slot: 'accessory', category: 'accessory', set: '10', tiedSets: { outfit: ['10'] } },
   },
 };
 

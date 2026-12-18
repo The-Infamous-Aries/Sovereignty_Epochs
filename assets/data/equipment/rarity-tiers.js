@@ -77,6 +77,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [0.5, 1, '%'],
     discipline:    [0.5, 1, '%'],
     taxation:      [0.5, 1, '%'],
+    frugality:     [0.5, 1.5, '%'],
+    profligacy:    [0.5, 1.5, '%'],
   },
   weathered: {
     attack:        [12, 28, 'flat'],
@@ -91,6 +93,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [1, 2, '%'],
     discipline:    [1, 2, '%'],
     taxation:      [1, 2, '%'],
+    frugality:     [1, 3, '%'],
+    profligacy:    [1, 3, '%'],
   },
   seasoned: {
     attack:        [22, 42, 'flat'],
@@ -105,6 +109,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [2, 3.5, '%'],
     discipline:    [2, 3.5, '%'],
     taxation:      [2, 3.5, '%'],
+    frugality:     [2, 5, '%'],
+    profligacy:    [2, 5, '%'],
   },
   reinforced: {
     attack:        [38, 62, 'flat'],
@@ -119,6 +125,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [3, 5, '%'],
     discipline:    [3, 5, '%'],
     taxation:      [3, 5, '%'],
+    frugality:     [3, 7, '%'],
+    profligacy:    [3, 7, '%'],
   },
   polished: {
     attack:        [52, 82, 'flat'],
@@ -133,6 +141,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [4.5, 7, '%'],
     discipline:    [4.5, 7, '%'],
     taxation:      [4.5, 7, '%'],
+    frugality:     [5, 10, '%'],
+    profligacy:    [5, 10, '%'],
   },
   sovereign: {
     attack:        [70, 110, 'flat'],
@@ -147,6 +157,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [6, 9, '%'],
     discipline:    [6, 9, '%'],
     taxation:      [6, 9, '%'],
+    frugality:     [7, 14, '%'],
+    profligacy:    [7, 14, '%'],
   },
   epochal: {
     attack:        [85, 140, 'flat'],
@@ -161,6 +173,8 @@ var EQUIPMENT_STAT_WINDOWS = {
     stewardship:   [8, 14, '%'],
     discipline:    [8, 14, '%'],
     taxation:      [8, 14, '%'],
+    frugality:     [10, 20, '%'],
+    profligacy:    [10, 20, '%'],
   },
 };
 
@@ -172,11 +186,13 @@ var EQUIPMENT_CATEGORY_STATS = {
   gun:       ['attack', 'critical'],
   melee:     ['attack', 'critical'],
   tool:      ['production'],
+  accessory: ['luck', 'frugality', 'defense', 'parry', 'stewardship', 'taxation', 'discipline', 'profligacy'],
 };
 
 // Slot → category mapping (one item per canonical slot)
 var EQUIPMENT_SLOT_CATEGORIES = {
   weapon: ['gun', 'melee'],
+  accessory: ['accessory'],
   head:   ['armor', 'clothing', 'protective'],
   body:   ['armor', 'clothing', 'protective'],
   arms:   ['protective'],

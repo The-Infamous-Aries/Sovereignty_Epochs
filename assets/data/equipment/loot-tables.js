@@ -1,249 +1,257 @@
 /**
  * Chest Loot Tables — loot-tables.js
- * Sovereignty Epochs — per-chest item pools per rarity tier.
+ * Sovereignty Epochs — per-chest item pools per rarity tier with weighted spawn chances.
  *
- * Each chest has a pool of item template keys per tier.
- * When a chest opens, a tier is rolled from the chest's rarity weights,
- * then a random item is picked from that tier's pool.
+ * Weighting scheme (base weights, same across all tiers):
+ * - Set pieces (armor, clothing, protective, outfit): 100 per slot (head/body/arms/legs/feet equal)
+ * - Weight Armor pieces: 50 per slot (half of regular sets, but light/med/heavy equal within _01/_03)
+ * - Melee weapons: 80 each
+ * - Guns: 40 each (half of melee)
+ * - Tools: 20 each
+ * - Accessories: 15 each
  *
- * Guns and Melee weapons are added to the loot pool of EVERY set they're
- * tied to (see items.js `tiedSets`), so a ClothingSet6 chest can drop
- * Verdant Bard guns AND a ClothingSet8 chest can also drop them.
+ * All items available at all tiers. Chest type only affects tier roll weights.
  */
+
+// ─── Helper: Create weighted entries ───────────────────────────────────────
+function w(key, weight) {
+  return { key: key, weight: weight };
+}
+
+// ─── Armor (11 materials × 3 slots = 33 items) ─────────────────────────────
+var ARMOR_ENTRIES = [
+  // wood
+  w('armor_wood_head', 100), w('armor_wood_body', 100), w('armor_wood_feet', 100),
+  // rustyiron
+  w('armor_rustyiron_head', 100), w('armor_rustyiron_body', 100), w('armor_rustyiron_feet', 100),
+  // iron
+  w('armor_iron_head', 100), w('armor_iron_body', 100), w('armor_iron_feet', 100),
+  // stone
+  w('armor_stone_head', 100), w('armor_stone_body', 100), w('armor_stone_feet', 100),
+  // steel
+  w('armor_steel_head', 100), w('armor_steel_body', 100), w('armor_steel_feet', 100),
+  // nature
+  w('armor_nature_head', 100), w('armor_nature_body', 100), w('armor_nature_feet', 100),
+  // elven
+  w('armor_elven_head', 100), w('armor_elven_body', 100), w('armor_elven_feet', 100),
+  // crystal
+  w('armor_crystal_head', 100), w('armor_crystal_body', 100), w('armor_crystal_feet', 100),
+  // volcanic
+  w('armor_volcanic_head', 100), w('armor_volcanic_body', 100), w('armor_volcanic_feet', 100),
+  // scifi
+  w('armor_scifi_head', 100), w('armor_scifi_body', 100), w('armor_scifi_feet', 100),
+  // advanced
+  w('armor_advanced_head', 100), w('armor_advanced_body', 100), w('armor_advanced_feet', 100),
+];
+
+// ─── Clothing (10 sets × 4 slots = 40 items) ───────────────────────────────
+var CLOTHING_ENTRIES = [];
+for (var i = 1; i <= 10; i++) {
+  var prefix = 'clothing_' + i + '_';
+  CLOTHING_ENTRIES.push(
+    w(prefix + 'head', 100),
+    w(prefix + 'body', 100),
+    w(prefix + 'legs', 100),
+    w(prefix + 'feet', 100)
+  );
+}
+
+// ─── Protective (4 sets × 4 slots = 16 items) ──────────────────────────────
+var PROTECTIVE_ENTRIES = [];
+for (var i = 1; i <= 4; i++) {
+  var prefix = 'protective_' + i + '_';
+  PROTECTIVE_ENTRIES.push(
+    w(prefix + 'head', 100),
+    w(prefix + 'body', 100),
+    w(prefix + 'arms', 100),
+    w(prefix + 'feet', 100)
+  );
+}
+
+// ─── Weight Armor (6 sets × 5 slots = 30 items) ────────────────────────────
+// Weight: 50 per slot (half of regular sets). Light/Med/Heavy equal within _01 and _03.
+var WEIGHT_ARMOR_ENTRIES = [
+  // heavy_1
+  w('weightArmor_heavy_1_head', 50), w('weightArmor_heavy_1_body', 50), w('weightArmor_heavy_1_arms', 50), w('weightArmor_heavy_1_legs', 50), w('weightArmor_heavy_1_feet', 50),
+  // heavy_3
+  w('weightArmor_heavy_3_head', 50), w('weightArmor_heavy_3_body', 50), w('weightArmor_heavy_3_arms', 50), w('weightArmor_heavy_3_legs', 50), w('weightArmor_heavy_3_feet', 50),
+  // medium_1
+  w('weightArmor_medium_1_head', 50), w('weightArmor_medium_1_body', 50), w('weightArmor_medium_1_arms', 50), w('weightArmor_medium_1_legs', 50), w('weightArmor_medium_1_feet', 50),
+  // medium_3
+  w('weightArmor_medium_3_head', 50), w('weightArmor_medium_3_body', 50), w('weightArmor_medium_3_arms', 50), w('weightArmor_medium_3_legs', 50), w('weightArmor_medium_3_feet', 50),
+  // light_1
+  w('weightArmor_light_1_head', 50), w('weightArmor_light_1_body', 50), w('weightArmor_light_1_arms', 50), w('weightArmor_light_1_legs', 50), w('weightArmor_light_1_feet', 50),
+  // light_3
+  w('weightArmor_light_3_head', 50), w('weightArmor_light_3_body', 50), w('weightArmor_light_3_arms', 50), w('weightArmor_light_3_legs', 50), w('weightArmor_light_3_feet', 50),
+];
+
+// ─── Outfit (8 sets × 6 variants = 48 items) ───────────────────────────────
+// Each set has: head_helmet, head_mask, body_vest/armor, body_jacket, arms_glove, feet_boot
+// Weight: 100 per slot-equivalent (head has 2 options, body has 2-3 options)
+var OUTFIT_ENTRIES = [];
+for (var i = 3; i <= 10; i++) {
+  var s = i < 10 ? '0' + i : '10';
+  var prefix = 'outfit_' + s + '_';
+  // Head: helmet and mask (each 100, so head slot total = 200)
+  OUTFIT_ENTRIES.push(w(prefix + 'head_helmet', 100), w(prefix + 'head_mask', 100));
+  // Body: vest/jacket for 03-06, armor/jacket for 07-10 (each 100)
+  if (i <= 6) {
+    OUTFIT_ENTRIES.push(w(prefix + 'body_vest', 100), w(prefix + 'body_jacket', 100));
+  } else {
+    OUTFIT_ENTRIES.push(w(prefix + 'body_armor', 100), w(prefix + 'body_jacket', 100));
+  }
+  // Arms: glove (100)
+  OUTFIT_ENTRIES.push(w(prefix + 'arms_glove', 100));
+  // Feet: boot (100)
+  OUTFIT_ENTRIES.push(w(prefix + 'feet_boot', 100));
+}
+
+// ─── Guns (8 tiers × 5 types = 40 items) ───────────────────────────────────
+// Weight: 40 each (half of melee)
+var GUN_ENTRIES = [
+  // Tier 1
+  w('gun_tier1_assaultRifle', 40), w('gun_tier1_pdw', 40), w('gun_tier1_scattergun', 40), w('gun_tier1_shotgun', 40), w('gun_tier1_tacticalRifle', 40),
+  // Tier 2
+  w('gun_tier2_battleRifle', 40), w('gun_tier2_bullpupShotgun', 40), w('gun_tier2_flakCannon', 40), w('gun_tier2_railgun', 40), w('gun_tier2_smg', 40),
+  // Tier 3
+  w('gun_tier3_autoPistol', 40), w('gun_tier3_heavyLauncher', 40), w('gun_tier3_precisionRifle', 40), w('gun_tier3_revolver', 40), w('gun_tier3_tacticalCarbine', 40),
+  // Tier 4
+  w('gun_tier4_compactPDW', 40), w('gun_tier4_heavyCarbine', 40), w('gun_tier4_heavyPistol', 40), w('gun_tier4_heavyScattergun', 40), w('gun_tier4_lightPistol', 40),
+  // Tier 5
+  w('gun_tier5_assualtRifle', 40), w('gun_tier5_dmr', 40), w('gun_tier5_handCannon', 40), w('gun_tier5_railgun', 40), w('gun_tier5_submachineGun', 40),
+  // Tier 6
+  w('gun_tier6_assultRifle', 40), w('gun_tier6_battleRifle', 40), w('gun_tier6_handCannon', 40), w('gun_tier6_sniper', 40), w('gun_tier6_submachineGun', 40),
+  // Tier 7
+  w('gun_tier7_battleRifle', 40), w('gun_tier7_dmr', 40), w('gun_tier7_railgun', 40), w('gun_tier7_sniper', 40), w('gun_tier7_tacticalCarbine', 40),
+  // Tier 8
+  w('gun_tier8_bullpupAssultRifle', 40), w('gun_tier8_heavyAssualtRifle', 40), w('gun_tier8_heavyShotgun', 40), w('gun_tier8_railPistol', 40), w('gun_tier8_sniper', 40),
+];
+
+// ─── Melee (6+6+7+6+9+6+15+15 = 70 items) ──────────────────────────────────
+// Weight: 80 each
+var MELEE_ENTRIES = [
+  // Nature (6)
+  w('melee_nature_kriss', 80), w('melee_nature_shiv', 80), w('melee_nature_polesword', 80), w('melee_nature_switchblade', 80), w('melee_nature_sword', 80), w('melee_nature_dagger', 80),
+  // SciFi (6)
+  w('melee_scifi_hammer', 80), w('melee_scifi_katana', 80), w('melee_scifi_knife', 80), w('melee_scifi_nunchucks', 80), w('melee_scifi_pickaxe', 80), w('melee_scifi_sword', 80),
+  // Volcanic (7)
+  w('melee_volcanic_axe', 80), w('melee_volcanic_dagger', 80), w('melee_volcanic_hammer', 80), w('melee_volcanic_katana', 80), w('melee_volcanic_shiv', 80), w('melee_volcanic_switchblade', 80), w('melee_volcanic_sawsword', 80),
+  // Crystal (6)
+  w('melee_crystal_bat', 80), w('melee_crystal_baton', 80), w('melee_crystal_cutlas', 80), w('melee_crystal_dagger', 80), w('melee_crystal_polesword', 80), w('melee_crystal_sabre', 80),
+  // RustyIron (9)
+  w('melee_rusty_axe', 80), w('melee_rusty_cleaver', 80), w('melee_rusty_dagger', 80), w('melee_rusty_katana', 80), w('melee_rusty_nunchucks', 80), w('melee_rusty_pole', 80), w('melee_rusty_shiv', 80), w('melee_rusty_spike', 80), w('melee_rusty_sword', 80),
+  // Advanced (6)
+  w('melee_advanced_cleaver', 80), w('melee_advanced_dagger', 80), w('melee_advanced_katana', 80), w('melee_advanced_longsword', 80), w('melee_advanced_shiv', 80), w('melee_advanced_sword', 80),
+  // Weight 01 (15 = 5 weapons × 3 variants)
+  w('melee_weight01_sword_coalition', 80), w('melee_weight01_sword_penny', 80), w('melee_weight01_sword_playmaker', 80),
+  w('melee_weight01_axe_coalition', 80), w('melee_weight01_axe_penny', 80), w('melee_weight01_axe_playmaker', 80),
+  w('melee_weight01_knife_coalition', 80), w('melee_weight01_knife_penny', 80), w('melee_weight01_knife_playmaker', 80),
+  w('melee_weight01_dagger_coalition', 80), w('melee_weight01_dagger_penny', 80), w('melee_weight01_dagger_playmaker', 80),
+  w('melee_weight01_bat_coalition', 80), w('melee_weight01_bat_penny', 80), w('melee_weight01_bat_playmaker', 80),
+  // Weight 03 (15 = 5 weapons × 3 variants)
+  w('melee_weight03_axe_aegis', 80), w('melee_weight03_axe_caravan', 80), w('melee_weight03_axe_highroller', 80),
+  w('melee_weight03_mace_aegis', 80), w('melee_weight03_mace_caravan', 80), w('melee_weight03_mace_highroller', 80),
+  w('melee_weight03_flail_aegis', 80), w('melee_weight03_flail_caravan', 80), w('melee_weight03_flail_highroller', 80),
+  w('melee_weight03_warhammer_aegis', 80), w('melee_weight03_warhammer_caravan', 80), w('melee_weight03_warhammer_highroller', 80),
+  w('melee_weight03_scimitar_aegis', 80), w('melee_weight03_scimitar_caravan', 80), w('melee_weight03_scimitar_highroller', 80),
+];
+
+// ─── Tools (9 items) ───────────────────────────────────────────────────────
+// Weight: pickaxe/shovel/flashlight = 80 (same as melee)
+// drill/grinder + bits = 20, megadrill + bits = 10 (rarer)
+var TOOL_ENTRIES = [
+  w('tool_pickaxe', 80), w('tool_shovel', 80), w('tool_flashlight', 80),
+  w('tool_drill', 20), w('tool_drill-bit', 20),
+  w('tool_grinder', 20), w('tool_grinder-wheel', 20),
+  w('tool_megadrill', 10), w('tool_megadrill-bit', 10),
+];
+
+// ─── Accessories (26 items) ────────────────────────────────────────────────
+// Weight: 15 each (lowest)
+var ACCESSORY_ENTRIES = [
+  // Weight Armor Set 01
+  w('accessory_heavy_belt_01', 15), w('accessory_medium_belt_01', 15), w('accessory_light_belt_01', 15),
+  w('accessory_shield_01', 15), w('accessory_shield_02', 15),
+  // Weight Armor Set 03
+  w('accessory_heavy_belt_03', 15), w('accessory_medium_belt_03', 15), w('accessory_light_belt_03', 15),
+  w('accessory_heavy_shield_03', 15), w('accessory_medium_shield_03', 15), w('accessory_light_shield_03', 15),
+  w('accessory_cloak_03', 15),
+  // Outfit Sets 03-10
+  w('accessory_backpack_03', 15), w('accessory_shield_03', 15),
+  w('accessory_backpack_04', 15), w('accessory_shield_04', 15),
+  w('accessory_backpack_05', 15), w('accessory_shield_05', 15),
+  w('accessory_backpack_06', 15), w('accessory_shield_06', 15),
+  w('accessory_backpack_07', 15), w('accessory_shield_07', 15),
+  w('accessory_backpack_08', 15), w('accessory_shield_08', 15),
+  w('accessory_backpack_09', 15), w('accessory_shield_09', 15),
+  w('accessory_backpack_10', 15), w('accessory_shield_10', 15),
+];
+
+// ─── Master Pool (ALL items with weights) ──────────────────────────────────
+var MASTER_POOL = []
+  .concat(ARMOR_ENTRIES)
+  .concat(CLOTHING_ENTRIES)
+  .concat(PROTECTIVE_ENTRIES)
+  .concat(WEIGHT_ARMOR_ENTRIES)
+  .concat(OUTFIT_ENTRIES)
+  .concat(GUN_ENTRIES)
+  .concat(MELEE_ENTRIES)
+  .concat(TOOL_ENTRIES)
+  .concat(ACCESSORY_ENTRIES);
+
+// ─── Weighted Random Selection Helper ──────────────────────────────────────
+function pickWeighted(pool) {
+  var total = 0;
+  for (var i = 0; i < pool.length; i++) total += pool[i].weight;
+  var roll = Math.random() * total;
+  for (var i = 0; i < pool.length; i++) {
+    roll -= pool[i].weight;
+    if (roll <= 0) return pool[i].key;
+  }
+  return pool[pool.length - 1].key;
+}
+
+// ─── Loot Tables (all chests use same master pool at all tiers) ────────────
 var EQUIPMENT_LOOT_TABLES = {
   chest1: {
-    // Common chest — favors Derelict/Weathered, can roll up to Polished
-    derelict: [
-      'armor_wood_head','armor_wood_body','armor_wood_feet',
-      'clothing_1_head','clothing_1_body','clothing_1_legs','clothing_1_feet',
-      'protective_1_head','protective_1_body','protective_1_arms','protective_1_feet',
-      // Crystal guns → tied to ClothingSet1 (Amethyst Feline)
-      'gun_crystal_launcher','gun_crystal_mg','gun_crystal_crossbow',
-      // Steel guns → tied to Protective1 (Obsidian Responder)
-      'gun_steel_sniper','gun_steel_revolver','gun_steel_carbine','gun_steel_launcher','gun_steel_crossbow',
-      // Crystal melee → tied to ClothingSet1 (Amethyst Feline) & ClothingSet2 (Monochrome Chill)
-      'melee_crystal_axe','melee_crystal_sabre','melee_crystal_cutlas','melee_crystal_baton',
-      'tool_pickaxe','tool_shovel','tool_flashlight',
-    ],
-    weathered: [
-      'armor_rustyiron_head','armor_rustyiron_body','armor_rustyiron_feet',
-      'clothing_2_head','clothing_2_body','clothing_2_legs','clothing_2_feet',
-      'protective_2_head','protective_2_body','protective_2_arms','protective_2_feet',
-      // SciFi guns → tied to ClothingSet2 (Monochrome Chill)
-      'gun_scifi_crossbow','gun_scifi_rifle','gun_scifi_pistol',
-      // Nature guns → tied to Protective2 (Acidic Quarantine) & ClothingSet5 (Dragonfruit Mariachi)
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      // SciFi melee → tied to ClothingSet10 (Tidal Shutter) & ClothingSet4 (Cobalt Ninja)
-      'melee_scifi_switchblade','melee_scifi_hammer','melee_scifi_nunchucks','melee_scifi_knife',
-      // Nature melee → tied to Protective2, ClothingSet5, ClothingSet6
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_pickaxe','tool_shovel','tool_flashlight',
-    ],
-    seasoned: [
-      'armor_iron_head','armor_iron_body','armor_iron_feet',
-      'clothing_3_head','clothing_3_body','clothing_3_legs','clothing_3_feet',
-      'protective_3_head','protective_3_body','protective_3_arms','protective_3_feet',
-      // Elven guns → tied to Protective3 (Caution Suit) & ClothingSet3 (Autumn Runner)
-      'gun_elven_carbine','gun_elven_launcher','gun_elven_mg',
-      // RustyIron melee → tied to Elven Armor, Protective3, ClothingSet8
-      'melee_rusty_cleaver','melee_rusty_spike','melee_rusty_pole','melee_rusty_longsword',
-      'tool_pickaxe','tool_shovel','tool_flashlight',
-    ],
-    reinforced: [
-      'armor_stone_head','armor_stone_body','armor_stone_feet',
-      'clothing_4_head','clothing_4_body','clothing_4_legs','clothing_4_feet',
-      'protective_4_head','protective_4_body','protective_4_arms','protective_4_feet',
-      // Advanced guns → tied to ClothingSet4 (Cobalt Ninja) & ClothingSet10 (Tidal Shutter)
-      'gun_advanced_rifle','gun_advanced_pistol','gun_advanced_shotgun','gun_advanced_crossbow',
-      // Volcanic guns → tied to Protective4 (Bloodline Containment) & ClothingSet7 (Crimson Fez)
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      // Volcanic melee → tied to Protective4 & ClothingSet3
-      'melee_volcanic_pickaxe','melee_volcanic_katana','melee_volcanic_shiv','melee_volcanic_sawsword',
-      'tool_drill','tool_grinder',
-    ],
-    polished: [
-      'armor_steel_head','armor_steel_body','armor_steel_feet',
-      'clothing_5_head','clothing_5_body','clothing_5_legs','clothing_5_feet',
-      // Nature guns → tied to Protective2 & ClothingSet5
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      // Nature melee → tied to Protective2, ClothingSet5, ClothingSet6
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_drill','tool_grinder',
-    ],
-    sovereign: [
-      'armor_nature_head','armor_nature_body','armor_nature_feet',
-      'clothing_6_head','clothing_6_body','clothing_6_legs','clothing_6_feet',
-      // RustyIron guns → tied to ClothingSet6 & ClothingSet8
-      'gun_rustyiron_pistol','gun_rustyiron_shotgun','gun_rustyiron_smg','gun_rustyiron_sniper','gun_rustyiron_revolver',
-      // Nature melee → tied to Protective2, ClothingSet5, ClothingSet6
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_megadrill',
-    ],
-    epochal: [
-      'armor_elven_head','armor_elven_body','armor_elven_feet',
-      'clothing_7_head','clothing_7_body','clothing_7_legs','clothing_7_feet',
-      // Volcanic guns → tied to Protective4 & ClothingSet7
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      // Advanced melee → tied to Protective1 & ClothingSet7
-      'melee_advanced_bat',
-      'tool_megadrill',
-    ],
+    derelict: MASTER_POOL,
+    weathered: MASTER_POOL,
+    seasoned: MASTER_POOL,
+    reinforced: MASTER_POOL,
+    polished: MASTER_POOL,
+    sovereign: MASTER_POOL,
+    epochal: MASTER_POOL,
   },
   chest2: {
-    // Uncommon chest — favors Weathered/Seasoned, can roll up to Sovereign
-    derelict: [
-      'armor_wood_head','armor_wood_body',
-      'clothing_1_head','clothing_1_body',
-      'protective_1_head','protective_1_body',
-      'gun_crystal_launcher','gun_crystal_mg','gun_crystal_crossbow',
-      'melee_crystal_axe','melee_crystal_sabre','melee_crystal_cutlas','melee_crystal_baton',
-      'gun_steel_sniper','gun_steel_revolver','gun_steel_carbine','gun_steel_launcher','gun_steel_crossbow',
-      'melee_advanced_bat',
-      'tool_pickaxe','tool_shovel',
-    ],
-    weathered: [
-      'armor_rustyiron_head','armor_rustyiron_body','armor_rustyiron_feet',
-      'clothing_2_head','clothing_2_body','clothing_2_legs','clothing_2_feet',
-      'protective_2_head','protective_2_body','protective_2_arms','protective_2_feet',
-      'gun_scifi_crossbow','gun_scifi_rifle','gun_scifi_pistol',
-      'melee_scifi_switchblade','melee_scifi_hammer','melee_scifi_nunchucks','melee_scifi_knife',
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_pickaxe','tool_shovel','tool_flashlight',
-    ],
-    seasoned: [
-      'armor_iron_head','armor_iron_body','armor_iron_feet',
-      'clothing_3_head','clothing_3_body','clothing_3_legs','clothing_3_feet',
-      'protective_3_head','protective_3_body','protective_3_arms','protective_3_feet',
-      'gun_elven_carbine','gun_elven_launcher','gun_elven_mg',
-      'melee_rusty_cleaver','melee_rusty_spike','melee_rusty_pole','melee_rusty_longsword',
-      'tool_drill','tool_pickaxe','tool_shovel',
-    ],
-    reinforced: [
-      'armor_stone_head','armor_stone_body','armor_stone_feet',
-      'clothing_4_head','clothing_4_body','clothing_4_legs','clothing_4_feet',
-      'protective_4_head','protective_4_body','protective_4_arms','protective_4_feet',
-      'gun_advanced_rifle','gun_advanced_pistol','gun_advanced_shotgun','gun_advanced_crossbow',
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      'melee_volcanic_pickaxe','melee_volcanic_katana','melee_volcanic_shiv','melee_volcanic_sawsword',
-      'tool_drill','tool_grinder',
-    ],
-    polished: [
-      'armor_steel_head','armor_steel_body','armor_steel_feet',
-      'clothing_5_head','clothing_5_body','clothing_5_legs','clothing_5_feet',
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_drill','tool_grinder',
-    ],
-    sovereign: [
-      'armor_nature_head','armor_nature_body','armor_nature_feet',
-      'clothing_6_head','clothing_6_body','clothing_6_legs','clothing_6_feet',
-      'gun_rustyiron_pistol','gun_rustyiron_shotgun','gun_rustyiron_smg','gun_rustyiron_sniper','gun_rustyiron_revolver',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_megadrill','tool_drill',
-    ],
-    epochal: [
-      'armor_elven_head','armor_elven_body','armor_elven_feet',
-      'clothing_7_head','clothing_7_body','clothing_7_legs','clothing_7_feet',
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      'melee_advanced_bat',
-      'tool_megadrill','tool_grinder',
-    ],
+    derelict: MASTER_POOL,
+    weathered: MASTER_POOL,
+    seasoned: MASTER_POOL,
+    reinforced: MASTER_POOL,
+    polished: MASTER_POOL,
+    sovereign: MASTER_POOL,
+    epochal: MASTER_POOL,
   },
   chest3: {
-    // Rare chest — favors Seasoned/Reinforced, can roll up to Epochal
-    weathered: [
-      'armor_rustyiron_head','armor_rustyiron_body','armor_rustyiron_feet',
-      'clothing_2_head','clothing_2_body',
-      'protective_2_head','protective_2_body',
-      'gun_scifi_crossbow','gun_scifi_rifle','gun_scifi_pistol',
-      'melee_scifi_switchblade','melee_scifi_hammer','melee_scifi_nunchucks','melee_scifi_knife',
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_drill',
-    ],
-    seasoned: [
-      'armor_iron_head','armor_iron_body','armor_iron_feet',
-      'clothing_3_head','clothing_3_body','clothing_3_legs','clothing_3_feet',
-      'protective_3_head','protective_3_body','protective_3_arms','protective_3_feet',
-      'gun_elven_carbine','gun_elven_launcher','gun_elven_mg',
-      'melee_rusty_cleaver','melee_rusty_spike','melee_rusty_pole','melee_rusty_longsword',
-      'tool_drill','tool_grinder',
-    ],
-    reinforced: [
-      'armor_stone_head','armor_stone_body','armor_stone_feet',
-      'clothing_4_head','clothing_4_body','clothing_4_legs','clothing_4_feet',
-      'protective_4_head','protective_4_body','protective_4_arms','protective_4_feet',
-      'gun_advanced_rifle','gun_advanced_pistol','gun_advanced_shotgun','gun_advanced_crossbow',
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      'melee_volcanic_pickaxe','melee_volcanic_katana','melee_volcanic_shiv','melee_volcanic_sawsword',
-      'tool_drill','tool_grinder',
-    ],
-    polished: [
-      'armor_steel_head','armor_steel_body','armor_steel_feet',
-      'clothing_5_head','clothing_5_body','clothing_5_legs','clothing_5_feet',
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_drill','tool_grinder','tool_megadrill',
-    ],
-    sovereign: [
-      'armor_nature_head','armor_nature_body','armor_nature_feet',
-      'clothing_6_head','clothing_6_body','clothing_6_legs','clothing_6_feet',
-      'gun_rustyiron_pistol','gun_rustyiron_shotgun','gun_rustyiron_smg','gun_rustyiron_sniper','gun_rustyiron_revolver',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_megadrill',
-    ],
-    epochal: [
-      'armor_elven_head','armor_elven_body','armor_elven_feet',
-      'clothing_7_head','clothing_7_body','clothing_7_legs','clothing_7_feet',
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      'melee_advanced_bat',
-      'tool_megadrill',
-    ],
+    weathered: MASTER_POOL,
+    seasoned: MASTER_POOL,
+    reinforced: MASTER_POOL,
+    polished: MASTER_POOL,
+    sovereign: MASTER_POOL,
+    epochal: MASTER_POOL,
   },
   chest4: {
-    // Sovereign chest — favors Reinforced/Polished/Sovereign, can roll Epochal
-    seasoned: [
-      'armor_iron_head','armor_iron_body',
-      'clothing_3_head','clothing_3_body',
-      'gun_elven_carbine','gun_elven_launcher','gun_elven_mg',
-      'tool_drill',
-    ],
-    reinforced: [
-      'armor_stone_head','armor_stone_body','armor_stone_feet',
-      'clothing_4_head','clothing_4_body','clothing_4_legs','clothing_4_feet',
-      'gun_advanced_rifle','gun_advanced_pistol','gun_advanced_shotgun','gun_advanced_crossbow',
-      'tool_drill','tool_grinder',
-    ],
-    polished: [
-      'armor_steel_head','armor_steel_body','armor_steel_feet',
-      'clothing_5_head','clothing_5_body','clothing_5_legs','clothing_5_feet',
-      'gun_nature_revolver','gun_nature_carbine','gun_nature_launcher','gun_nature_mg',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_drill','tool_grinder','tool_megadrill',
-    ],
-    sovereign: [
-      'armor_nature_head','armor_nature_body','armor_nature_feet',
-      'clothing_6_head','clothing_6_body','clothing_6_legs','clothing_6_feet',
-      'gun_rustyiron_pistol','gun_rustyiron_shotgun','gun_rustyiron_smg','gun_rustyiron_sniper','gun_rustyiron_revolver',
-      'melee_nature_kriss','melee_nature_dagger','melee_nature_polesword','melee_nature_sword',
-      'tool_megadrill',
-    ],
-    epochal: [
-      'armor_elven_head','armor_elven_body','armor_elven_feet',
-      'clothing_7_head','clothing_7_body','clothing_7_legs','clothing_7_feet',
-      'gun_volcanic_mg','gun_volcanic_crossbow','gun_volcanic_rifle',
-      'melee_advanced_bat',
-      'tool_megadrill',
-    ],
+    seasoned: MASTER_POOL,
+    reinforced: MASTER_POOL,
+    polished: MASTER_POOL,
+    sovereign: MASTER_POOL,
+    epochal: MASTER_POOL,
   },
 };
 
-// Browser/Node safe export
+// Expose pickWeighted for equipment-loot-system.js
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { EQUIPMENT_LOOT_TABLES };
+  module.exports = { EQUIPMENT_LOOT_TABLES, pickWeighted };
 } else {
   window.EQUIPMENT_LOOT_TABLES = EQUIPMENT_LOOT_TABLES;
+  window.pickWeighted = pickWeighted;
 }
-
-
