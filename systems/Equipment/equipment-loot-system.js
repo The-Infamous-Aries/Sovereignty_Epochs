@@ -29,7 +29,10 @@ var lt = require("../../assets/data/equipment/loot-tables.js");
     globalThis.EQUIPMENT_RARITY_TIERS = rt.EQUIPMENT_RARITY_TIERS;
     globalThis.EQUIPMENT_STAT_WINDOWS = rt.EQUIPMENT_STAT_WINDOWS;
     globalThis.EQUIPMENT_CATEGORY_STATS = rt.EQUIPMENT_CATEGORY_STATS;
+    globalThis.EQUIPMENT_ACCESSORY_STAT_MULT = rt.EQUIPMENT_ACCESSORY_STAT_MULT;
+    globalThis.EQUIPMENT_RING_STAT_MULT = rt.EQUIPMENT_RING_STAT_MULT;
     globalThis.SET_DEFS = sd.SET_DEFS;
+    globalThis.SET_NAMES = sd.SET_NAMES;
     globalThis.EQUIPMENT_SET_BONUS_PCT = sd.EQUIPMENT_SET_BONUS_PCT;
     globalThis.EQUIPMENT_MAX_ACTIVE_SET_BONUSES = sd.EQUIPMENT_MAX_ACTIVE_SET_BONUSES;
     globalThis.EQUIPMENT_ITEMS = it.EQUIPMENT_ITEMS;
@@ -75,10 +78,16 @@ var statWindow = EQUIPMENT_STAT_WINDOWS[tier];
 var prefix = `${category}_`;
 var cleanKey = templateKey.startsWith(prefix) ? templateKey.slice(prefix.length) : templateKey;
 
-    // Look up the template
-var categoryTemplates = templates[category];
+    // Look up the template. Most categories are flat keyed by the stripped
+    // template key, but armour/clothing/protective are nested by material/set
+    // then slot (e.g. 'armor_iron_body' -> templates.armor.iron.body).
+    var categoryTemplates = templates[category];
     if (!categoryTemplates) throw new Error(`Unknown equipment category: ${category}`);
-var template = categoryTemplates[cleanKey];
+    var template = categoryTemplates[cleanKey];
+    if (!template && cleanKey.includes("_")) {
+      var parts = cleanKey.split("_");
+      template = parts.reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : null), categoryTemplates);
+    }
     if (!template) throw new Error(`Unknown template: ${category}.${cleanKey}`);
 
     // Roll durability within tier window
@@ -88,13 +97,115 @@ var maxDurability = Math.floor(Math.random() * (durMax - durMin + 1)) + durMin;
     // Roll stats — one value per stat the category boosts
 var stats = {};
 var categoryStats = EQUIPMENT_CATEGORY_STATS[category] || [];
-    for (const statKey of categoryStats) {
-var window = statWindow[statKey];
-      if (window) {
-        const [min, max] = window;
-        stats[statKey] = this._rollStat(min, max, window[2]);
+
+    // Accessories determine stats by asset subtype (backpack/shield/belt/cloak)
+    // instead of the now-empty accessory category list
+    if (category === 'accessory') {
+      var assetLower = (template.asset || '').toLowerCase();
+      if (assetLower.indexOf('backpack') >= 0) {
+        categoryStats = ['luck', 'frugality'];
+      } else if (assetLower.indexOf('shield') >= 0) {
+        categoryStats = ['defense', 'parry'];
+      } else if (assetLower.indexOf('belt') >= 0) {
+        categoryStats = ['discipline', 'profligacy'];
+      } else if (assetLower.indexOf('cloak') >= 0) {
+        categoryStats = ['stewardship', 'taxation'];
+      } else {
+        categoryStats = [];
       }
     }
+
+    // Rings determine stats from template.boostedStats (1-3 stats)
+    if (category === 'ring') {
+      categoryStats = template.boostedStats || [];
+    }
+
+    // Accessory rarity multiplier — lower pull chance, higher per-stat boosts
+    var _globalWindow = typeof window !== 'undefined' ? window : globalThis;
+    var accessoryMult = 1;
+    if (category === 'accessory' && _globalWindow.EQUIPMENT_ACCESSORY_STAT_MULT) {
+      accessoryMult = _globalWindow.EQUIPMENT_ACCESSORY_STAT_MULT[tier] || 1;
+    }
+
+    // Ring rarity multiplier — lowest pull chance, highest per-stat boosts.
+    // Multi-stat rings divide by stat count to even out total power.
+    var ringMult = 1;
+    if (category === 'ring' && _globalWindow.EQUIPMENT_RING_STAT_MULT) {
+      ringMult = _globalWindow.EQUIPMENT_RING_STAT_MULT[tier] || 1;
+    }
+
+    for (const statKey of categoryStats) {
+      var statWin = statWindow[statKey];
+      if (statWin) {
+        const [min, max, unit] = statWin;
+        var rolled = this._rollStat(min, max, unit);
+        if (accessoryMult !== 1) {
+          if (unit === '%') {
+            rolled = parseFloat((rolled * accessoryMult).toFixed(2));
+          } else {
+            rolled = Math.floor(rolled * accessoryMult);
+          }
+        }
+        if (ringMult !== 1) {
+          var perStatMult = ringMult / categoryStats.length;
+          if (unit === '%') {
+            rolled = parseFloat((rolled * perStatMult).toFixed(2));
+          } else {
+            rolled = Math.floor(rolled * perStatMult);
+          }
+        }
+        stats[statKey] = rolled;
+      }
+    }
+
+    // ── Random lockedSet at spawn (guns, melee, multi-set accessories) ──────
+    // Picks ONE set from tiedSets as the locked set for this instance.
+    // Name becomes "{SetName} {Type}" using SET_NAMES for the locked set.
+    var lockedSet = null;
+    if ((category === 'gun' || category === 'melee' || category === 'accessory') && template.tiedSets) {
+      var tiedKeys = Object.keys(template.tiedSets);
+      var randCatKey = tiedKeys[Math.floor(Math.random() * tiedKeys.length)];
+      var randSetIds = template.tiedSets[randCatKey];
+      var randSetId = randSetIds[Math.floor(Math.random() * randSetIds.length)];
+      lockedSet = {};
+      lockedSet[randCatKey] = randSetId;
+
+      // Build spawn name: "{SetName} {Type}"
+      var setNameMap = _globalWindow.SET_NAMES && _globalWindow.SET_NAMES[randCatKey];
+      var setDisplayName = setNameMap && setNameMap[randSetId] ? setNameMap[randSetId] : randSetId;
+      var typeSuffix = '';
+      if (category === 'gun') {
+        // Strip "Tier N " prefix: "Tier 4 Heavy Carbine" → "Heavy Carbine"
+        typeSuffix = (template.name || '').replace(/^\d+\s*/, '');
+      } else if (category === 'melee') {
+        // Last word: "Acidic Quarantine Kriss" → "Kriss"
+        var nameParts = (template.name || '').split(' ');
+        typeSuffix = nameParts[nameParts.length - 1] || '';
+      } else if (category === 'accessory') {
+        // From template key: shield_01 → "Shield", cloak_03 → "Cloak", backpack_03 → "Backpack"
+        var keyParts = cleanKey.split('_');
+        typeSuffix = keyParts[0] ? keyParts[0].charAt(0).toUpperCase() + keyParts[0].slice(1) : '';
+      }
+      template.name = setDisplayName + (typeSuffix ? ' ' + typeSuffix : '');
+    }
+
+    // Resolve the icon path. Templates store the asset filename; most armour/
+    // clothing/outfit/tool icons live under Equipment/<Subdir>/, while guns,
+    // melee and accessories already include their folder in the asset name.
+    var assetDir = {
+      armor: "Clothes",
+      clothing: "Clothes",
+      protective: "Clothes",
+      weightArmor: "Clothes",
+      outfit: "Clothes",
+      tool: "Tools",
+      accessory: "Accessories",
+      ring: "Rings",
+      gun: "Guns",
+      melee: "Melee",
+    }[category] || "";
+    var assetPath = template.asset.startsWith(assetDir + "/") ? template.asset : `${assetDir}/${template.asset}`;
+    var iconPath = assetPath.startsWith("assets/") ? assetPath : `assets/images/Equipment/${assetPath}`;
 
     return {
       id: `eq_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
@@ -102,9 +213,10 @@ var window = statWindow[statKey];
       tier,
       category,
       set: template.set || null,
+      lockedSet: lockedSet || null,
       slot: template.slot,
       assetSlot: template.assetSlot || this._assetSlotForCategory(template.slot, category),
-      icon: `assets/images/Equipment/${template.asset}`,
+      icon: iconPath,
       name: template.name,
       stats,
       maxDurability,
@@ -259,6 +371,7 @@ var bumpChance = luck * 0.25; // 0.25% per Luck point
     if (templateKey.startsWith('melee_')) return 'melee';
     if (templateKey.startsWith('tool_')) return 'tool';
     if (templateKey.startsWith('accessory_')) return 'accessory';
+    if (templateKey.startsWith('ring_')) return 'ring';
     if (templateKey.startsWith('armor_')) return 'armor';
     if (templateKey.startsWith('clothing_')) return 'clothing';
     if (templateKey.startsWith('protective_')) return 'protective';
@@ -356,10 +469,7 @@ var item = this._findItemById(nation, itemId);
       }
     }
 
-    // Add gun/melee tie-in counts: a gun/melee counts toward its tied sets
 var SET_DEFS_LOCAL = SET_DEFS;
-var gunSets = SET_DEFS_LOCAL.gunSets;
-var meleeSets = SET_DEFS_LOCAL.meleeSets;
 
     // Count pieces per (category, set)
 var pieceCounts = {}; // key: "category:set" → count
@@ -368,45 +478,42 @@ var key = `${ei.category}:${ei.set}`;
       pieceCounts[key] = (pieceCounts[key] || 0) + 1;
     }
 
-    // Apply gun/melee tie-ins
-    if (gunSets) {
-      for (const ei of equippedItems) {
-        if (ei.category === 'gun') {
-var gs = gunSets[ei.set];
-          if (gs) {
-            for (const cat of Object.keys(gs.tiedSets)) {
-              for (const setId of gs.tiedSets[cat]) {
-var key = `${cat}:${setId}`;
-                pieceCounts[key] = (pieceCounts[key] || 0) + 1;
-              }
+    // Apply gun/melee tie-ins using lockedSet (single locked set per item).
+    // Falls back to iterating tiedSets for items spawned without lockedSet.
+    for (const ei of equippedItems) {
+      if (ei.category === 'gun' || ei.category === 'melee') {
+        var item = ei.item;
+        if (item && item.lockedSet) {
+          for (const cat of Object.keys(item.lockedSet)) {
+            var setId = item.lockedSet[cat];
+            var key = `${cat}:${setId}`;
+            pieceCounts[key] = (pieceCounts[key] || 0) + 1;
+          }
+        } else if (item && item.tiedSets) {
+          for (const cat of Object.keys(item.tiedSets)) {
+            for (const setId of item.tiedSets[cat]) {
+              var key = `${cat}:${setId}`;
+              pieceCounts[key] = (pieceCounts[key] || 0) + 1;
             }
           }
         }
       }
     }
-    if (meleeSets) {
-      for (const ei of equippedItems) {
-        if (ei.category === 'melee') {
- var ms = meleeSets[ei.set];
-          if (ms) {
-            for (const cat of Object.keys(ms.tiedSets)) {
-              for (const setId of ms.tiedSets[cat]) {
- var key = `${cat}:${setId}`;
-                pieceCounts[key] = (pieceCounts[key] || 0) + 1;
-              }
-            }
-          }
-        }
-      }
-    }
-    // Accessory tie-ins: accessories count toward their tied sets (read from item.tiedSets)
+    // Accessory tie-ins: accessories count toward their locked set (read from item.lockedSet).
+    // Falls back to iterating tiedSets for items spawned without lockedSet.
     for (const ei of equippedItems) {
       if (ei.category === 'accessory') {
         var item = ei.item;
-        if (item && item.tiedSets) {
+        if (item && item.lockedSet) {
+          for (const cat of Object.keys(item.lockedSet)) {
+            var setId = item.lockedSet[cat];
+            var key = `${cat}:${setId}`;
+            pieceCounts[key] = (pieceCounts[key] || 0) + 1;
+          }
+        } else if (item && item.tiedSets) {
           for (const cat of Object.keys(item.tiedSets)) {
             for (const setId of item.tiedSets[cat]) {
- var key = `${cat}:${setId}`;
+              var key = `${cat}:${setId}`;
               pieceCounts[key] = (pieceCounts[key] || 0) + 1;
             }
           }
@@ -863,7 +970,7 @@ var idx = inv.findIndex(i => i.id === itemId);
       inventory: state.inventory || [],
       keys: state.keys || { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
       chests: state.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
-      equipped: state.equipped || { weapon: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
+      equipped: state.equipped || { weapon: null, accessory: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
     };
   }
 }
