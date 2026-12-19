@@ -1980,48 +1980,6 @@ var count = treatyCounts[key] || 0;
       </div>
     </section>
 
-    <section class="nation-section" id="nation-resources-section">
-      <div class="section-title toggle-section">
-        <h2>Resources &amp; Manufacturing</h2>
-        ${button("Manage Resources", "openResourcesModal", {})}
-        <button class="section-toggle" data-toggle="resources" title="Toggle resources view">⌄</button>
-      </div>
-      <div class="section-content toggleable" id="toggle-resources">
-        <div class="resources-grid">
-          <div class="resource-card">
-            <div class="resource-icon">${icon("Resources", n.primaryResource + "-1") || '📦'}</div>
-            <div class="resource-info">
-              <div class="resource-name">Primary Resource</div>
-              <div class="resource-value">${esc(human(n.primaryResource || 'None'))}</div>
-              <div class="resource-amount">${number(n.resources?.[n.primaryResource] || 0)}</div>
-            </div>
-          </div>
-          ${Object.entries(n.resources || {}).filter(([key]) => key !== n.primaryResource).map(([key, amount]) => `
-            <div class="resource-card">
-              <div class="resource-icon">${icon("Resources", key + "-1") || '📦'}</div>
-              <div class="resource-info">
-                <div class="resource-name">${esc(human(key))}</div>
-                <div class="resource-amount">${number(amount)}</div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-        ${n.manufacturing && Object.keys(n.manufacturing).length > 0 ? `
-          <div class="manufacturing-section">
-            <h3>Manufacturing</h3>
-            <div class="manufacturing-grid">
-              ${Object.entries(n.manufacturing).map(([key, data]) => `
-                <div class="manufacturing-card">
-                  <div class="manufacturing-name">${esc(human(key))}</div>
-                  <div class="manufacturing-rate">${number(data.rate || 0)}/day</div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
-      </div>
-    </section>
-
     <div id="statistics" style="scroll-margin-top:52px"></div>
     <section class="nation-section" id="nation-statistics-section">
       <div class="section-title">

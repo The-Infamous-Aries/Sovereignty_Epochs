@@ -190,8 +190,8 @@
 
 .equipment-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
   margin-bottom: 16px;
 }
 
@@ -199,7 +199,7 @@
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 14px;
+  padding: 10px;
   text-align: center;
 }
 
@@ -224,12 +224,12 @@
 }
 
 .equipment-slot-item img {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
 }
 
 .equipment-slot-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
   margin-bottom: 4px;
@@ -253,7 +253,7 @@
 .equipment-actions {
   display: flex;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .equipment-actions button {
@@ -1253,12 +1253,41 @@ button.danger:hover {
 
 .resources-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: 150px repeat(5, 1fr);
   gap: 8px;
 }
 
-.resource-grid-mineral {
-  display: contents;
+.resource-grid-corner {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.resource-grid-stage-header {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 8px 4px;
+  text-align: center;
+  border-bottom: 2px solid var(--border);
+}
+
+.resource-grid-row-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  padding: 8px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
 }
 
 .resource-grid-cell {
@@ -1269,53 +1298,12 @@ button.danger:hover {
   min-height: 80px;
   display: flex;
   flex-direction: column;
-}
-
-.resource-grid-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-}
-
-.resource-grid-name {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.resource-grid-stage {
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--accent);
-  background: rgba(99, 102, 241, 0.15);
-  padding: 1px 6px;
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.resource-grid-body {
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1;
   gap: 4px;
 }
 
-.resource-grid-body .game-icon {
-  width: 28px;
-  height: 28px;
-  opacity: 0.9;
-}
+.resource-grid-cell .game-icon { width: 28px; height: 28px; opacity: 0.9; }
 
 .resource-grid-amount {
   font-size: 14px;
@@ -1325,30 +1313,14 @@ button.danger:hover {
   text-align: center;
 }
 
-/* Responsive: stack minerals vertically on narrow screens */
-@media (max-width: 900px) {
-  .resources-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
+.resource-grid-math {
+  font-size: 12px;
+  margin-top: 4px;
+  line-height: 1.2;
+  text-align: center;
 }
 
-@media (max-width: 600px) {
-  .resources-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .resource-grid-cell {
-    min-height: 70px;
-    padding: 6px;
-  }
-  .resource-grid-name {
-    font-size: 10px;
-  }
-  .resource-grid-amount {
-    font-size: 12px;
-  }
-}
-
-/* Zero amount styling */
-.resource-grid-cell[data-amount="0"] .resource-grid-amount {
-  color: var(--muted);
-}
+.res-add { color: #4ade80; }
+.res-sub { color: #f87171; }
+.res-chg-pos { color: #4ade80; font-weight: 700; }
+.res-chg-neg { color: #f87171; font-weight: 700; }
