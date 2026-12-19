@@ -28,6 +28,7 @@ From **[🏗️ Build Your Nation](#-build-your-nation)** and **[👥 Manage You
   - [Weapon Set Tie-Ins](#weapon-set-tie-ins)
   - [Clothing, Armor, & Protective Sets](#clothing-armor--protective-sets)
   - [Equipment Sets](#equipment-sets)
+  - [Rings](#rings)
   - [Tools](#tools)
 - [📦 Resources & Relics](#resources--relics)
   - [Resource Transition Stages](#resource-transition-stages)
@@ -415,6 +416,55 @@ Each weapon type has **3 name variants** (one per tied armor set) for display �
 | **Advanced** | <img src="assets/images/Equipment/Clothes/Helmet_Advanced.png" width="32" height="32"><br>Aim | <img src="assets/images/Equipment/Clothes/Armor_Advanced.png" width="32" height="32"><br>Defense | <del>-</del> | <del>-</del> | <img src="assets/images/Equipment/Clothes/Boots_Advanced.png" width="32" height="32"><br>Critical | Critical +15% |
 
 **How Themed Armor Sets work:** Classic 3-piece sets (Head, Body, Boots — no Hands, no Legs). Each set grants Aim on Head, Defense on Body, Critical on Boots. Bonuses scale: 2 pieces = +5%, 3 pieces = +15% plus a unique full-set perk (Defense, Parry, Attack, Critical, or Aim). Max 2 set bonuses active at once. **Themed Armor sets do not have tied accessories.**
+
+### 💍 Rings
+
+Rings equip to the Accessory slot and are their own equipment category. They carry powerful rarity-scaled boosts and **DO NOT tie into ANY set** — equipping a ring never counts toward clothing, armor, protective, weighted, or themed set bonuses.
+
+| Name | Icon | Boosts |
+|:---|:---|:---|
+| Amber Fang | <img src="assets/images/Equipment/Rings/AmberFang.png" width="32" height="32"> | Attack, Critical |
+| Ancient Script | <img src="assets/images/Equipment/Rings/AncientScript.png" width="32" height="32"> | Intelligence, Production |
+| Bleed Heart | <img src="assets/images/Equipment/Rings/BleedHeart.png" width="32" height="32"> | Attack, Critical |
+| Blood Cross | <img src="assets/images/Equipment/Rings/BloodCross.png" width="32" height="32"> | Defense, Parry, Luck |
+| Crusader Band | <img src="assets/images/Equipment/Rings/CrusaderBand.png" width="32" height="32"> | Defense, Aim, Parry |
+| Crimson Crown | <img src="assets/images/Equipment/Rings/CrimsonCrown.png" width="32" height="32"> | Discipline |
+| Crimson Lacquer | <img src="assets/images/Equipment/Rings/CrimsonLacquer.png" width="32" height="32"> | Discipline, Stewardship |
+| Deathwood Band | <img src="assets/images/Equipment/Rings/DeathwoodBand.png" width="32" height="32"> | Luck, Critical |
+| Demon Skull | <img src="assets/images/Equipment/Rings/DemonSkull.png" width="32" height="32"> | Attack |
+| Ember Inlay | <img src="assets/images/Equipment/Rings/EmberInlay.png" width="32" height="32"> | Production, Discipline |
+| Ember Rune | <img src="assets/images/Equipment/Rings/EmberRune.png" width="32" height="32"> | Intelligence, Aim |
+| Frost Compass | <img src="assets/images/Equipment/Rings/FrostCompass.png" width="32" height="32"> | Aim, Discipline |
+| Frost Star | <img src="assets/images/Equipment/Rings/FrostStar.png" width="32" height="32"> | Defense |
+| Iron Band | <img src="assets/images/Equipment/Rings/IronBand.png" width="32" height="32"> | Defense |
+| Iron Sigil | <img src="assets/images/Equipment/Rings/IronSigil.png" width="32" height="32"> | Defense, Parry |
+| Lava Eye | <img src="assets/images/Equipment/Rings/LavaEye.png" width="32" height="32"> | Attack, Critical |
+| Lazuli Sun | <img src="assets/images/Equipment/Rings/LazuliSun.png" width="32" height="32"> | Intelligence |
+| Magma Band | <img src="assets/images/Equipment/Rings/MagmaBand.png" width="32" height="32"> | Attack, Production, Critical |
+| Molten Core | <img src="assets/images/Equipment/Rings/MoltenCore.png" width="32" height="32"> | Attack, Defense, Critical |
+| Rune Arrow | <img src="assets/images/Equipment/Rings/RuneArrow.png" width="32" height="32"> | Aim |
+| Rune Blade | <img src="assets/images/Equipment/Rings/RuneBlade.png" width="32" height="32"> | Attack, Critical |
+| Rune Copper | <img src="assets/images/Equipment/Rings/RuneCopper.png" width="32" height="32"> | Production, Stewardship |
+| Ruby Inferno | <img src="assets/images/Equipment/Rings/RubyInferno.png" width="32" height="32"> | Attack, Critical |
+| Rust Band | <img src="assets/images/Equipment/Rings/RustBand.png" width="32" height="32"> | Defense |
+| Sapphire Fang | <img src="assets/images/Equipment/Rings/SapphireFang.png" width="32" height="32"> | Attack, Defense |
+| Scorch Plate | <img src="assets/images/Equipment/Rings/ScorchPlate.png" width="32" height="32"> | Defense, Parry, Critical |
+| Silver Talon | <img src="assets/images/Equipment/Rings/SilverTalon.png" width="32" height="32"> | Attack, Critical |
+| Spike Band | <img src="assets/images/Equipment/Rings/SpikeBand.png" width="32" height="32"> | Defense, Parry, Critical |
+| Skull Claw | <img src="assets/images/Equipment/Rings/SkullClaw.png" width="32" height="32"> | Attack, Critical |
+| Star Sigil | <img src="assets/images/Equipment/Rings/StarSigil.png" width="32" height="32"> | Aim, Intelligence |
+| Thorn Shield | <img src="assets/images/Equipment/Rings/ThornShield.png" width="32" height="32"> | Defense, Parry |
+| Thorne Amethyst | <img src="assets/images/Equipment/Rings/ThorneAmethyst.png" width="32" height="32"> | Luck |
+| Toxic Plate | <img src="assets/images/Equipment/Rings/ToxicPlate.png" width="32" height="32"> | Defense, Luck |
+| Venom Drop | <img src="assets/images/Equipment/Rings/VenomDrop.png" width="32" height="32"> | Critical |
+| Venom Orb | <img src="assets/images/Equipment/Rings/VenomOrb.png" width="32" height="32"> | Attack, Critical |
+| Verdant Band | <img src="assets/images/Equipment/Rings/VerdantBand.png" width="32" height="32"> | Production, Luck |
+| Void Socket | <img src="assets/images/Equipment/Rings/VoidSocket.png" width="32" height="32"> | Intelligence, Luck |
+| Volcanic Gem | <img src="assets/images/Equipment/Rings/VolcanicGem.png" width="32" height="32"> | Attack, Production |
+| War Mark | <img src="assets/images/Equipment/Rings/WarMark.png" width="32" height="32"> | Attack, Defense, Aim |
+| Wood Emerald | <img src="assets/images/Equipment/Rings/WoodEmerald.png" width="32" height="32"> | Production, Luck |
+
+**How Rings work:** Rings boost the listed stats with a rarity multiplier (Derelict ×1.5 up to Epochal ×5.0), divided evenly across the number of boosted stats so multi-stat rings don't overpower single-stat ones. Because rings have **no set ties**, they pair freely with any equipped gear without interfering with set bonuses — making them ideal for stacking stats that your current set doesn't already cover.
 
 ### Tools
 
