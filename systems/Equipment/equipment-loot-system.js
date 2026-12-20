@@ -26,6 +26,7 @@ var sd = require("../../assets/data/equipment/sets.js");
 var it = require("../../assets/data/equipment/items.js");
 var ch = require("../../assets/data/equipment/chests.js");
 var lt = require("../../assets/data/equipment/loot-tables.js");
+var sj = require("../../assets/data/equipment/samurai.js");
     globalThis.EQUIPMENT_RARITY_TIERS = rt.EQUIPMENT_RARITY_TIERS;
     globalThis.EQUIPMENT_STAT_WINDOWS = rt.EQUIPMENT_STAT_WINDOWS;
     globalThis.EQUIPMENT_CATEGORY_STATS = rt.EQUIPMENT_CATEGORY_STATS;
@@ -39,6 +40,11 @@ var lt = require("../../assets/data/equipment/loot-tables.js");
     globalThis.EQUIPMENT_CHESTS = ch.EQUIPMENT_CHESTS;
     globalThis.EQUIPMENT_LOOT_TABLES = lt.EQUIPMENT_LOOT_TABLES;
     globalThis.pickWeighted = lt.pickWeighted;
+    globalThis.SAMURAI_SETS = sj.SAMURAI_SETS;
+    globalThis.SAMURAI_SLOTS = sj.SAMURAI_SLOTS;
+    globalThis.SAMURAI_SET_MULTIPLIERS = sj.SAMURAI_SET_MULTIPLIERS;
+    globalThis.SAMURAI_TIER_INDEXES = sj.SAMURAI_TIER_INDEXES;
+    globalThis.SAMURAI_SET_NAMES = sj.SAMURAI_SET_NAMES;
     globalThis.EQUIPMENT_WAR_ACTION_DURABILITY_LOSS = 0.5;
     globalThis.EQUIPMENT_TURN_DURABILITY_LOSS = 1;
 } catch (_) {
@@ -120,6 +126,13 @@ var categoryStats = EQUIPMENT_CATEGORY_STATS[category] || [];
       categoryStats = template.boostedStats || [];
     }
 
+    // Samurai items roll exactly one boostStat from the template
+    // (Mata-Jitte boosts two stats: attack + critical)
+    if (category === 'samurai') {
+      var boostStat = template.boostStat;
+      categoryStats = Array.isArray(boostStat) ? boostStat : [boostStat];
+    }
+
     // Accessory rarity multiplier — lower pull chance, higher per-stat boosts
     var _globalWindow = typeof window !== 'undefined' ? window : globalThis;
     var accessoryMult = 1;
@@ -198,6 +211,7 @@ var categoryStats = EQUIPMENT_CATEGORY_STATS[category] || [];
       protective: "Clothes",
       weightArmor: "Clothes",
       outfit: "Clothes",
+      samurai: "Samurai",
       tool: "Tools",
       accessory: "Accessories",
       ring: "Rings",
@@ -228,6 +242,10 @@ var categoryStats = EQUIPMENT_CATEGORY_STATS[category] || [];
       productionBoost: template.productionBoost || false,
       repairTarget: template.repairTarget || null,
       tiers: template.tiers || null,
+      // Samurai-specific fields
+      sheet: template.sheet !== undefined ? template.sheet : null,
+      cell: template.cell !== undefined ? template.cell : null,
+      boostStat: template.boostStat || null,
     };
   }
 
@@ -241,7 +259,7 @@ var val = Math.random() * (max - min) + min;
 var map = {
       head: category === 'armor' ? 'Helmet' : category === 'clothing' ? 'Head' : 'Head',
       body: category === 'armor' ? 'Armor' : category === 'clothing' ? 'Shirt' : 'Shirt',
-      arms: 'Gloves',
+      hands: 'Gloves',
       legs: 'Pants',
       feet: category === 'armor' ? 'Boots' : category === 'clothing' ? 'Shoes' : 'Boots',
       weapon: 'Weapon',
@@ -448,6 +466,43 @@ var item = inv.find(i => i.id === itemId);
   // Set Bonuses
   // ════════════════════════════════════════════════════════════════════════════════
 
+  // ── Samurai helpers ──
+  // Returns the samurai set key if all 7 canonical slots are filled from the same set, else null.
+  getCompleteSamuraiSet(nation) {
+    if (!nation.equipment) return null;
+    var equipped = nation.equipment.equipped || {};
+
+    // Group equipped samurai items by set key, keyed by slot
+    var setItems = {};
+    for (const [slot, itemId] of Object.entries(equipped)) {
+      if (!itemId) continue;
+      var item = this._findItemById(nation, itemId);
+      if (!item || item.category !== 'samurai') continue;
+      var setId = item.set;
+      if (!setId) continue;
+      if (!setItems[setId]) setItems[setId] = {};
+      setItems[setId][item.slot] = item;
+    }
+
+    var SAMURAI_SLOTS_LOCAL = SAMURAI_SLOTS;
+    for (const [setId, slotMap] of Object.entries(setItems)) {
+      var allSlots = SAMURAI_SLOTS_LOCAL.every(function(s) { return !!slotMap[s]; });
+      if (allSlots) return setId;
+    }
+    return null;
+  }
+
+  // Average the tier indexes, floor, lookup multiplier.
+  // tierIndexes: array of SAMURAI_TIER_INDEXES values (0-6)
+  getSamuraiMultiplier(tierIndexes) {
+    if (!tierIndexes || tierIndexes.length === 0) return 1;
+    var avgIndex = tierIndexes.reduce(function(a, b) { return a + b; }, 0) / tierIndexes.length;
+    var floored = Math.floor(avgIndex);
+    var tiers = ['derelict','weathered','seasoned','reinforced','polished','sovereign','epochal'];
+    var tierKey = tiers[floored];
+    return SAMURAI_SET_MULTIPLIERS[tierKey] || 1;
+  }
+
   /**
    * Compute active set bonuses for a nation.
    * Counts equipped items per set, including gun/melee tie-ins.
@@ -459,12 +514,29 @@ var item = inv.find(i => i.id === itemId);
 var equipped = nation.equipment.equipped || {};
 var inv = nation.equipment.inventory || [];
 
+    // ── Samurai detection (for activeBonuses display only) ──
+    // Samurai set bonus is applied as a multiplier in getNationBonuses(),
+    // not as a set bonus here. Normal set bonuses still apply alongside.
+    var samuraiSetKey = this.getCompleteSamuraiSet(nation);
+    var samuraiMultiplier = 1;
+    if (samuraiSetKey) {
+      var samuraiTierIndexes = [];
+      for (const [slot, itemId] of Object.entries(equipped)) {
+        if (!itemId) continue;
+        var sItem = this._findItemById(nation, itemId);
+        if (sItem && sItem.category === 'samurai' && sItem.set === samuraiSetKey) {
+          samuraiTierIndexes.push(SAMURAI_TIER_INDEXES[sItem.tier] || 0);
+        }
+      }
+      samuraiMultiplier = this.getSamuraiMultiplier(samuraiTierIndexes);
+    }
+
     // Collect all equipped items with their set/category
 var equippedItems = [];
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
 var item = this._findItemById(nation, itemId);
-      if (item && item.set) {
+      if (item && item.set && item.category !== 'samurai') {
         equippedItems.push({ item, slot, category: item.category, set: item.set });
       }
     }
@@ -562,9 +634,24 @@ var equippedItemsDetailed = [];
     setBonuses.sort((a, b) => b.pieceCount - a.pieceCount || b.bonusPct - a.bonusPct);
 var activeBonuses = setBonuses.slice(0, EQUIPMENT_MAX_ACTIVE_SET_BONUSES);
 
+    // Add samurai set bonus to activeBonuses for UI display
+    if (samuraiSetKey) {
+      var setName = SAMURAI_SET_NAMES[samuraiSetKey] || samuraiSetKey;
+      activeBonuses.push({
+        samuraiSet: true,
+        set: samuraiSetKey,
+        name: setName,
+        pieceCount: 7,
+        bonusPct: 0,
+        perk: null,
+        multiplier: samuraiMultiplier,
+      });
+    }
+
     // Compute total stat bonuses from active sets
 var totalBonuses = {};
     for (const ab of activeBonuses) {
+      if (ab.samuraiSet) continue;  // samurai handled via multiplier in getNationBonuses
       var setDef = SET_DEFS_LOCAL[ab.category] && SET_DEFS_LOCAL[ab.category][ab.set];
       if (!setDef) continue;
 
@@ -631,17 +718,50 @@ var inv = nation.equipment.inventory || [];
 var equipped = nation.equipment.equipped || {};
 var bonuses = this._emptyBonuses();
 
-    // Sum equipped item stats
+    // Separate samurai vs non-samurai equipped items
+    var samuraiStats = {};
+    var samuraiSetKey = this.getCompleteSamuraiSet(nation);
+
+    // Sum equipped item stats (samurai handled separately for multiplier)
     for (const [slot, itemId] of Object.entries(equipped)) {
       if (!itemId) continue;
 var item = this._findItemById(nation, itemId);
       if (!item) continue;
-      for (const [statKey, val] of Object.entries(item.stats || {})) {
+      if (item.category === 'samurai') {
+        // Accumulate samurai stats separately; multiplier applied below if set complete
+        for (const [statKey, val] of Object.entries(item.stats || {})) {
+          samuraiStats[statKey] = (samuraiStats[statKey] || 0) + val;
+        }
+      } else {
+        for (const [statKey, val] of Object.entries(item.stats || {})) {
+          bonuses[statKey] = (bonuses[statKey] || 0) + val;
+        }
+      }
+    }
+
+    // Apply samurai set multiplier if complete
+    if (samuraiSetKey) {
+      var samuraiItems = [];
+      for (const [slot, itemId] of Object.entries(equipped)) {
+        if (!itemId) continue;
+        var si = this._findItemById(nation, itemId);
+        if (si && si.category === 'samurai' && si.set === samuraiSetKey) {
+          samuraiItems.push(si);
+        }
+      }
+      var tierIndexes = samuraiItems.map(function(si) { return SAMURAI_TIER_INDEXES[si.tier] || 0; });
+      var multiplier = this.getSamuraiMultiplier(tierIndexes);
+      for (const [statKey, val] of Object.entries(samuraiStats)) {
+        bonuses[statKey] = (bonuses[statKey] || 0) + val * multiplier;
+      }
+    } else {
+      // No complete samurai set: add samurai stats as-is
+      for (const [statKey, val] of Object.entries(samuraiStats)) {
         bonuses[statKey] = (bonuses[statKey] || 0) + val;
       }
     }
 
-    // Add set bonuses
+    // Always add normal set bonuses (no hard exclusivity block)
     const { totalBonuses } = this.computeSetBonuses(nation);
     for (const [statKey, val] of Object.entries(totalBonuses)) {
       bonuses[statKey] = (bonuses[statKey] || 0) + val;
@@ -970,7 +1090,7 @@ var idx = inv.findIndex(i => i.id === itemId);
       inventory: state.inventory || [],
       keys: state.keys || { key1: 0, key2: 0, key3: 0, key4: 0, key5: 0 },
       chests: state.chests || { chest1: 0, chest2: 0, chest3: 0, chest4: 0 },
-      equipped: state.equipped || { weapon: null, accessory: null, head: null, body: null, arms: null, legs: null, feet: null, tool: null },
+      equipped: state.equipped || { weapon: null, accessory: null, head: null, body: null, hands: null, legs: null, feet: null, tool: null },
     };
   }
 }
