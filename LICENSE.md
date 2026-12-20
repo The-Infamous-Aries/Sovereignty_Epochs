@@ -14,7 +14,7 @@ This End User License Agreement ("Agreement") is a legal agreement between you (
 
 2. GRANT OF ACCESS
 
-2.1 The Game is hosted by the Owner, either locally or online. The Game is NOT available for individual download, distribution, sublicensing, mirroring, or offline use.
+2.1 The Game is hosted by the Owner, either locally or online. The Game is NOT available for individual download, distribution, sublicensing, mirroring, or offline use.</br>
 2.2 You are granted a limited, non-exclusive, non-transferable, revocable license to access and play the Game through a web browser, solely for Your personal, non-commercial entertainment.
 2.3 You may not:
    (a) download, copy, or distribute the Game or any part of its source code;
