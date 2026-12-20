@@ -499,24 +499,34 @@ var categoryOrders = invLayout?.categoryOrder || {};
 var acc = equipped.accessory;
 var accType = accessoryType(acc);
 var slotOrder;
-if (accType === "shield") slotOrder = ["weapon", "accessory", "head", "body", "arms", "legs", "feet"];
-else if (accType === "cloak") slotOrder = ["weapon", "head", "accessory", "body", "arms", "legs", "feet"];
-else if (accType === "belt") slotOrder = ["weapon", "head", "body", "arms", "accessory", "legs", "feet"];
-else if (accType === "ring") slotOrder = ["weapon", "head", "body", "arms", "legs", "feet", "accessory"];
-else slotOrder = ["weapon", "accessory", "head", "body", "arms", "legs", "feet"];
-var slotLabels = { weapon: "Weapon", accessory: "Accessory", head: "Head", body: "Body", arms: "Hands", legs: "Legs", feet: "Feet" };
-var slotsHtml = slotOrder.map((slot) => {
+if (accType === "shield") slotOrder = ["weapon", "accessory", "head", "body", "hands", "legs", "feet"];
+else if (accType === "cloak") slotOrder = ["weapon", "head", "accessory", "body", "hands", "legs", "feet"];
+else if (accType === "belt") slotOrder = ["weapon", "head", "body", "hands", "accessory", "legs", "feet"];
+else if (accType === "ring") slotOrder = ["weapon", "head", "body", "hands", "legs", "feet", "accessory"];
+else slotOrder = ["weapon", "accessory", "head", "body", "hands", "legs", "feet"];
+var slotLabels = { weapon: "Weapon", accessory: "Accessory", head: "Head", body: "Body", hands: "Hands", legs: "Legs", feet: "Feet" };
+  var slotsHtml = slotOrder.map((slot) => {
 var item = equipped[slot];
 var isEmpty = !item;
+    var itemIconHtml;
+    if (isEmpty) {
+      itemIconHtml = '<div class="equipment-slot-item"><div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px;">â€”</div><div class="equipment-slot-name">Empty</div></div>';
+    } else if (item.category === 'samurai' && item.sheet != null && item.cell != null) {
+      // Samurai sprite: crop cell from sheet using CSS positioning
+      var col = item.cell % 4;
+      var row = Math.floor(item.cell / 4);
+      var sheetPath = 'assets/images/Equipment/Samurai/' + item.sheet + '.png';
+      itemIconHtml = '<div class="equipment-slot-item"><div class="samurai-icon-wrap" style="--sx:-' + (col * 64) + 'px; --sy:-' + (row * 64) + 'px;"><img src="' + esc(sheetPath) + '" class="samurai-sprite"></div><div class="equipment-slot-name">' + esc(item.name || "Item") + '</div><div class="equipment-durability"><div class="equipment-durability-fill" style="width:' + ((item.durability || 100) / (item.maxDurability || 100)) * 100 + '%"></div></div></div>';
+    } else {
+      itemIconHtml = `<div class="equipment-slot-item">
+        ${icon("equipment", item.icon || "item")}
+        <div class="equipment-slot-name">${esc(item.name || "Item")}</div>
+        <div class="equipment-durability"><div class="equipment-durability-fill" style="width:${((item.durability || 100) / (item.maxDurability || 100)) * 100}%"></div></div>
+      </div>`;
+    }
     return `<article class="equipment-slot ${isEmpty ? "empty" : ""}">
       <div class="equipment-slot-label">${slotLabels[slot]}</div>
-      ${isEmpty
-        ? '<div class="equipment-slot-item"><div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px;">â€”</div><div class="equipment-slot-name">Empty</div></div>'
-        : `<div class="equipment-slot-item">
-          ${icon("equipment", item.icon || "item")}
-          <div class="equipment-slot-name">${esc(item.name || "Item")}</div>
-          <div class="equipment-durability"><div class="equipment-durability-fill" style="width:${((item.durability || 100) / (item.maxDurability || 100)) * 100}%"></div></div>
-        </div>`}
+      ${itemIconHtml}
       <div class="equipment-actions">
         ${!isEmpty ? button("Unequip", "unequipItem", { itemId: item.id }, true) : ""}
       </div>
@@ -534,14 +544,24 @@ var pct = key.endsWith("Pct") || key.includes("Rate") || key.includes("Chance") 
   // â”€â”€ Set Bonuses â”€â”€
 var setBonuses = equipment.setBonuses || [];
 var setBonusesHtml = setBonuses.map((sb) => {
-    return `<article class="set-bonus-card">
-      <div class="set-bonus-header">
-        <span class="set-bonus-name">${esc(sb.name || "Set Bonus")}</span>
-        <span class="set-bonus-count">${sb.pieceCount || 0}pc</span>
-      </div>
-      <div class="set-bonus-stats">${esc(sb.description || sb.stats || "")}</div>
-    </article>`;
-  }).join("") || '<p class="muted">No active set bonuses.</p>';
+      // Samurai set active: show multiplier and exclusivity message
+      if (sb.samuraiSet) {
+        return `<article class="set-bonus-card samurai-set-card">
+        <div class="set-bonus-header">
+          <span class="set-bonus-name">${esc(sb.name || "Samurai Set")}</span>
+          <span class="set-bonus-count">${sb.pieceCount || 0}pc</span>
+        </div>
+        <div class="set-bonus-stats">×${sb.multiplier.toFixed(1)} Samurai Set Boost — normal set bonuses disabled</div>
+      </article>`;
+      }
+      return `<article class="set-bonus-card">
+        <div class="set-bonus-header">
+          <span class="set-bonus-name">${esc(sb.name || "Set Bonus")}</span>
+          <span class="set-bonus-count">${sb.pieceCount || 0}pc</span>
+        </div>
+        <div class="set-bonus-stats">${esc(sb.description || sb.stats || "")}</div>
+      </article>`;
+    }).join("") || '<p class="muted">No active set bonuses.</p>';
 
   // â”€â”€ Loot: Keys & Chests â”€â”€
 var keysHtml = KEY_TYPES.map((kt) => {

@@ -276,6 +276,37 @@
   border: 1px solid #ef4444;
 }
 
+.equipment-actions button.danger:hover {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+/* ── Samurai sprite icon rendering ── */
+.samurai-icon-wrap {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  position: relative;
+  border-radius: 4px;
+  background: rgba(0,0,0,0.2);
+}
+.samurai-sprite {
+  width: 256px;
+  height: 256px;
+  position: absolute;
+  left: var(--sx, 0);
+  top: var(--sy, 0);
+  image-rendering: pixelated;
+}
+
+.samurai-set-card {
+  border-left: 4px solid var(--accent);
+}
+
+.samurai-set-card .set-bonus-stats {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .equipment-bonuses {
   margin-top: 16px;
 }
