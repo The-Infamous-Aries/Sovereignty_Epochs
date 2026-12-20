@@ -72,17 +72,17 @@ for (var i = 1; i <= 4; i++) {
 // Weight: 50 per slot (half of regular sets). Light/Med/Heavy equal within _01 and _03.
 var WEIGHT_ARMOR_ENTRIES = [
   // heavy_1
-  w('weightArmor_heavy_1_head', 50), w('weightArmor_heavy_1_body', 50), w('weightArmor_heavy_1_arms', 50), w('weightArmor_heavy_1_legs', 50), w('weightArmor_heavy_1_feet', 50),
+  w('weightArmor_heavy_1_head', 50), w('weightArmor_heavy_1_body', 50), w('weightArmor_heavy_1_hands', 50), w('weightArmor_heavy_1_legs', 50), w('weightArmor_heavy_1_feet', 50),
   // heavy_3
-  w('weightArmor_heavy_3_head', 50), w('weightArmor_heavy_3_body', 50), w('weightArmor_heavy_3_arms', 50), w('weightArmor_heavy_3_legs', 50), w('weightArmor_heavy_3_feet', 50),
+  w('weightArmor_heavy_3_head', 50), w('weightArmor_heavy_3_body', 50), w('weightArmor_heavy_3_hands', 50), w('weightArmor_heavy_3_legs', 50), w('weightArmor_heavy_3_feet', 50),
   // medium_1
-  w('weightArmor_medium_1_head', 50), w('weightArmor_medium_1_body', 50), w('weightArmor_medium_1_arms', 50), w('weightArmor_medium_1_legs', 50), w('weightArmor_medium_1_feet', 50),
+  w('weightArmor_medium_1_head', 50), w('weightArmor_medium_1_body', 50), w('weightArmor_medium_1_hands', 50), w('weightArmor_medium_1_legs', 50), w('weightArmor_medium_1_feet', 50),
   // medium_3
-  w('weightArmor_medium_3_head', 50), w('weightArmor_medium_3_body', 50), w('weightArmor_medium_3_arms', 50), w('weightArmor_medium_3_legs', 50), w('weightArmor_medium_3_feet', 50),
+  w('weightArmor_medium_3_head', 50), w('weightArmor_medium_3_body', 50), w('weightArmor_medium_3_hands', 50), w('weightArmor_medium_3_legs', 50), w('weightArmor_medium_3_feet', 50),
   // light_1
-  w('weightArmor_light_1_head', 50), w('weightArmor_light_1_body', 50), w('weightArmor_light_1_arms', 50), w('weightArmor_light_1_legs', 50), w('weightArmor_light_1_feet', 50),
+  w('weightArmor_light_1_head', 50), w('weightArmor_light_1_body', 50), w('weightArmor_light_1_hands', 50), w('weightArmor_light_1_legs', 50), w('weightArmor_light_1_feet', 50),
   // light_3
-  w('weightArmor_light_3_head', 50), w('weightArmor_light_3_body', 50), w('weightArmor_light_3_arms', 50), w('weightArmor_light_3_legs', 50), w('weightArmor_light_3_feet', 50),
+  w('weightArmor_light_3_head', 50), w('weightArmor_light_3_body', 50), w('weightArmor_light_3_hands', 50), w('weightArmor_light_3_legs', 50), w('weightArmor_light_3_feet', 50),
 ];
 
 // ─── Outfit (8 sets × 6 variants = 48 items) ───────────────────────────────
@@ -104,6 +104,36 @@ for (var i = 3; i <= 10; i++) {
   OUTFIT_ENTRIES.push(w(prefix + 'arms_glove', 100));
   // Feet: boot (100)
   OUTFIT_ENTRIES.push(w(prefix + 'feet_boot', 100));
+}
+
+// ─── Samurai (14 sets × ~10 pieces = 140 items) ────────────────────────────
+// Weight: 100 per piece (same as protective/clothing sets)
+// Entry key: samurai_<setKey>_<slot>_<pieceIndex>
+var SAMURAI_ENTRIES = [];
+for (var i = 1; i <= 14; i++) {
+  var prefix = 'samurai_' + i + '_';
+  // Head: 2 pieces
+  SAMURAI_ENTRIES.push(w(prefix + 'head_0', 100), w(prefix + 'head_1', 100));
+  // Body: 1 piece
+  SAMURAI_ENTRIES.push(w(prefix + 'body_0', 100));
+  // Legs: 1 piece
+  SAMURAI_ENTRIES.push(w(prefix + 'legs_0', 100));
+  // Hands: 1 piece
+  SAMURAI_ENTRIES.push(w(prefix + 'hands_0', 100));
+  // Feet: 1 piece
+  SAMURAI_ENTRIES.push(w(prefix + 'feet_0', 100));
+  // Accessory: 1 piece (Set 11 has only Belt), 2 pieces (all others: Belt + Gunsen/Talisman)
+  if (i === 11) {
+    SAMURAI_ENTRIES.push(w(prefix + 'accessory_0', 100));
+  } else {
+    SAMURAI_ENTRIES.push(w(prefix + 'accessory_0', 100), w(prefix + 'accessory_1', 100));
+  }
+  // Weapon: 2 pieces (all sets), 3 pieces (Set 11: Katana + Wakizashi + Mata-Jitte)
+  if (i === 11) {
+    SAMURAI_ENTRIES.push(w(prefix + 'weapon_0', 100), w(prefix + 'weapon_1', 100), w(prefix + 'weapon_2', 100));
+  } else {
+    SAMURAI_ENTRIES.push(w(prefix + 'weapon_0', 100), w(prefix + 'weapon_1', 100));
+  }
 }
 
 // ─── Guns (8 tiers × 5 types = 40 items) ───────────────────────────────────
@@ -187,17 +217,32 @@ var ACCESSORY_ENTRIES = [
   w('accessory_backpack_10', 15), w('accessory_shield_10', 15),
 ];
 
-// ─── Master Pool (ALL items with weights) ──────────────────────────────────
+// ─── Rings (40 items) ───────────────────────────────────────────────────────
+// Weight: 8 each (rarer than accessories at 15)
+var RING_ENTRIES = [
+  w('ring_amber_fang', 8), w('ring_ancient_script', 8), w('ring_bleed_heart', 8), w('ring_blood_cross', 8), w('ring_crusader_band', 8),
+  w('ring_crimson_crown', 8), w('ring_crimson_lacquer', 8), w('ring_deathwood_band', 8), w('ring_demon_skull', 8), w('ring_ember_inlay', 8),
+  w('ring_ember_rune', 8), w('ring_frost_compass', 8), w('ring_frost_star', 8), w('ring_iron_band', 8), w('ring_iron_sigil', 8),
+  w('ring_lava_eye', 8), w('ring_lazuli_sun', 8), w('ring_magma_band', 8), w('ring_molten_core', 8), w('ring_rune_arrow', 8),
+  w('ring_rune_blade', 8), w('ring_rune_copper', 8), w('ring_ruby_inferno', 8), w('ring_rust_band', 8), w('ring_sapphire_fang', 8),
+  w('ring_scorch_plate', 8), w('ring_silver_talon', 8), w('ring_spike_band', 8), w('ring_skull_claw', 8), w('ring_star_sigil', 8),
+  w('ring_thorn_shield', 8), w('ring_thorne_amethyst', 8), w('ring_toxic_plate', 8), w('ring_venom_drop', 8), w('ring_venom_orb', 8),
+  w('ring_verdant_band', 8), w('ring_void_socket', 8), w('ring_volcanic_gem', 8), w('ring_war_mark', 8), w('ring_wood_emerald', 8),
+];
+
+// ─── Master Pool (ALL items with weights) ───────────────────────────────────
 var MASTER_POOL = []
   .concat(ARMOR_ENTRIES)
   .concat(CLOTHING_ENTRIES)
   .concat(PROTECTIVE_ENTRIES)
   .concat(WEIGHT_ARMOR_ENTRIES)
   .concat(OUTFIT_ENTRIES)
+  .concat(SAMURAI_ENTRIES)
   .concat(GUN_ENTRIES)
   .concat(MELEE_ENTRIES)
   .concat(TOOL_ENTRIES)
-  .concat(ACCESSORY_ENTRIES);
+  .concat(ACCESSORY_ENTRIES)
+  .concat(RING_ENTRIES);
 
 // ─── Weighted Random Selection Helper ──────────────────────────────────────
 function pickWeighted(pool) {

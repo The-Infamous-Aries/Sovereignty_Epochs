@@ -71,6 +71,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [0.5, 1.5, '%'],
     critical:      [0.5, 3, '%'],
     luck:          [0, 2, 'flat'],
+    loyalty:       [1, 4, 'flat'],
     intelligence:  [0.5, 1.5, '%'],
     diplomacy:     [1, 3, '%'],
     production:    [0.5, 1.5, '%'],
@@ -87,6 +88,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [1.5, 3, '%'],
     critical:      [1.5, 6, '%'],
     luck:          [1, 4, 'flat'],
+    loyalty:       [3, 8, 'flat'],
     intelligence:  [1.5, 3, '%'],
     diplomacy:     [3, 6, '%'],
     production:    [1.5, 3, '%'],
@@ -103,6 +105,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [3, 5, '%'],
     critical:      [3, 9, '%'],
     luck:          [3, 7, 'flat'],
+    loyalty:       [6, 12, 'flat'],
     intelligence:  [3, 5, '%'],
     diplomacy:     [5, 9, '%'],
     production:    [3, 5, '%'],
@@ -119,6 +122,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [5, 8, '%'],
     critical:      [5, 12, '%'],
     luck:          [6, 10, 'flat'],
+    loyalty:       [10, 18, 'flat'],
     intelligence:  [5, 8, '%'],
     diplomacy:     [8, 14, '%'],
     production:    [5, 8, '%'],
@@ -135,6 +139,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [8, 12, '%'],
     critical:      [8, 18, '%'],
     luck:          [9, 14, 'flat'],
+    loyalty:       [14, 24, 'flat'],
     intelligence:  [8, 12, '%'],
     diplomacy:     [12, 20, '%'],
     production:    [8, 12, '%'],
@@ -151,6 +156,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [12, 18, '%'],
     critical:      [12, 25, '%'],
     luck:          [12, 18, 'flat'],
+    loyalty:       [18, 30, 'flat'],
     intelligence:  [12, 18, '%'],
     diplomacy:     [16, 28, '%'],
     production:    [12, 18, '%'],
@@ -167,6 +173,7 @@ var EQUIPMENT_STAT_WINDOWS = {
     aim:           [15, 25, '%'],
     critical:      [15, 35, '%'],
     luck:          [15, 25, 'flat'],
+    loyalty:       [22, 35, 'flat'],
     intelligence:  [15, 25, '%'],
     diplomacy:     [22, 38, '%'],
     production:    [15, 25, '%'],
@@ -186,13 +193,39 @@ var EQUIPMENT_CATEGORY_STATS = {
   gun:       ['attack', 'critical'],
   melee:     ['attack', 'critical'],
   tool:      ['production'],
-  accessory: ['luck', 'frugality', 'defense', 'parry', 'stewardship', 'taxation', 'discipline', 'profligacy'],
+  accessory: [],
+  ring: [],
+};
+
+// Accessory stat rarity multiplier — accessories have lower pull chance,
+// so their per-stat boosts scale higher by rarity (1.5x derelict → 4.0x epochal)
+var EQUIPMENT_ACCESSORY_STAT_MULT = {
+  derelict: 1.5,
+  weathered: 2.0,
+  seasoned: 2.5,
+  reinforced: 3.0,
+  polished: 3.5,
+  sovereign: 4.0,
+  epochal: 5.0,
+};
+
+// Ring stat rarity multiplier — rings have lower pull chance than accessories,
+// so their per-stat boosts scale highest by rarity (1.5x derelict → 5.0x epochal).
+// Multi-stat rings divide this by the number of boosted stats to even out total power.
+var EQUIPMENT_RING_STAT_MULT = {
+  derelict: 1.5,
+  weathered: 2.0,
+  seasoned: 2.5,
+  reinforced: 3.0,
+  polished: 3.5,
+  sovereign: 4.0,
+  epochal: 5.0,
 };
 
 // Slot → category mapping (one item per canonical slot)
 var EQUIPMENT_SLOT_CATEGORIES = {
   weapon: ['gun', 'melee'],
-  accessory: ['accessory'],
+  accessory: ['accessory', 'ring'],
   head:   ['armor', 'clothing', 'protective'],
   body:   ['armor', 'clothing', 'protective'],
   arms:   ['protective'],
@@ -219,6 +252,8 @@ if (typeof module !== 'undefined' && module.exports) {
     EQUIPMENT_RARITY_TIERS,
     EQUIPMENT_STAT_WINDOWS,
     EQUIPMENT_CATEGORY_STATS,
+    EQUIPMENT_ACCESSORY_STAT_MULT,
+    EQUIPMENT_RING_STAT_MULT,
     EQUIPMENT_SLOT_CATEGORIES,
     EQUIPMENT_DEFAULT_STAT,
     EQUIPMENT_WAR_ACTION_DURABILITY_LOSS,
@@ -228,10 +263,15 @@ if (typeof module !== 'undefined' && module.exports) {
   window.EQUIPMENT_RARITY_TIERS = EQUIPMENT_RARITY_TIERS;
   window.EQUIPMENT_STAT_WINDOWS = EQUIPMENT_STAT_WINDOWS;
   window.EQUIPMENT_CATEGORY_STATS = EQUIPMENT_CATEGORY_STATS;
+  window.EQUIPMENT_ACCESSORY_STAT_MULT = EQUIPMENT_ACCESSORY_STAT_MULT;
+  window.EQUIPMENT_RING_STAT_MULT = EQUIPMENT_RING_STAT_MULT;
   window.EQUIPMENT_SLOT_CATEGORIES = EQUIPMENT_SLOT_CATEGORIES;
   window.EQUIPMENT_DEFAULT_STAT = EQUIPMENT_DEFAULT_STAT;
   window.EQUIPMENT_WAR_ACTION_DURABILITY_LOSS = EQUIPMENT_WAR_ACTION_DURABILITY_LOSS;
   window.EQUIPMENT_TURN_DURABILITY_LOSS = EQUIPMENT_TURN_DURABILITY_LOSS;
 }
+
+
+
 
 

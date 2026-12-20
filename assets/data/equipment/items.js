@@ -118,19 +118,19 @@ var EQUIPMENT_ITEMS = {
   protective: {
     '1': { head: { name: 'Obsidian Responder Headgear', asset: 'protective-head-1.png', slot: 'head', category: 'protective', set: '1' },
            body: { name: 'Obsidian Responder Shirt',    asset: 'protective-shirt-1.png', slot: 'body', category: 'protective', set: '1' },
-           arms: { name: 'Obsidian Responder Gloves',   asset: 'protective-gloves-1.png', slot: 'arms', category: 'protective', set: '1' },
+           arms: { name: 'Obsidian Responder Gloves',   asset: 'protective-gloves-1.png', slot: 'hands', category: 'protective', set: '1' },
            feet: { name: 'Obsidian Responder Boots',    asset: 'protective-boots-1.png', slot: 'feet', category: 'protective', set: '1' } },
     '2': { head: { name: 'Acidic Quarantine Headgear', asset: 'protective-head-2.png', slot: 'head', category: 'protective', set: '2' },
            body: { name: 'Acidic Quarantine Shirt',    asset: 'protective-shirt-2.png', slot: 'body', category: 'protective', set: '2' },
-           arms: { name: 'Acidic Quarantine Gloves',   asset: 'protective-gloves-2.png', slot: 'arms', category: 'protective', set: '2' },
+           arms: { name: 'Acidic Quarantine Gloves',   asset: 'protective-gloves-2.png', slot: 'hands', category: 'protective', set: '2' },
            feet: { name: 'Acidic Quarantine Boots',    asset: 'protective-boots-2.png', slot: 'feet', category: 'protective', set: '2' } },
     '3': { head: { name: 'Caution Suit Headgear', asset: 'protective-head-3.png', slot: 'head', category: 'protective', set: '3' },
            body: { name: 'Caution Suit Shirt',    asset: 'protective-shirt-3.png', slot: 'body', category: 'protective', set: '3' },
-           arms: { name: 'Caution Suit Gloves',   asset: 'protective-gloves-3.png', slot: 'arms', category: 'protective', set: '3' },
+           arms: { name: 'Caution Suit Gloves',   asset: 'protective-gloves-3.png', slot: 'hands', category: 'protective', set: '3' },
            feet: { name: 'Caution Suit Boots',    asset: 'protective-boots-3.png', slot: 'feet', category: 'protective', set: '3' } },
     '4': { head: { name: 'Bloodline Containment Headgear', asset: 'protective-head-4.png', slot: 'head', category: 'protective', set: '4' },
            body: { name: 'Bloodline Containment Shirt',    asset: 'protective-shirt-4.png', slot: 'body', category: 'protective', set: '4' },
-           arms: { name: 'Bloodline Containment Gloves',   asset: 'protective-gloves-4.png', slot: 'arms', category: 'protective', set: '4' },
+           arms: { name: 'Bloodline Containment Gloves',   asset: 'protective-gloves-4.png', slot: 'hands', category: 'protective', set: '4' },
            feet: { name: 'Bloodline Containment Boots',    asset: 'protective-boots-4.png', slot: 'feet', category: 'protective', set: '4' } },
   },
 
@@ -140,42 +140,42 @@ var EQUIPMENT_ITEMS = {
     'heavy_1': {
       head:   { name: 'Coalition Cuirass Helmet',    asset: 'heavy_helmets_01.png',   slot: 'head',   category: 'weightArmor', set: 'heavy_1' },
       body:   { name: 'Coalition Cuirass Chest',     asset: 'heavy_cuirasses_01.png', slot: 'body',   category: 'weightArmor', set: 'heavy_1' },
-      arms:   { name: 'Coalition Cuirass Gauntlets', asset: 'heavy_gauntlets_01.png', slot: 'arms',   category: 'weightArmor', set: 'heavy_1' },
+      arms:   { name: 'Coalition Cuirass Gauntlets', asset: 'heavy_gauntlets_01.png', slot: 'hands',   category: 'weightArmor', set: 'heavy_1' },
       legs:   { name: 'Coalition Cuirass Legs',      asset: 'heavy_leg_01.png',       slot: 'legs',   category: 'weightArmor', set: 'heavy_1' },
       feet:   { name: 'Coalition Cuirass Boots',     asset: 'heavy_boots_01.png',     slot: 'feet',   category: 'weightArmor', set: 'heavy_1' },
     },
     'heavy_3': {
       head:   { name: 'Aegis of Aid Helmet',    asset: 'heavy_head_armor_03.png', slot: 'head', category: 'weightArmor', set: 'heavy_3' },
       body:   { name: 'Aegis of Aid Chest',     asset: 'heavy_body_armor_03.png', slot: 'body', category: 'weightArmor', set: 'heavy_3' },
-      arms:   { name: 'Aegis of Aid Gauntlets', asset: 'heavy_hand_armor_03.png', slot: 'arms', category: 'weightArmor', set: 'heavy_3' },
+      arms:   { name: 'Aegis of Aid Gauntlets', asset: 'heavy_hand_armor_03.png', slot: 'hands', category: 'weightArmor', set: 'heavy_3' },
       legs:   { name: 'Aegis of Aid Legs',      asset: 'heavy_leg_armor_03.png',  slot: 'legs', category: 'weightArmor', set: 'heavy_3' },
       feet:   { name: 'Aegis of Aid Boots',     asset: 'heavy_foot_armor_03.png', slot: 'feet', category: 'weightArmor', set: 'heavy_3' },
     },
     'medium_1': {
       head:   { name: "Penny-Pincher's Plate Helmet",    asset: 'medium_helmets_01.png',   slot: 'head',   category: 'weightArmor', set: 'medium_1' },
       body:   { name: "Penny-Pincher's Plate Chest",     asset: 'medium_cuirasses_01.png', slot: 'body',   category: 'weightArmor', set: 'medium_1' },
-      arms:   { name: "Penny-Pincher's Plate Gauntlets", asset: 'medium_gauntlets_01.png', slot: 'arms',   category: 'weightArmor', set: 'medium_1' },
+      arms:   { name: "Penny-Pincher's Plate Gauntlets", asset: 'medium_gauntlets_01.png', slot: 'hands',   category: 'weightArmor', set: 'medium_1' },
       legs:   { name: "Penny-Pincher's Plate Legs",      asset: 'medium_leg_01.png',       slot: 'legs',   category: 'weightArmor', set: 'medium_1' },
       feet:   { name: "Penny-Pincher's Plate Boots",     asset: 'medium_boots_01.png',     slot: 'feet',   category: 'weightArmor', set: 'medium_1' },
     },
     'medium_3': {
       head:   { name: 'Caravan Cuirass Helmet', asset: 'medium_head_armor_03.png', slot: 'head', category: 'weightArmor', set: 'medium_3' },
       body:   { name: 'Caravan Cuirass Chest', asset: 'medium_body_armor_03.png', slot: 'body', category: 'weightArmor', set: 'medium_3' },
-      arms:   { name: 'Caravan Cuirass Gauntlets', asset: 'medium_hand_armor_03.png', slot: 'arms', category: 'weightArmor', set: 'medium_3' },
+      arms:   { name: 'Caravan Cuirass Gauntlets', asset: 'medium_hand_armor_03.png', slot: 'hands', category: 'weightArmor', set: 'medium_3' },
       legs:   { name: 'Caravan Cuirass Legs',  asset: 'medium_leg_armor_03.png',  slot: 'legs', category: 'weightArmor', set: 'medium_3' },
       feet:   { name: 'Caravan Cuirass Boots', asset: 'medium_foot_armor_03.png', slot: 'feet', category: 'weightArmor', set: 'medium_3' },
     },
     'light_1': {
       head:   { name: "Playmaker's Padding Helmet",    asset: 'light_helmets_01.png',   slot: 'head',   category: 'weightArmor', set: 'light_1' },
       body:   { name: "Playmaker's Padding Chest",     asset: 'light_cuirasses_01.png', slot: 'body',   category: 'weightArmor', set: 'light_1' },
-      arms:   { name: "Playmaker's Padding Gauntlets", asset: 'light_gauntlets_01.png', slot: 'arms',   category: 'weightArmor', set: 'light_1' },
+      arms:   { name: "Playmaker's Padding Gauntlets", asset: 'light_gauntlets_01.png', slot: 'hands',   category: 'weightArmor', set: 'light_1' },
       legs:   { name: "Playmaker's Padding Legs",      asset: 'light_leg_01.png',       slot: 'legs',   category: 'weightArmor', set: 'light_1' },
       feet:   { name: "Playmaker's Padding Boots",     asset: 'light_boots_01.png',     slot: 'feet',   category: 'weightArmor', set: 'light_1' },
     },
     'light_3': {
       head:   { name: "High-Roller's Hide Helmet", asset: 'light_head_armor_03.png', slot: 'head', category: 'weightArmor', set: 'light_3' },
       body:   { name: "High-Roller's Hide Chest", asset: 'light_body_armor_03.png', slot: 'body', category: 'weightArmor', set: 'light_3' },
-      arms:   { name: "High-Roller's Hide Gauntlets", asset: 'light_hand_armor_03.png', slot: 'arms', category: 'weightArmor', set: 'light_3' },
+      arms:   { name: "High-Roller's Hide Gauntlets", asset: 'light_hand_armor_03.png', slot: 'hands', category: 'weightArmor', set: 'light_3' },
       legs:   { name: "High-Roller's Hide Legs",  asset: 'light_leg_armor_03.png',  slot: 'legs', category: 'weightArmor', set: 'light_3' },
       feet:   { name: "High-Roller's Hide Boots", asset: 'light_foot_armor_03.png', slot: 'feet', category: 'weightArmor', set: 'light_3' },
     },
@@ -192,64 +192,435 @@ var EQUIPMENT_ITEMS = {
       head_mask:   { name: 'Duct-Tape Drifter Mask',   asset: 'mask_03.png',   slot: 'head', category: 'outfit', set: '03' },
       body_vest:   { name: 'Duct-Tape Drifter Vest',   asset: 'vest_03.png',   slot: 'body', category: 'outfit', set: '03' },
       body_jacket: { name: 'Duct-Tape Drifter Jacket', asset: 'jacket_03.png', slot: 'body', category: 'outfit', set: '03' },
-      arms_glove:  { name: 'Duct-Tape Drifter Glove',  asset: 'glove_03.png',  slot: 'arms', category: 'outfit', set: '03' },
-      feet_boot:   { name: 'Duct-Tape Drifter Boot',   asset: 'boot_03.png',   slot: 'feet', category: 'outfit', set: '03' },
+      hands_glove:  { name: 'Duct-Tape Drifter Glove',  asset: 'glove_03.png',  slot: 'hands', category: 'outfit', set: '03' },
+      feet_boot:   { name: 'Duct-Tape Drifter Boots',   asset: 'boot_03.png',   slot: 'feet', category: 'outfit', set: '03' },
     },
     '04': {
       head_helmet: { name: 'Soot-Stained Strider Helmet', asset: 'helmet_04.png', slot: 'head', category: 'outfit', set: '04' },
       head_mask:   { name: 'Soot-Stained Strider Mask',   asset: 'mask_04.png',   slot: 'head', category: 'outfit', set: '04' },
       body_vest:   { name: 'Soot-Stained Strider Vest',   asset: 'vest_04.png',   slot: 'body', category: 'outfit', set: '04' },
       body_jacket: { name: 'Soot-Stained Strider Jacket', asset: 'jacket_04.png', slot: 'body', category: 'outfit', set: '04' },
-      arms_glove:  { name: 'Soot-Stained Strider Glove',  asset: 'glove_04.png',  slot: 'arms', category: 'outfit', set: '04' },
-      feet_boot:   { name: 'Soot-Stained Strider Boot',   asset: 'boot_04.png',   slot: 'feet', category: 'outfit', set: '04' },
+      hands_glove:  { name: 'Soot-Stained Strider Glove',  asset: 'glove_04.png',  slot: 'hands', category: 'outfit', set: '04' },
+      feet_boot:   { name: 'Soot-Stained Strider Boots',   asset: 'boot_04.png',   slot: 'feet', category: 'outfit', set: '04' },
     },
     '05': {
       head_helmet: { name: 'Riveted Road-Warrior Helmet', asset: 'helmet_05.png', slot: 'head', category: 'outfit', set: '05' },
       head_mask:   { name: 'Riveted Road-Warrior Mask',   asset: 'mask_05.png',   slot: 'head', category: 'outfit', set: '05' },
       body_vest:   { name: 'Riveted Road-Warrior Vest',   asset: 'vest_05.png',   slot: 'body', category: 'outfit', set: '05' },
       body_jacket: { name: 'Riveted Road-Warrior Jacket', asset: 'jacket_05.png', slot: 'body', category: 'outfit', set: '05' },
-      arms_glove:  { name: 'Riveted Road-Warrior Glove',  asset: 'glove_05.png',  slot: 'arms', category: 'outfit', set: '05' },
-      feet_boot:   { name: 'Riveted Road-Warrior Boot',   asset: 'boot_05.png',   slot: 'feet', category: 'outfit', set: '05' },
+      hands_glove:  { name: 'Riveted Road-Warrior Glove',  asset: 'glove_05.png',  slot: 'hands', category: 'outfit', set: '05' },
+      feet_boot:   { name: 'Riveted Road-Warrior Boots',   asset: 'boot_05.png',   slot: 'feet', category: 'outfit', set: '05' },
     },
     '06': {
       head_helmet: { name: 'Olive-Drab Operator Helmet', asset: 'helmet_06.png', slot: 'head', category: 'outfit', set: '06' },
       head_mask:   { name: 'Olive-Drab Operator Mask',   asset: 'mask_06.png',   slot: 'head', category: 'outfit', set: '06' },
       body_vest:   { name: 'Olive-Drab Operator Vest',   asset: 'vest_06.png',   slot: 'body', category: 'outfit', set: '06' },
       body_jacket: { name: 'Olive-Drab Operator Jacket', asset: 'jacket_06.png', slot: 'body', category: 'outfit', set: '06' },
-      arms_glove:  { name: 'Olive-Drab Operator Glove',  asset: 'glove_06.png',  slot: 'arms', category: 'outfit', set: '06' },
-      feet_boot:   { name: 'Olive-Drab Operator Boot',   asset: 'boot_06.png',   slot: 'feet', category: 'outfit', set: '06' },
+      hands_glove:  { name: 'Olive-Drab Operator Glove',  asset: 'glove_06.png',  slot: 'hands', category: 'outfit', set: '06' },
+      feet_boot:   { name: 'Olive-Drab Operator Boots',   asset: 'boot_06.png',   slot: 'feet', category: 'outfit', set: '06' },
     },
     '07': {
       head_helmet: { name: 'Quilted Quartermaster Helmet', asset: 'helmet_07.png', slot: 'head', category: 'outfit', set: '07' },
       head_mask:   { name: 'Quilted Quartermaster Mask',   asset: 'mask_07.png',   slot: 'head', category: 'outfit', set: '07' },
       body_armor:  { name: 'Quilted Quartermaster Armor',  asset: 'armor_07.png',  slot: 'body', category: 'outfit', set: '07' },
       body_jacket: { name: 'Quilted Quartermaster Jacket', asset: 'jacket_07.png', slot: 'body', category: 'outfit', set: '07' },
-      arms_glove:  { name: 'Quilted Quartermaster Glove',  asset: 'glove_07.png',  slot: 'arms', category: 'outfit', set: '07' },
-      feet_boot:   { name: 'Quilted Quartermaster Boot',   asset: 'boot_07.png',   slot: 'feet', category: 'outfit', set: '07' },
+      hands_glove:  { name: 'Quilted Quartermaster Glove',  asset: 'glove_07.png',  slot: 'hands', category: 'outfit', set: '07' },
+      feet_boot:   { name: 'Quilted Quartermaster Boots',   asset: 'boot_07.png',   slot: 'feet', category: 'outfit', set: '07' },
     },
     '08': {
       head_helmet: { name: 'Slate-Plated Steward Helmet', asset: 'helmet_08.png', slot: 'head', category: 'outfit', set: '08' },
       head_mask:   { name: 'Slate-Plated Steward Mask',   asset: 'mask_08.png',   slot: 'head', category: 'outfit', set: '08' },
       body_armor:  { name: 'Slate-Plated Steward Armor',  asset: 'armor_08.png',  slot: 'body', category: 'outfit', set: '08' },
       body_jacket: { name: 'Slate-Plated Steward Jacket', asset: 'jacket_08.png', slot: 'body', category: 'outfit', set: '08' },
-      arms_glove:  { name: 'Slate-Plated Steward Glove',  asset: 'glove_08.png',  slot: 'arms', category: 'outfit', set: '08' },
-      feet_boot:   { name: 'Slate-Plated Steward Boot',   asset: 'boot_08.png',   slot: 'feet', category: 'outfit', set: '08' },
+      hands_glove:  { name: 'Slate-Plated Steward Glove',  asset: 'glove_08.png',  slot: 'hands', category: 'outfit', set: '08' },
+      feet_boot:   { name: 'Slate-Plated Steward Boots',   asset: 'boot_08.png',   slot: 'feet', category: 'outfit', set: '08' },
     },
     '09': {
       head_helmet: { name: 'Garrison Guardian Helmet', asset: 'helmet_09.png', slot: 'head', category: 'outfit', set: '09' },
       head_mask:   { name: 'Garrison Guardian Mask',   asset: 'mask_09.png',   slot: 'head', category: 'outfit', set: '09' },
       body_armor:  { name: 'Garrison Guardian Armor',  asset: 'armor_09.png',  slot: 'body', category: 'outfit', set: '09' },
       body_jacket: { name: 'Garrison Guardian Jacket', asset: 'jacket_09.png', slot: 'body', category: 'outfit', set: '09' },
-      arms_glove:  { name: 'Garrison Guardian Glove',  asset: 'glove_09.png',  slot: 'arms', category: 'outfit', set: '09' },
-      feet_boot:   { name: 'Garrison Guardian Boot',   asset: 'boot_09.png',   slot: 'feet', category: 'outfit', set: '09' },
+      hands_glove:  { name: 'Garrison Guardian Glove',  asset: 'glove_09.png',  slot: 'hands', category: 'outfit', set: '09' },
+      feet_boot:   { name: 'Garrison Guardian Boots',   asset: 'boot_09.png',   slot: 'feet', category: 'outfit', set: '09' },
     },
     '10': {
       head_helmet: { name: 'Ceramic Chancellor Helmet', asset: 'helmet_10.png', slot: 'head', category: 'outfit', set: '10' },
       head_mask:   { name: 'Ceramic Chancellor Mask',   asset: 'mask_10.png',   slot: 'head', category: 'outfit', set: '10' },
       body_armor:  { name: 'Ceramic Chancellor Armor',  asset: 'armor_10.png',  slot: 'body', category: 'outfit', set: '10' },
       body_jacket: { name: 'Ceramic Chancellor Jacket', asset: 'jacket_10.png', slot: 'body', category: 'outfit', set: '10' },
-      arms_glove:  { name: 'Ceramic Chancellor Glove',  asset: 'glove_10.png',  slot: 'arms', category: 'outfit', set: '10' },
-      feet_boot:   { name: 'Ceramic Chancellor Boot',   asset: 'boot_10.png',   slot: 'feet', category: 'outfit', set: '10' },
+      hands_glove: { name: 'Ceramic Chancellor Glove',  asset: 'glove_10.png',  slot: 'hands', category: 'outfit', set: '10' },
+      feet_boot:   { name: 'Ceramic Chancellor Boots',  asset: 'boot_10.png',   slot: 'feet', category: 'outfit', set: '10' },
+    },
+  },
+
+  // ── Samurai items (14 sets × 7 slots ≈ 100+ pieces) ───────────────────────
+  // Sprite sheet: assets/images/Equipment/Samurai/<sheet>.png (256×256, 4×4 grid of 64×64 cells)
+  // Canonical slots: head, body, hands, legs, feet, accessory, weapon (no tool)
+  // boostStat determines which stat is rolled at spawn (one stat per piece)
+  samurai: {
+    '1': {
+      head: [
+        { name: 'Crimson Jade Helmet', asset: 'Samurai/1.png', slot: 'head', category: 'samurai', set: '1', sheet: 1, cell: 0, boostStat: 'discipline' },
+        { name: 'Crimson Jade Mask',   asset: 'Samurai/1.png', slot: 'head', category: 'samurai', set: '1', sheet: 1, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Crimson Jade Armor', asset: 'Samurai/1.png', slot: 'body', category: 'samurai', set: '1', sheet: 1, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Crimson Jade Tassets', asset: 'Samurai/1.png', slot: 'legs', category: 'samurai', set: '1', sheet: 1, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Crimson Jade Gloves', asset: 'Samurai/1.png', slot: 'hands', category: 'samurai', set: '1', sheet: 1, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Crimson Jade Boots', asset: 'Samurai/1.png', slot: 'feet', category: 'samurai', set: '1', sheet: 1, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Crimson Jade Belt', asset: 'Samurai/1.png', slot: 'accessory', category: 'samurai', set: '1', sheet: 1, cell: 9, boostStat: 'frugality' },
+        { name: 'Crimson Jade Gunsen', asset: 'Samurai/1.png', slot: 'accessory', category: 'samurai', set: '1', sheet: 1, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Crimson Jade Katana', asset: 'Samurai/1.png', slot: 'weapon', category: 'samurai', set: '1', sheet: 1, cell: 10, boostStat: 'attack' },
+        { name: 'Crimson Jade Wakizashi', asset: 'Samurai/1.png', slot: 'weapon', category: 'samurai', set: '1', sheet: 1, cell: 11, boostStat: 'critical' },
+      ],
+    },
+    '2': {
+      head: [
+        { name: 'Ashen Oni Helmet', asset: 'Samurai/2.png', slot: 'head', category: 'samurai', set: '2', sheet: 2, cell: 0, boostStat: 'discipline' },
+        { name: 'Ashen Oni Mask',   asset: 'Samurai/2.png', slot: 'head', category: 'samurai', set: '2', sheet: 2, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Ashen Oni Armor', asset: 'Samurai/2.png', slot: 'body', category: 'samurai', set: '2', sheet: 2, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Ashen Oni Tassets', asset: 'Samurai/2.png', slot: 'legs', category: 'samurai', set: '2', sheet: 2, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Ashen Oni Gloves', asset: 'Samurai/2.png', slot: 'hands', category: 'samurai', set: '2', sheet: 2, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Ashen Oni Boots', asset: 'Samurai/2.png', slot: 'feet', category: 'samurai', set: '2', sheet: 2, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Ashen Oni Belt', asset: 'Samurai/2.png', slot: 'accessory', category: 'samurai', set: '2', sheet: 2, cell: 9, boostStat: 'frugality' },
+        { name: 'Ashen Oni Talisman', asset: 'Samurai/2.png', slot: 'accessory', category: 'samurai', set: '2', sheet: 2, cell: 13, boostStat: 'profligacy' },
+      ],
+      weapon: [
+        { name: 'Ashen Oni Bat', asset: 'Samurai/2.png', slot: 'weapon', category: 'samurai', set: '2', sheet: 2, cell: 10, boostStat: 'attack' },
+        { name: 'Ashen Oni Kusarigama', asset: 'Samurai/2.png', slot: 'weapon', category: 'samurai', set: '2', sheet: 2, cell: 12, boostStat: 'critical' },
+      ],
+    },
+    '3': {
+      head: [
+        { name: 'Cobalt Ash Helmet', asset: 'Samurai/3.png', slot: 'head', category: 'samurai', set: '3', sheet: 3, cell: 0, boostStat: 'discipline' },
+        { name: 'Cobalt Ash Mask',   asset: 'Samurai/3.png', slot: 'head', category: 'samurai', set: '3', sheet: 3, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Cobalt Ash Armor', asset: 'Samurai/3.png', slot: 'body', category: 'samurai', set: '3', sheet: 3, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Cobalt Ash Tassets', asset: 'Samurai/3.png', slot: 'legs', category: 'samurai', set: '3', sheet: 3, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Cobalt Ash Gloves', asset: 'Samurai/3.png', slot: 'hands', category: 'samurai', set: '3', sheet: 3, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Cobalt Ash Boots', asset: 'Samurai/3.png', slot: 'feet', category: 'samurai', set: '3', sheet: 3, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Cobalt Ash Belt', asset: 'Samurai/3.png', slot: 'accessory', category: 'samurai', set: '3', sheet: 3, cell: 9, boostStat: 'frugality' },
+        { name: 'Cobalt Ash Talisman', asset: 'Samurai/3.png', slot: 'accessory', category: 'samurai', set: '3', sheet: 3, cell: 15, boostStat: 'profligacy' },
+      ],
+      weapon: [
+        { name: 'Cobalt Ash Wakizashi', asset: 'Samurai/3.png', slot: 'weapon', category: 'samurai', set: '3', sheet: 3, cell: 10, boostStat: 'critical' },
+        { name: 'Cobalt Ash Katana', asset: 'Samurai/3.png', slot: 'weapon', category: 'samurai', set: '3', sheet: 3, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '4': {
+      head: [
+        { name: 'Rust Blood Helmet', asset: 'Samurai/4.png', slot: 'head', category: 'samurai', set: '4', sheet: 4, cell: 0, boostStat: 'discipline' },
+        { name: 'Rust Blood Mask',   asset: 'Samurai/4.png', slot: 'head', category: 'samurai', set: '4', sheet: 4, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Rust Blood Armor', asset: 'Samurai/4.png', slot: 'body', category: 'samurai', set: '4', sheet: 4, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Rust Blood Tassets', asset: 'Samurai/4.png', slot: 'legs', category: 'samurai', set: '4', sheet: 4, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Rust Blood Gloves', asset: 'Samurai/4.png', slot: 'hands', category: 'samurai', set: '4', sheet: 4, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Rust Blood Boots', asset: 'Samurai/4.png', slot: 'feet', category: 'samurai', set: '4', sheet: 4, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Rust Blood Belt', asset: 'Samurai/4.png', slot: 'accessory', category: 'samurai', set: '4', sheet: 4, cell: 9, boostStat: 'frugality' },
+        { name: 'Rust Blood Gunsen', asset: 'Samurai/4.png', slot: 'accessory', category: 'samurai', set: '4', sheet: 4, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Rust Blood Wakizashi', asset: 'Samurai/4.png', slot: 'weapon', category: 'samurai', set: '4', sheet: 4, cell: 10, boostStat: 'critical' },
+        { name: 'Rust Blood Katana', asset: 'Samurai/4.png', slot: 'weapon', category: 'samurai', set: '4', sheet: 4, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '5': {
+      head: [
+        { name: 'Obsidian Blood Helmet', asset: 'Samurai/5.png', slot: 'head', category: 'samurai', set: '5', sheet: 5, cell: 0, boostStat: 'discipline' },
+        { name: 'Obsidian Blood Mask',   asset: 'Samurai/5.png', slot: 'head', category: 'samurai', set: '5', sheet: 5, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Obsidian Blood Armor', asset: 'Samurai/5.png', slot: 'body', category: 'samurai', set: '5', sheet: 5, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Obsidian Blood Tassets', asset: 'Samurai/5.png', slot: 'legs', category: 'samurai', set: '5', sheet: 5, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Obsidian Blood Gloves', asset: 'Samurai/5.png', slot: 'hands', category: 'samurai', set: '5', sheet: 5, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Obsidian Blood Boots', asset: 'Samurai/5.png', slot: 'feet', category: 'samurai', set: '5', sheet: 5, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Obsidian Blood Belt', asset: 'Samurai/5.png', slot: 'accessory', category: 'samurai', set: '5', sheet: 5, cell: 9, boostStat: 'frugality' },
+        { name: 'Obsidian Blood Talisman', asset: 'Samurai/5.png', slot: 'accessory', category: 'samurai', set: '5', sheet: 5, cell: 15, boostStat: 'profligacy' },
+      ],
+      weapon: [
+        { name: 'Obsidian Blood Wakizashi', asset: 'Samurai/5.png', slot: 'weapon', category: 'samurai', set: '5', sheet: 5, cell: 10, boostStat: 'critical' },
+        { name: 'Obsidian Blood Katana', asset: 'Samurai/5.png', slot: 'weapon', category: 'samurai', set: '5', sheet: 5, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '6': {
+      head: [
+        { name: 'Cinder Iron Helmet', asset: 'Samurai/6.png', slot: 'head', category: 'samurai', set: '6', sheet: 6, cell: 0, boostStat: 'discipline' },
+        { name: 'Cinder Iron Mask',   asset: 'Samurai/6.png', slot: 'head', category: 'samurai', set: '6', sheet: 6, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Cinder Iron Armor', asset: 'Samurai/6.png', slot: 'body', category: 'samurai', set: '6', sheet: 6, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Cinder Iron Tassets', asset: 'Samurai/6.png', slot: 'legs', category: 'samurai', set: '6', sheet: 6, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Cinder Iron Gloves', asset: 'Samurai/6.png', slot: 'hands', category: 'samurai', set: '6', sheet: 6, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Cinder Iron Boots', asset: 'Samurai/6.png', slot: 'feet', category: 'samurai', set: '6', sheet: 6, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Cinder Iron Belt', asset: 'Samurai/6.png', slot: 'accessory', category: 'samurai', set: '6', sheet: 6, cell: 9, boostStat: 'frugality' },
+        { name: 'Cinder Iron Gunsen', asset: 'Samurai/6.png', slot: 'accessory', category: 'samurai', set: '6', sheet: 6, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Cinder Iron Wakizashi', asset: 'Samurai/6.png', slot: 'weapon', category: 'samurai', set: '6', sheet: 6, cell: 10, boostStat: 'critical' },
+        { name: 'Cinder Iron Katana', asset: 'Samurai/6.png', slot: 'weapon', category: 'samurai', set: '6', sheet: 6, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '7': {
+      head: [
+        { name: 'Gilded Shadow Helmet', asset: 'Samurai/7.png', slot: 'head', category: 'samurai', set: '7', sheet: 7, cell: 0, boostStat: 'discipline' },
+        { name: 'Gilded Shadow Mask',   asset: 'Samurai/7.png', slot: 'head', category: 'samurai', set: '7', sheet: 7, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Gilded Shadow Armor', asset: 'Samurai/7.png', slot: 'body', category: 'samurai', set: '7', sheet: 7, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Gilded Shadow Tassets', asset: 'Samurai/7.png', slot: 'legs', category: 'samurai', set: '7', sheet: 7, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Gilded Shadow Gloves', asset: 'Samurai/7.png', slot: 'hands', category: 'samurai', set: '7', sheet: 7, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Gilded Shadow Boots', asset: 'Samurai/7.png', slot: 'feet', category: 'samurai', set: '7', sheet: 7, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Gilded Shadow Belt', asset: 'Samurai/7.png', slot: 'accessory', category: 'samurai', set: '7', sheet: 7, cell: 9, boostStat: 'frugality' },
+        { name: 'Gilded Shadow Gunsen', asset: 'Samurai/7.png', slot: 'accessory', category: 'samurai', set: '7', sheet: 7, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Gilded Shadow Wakizashi', asset: 'Samurai/7.png', slot: 'weapon', category: 'samurai', set: '7', sheet: 7, cell: 10, boostStat: 'critical' },
+        { name: 'Gilded Shadow Katana', asset: 'Samurai/7.png', slot: 'weapon', category: 'samurai', set: '7', sheet: 7, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '8': {
+      head: [
+        { name: 'Obsidian Gilt Helmet', asset: 'Samurai/8.png', slot: 'head', category: 'samurai', set: '8', sheet: 8, cell: 0, boostStat: 'discipline' },
+        { name: 'Obsidian Gilt Mask',   asset: 'Samurai/8.png', slot: 'head', category: 'samurai', set: '8', sheet: 8, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Obsidian Gilt Armor', asset: 'Samurai/8.png', slot: 'body', category: 'samurai', set: '8', sheet: 8, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Obsidian Gilt Tassets', asset: 'Samurai/8.png', slot: 'legs', category: 'samurai', set: '8', sheet: 8, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Obsidian Gilt Gloves', asset: 'Samurai/8.png', slot: 'hands', category: 'samurai', set: '8', sheet: 8, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Obsidian Gilt Boots', asset: 'Samurai/8.png', slot: 'feet', category: 'samurai', set: '8', sheet: 8, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Obsidian Gilt Belt', asset: 'Samurai/8.png', slot: 'accessory', category: 'samurai', set: '8', sheet: 8, cell: 9, boostStat: 'frugality' },
+        { name: 'Obsidian Gilt Gunsen', asset: 'Samurai/8.png', slot: 'accessory', category: 'samurai', set: '8', sheet: 8, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Obsidian Gilt Wakizashi', asset: 'Samurai/8.png', slot: 'weapon', category: 'samurai', set: '8', sheet: 8, cell: 10, boostStat: 'critical' },
+        { name: 'Obsidian Gilt Katana', asset: 'Samurai/8.png', slot: 'weapon', category: 'samurai', set: '8', sheet: 8, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '9': {
+      head: [
+        { name: 'Autumn Ash Hat', asset: 'Samurai/9.png', slot: 'head', category: 'samurai', set: '9', sheet: 9, cell: 0, boostStat: 'production' },
+        { name: 'Autumn Ash Mask',   asset: 'Samurai/9.png', slot: 'head', category: 'samurai', set: '9', sheet: 9, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Autumn Ash Armor', asset: 'Samurai/9.png', slot: 'body', category: 'samurai', set: '9', sheet: 9, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Autumn Ash Tassets', asset: 'Samurai/9.png', slot: 'legs', category: 'samurai', set: '9', sheet: 9, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Autumn Ash Gloves', asset: 'Samurai/9.png', slot: 'hands', category: 'samurai', set: '9', sheet: 9, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Autumn Ash Boots', asset: 'Samurai/9.png', slot: 'feet', category: 'samurai', set: '9', sheet: 9, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Autumn Ash Belt', asset: 'Samurai/9.png', slot: 'accessory', category: 'samurai', set: '9', sheet: 9, cell: 9, boostStat: 'frugality' },
+        { name: 'Autumn Ash Gunsen', asset: 'Samurai/9.png', slot: 'accessory', category: 'samurai', set: '9', sheet: 9, cell: 13, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Autumn Ash Katana', asset: 'Samurai/9.png', slot: 'weapon', category: 'samurai', set: '9', sheet: 9, cell: 10, boostStat: 'attack' },
+        { name: 'Autumn Ash Wakizashi', asset: 'Samurai/9.png', slot: 'weapon', category: 'samurai', set: '9', sheet: 9, cell: 11, boostStat: 'critical' },
+      ],
+    },
+    '10': {
+      head: [
+        { name: 'Sun Bleached Helmet', asset: 'Samurai/10.png', slot: 'head', category: 'samurai', set: '10', sheet: 10, cell: 0, boostStat: 'discipline' },
+        { name: 'Sun Bleached Mask',   asset: 'Samurai/10.png', slot: 'head', category: 'samurai', set: '10', sheet: 10, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Sun Bleached Armor', asset: 'Samurai/10.png', slot: 'body', category: 'samurai', set: '10', sheet: 10, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Sun Bleached Tassets', asset: 'Samurai/10.png', slot: 'legs', category: 'samurai', set: '10', sheet: 10, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Sun Bleached Gloves', asset: 'Samurai/10.png', slot: 'hands', category: 'samurai', set: '10', sheet: 10, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Sun Bleached Boots', asset: 'Samurai/10.png', slot: 'feet', category: 'samurai', set: '10', sheet: 10, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Sun Bleached Belt', asset: 'Samurai/10.png', slot: 'accessory', category: 'samurai', set: '10', sheet: 10, cell: 9, boostStat: 'frugality' },
+        { name: 'Sun Bleached Gunsen', asset: 'Samurai/10.png', slot: 'accessory', category: 'samurai', set: '10', sheet: 10, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Sun Bleached Katana', asset: 'Samurai/10.png', slot: 'weapon', category: 'samurai', set: '10', sheet: 10, cell: 10, boostStat: 'attack' },
+        { name: 'Sun Bleached Wakizashi', asset: 'Samurai/10.png', slot: 'weapon', category: 'samurai', set: '10', sheet: 10, cell: 11, boostStat: 'critical' },
+      ],
+    },
+    '11': {
+      head: [
+        { name: 'Gilded Umber Helmet', asset: 'Samurai/11.png', slot: 'head', category: 'samurai', set: '11', sheet: 11, cell: 0, boostStat: 'discipline' },
+        { name: 'Gilded Umber Mask',   asset: 'Samurai/11.png', slot: 'head', category: 'samurai', set: '11', sheet: 11, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Gilded Umber Armor', asset: 'Samurai/11.png', slot: 'body', category: 'samurai', set: '11', sheet: 11, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Gilded Umber Tassets', asset: 'Samurai/11.png', slot: 'legs', category: 'samurai', set: '11', sheet: 11, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Gilded Umber Gloves', asset: 'Samurai/11.png', slot: 'hands', category: 'samurai', set: '11', sheet: 11, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Gilded Umber Boots', asset: 'Samurai/11.png', slot: 'feet', category: 'samurai', set: '11', sheet: 11, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Gilded Umber Belt', asset: 'Samurai/11.png', slot: 'accessory', category: 'samurai', set: '11', sheet: 11, cell: 9, boostStat: 'frugality' },
+      ],
+      weapon: [
+        { name: 'Gilded Umber Katana', asset: 'Samurai/11.png', slot: 'weapon', category: 'samurai', set: '11', sheet: 11, cell: 10, boostStat: 'attack' },
+        { name: 'Gilded Umber Wakizashi', asset: 'Samurai/11.png', slot: 'weapon', category: 'samurai', set: '11', sheet: 11, cell: 11, boostStat: 'critical' },
+        { name: 'Gilded Umber Mata-Jitte', asset: 'Samurai/11.png', slot: 'weapon', category: 'samurai', set: '11', sheet: 11, cell: 14, boostStat: ['attack', 'critical'] },
+      ],
+    },
+    '12': {
+      head: [
+        { name: 'Chrysanthemum Helmet', asset: 'Samurai/12.png', slot: 'head', category: 'samurai', set: '12', sheet: 12, cell: 0, boostStat: 'discipline' },
+        { name: 'Chrysanthemum Mask',   asset: 'Samurai/12.png', slot: 'head', category: 'samurai', set: '12', sheet: 12, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Chrysanthemum Armor', asset: 'Samurai/12.png', slot: 'body', category: 'samurai', set: '12', sheet: 12, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Chrysanthemum Tassets', asset: 'Samurai/12.png', slot: 'legs', category: 'samurai', set: '12', sheet: 12, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Chrysanthemum Gloves', asset: 'Samurai/12.png', slot: 'hands', category: 'samurai', set: '12', sheet: 12, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Chrysanthemum Boots', asset: 'Samurai/12.png', slot: 'feet', category: 'samurai', set: '12', sheet: 12, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Chrysanthemum Belt', asset: 'Samurai/12.png', slot: 'accessory', category: 'samurai', set: '12', sheet: 12, cell: 9, boostStat: 'frugality' },
+        { name: 'Chrysanthemum Gunsen', asset: 'Samurai/12.png', slot: 'accessory', category: 'samurai', set: '12', sheet: 12, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Chrysanthemum Katana', asset: 'Samurai/12.png', slot: 'weapon', category: 'samurai', set: '12', sheet: 12, cell: 10, boostStat: 'attack' },
+        { name: 'Chrysanthemum Wakizashi', asset: 'Samurai/12.png', slot: 'weapon', category: 'samurai', set: '12', sheet: 12, cell: 11, boostStat: 'critical' },
+      ],
+    },
+    '13': {
+      head: [
+        { name: 'Gilded Onyx Helmet', asset: 'Samurai/13.png', slot: 'head', category: 'samurai', set: '13', sheet: 13, cell: 0, boostStat: 'discipline' },
+        { name: 'Gilded Onyx Mask',   asset: 'Samurai/13.png', slot: 'head', category: 'samurai', set: '13', sheet: 13, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Gilded Onyx Armor', asset: 'Samurai/13.png', slot: 'body', category: 'samurai', set: '13', sheet: 13, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Gilded Onyx Tassets', asset: 'Samurai/13.png', slot: 'legs', category: 'samurai', set: '13', sheet: 13, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Gilded Onyx Gloves', asset: 'Samurai/13.png', slot: 'hands', category: 'samurai', set: '13', sheet: 13, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Gilded Onyx Boots', asset: 'Samurai/13.png', slot: 'feet', category: 'samurai', set: '13', sheet: 13, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Gilded Onyx Belt', asset: 'Samurai/13.png', slot: 'accessory', category: 'samurai', set: '13', sheet: 13, cell: 9, boostStat: 'frugality' },
+        { name: 'Gilded Onyx Gunsen', asset: 'Samurai/13.png', slot: 'accessory', category: 'samurai', set: '13', sheet: 13, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Gilded Onyx Wakizashi', asset: 'Samurai/13.png', slot: 'weapon', category: 'samurai', set: '13', sheet: 13, cell: 10, boostStat: 'critical' },
+        { name: 'Gilded Onyx Katana', asset: 'Samurai/13.png', slot: 'weapon', category: 'samurai', set: '13', sheet: 13, cell: 11, boostStat: 'attack' },
+      ],
+    },
+    '14': {
+      head: [
+        { name: 'Frost Bitten Helmet', asset: 'Samurai/14.png', slot: 'head', category: 'samurai', set: '14', sheet: 14, cell: 0, boostStat: 'discipline' },
+        { name: 'Frost Bitten Mask',   asset: 'Samurai/14.png', slot: 'head', category: 'samurai', set: '14', sheet: 14, cell: 1, boostStat: 'aim' },
+      ],
+      body: [
+        { name: 'Frost Bitten Armor', asset: 'Samurai/14.png', slot: 'body', category: 'samurai', set: '14', sheet: 14, cell: 2, boostStat: 'defense' },
+      ],
+      legs: [
+        { name: 'Frost Bitten Tassets', asset: 'Samurai/14.png', slot: 'legs', category: 'samurai', set: '14', sheet: 14, cell: 3, boostStat: 'parry' },
+      ],
+      hands: [
+        { name: 'Frost Bitten Gloves', asset: 'Samurai/14.png', slot: 'hands', category: 'samurai', set: '14', sheet: 14, cell: 6, boostStat: 'loyalty' },
+      ],
+      feet: [
+        { name: 'Frost Bitten Boots', asset: 'Samurai/14.png', slot: 'feet', category: 'samurai', set: '14', sheet: 14, cell: 8, boostStat: 'luck' },
+      ],
+      accessory: [
+        { name: 'Frost Bitten Belt', asset: 'Samurai/14.png', slot: 'accessory', category: 'samurai', set: '14', sheet: 14, cell: 9, boostStat: 'frugality' },
+        { name: 'Frost Bitten Gunsen', asset: 'Samurai/14.png', slot: 'accessory', category: 'samurai', set: '14', sheet: 14, cell: 14, boostStat: 'taxation' },
+      ],
+      weapon: [
+        { name: 'Frost Bitten Katana', asset: 'Samurai/14.png', slot: 'weapon', category: 'samurai', set: '14', sheet: 14, cell: 10, boostStat: 'attack' },
+        { name: 'Frost Bitten Wakizashi', asset: 'Samurai/14.png', slot: 'weapon', category: 'samurai', set: '14', sheet: 14, cell: 11, boostStat: 'critical' },
+      ],
     },
   },
 
@@ -451,6 +822,52 @@ var EQUIPMENT_ITEMS = {
     shield_09:   { name: 'Garrison Guardian Shield',   asset: 'Accessories/shield_09.png',   slot: 'accessory', category: 'accessory', set: '09', tiedSets: { outfit: ['09'] } },
     backpack_10: { name: 'Ceramic Chancellor Backpack', asset: 'Accessories/backpack_10.png', slot: 'accessory', category: 'accessory', set: '10', tiedSets: { outfit: ['10'] } },
     shield_10:   { name: 'Ceramic Chancellor Shield',   asset: 'Accessories/shield_10.png',   slot: 'accessory', category: 'accessory', set: '10', tiedSets: { outfit: ['10'] } },
+  },
+
+  // ── Rings (equip to accessory slot; own category; no set ties) ──────────────
+  // 40 rings themed by icon name; boostedStats 1-3 stats; rarity multiplier
+  // EQUIPMENT_RING_STAT_MULT (1.5x derelict → 5.0x epochal), divided by stat count
+  ring: {
+    amber_fang:      { name: 'Amber Fang',      asset: 'Rings/AmberFang.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    ancient_script:  { name: 'Ancient Script',  asset: 'Rings/AncientScript.png',   slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['intelligence', 'production'] },
+    bleed_heart:     { name: 'Bleed Heart',     asset: 'Rings/BleedHeart.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    blood_cross:     { name: 'Blood Cross',     asset: 'Rings/BloodCross.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'parry', 'luck'] },
+    crusader_band:   { name: 'Crusader Band',   asset: 'Rings/CrusaderBand.png',    slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'aim', 'parry'] },
+    crimson_crown:   { name: 'Crimson Crown',   asset: 'Rings/CrimsonCrown.png',    slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['discipline'] },
+    crimson_lacquer: { name: 'Crimson Lacquer', asset: 'Rings/CrimsonLacquer.png',  slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['discipline', 'stewardship'] },
+    deathwood_band:  { name: 'Deathwood Band',  asset: 'Rings/DeathwoodBand.png',   slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['luck', 'critical'] },
+    demon_skull:     { name: 'Demon Skull',     asset: 'Rings/DemonSkull.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack'] },
+    ember_inlay:     { name: 'Ember Inlay',     asset: 'Rings/EmberInlay.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['production', 'discipline'] },
+    ember_rune:      { name: 'Ember Rune',      asset: 'Rings/EmberRune.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['intelligence', 'aim'] },
+    frost_compass:   { name: 'Frost Compass',   asset: 'Rings/FrostCompass.png',    slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['aim', 'discipline'] },
+    frost_star:      { name: 'Frost Star',      asset: 'Rings/FrostStar.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense'] },
+    iron_band:       { name: 'Iron Band',       asset: 'Rings/IronBand.png',        slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense'] },
+    iron_sigil:      { name: 'Iron Sigil',      asset: 'Rings/IronSigil.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'parry'] },
+    lava_eye:        { name: 'Lava Eye',        asset: 'Rings/LavaEye.png',         slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    lazuli_sun:      { name: 'Lazuli Sun',      asset: 'Rings/LazuliSun.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['intelligence'] },
+    magma_band:      { name: 'Magma Band',      asset: 'Rings/MagmaBand.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'production', 'critical'] },
+    molten_core:     { name: 'Molten Core',     asset: 'Rings/MoltenCore.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'defense', 'critical'] },
+    rune_arrow:      { name: 'Rune Arrow',      asset: 'Rings/RuneArrow.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['aim'] },
+    rune_blade:      { name: 'Rune Blade',      asset: 'Rings/RuneBlade.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    rune_copper:     { name: 'Rune Copper',     asset: 'Rings/RuneCopper.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['production', 'stewardship'] },
+    ruby_inferno:    { name: 'Ruby Inferno',    asset: 'Rings/RubyInferno.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    rust_band:       { name: 'Rust Band',       asset: 'Rings/RustBand.png',        slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense'] },
+    sapphire_fang:   { name: 'Sapphire Fang',   asset: 'Rings/SapphireFang.png',    slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'defense'] },
+    scorch_plate:    { name: 'Scorch Plate',    asset: 'Rings/ScorchPlate.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'parry', 'critical'] },
+    silver_talon:    { name: 'Silver Talon',    asset: 'Rings/SilverTalon.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    spike_band:      { name: 'Spike Band',      asset: 'Rings/SpikeBand.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'parry', 'critical'] },
+    skull_claw:      { name: 'Skull Claw',      asset: 'Rings/SkullClaw.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    star_sigil:      { name: 'Star Sigil',      asset: 'Rings/StarSigil.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['aim', 'intelligence'] },
+    thorn_shield:    { name: 'Thorn Shield',    asset: 'Rings/ThornShield.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'parry'] },
+    thorne_amethyst: { name: 'Thorne Amethyst', asset: 'Rings/ThorneAmethyst.png',  slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['luck'] },
+    toxic_plate:     { name: 'Toxic Plate',     asset: 'Rings/ToxicPlate.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['defense', 'luck'] },
+    venom_drop:      { name: 'Venom Drop',      asset: 'Rings/VenomDrop.png',       slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['critical'] },
+    venom_orb:       { name: 'Venom Orb',       asset: 'Rings/VenomOrb.png',        slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'critical'] },
+    verdant_band:    { name: 'Verdant Band',    asset: 'Rings/VerdantBand.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['production', 'luck'] },
+    void_socket:     { name: 'Void Socket',     asset: 'Rings/VoidSocket.png',      slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['intelligence', 'luck'] },
+    volcanic_gem:    { name: 'Volcanic Gem',    asset: 'Rings/VolcanicGem.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'production'] },
+    war_mark:        { name: 'War Mark',        asset: 'Rings/WarMark.png',         slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['attack', 'defense', 'aim'] },
+    wood_emerald:    { name: 'Wood Emerald',    asset: 'Rings/WoodEmerald.png',     slot: 'accessory', category: 'ring', set: null, tiedSets: null, boostedStats: ['production', 'luck'] },
   },
 };
 
